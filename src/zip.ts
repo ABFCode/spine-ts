@@ -3,7 +3,7 @@
 // unlike repeated unzipSync(filter) calls, which rescan the whole directory
 // per access and turn many-file books quadratic. fflate is used only for
 // the DEFLATE bitstream itself.
-import { inflateSync } from 'fflate'
+import { inflateSync, strFromU8 } from 'fflate'
 import { SpineError } from './errors'
 
 export interface ZipEntry {
@@ -13,8 +13,15 @@ export interface ZipEntry {
   method: number
 }
 
-const utf8 = new TextDecoder('utf-8')
-const latin1 = new TextDecoder('latin1')
+// No TextDecoder: Hermes (React Native) and other minimal runtimes lack it,
+// and "runs anywhere" is the brand. strFromU8 (fflate) has its own fallback.
+function decodeLatin1(b: Uint8Array): string {
+  let s = ''
+  for (let i = 0; i < b.length; i += 4096) {
+    s += String.fromCharCode.apply(null, b.subarray(i, i + 4096) as unknown as number[])
+  }
+  return s
+}
 
 function u16(b: Uint8Array, o: number): number {
   return b[o] | (b[o + 1] << 8)
@@ -82,7 +89,7 @@ export function readCentralDirectory(data: Uint8Array): ZipEntry[] {
     let offset = u32(data, p + 42)
 
     const nameBytes = data.subarray(p + 46, p + 46 + nameLen)
-    const name = flags & 0x0800 ? utf8.decode(nameBytes) : latin1.decode(nameBytes)
+    const name = flags & 0x0800 ? strFromU8(nameBytes) : decodeLatin1(nameBytes)
 
     if (compressedSize === 0xffffffff || offset === 0xffffffff) {
       // zip64 extended-information extra field: values appear in a fixed

@@ -1,4 +1,5 @@
-// @abfcode/spine — in-browser EPUB parser (TypeScript port of Spine).
+// @abfcode/spine — a fast, run-anywhere EPUB parser.
+export { VERSION } from './version'
 export { parse, Book } from './book'
 export type { Config, FallbackPolicy } from './book'
 export * from './types'

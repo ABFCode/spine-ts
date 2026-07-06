@@ -1,7 +1,17 @@
 // Block extraction: a state machine over start/text/end events, driven by
 // the in-tree streaming tokenizer.
 import { walkHtml } from './tokenizer'
+import { posixDir, resolvePath } from './util'
 import type { Block, Inline, Table, TableRow, TableCell, Figure, BlockKind } from './types'
+
+export interface BlockParserOptions {
+  /**
+   * Archive path of the document being parsed. When set, internal link
+   * hrefs and image srcs are resolved to archive-relative paths (external
+   * URLs pass through), so `book.openResource(inline.src)` just works.
+   */
+  baseHref?: string
+}
 
 /** Collapse the 5 ASCII whitespace chars to single spaces + trim (matches Go collapseWhitespace). */
 export function collapseWhitespace(s: string): string {
@@ -42,7 +52,14 @@ export interface BlockParser {
  * parseXhtmlBlocks so alternative event sources (e.g. the DOM-walk
  * reference used in differential tests) can drive the same machine.
  */
-export function createBlockParser(): BlockParser {
+export function createBlockParser(opts?: BlockParserOptions): BlockParser {
+  const baseHref = opts?.baseHref ?? ''
+  const baseDir = baseHref ? posixDir(baseHref) : ''
+  const resolveRef = (href: string): string => {
+    if (!baseHref || href === '') return href
+    return href.startsWith('#') ? baseHref + href : resolvePath(baseDir, href)
+  }
+
   const blocks: Block[] = []
   let cur: Block | null = null
   let pendingAnchors: string[] = []
@@ -50,7 +67,9 @@ export function createBlockParser(): BlockParser {
   let listDepth = 0
   let emphDepth = 0
   let strongDepth = 0
-  const linkStack: string[] = []
+  const linkStack: { href: string; epubType?: string }[] = []
+  // epub:type context (footnote/endnote/noteref...): nearest enclosing value
+  const epubTypeStack: { tag: string; value: string }[] = []
   let skipDepth = 0
   let blockQuoteDepth = 0
   let preDepth = 0
@@ -117,6 +136,9 @@ export function createBlockParser(): BlockParser {
       flush()
       cur = { kind, inlines: [], anchors: [] }
       if (kind === 'heading') cur.level = level
+      if (epubTypeStack.length > 0) {
+        cur.epubType = epubTypeStack[epubTypeStack.length - 1].value
+      }
       if (pendingAnchors.length > 0) {
         cur.anchors!.push(...pendingAnchors)
         pendingAnchors = []
@@ -177,8 +199,10 @@ export function createBlockParser(): BlockParser {
     if (codeDepth > 0) kind = 'code'
     const inline: Inline = { kind, text: clean, emph: emphDepth > 0, strong: strongDepth > 0 }
     if (linkStack.length > 0) {
+      const link = linkStack[linkStack.length - 1]
       inline.kind = 'link'
-      inline.href = linkStack[linkStack.length - 1]
+      inline.href = link.href
+      if (link.epubType) inline.epubType = link.epubType
     }
     addInline(inline)
   }
@@ -192,6 +216,7 @@ export function createBlockParser(): BlockParser {
 
     if (attrs['id']) addAnchor(attrs['id'])
     if (attrs['name']) addAnchor(attrs['name'])
+    if (attrs['epub:type']) epubTypeStack.push({ tag, value: attrs['epub:type'] })
 
     switch (tag) {
       case 'p':
@@ -232,13 +257,15 @@ export function createBlockParser(): BlockParser {
         break
       case 'img': {
         if (!cur) ensureBlock('paragraph', 0)
-        const img: Inline = { kind: 'image', src: attrs['src'] ?? '', alt: attrs['alt'] ?? '' }
-        if (linkStack.length > 0) img.href = linkStack[linkStack.length - 1]
+        const img: Inline = { kind: 'image', src: resolveRef(attrs['src'] ?? ''), alt: attrs['alt'] ?? '' }
+        if (linkStack.length > 0) img.href = linkStack[linkStack.length - 1].href
         addInline(img)
         break
       }
       case 'a':
-        if (attrs['href']) linkStack.push(attrs['href'])
+        if (attrs['href']) {
+          linkStack.push({ href: resolveRef(attrs['href']), epubType: attrs['epub:type'] })
+        }
         break
       case 'em':
       case 'i':
@@ -331,6 +358,12 @@ export function createBlockParser(): BlockParser {
       return
     }
     if (skipDepth > 0) return
+    if (
+      epubTypeStack.length > 0 &&
+      epubTypeStack[epubTypeStack.length - 1].tag === tag
+    ) {
+      epubTypeStack.pop()
+    }
     switch (tag) {
       case 'p':
       case 'li':
@@ -427,8 +460,8 @@ export function createBlockParser(): BlockParser {
 }
 
 /** Parse an (X)HTML content document into structured blocks. */
-export function parseXhtmlBlocks(source: string): Block[] {
-  const parser = createBlockParser()
+export function parseXhtmlBlocks(source: string, opts?: BlockParserOptions): Block[] {
+  const parser = createBlockParser(opts)
   walkHtml(source, parser)
   return parser.finish()
 }

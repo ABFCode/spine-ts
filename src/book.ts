@@ -75,6 +75,8 @@ export class Book {
   pageList: TOCItem[] = []
   manifest: Map<string, ManifestItem> = new Map()
   spine: SpineItem[] = []
+  /** Reading direction ('rtl' for e.g. manga/Arabic books). */
+  pageProgression: 'ltr' | 'rtl' | 'default' = 'default'
   warnings: Warning[] = []
   anchors = new Map<string, AnchorRef>()
   rootfilePath = ''
@@ -127,7 +129,7 @@ export class Book {
         clean,
       )
     }
-    const blocks = parseXhtmlBlocks(text)
+    const blocks = parseXhtmlBlocks(text, { baseHref: clean })
     this.blockCache.set(clean, blocks)
     return blocks
   }
@@ -356,7 +358,15 @@ export function parse(bytes: Uint8Array, opts?: Partial<Config>): Book {
   }
 
   if (!opf) {
-    opf = { metadata: emptyMetadata(), manifest: new Map(), spine: [], spineToc: '', coverId: '', version: '' }
+    opf = {
+      metadata: emptyMetadata(),
+      manifest: new Map(),
+      spine: [],
+      spineToc: '',
+      coverId: '',
+      version: '',
+      pageProgression: 'default',
+    }
   }
 
   book.rootfilePath = rootfilePath
@@ -364,6 +374,7 @@ export function parse(bytes: Uint8Array, opts?: Partial<Config>): Book {
   book.metadata = opf.metadata
   book.manifest = opf.manifest
   book.spine = opf.spine
+  book.pageProgression = opf.pageProgression
 
   for (const [id, item] of book.manifest) {
     if (!item.path) item.path = resolvePath(book.basePath, item.href)

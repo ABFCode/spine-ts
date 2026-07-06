@@ -17,6 +17,8 @@ export interface OpfData {
   spineToc: string
   coverId: string
   version: string
+  /** Reading direction from the spine's page-progression-direction. */
+  pageProgression: 'ltr' | 'rtl' | 'default'
 }
 
 export function emptyMetadata(): Metadata {
@@ -79,7 +81,15 @@ export function parseOpf(
   const meta = emptyMetadata()
   const manifest = new Map<string, ManifestItem>()
   const spine: SpineItem[] = []
-  const data: OpfData = { metadata: meta, manifest, spine, spineToc: '', coverId: '', version: '' }
+  const data: OpfData = {
+    metadata: meta,
+    manifest,
+    spine,
+    spineToc: '',
+    coverId: '',
+    version: '',
+    pageProgression: 'default',
+  }
 
   data.version = (attr(pkg, 'version') || '').trim()
 
@@ -231,6 +241,8 @@ export function parseOpf(
   const spineEl = childByLocal(pkg, 'spine')
   if (spineEl) {
     data.spineToc = attr(spineEl, 'toc')
+    const dir = attr(spineEl, 'page-progression-direction').toLowerCase()
+    if (dir === 'ltr' || dir === 'rtl') data.pageProgression = dir
     for (const el of spineEl.children) {
       if (el.local !== 'itemref') continue
       const item: SpineItem = {

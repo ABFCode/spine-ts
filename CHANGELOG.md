@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.5.0 — 2026-07-06
+
+Reader-grade polish.
+
+### Changed / Breaking
+
+- **Image `src` and internal link `href` values in blocks are now resolved
+  to archive-relative paths** when parsing through a `Book`
+  (`../images/map.png` → `OEBPS/images/map.png`; `#fn1` →
+  `OEBPS/text/ch1.xhtml#fn1`). They can be passed directly to
+  `openResource()` / `resolveAnchor()`. External URLs pass through
+  untouched. Standalone `parseXhtmlBlocks(source)` without `baseHref`
+  keeps references raw.
+- `TextDecoder` is no longer used anywhere (UTF-16 and zip name decoding
+  are in-tree), removing the last global that minimal runtimes such as
+  React Native's Hermes may lack.
+
+### Added
+
+- `VERSION` export for cache invalidation (test-enforced to match
+  package.json).
+- `book.pageProgression`: `'rtl' | 'ltr' | 'default'` from the spine's
+  page-progression-direction — required for manga/Arabic/Hebrew readers.
+- `epub:type` passthrough: blocks carry the nearest enclosing value
+  (`epubType: 'footnote'` on aside footnotes), links carry their own
+  (`epubType: 'noteref'`) — the pieces needed for popup footnotes.
+- README: worker recipe, XSS-safety-by-construction note, explicit
+  ESM-only stance.
+- Publish workflow also skips gracefully when no NPM_TOKEN secret is
+  configured.
+
 ## 0.4.0 — 2026-07-05
 
 The environment-independence & performance release: DOMParser is gone.

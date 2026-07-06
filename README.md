@@ -34,8 +34,16 @@ npm install @abfcode/spine
 - **Real chapters, not just files.** Chapter extraction cuts at TOC targets,
   so several chapters packed into one file and one chapter spanning several
   files both come out right — with resolved titles.
+- **Reader-grade details.** Chapter/footnote semantics via `epub:type`
+  (`noteref` links, `footnote` blocks for popup notes), `rtl` reading
+  direction surfaced, image srcs and internal links pre-resolved to archive
+  paths so `openResource()` just works.
+- **Safe to render by construction.** The block model cannot smuggle
+  `<script>`, `<style>`, or `<iframe>` into your renderer — there is no
+  innerHTML anywhere in the pipeline.
 - **Typed end to end.** TypeScript-first API, typed errors with stable
-  `code`s, structured warnings for everything non-fatal.
+  `code`s, structured warnings for everything non-fatal, and a `VERSION`
+  export for cache invalidation.
 - **Verified.** 2,500+ tests: unit, html5lib conformance, deterministic
   fuzzing, a golden corpus of real books snapshot-checked on every run, and
   a differential test against a browser-grade reference parser.
@@ -75,6 +83,20 @@ const chunks = book.chunks({ mode: 'size', maxChars: 2000 })
 const blocks = book.blocks(spineIndex)
 // Inline texts carry their own separator spaces: concatenate directly.
 // See docs/API.md for the full Block/Inline model and whitespace contract.
+```
+
+### Off the main thread
+
+Blocks, chunks, and chapters are plain structured-clone-able objects, so
+worker parsing is just:
+
+```ts
+// worker.ts
+import { parse } from '@abfcode/spine'
+onmessage = (e) => {
+  const book = parse(e.data)
+  postMessage({ toc: book.toc, chapters: book.chapters() })
+}
 ```
 
 ### Error handling
@@ -129,6 +151,9 @@ in book size — a 6,000-chapter novel takes ~2× the 3,000-chapter one. Run
 
 0.x: the API is still settling; breaking changes land at minor versions and
 are called out in the [CHANGELOG](CHANGELOG.md).
+
+ESM-only, by design — every supported runtime speaks ESM natively. Type
+declarations ship with the package.
 
 ## License
 

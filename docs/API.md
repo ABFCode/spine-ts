@@ -116,6 +116,24 @@ render them by direct concatenation, never by joining with `' '`.
 `(<i>sic</i>)` stays fused. `<pre>` content is preserved verbatim; `<br>`
 becomes a `'\n'` text inline.
 
+**Resolved references**: when blocks come from a `Book`, image `src` and
+internal link `href` values are already archive-relative
+(`OEBPS/images/map.png`, `OEBPS/text/ch2.xhtml#s2`) — pass them straight to
+`openResource()` / `resolveAnchor()`. External URLs pass through untouched.
+(`parseXhtmlBlocks(source)` without a `baseHref` leaves references raw.)
+
+**epub:type**: blocks carry the nearest enclosing `epub:type`
+(`block.epubType === 'footnote'` for aside footnotes) and links carry their
+own (`inline.epubType === 'noteref'`) — enough to build popup footnotes:
+on a `noteref` link, look up its target with `resolveAnchor(link.href)` and
+render that block inline.
+
+**Reading direction**: `book.pageProgression` is `'rtl'` for right-to-left
+books (manga, Arabic, Hebrew), `'ltr'` when declared, `'default'` otherwise.
+
+**Cache invalidation**: the package exports `VERSION`; store it alongside
+parsed output and re-parse when it changes.
+
 Nested tables attach to the containing cell (`cell.tables`). `colspan` /
 `rowspan` are set only when > 1.
 

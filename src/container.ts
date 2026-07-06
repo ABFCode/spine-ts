@@ -6,11 +6,27 @@ import { parseXmlLenient, elementsByLocal, attr } from './minidom'
 import { readCentralDirectory, readEntry, type ZipEntry } from './zip'
 import { ErrEmptyInput, ErrMissingContainer, ErrNoRootfile, SpineError } from './errors'
 
+// Manual UTF-16 decode (surrogate pairs survive as code units) — no
+// TextDecoder, which minimal runtimes like Hermes lack.
+function decodeUtf16(b: Uint8Array, littleEndian: boolean, start: number): string {
+  const units: number[] = []
+  let s = ''
+  for (let i = start; i + 1 < b.length; i += 2) {
+    units.push(littleEndian ? b[i] | (b[i + 1] << 8) : (b[i] << 8) | b[i + 1])
+    if (units.length >= 4096) {
+      s += String.fromCharCode.apply(null, units)
+      units.length = 0
+    }
+  }
+  if (units.length > 0) s += String.fromCharCode.apply(null, units)
+  return s
+}
+
 /** Decode file bytes to text, honoring UTF-16/UTF-8 BOMs (default UTF-8). */
 export function decodeText(b: Uint8Array): string {
   if (b.length >= 2) {
-    if (b[0] === 0xff && b[1] === 0xfe) return new TextDecoder('utf-16le').decode(b)
-    if (b[0] === 0xfe && b[1] === 0xff) return new TextDecoder('utf-16be').decode(b)
+    if (b[0] === 0xff && b[1] === 0xfe) return decodeUtf16(b, true, 2)
+    if (b[0] === 0xfe && b[1] === 0xff) return decodeUtf16(b, false, 2)
   }
   if (b.length >= 3 && b[0] === 0xef && b[1] === 0xbb && b[2] === 0xbf) {
     return strFromU8(b.subarray(3))

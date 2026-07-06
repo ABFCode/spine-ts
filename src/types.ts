@@ -125,6 +125,8 @@ export interface Block {
   figure?: Figure
   inlines?: Inline[]
   anchors?: string[]
+  /** Nearest enclosing epub:type value (e.g. 'footnote', 'endnote'). */
+  epubType?: string
 }
 
 export interface Inline {
@@ -135,6 +137,8 @@ export interface Inline {
   alt?: string
   emph?: boolean
   strong?: boolean
+  /** epub:type of the enclosing link (e.g. 'noteref'). */
+  epubType?: string
 }
 
 export interface Table {

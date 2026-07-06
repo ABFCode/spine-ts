@@ -79,6 +79,15 @@ tokenizer, is owned in-tree.
       DOMParser engine in Node (Moby-Dick 224ms → 43ms full pipeline);
       numbers published in the README.
 
+## Milestone 5 — reader-grade polish (0.5.0) — DONE
+
+- [x] Resolve image srcs + internal link hrefs to archive-relative paths at
+      parse time (`openResource(inline.src)` just works).
+- [x] `VERSION` export for consumer cache invalidation.
+- [x] Drop all `TextDecoder` usage (Hermes/React Native portability).
+- [x] `book.pageProgression` from page-progression-direction.
+- [x] `epub:type` passthrough on blocks and links (footnote/noteref).
+
 ## Next (unscheduled)
 
 - [ ] Benchmark tracking in CI (fail on large regressions).
