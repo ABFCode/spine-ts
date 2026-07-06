@@ -10,6 +10,12 @@ Versioning: we stay 0.x deliberately until real third-party usage has shaped
 the API. Breaking changes are allowed at minor bumps and called out in the
 CHANGELOG.
 
+Dependency policy: performance is the brand (the original was written in Go
+for exactly this reason). We add a dependency only when the problem is
+extremely complex and difficult to replicate — `fflate` (DEFLATE) qualifies;
+nothing else currently does. Everything else, including the HTML/XML
+tokenizer, is owned in-tree.
+
 ## Milestone 0 — fold into 0.1.1 (unpublished)
 
 - [ ] Fix text-extraction space injection: `blockToText`/`inlinesToText`
@@ -69,11 +75,21 @@ CHANGELOG.
 
 ## Milestone 4 — performance & environment independence
 
-- [ ] Own streaming HTML/XML tokenizer replacing `DOMParser` — the decision
-      is made: no injectable-adapter detour, no tokenizer dependency. This
-      unlocks plain Node with zero setup, Web Workers, and edge runtimes,
-      and should be faster than DOM construction. The xhtml/toc/opf state
-      machines were designed for token streams anyway.
+- [ ] Own streaming HTML/XML tokenizer replacing `DOMParser` — decision
+      final: no adapter detour, no tokenizer dependency. Unlocks zero-setup
+      Node, Web Workers, Electron main, Bun/Deno/edge, and React Native,
+      and lets browser consumers parse off the main thread. The xhtml/toc
+      state machines already consume start/text/end events, so only the
+      event source changes.
+      Safety plan (what makes this as safe as adopting a library):
+      - Pass the html5lib-tests tokenizer conformance suite (the shared
+        corpus browsers and parser libraries test against).
+      - Differential-test against DOMParser output across the full fixture
+        corpus before the release that switches over.
+      - XML mode (namespaces, CDATA, PIs) for container/OPF/NCX.
+      - Named-entity table as a curated data module (full HTML set is
+        ~2,200 entries; ship the ebook-relevant subset, fall back to
+        numeric references).
 - [ ] Lazy zip decompression: stop eagerly inflating every entry (including
       all images) at parse time; decompress on first access.
 - [ ] Benchmarks: parse/chunk throughput and peak memory on the fixture
