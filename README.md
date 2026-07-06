@@ -66,8 +66,13 @@ Full pipeline (parse + every block + fixed-size chunks), Node 24:
 | Frankenstein | 349 KB | ~15 ms |
 | Moby-Dick | 711 KB | ~43 ms |
 | Leaves of Grass (379 spine files) | 680 KB | ~66 ms |
+| War and Peace | 1.8 MB | ~135 ms |
+| Complete Works of Shakespeare | 2.8 MB | ~313 ms |
+| Synthetic web novel (3,000 chapters, ~14 MB text) | 3.1 MB | ~450 ms |
 
-Metadata + TOC only: 0.1–2.3 ms. Run `pnpm bench` for the full suite.
+Metadata + TOC only: 0.1–4 ms even on the largest books. Scaling is linear
+in book size — a 6,000-chapter novel takes ~2× the 3,000-chapter one. Run
+`pnpm bench` for the full suite.
 
 ## Documentation
 

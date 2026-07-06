@@ -1,0 +1,41 @@
+// Scale test: web-novel-shaped EPUBs (thousands of chapters, 10MB+ of pure
+// text) must parse correctly and in sane time. Uses a smaller build for the
+// correctness assertions and the full build for a coarse time ceiling.
+import { describe, it, expect } from 'vitest'
+import { parse } from '../src/index'
+import { makeWebNovel } from './webnovel'
+
+describe('web-novel scale', () => {
+  it('parses a 300-chapter novel correctly', () => {
+    const book = parse(makeWebNovel({ chapters: 300 }))
+    expect(book.metadata.title).toBe('Synthetic Web Novel (300 chapters)')
+    expect(book.spine.length).toBe(300)
+    expect(book.toc.length).toBe(300)
+    expect(book.warnings).toEqual([])
+
+    const chapters = book.chapters()
+    expect(chapters.length).toBe(300)
+    expect(chapters[0].title).toBe('Chapter 1: The cultivation Rises')
+    expect(chapters[299].title).toBe('Chapter 300: The sword Rises')
+    expect(chapters[137].text).toContain('In chapter 138')
+
+    const chunks = book.chunks({ mode: 'size', maxChars: 2000 })
+    expect(chunks.length).toBeGreaterThan(300)
+  })
+
+  it('handles 3,000 chapters / ~14MB of text in sane time', () => {
+    const epub = makeWebNovel()
+    const t0 = performance.now()
+    const book = parse(epub)
+    const chapters = book.chapters()
+    const elapsed = performance.now() - t0
+    expect(book.spine.length).toBe(3000)
+    expect(chapters.length).toBe(3000)
+    expect(chapters[2999].text.length).toBeGreaterThan(1000)
+    // Generous ceiling: catches quadratic blowups, not minor regressions.
+    // (Currently ~450ms; the pre-fix quadratic directory rescan took 1.4s+.)
+    expect(elapsed).toBeLessThan(5000)
+    // eslint-disable-next-line no-console
+    console.log(`webnovel: ${epub.byteLength} bytes zipped, parse+chapters ${elapsed.toFixed(0)}ms`)
+  }, 60000)
+})

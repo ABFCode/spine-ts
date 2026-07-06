@@ -16,9 +16,14 @@ The environment-independence & performance release: DOMParser is gone.
 - **5–7.6× faster** on the full pipeline in Node vs 0.3.0+jsdom
   (Moby-Dick: 224ms → 43ms; Leaves of Grass: 503ms → 66ms), with golden
   output byte-identical.
-- **Lazy zip decompression**: the archive indexes entries without inflating
-  them; resources decompress on first access. Metadata-only parses run in
-  0.1–2.3ms on the corpus and images are never inflated unless read.
+- **Lazy zip with an in-tree central-directory reader** (zip64-aware):
+  the archive is indexed exactly once and each entry inflates directly from
+  its recorded offset (fflate remains for the DEFLATE bitstream only).
+  Metadata-only parses run in 0.1–4ms even on multi-MB books, images are
+  never inflated unless read, and per-entry access is O(1) — a synthetic
+  3,000-chapter / 14MB web novel parses + chapterizes in ~450ms and scales
+  linearly (the naive per-access directory rescan was quadratic: 4.8s at
+  6,000 chapters vs 0.9s now).
 - Malformed-XML handling upgraded from sanitize-and-retry to a lenient
   parser: structurally broken OPF/NCX (unclosed/mismatched tags) now
   recover their content with a warning instead of degrading to empty
@@ -40,6 +45,9 @@ The environment-independence & performance release: DOMParser is gone.
   `TokenizeOptions`), `parseXhtmlBlocks(source)`, `createBlockParser()`.
 - `pnpm bench` benchmark suite over the fixture corpus.
 - Vendored html5lib tokenizer conformance suite in CI.
+- Corpus grown with War and Peace and the Complete Works of Shakespeare,
+  plus a deterministic synthetic web-novel generator (thousands of
+  chapters) with a scale regression test.
 
 ## 0.3.0 — 2026-07-05
 

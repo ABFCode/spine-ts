@@ -1,0 +1,5630 @@
+{
+  "metadata": {
+    "title": "War and Peace",
+    "authors": [
+      "graf Leo Tolstoy"
+    ],
+    "language": "en"
+  },
+  "chapters": {
+    "count": 386,
+    "titles": [
+      "The Project Gutenberg eBook of War and Peace",
+      "WAR AND PEACE",
+      "Contents",
+      "BOOK ONE: 1805",
+      "CHAPTER I",
+      "CHAPTER II",
+      "CHAPTER III",
+      "CHAPTER IV",
+      "CHAPTER V",
+      "CHAPTER VI"
+    ],
+    "textSha1": "00f69ed4699954357aa815f51979e3e628f865e9"
+  },
+  "warnings": [],
+  "spineLength": 367,
+  "toc": [
+    {
+      "depth": 0,
+      "label": "WAR AND PEACE",
+      "href": "OEBPS/5181035024980665104_2600-h-0.htm.html#pgepubid00000"
+    },
+    {
+      "depth": 0,
+      "label": "Contents",
+      "href": "OEBPS/5181035024980665104_2600-h-0.htm.html#pgepubid00001"
+    },
+    {
+      "depth": 0,
+      "label": "BOOK ONE: 1805",
+      "href": "OEBPS/5181035024980665104_2600-h-1.htm.html#pgepubid00002"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER I",
+      "href": "OEBPS/5181035024980665104_2600-h-1.htm.html#pgepubid00003"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER II",
+      "href": "OEBPS/5181035024980665104_2600-h-2.htm.html#pgepubid00004"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER III",
+      "href": "OEBPS/5181035024980665104_2600-h-3.htm.html#pgepubid00005"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER IV",
+      "href": "OEBPS/5181035024980665104_2600-h-4.htm.html#pgepubid00006"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER V",
+      "href": "OEBPS/5181035024980665104_2600-h-5.htm.html#pgepubid00007"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER VI",
+      "href": "OEBPS/5181035024980665104_2600-h-6.htm.html#pgepubid00008"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER VII",
+      "href": "OEBPS/5181035024980665104_2600-h-7.htm.html#pgepubid00009"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER VIII",
+      "href": "OEBPS/5181035024980665104_2600-h-8.htm.html#pgepubid00010"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER IX",
+      "href": "OEBPS/5181035024980665104_2600-h-9.htm.html#pgepubid00011"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER X",
+      "href": "OEBPS/5181035024980665104_2600-h-10.htm.html#pgepubid00012"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XI",
+      "href": "OEBPS/5181035024980665104_2600-h-11.htm.html#pgepubid00013"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XII",
+      "href": "OEBPS/5181035024980665104_2600-h-12.htm.html#pgepubid00014"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XIII",
+      "href": "OEBPS/5181035024980665104_2600-h-13.htm.html#pgepubid00015"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XIV",
+      "href": "OEBPS/5181035024980665104_2600-h-14.htm.html#pgepubid00016"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XV",
+      "href": "OEBPS/5181035024980665104_2600-h-15.htm.html#pgepubid00017"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XVI",
+      "href": "OEBPS/5181035024980665104_2600-h-16.htm.html#pgepubid00018"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XVII",
+      "href": "OEBPS/5181035024980665104_2600-h-17.htm.html#pgepubid00019"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XVIII",
+      "href": "OEBPS/5181035024980665104_2600-h-18.htm.html#pgepubid00020"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XIX",
+      "href": "OEBPS/5181035024980665104_2600-h-19.htm.html#pgepubid00021"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XX",
+      "href": "OEBPS/5181035024980665104_2600-h-20.htm.html#pgepubid00022"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XXI",
+      "href": "OEBPS/5181035024980665104_2600-h-21.htm.html#pgepubid00023"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XXII",
+      "href": "OEBPS/5181035024980665104_2600-h-22.htm.html#pgepubid00024"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XXIII",
+      "href": "OEBPS/5181035024980665104_2600-h-23.htm.html#pgepubid00025"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XXIV",
+      "href": "OEBPS/5181035024980665104_2600-h-24.htm.html#pgepubid00026"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XXV",
+      "href": "OEBPS/5181035024980665104_2600-h-25.htm.html#pgepubid00027"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XXVI",
+      "href": "OEBPS/5181035024980665104_2600-h-26.htm.html#pgepubid00028"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XXVII",
+      "href": "OEBPS/5181035024980665104_2600-h-27.htm.html#pgepubid00029"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XXVIII",
+      "href": "OEBPS/5181035024980665104_2600-h-28.htm.html#pgepubid00030"
+    },
+    {
+      "depth": 0,
+      "label": "BOOK TWO: 1805",
+      "href": "OEBPS/5181035024980665104_2600-h-29.htm.html#pgepubid00031"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER I",
+      "href": "OEBPS/5181035024980665104_2600-h-29.htm.html#pgepubid00032"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER II",
+      "href": "OEBPS/5181035024980665104_2600-h-30.htm.html#pgepubid00033"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER III",
+      "href": "OEBPS/5181035024980665104_2600-h-31.htm.html#pgepubid00034"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER IV",
+      "href": "OEBPS/5181035024980665104_2600-h-32.htm.html#pgepubid00035"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER V",
+      "href": "OEBPS/5181035024980665104_2600-h-33.htm.html#pgepubid00036"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER VI",
+      "href": "OEBPS/5181035024980665104_2600-h-34.htm.html#pgepubid00037"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER VII",
+      "href": "OEBPS/5181035024980665104_2600-h-35.htm.html#pgepubid00038"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER VIII",
+      "href": "OEBPS/5181035024980665104_2600-h-36.htm.html#pgepubid00039"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER IX",
+      "href": "OEBPS/5181035024980665104_2600-h-37.htm.html#pgepubid00040"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER X",
+      "href": "OEBPS/5181035024980665104_2600-h-38.htm.html#pgepubid00041"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XI",
+      "href": "OEBPS/5181035024980665104_2600-h-39.htm.html#pgepubid00042"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XII",
+      "href": "OEBPS/5181035024980665104_2600-h-40.htm.html#pgepubid00043"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XIII",
+      "href": "OEBPS/5181035024980665104_2600-h-41.htm.html#pgepubid00044"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XIV",
+      "href": "OEBPS/5181035024980665104_2600-h-42.htm.html#pgepubid00045"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XV",
+      "href": "OEBPS/5181035024980665104_2600-h-43.htm.html#pgepubid00046"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XVI",
+      "href": "OEBPS/5181035024980665104_2600-h-44.htm.html#pgepubid00047"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XVII",
+      "href": "OEBPS/5181035024980665104_2600-h-45.htm.html#pgepubid00048"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XVIII",
+      "href": "OEBPS/5181035024980665104_2600-h-46.htm.html#pgepubid00049"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XIX",
+      "href": "OEBPS/5181035024980665104_2600-h-47.htm.html#pgepubid00050"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XX",
+      "href": "OEBPS/5181035024980665104_2600-h-48.htm.html#pgepubid00051"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XXI",
+      "href": "OEBPS/5181035024980665104_2600-h-49.htm.html#pgepubid00052"
+    },
+    {
+      "depth": 0,
+      "label": "BOOK THREE: 1805",
+      "href": "OEBPS/5181035024980665104_2600-h-50.htm.html#pgepubid00053"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER I",
+      "href": "OEBPS/5181035024980665104_2600-h-50.htm.html#pgepubid00054"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER II",
+      "href": "OEBPS/5181035024980665104_2600-h-51.htm.html#pgepubid00055"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER III",
+      "href": "OEBPS/5181035024980665104_2600-h-52.htm.html#pgepubid00056"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER IV",
+      "href": "OEBPS/5181035024980665104_2600-h-53.htm.html#pgepubid00057"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER V",
+      "href": "OEBPS/5181035024980665104_2600-h-54.htm.html#pgepubid00058"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER VI",
+      "href": "OEBPS/5181035024980665104_2600-h-55.htm.html#pgepubid00059"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER VII",
+      "href": "OEBPS/5181035024980665104_2600-h-56.htm.html#pgepubid00060"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER VIII",
+      "href": "OEBPS/5181035024980665104_2600-h-57.htm.html#pgepubid00061"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER IX",
+      "href": "OEBPS/5181035024980665104_2600-h-58.htm.html#pgepubid00062"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER X",
+      "href": "OEBPS/5181035024980665104_2600-h-59.htm.html#pgepubid00063"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XI",
+      "href": "OEBPS/5181035024980665104_2600-h-60.htm.html#pgepubid00064"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XII",
+      "href": "OEBPS/5181035024980665104_2600-h-61.htm.html#pgepubid00065"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XIII",
+      "href": "OEBPS/5181035024980665104_2600-h-62.htm.html#pgepubid00066"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XIV",
+      "href": "OEBPS/5181035024980665104_2600-h-63.htm.html#pgepubid00067"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XV",
+      "href": "OEBPS/5181035024980665104_2600-h-64.htm.html#pgepubid00068"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XVI",
+      "href": "OEBPS/5181035024980665104_2600-h-65.htm.html#pgepubid00069"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XVII",
+      "href": "OEBPS/5181035024980665104_2600-h-66.htm.html#pgepubid00070"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XVIII",
+      "href": "OEBPS/5181035024980665104_2600-h-67.htm.html#pgepubid00071"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XIX",
+      "href": "OEBPS/5181035024980665104_2600-h-68.htm.html#pgepubid00072"
+    },
+    {
+      "depth": 0,
+      "label": "BOOK FOUR: 1806",
+      "href": "OEBPS/5181035024980665104_2600-h-69.htm.html#pgepubid00073"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER I",
+      "href": "OEBPS/5181035024980665104_2600-h-69.htm.html#pgepubid00074"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER II",
+      "href": "OEBPS/5181035024980665104_2600-h-70.htm.html#pgepubid00075"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER III",
+      "href": "OEBPS/5181035024980665104_2600-h-71.htm.html#pgepubid00076"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER IV",
+      "href": "OEBPS/5181035024980665104_2600-h-72.htm.html#pgepubid00077"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER V",
+      "href": "OEBPS/5181035024980665104_2600-h-73.htm.html#pgepubid00078"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER VI",
+      "href": "OEBPS/5181035024980665104_2600-h-74.htm.html#pgepubid00079"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER VII",
+      "href": "OEBPS/5181035024980665104_2600-h-75.htm.html#pgepubid00080"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER VIII",
+      "href": "OEBPS/5181035024980665104_2600-h-76.htm.html#pgepubid00081"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER IX",
+      "href": "OEBPS/5181035024980665104_2600-h-77.htm.html#pgepubid00082"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER X",
+      "href": "OEBPS/5181035024980665104_2600-h-78.htm.html#pgepubid00083"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XI",
+      "href": "OEBPS/5181035024980665104_2600-h-79.htm.html#pgepubid00084"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XII",
+      "href": "OEBPS/5181035024980665104_2600-h-80.htm.html#pgepubid00085"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XIII",
+      "href": "OEBPS/5181035024980665104_2600-h-81.htm.html#pgepubid00086"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XIV",
+      "href": "OEBPS/5181035024980665104_2600-h-82.htm.html#pgepubid00087"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XV",
+      "href": "OEBPS/5181035024980665104_2600-h-83.htm.html#pgepubid00088"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XVI",
+      "href": "OEBPS/5181035024980665104_2600-h-84.htm.html#pgepubid00089"
+    },
+    {
+      "depth": 0,
+      "label": "BOOK FIVE: 1806 - 07",
+      "href": "OEBPS/5181035024980665104_2600-h-85.htm.html#pgepubid00090"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER I",
+      "href": "OEBPS/5181035024980665104_2600-h-85.htm.html#pgepubid00091"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER II",
+      "href": "OEBPS/5181035024980665104_2600-h-86.htm.html#pgepubid00092"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER III",
+      "href": "OEBPS/5181035024980665104_2600-h-87.htm.html#pgepubid00093"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER IV",
+      "href": "OEBPS/5181035024980665104_2600-h-88.htm.html#pgepubid00094"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER V",
+      "href": "OEBPS/5181035024980665104_2600-h-89.htm.html#pgepubid00095"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER VI",
+      "href": "OEBPS/5181035024980665104_2600-h-90.htm.html#pgepubid00096"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER VII",
+      "href": "OEBPS/5181035024980665104_2600-h-91.htm.html#pgepubid00097"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER VIII",
+      "href": "OEBPS/5181035024980665104_2600-h-92.htm.html#pgepubid00098"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER IX",
+      "href": "OEBPS/5181035024980665104_2600-h-93.htm.html#pgepubid00099"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER X",
+      "href": "OEBPS/5181035024980665104_2600-h-94.htm.html#pgepubid00100"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XI",
+      "href": "OEBPS/5181035024980665104_2600-h-95.htm.html#pgepubid00101"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XII",
+      "href": "OEBPS/5181035024980665104_2600-h-96.htm.html#pgepubid00102"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XIII",
+      "href": "OEBPS/5181035024980665104_2600-h-97.htm.html#pgepubid00103"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XIV",
+      "href": "OEBPS/5181035024980665104_2600-h-98.htm.html#pgepubid00104"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XV",
+      "href": "OEBPS/5181035024980665104_2600-h-99.htm.html#pgepubid00105"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XVI",
+      "href": "OEBPS/5181035024980665104_2600-h-100.htm.html#pgepubid00106"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XVII",
+      "href": "OEBPS/5181035024980665104_2600-h-101.htm.html#pgepubid00107"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XVIII",
+      "href": "OEBPS/5181035024980665104_2600-h-102.htm.html#pgepubid00108"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XIX",
+      "href": "OEBPS/5181035024980665104_2600-h-103.htm.html#pgepubid00109"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XX",
+      "href": "OEBPS/5181035024980665104_2600-h-104.htm.html#pgepubid00110"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XXI",
+      "href": "OEBPS/5181035024980665104_2600-h-105.htm.html#pgepubid00111"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XXII",
+      "href": "OEBPS/5181035024980665104_2600-h-106.htm.html#pgepubid00112"
+    },
+    {
+      "depth": 0,
+      "label": "BOOK SIX: 1808 - 10",
+      "href": "OEBPS/5181035024980665104_2600-h-107.htm.html#pgepubid00113"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER I",
+      "href": "OEBPS/5181035024980665104_2600-h-107.htm.html#pgepubid00114"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER II",
+      "href": "OEBPS/5181035024980665104_2600-h-108.htm.html#pgepubid00115"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER III",
+      "href": "OEBPS/5181035024980665104_2600-h-109.htm.html#pgepubid00116"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER IV",
+      "href": "OEBPS/5181035024980665104_2600-h-110.htm.html#pgepubid00117"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER V",
+      "href": "OEBPS/5181035024980665104_2600-h-111.htm.html#pgepubid00118"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER VI",
+      "href": "OEBPS/5181035024980665104_2600-h-112.htm.html#pgepubid00119"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER VII",
+      "href": "OEBPS/5181035024980665104_2600-h-113.htm.html#pgepubid00120"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER VIII",
+      "href": "OEBPS/5181035024980665104_2600-h-114.htm.html#pgepubid00121"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER IX",
+      "href": "OEBPS/5181035024980665104_2600-h-115.htm.html#pgepubid00122"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER X",
+      "href": "OEBPS/5181035024980665104_2600-h-116.htm.html#pgepubid00123"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XI",
+      "href": "OEBPS/5181035024980665104_2600-h-117.htm.html#pgepubid00124"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XII",
+      "href": "OEBPS/5181035024980665104_2600-h-118.htm.html#pgepubid00125"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XIII",
+      "href": "OEBPS/5181035024980665104_2600-h-119.htm.html#pgepubid00126"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XIV",
+      "href": "OEBPS/5181035024980665104_2600-h-120.htm.html#pgepubid00127"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XV",
+      "href": "OEBPS/5181035024980665104_2600-h-121.htm.html#pgepubid00128"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XVI",
+      "href": "OEBPS/5181035024980665104_2600-h-122.htm.html#pgepubid00129"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XVII",
+      "href": "OEBPS/5181035024980665104_2600-h-123.htm.html#pgepubid00130"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XVIII",
+      "href": "OEBPS/5181035024980665104_2600-h-124.htm.html#pgepubid00131"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XIX",
+      "href": "OEBPS/5181035024980665104_2600-h-125.htm.html#pgepubid00132"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XX",
+      "href": "OEBPS/5181035024980665104_2600-h-126.htm.html#pgepubid00133"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XXI",
+      "href": "OEBPS/5181035024980665104_2600-h-127.htm.html#pgepubid00134"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XXII",
+      "href": "OEBPS/5181035024980665104_2600-h-128.htm.html#pgepubid00135"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XXIII",
+      "href": "OEBPS/5181035024980665104_2600-h-129.htm.html#pgepubid00136"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XXIV",
+      "href": "OEBPS/5181035024980665104_2600-h-130.htm.html#pgepubid00137"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XXV",
+      "href": "OEBPS/5181035024980665104_2600-h-131.htm.html#pgepubid00138"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XXVI",
+      "href": "OEBPS/5181035024980665104_2600-h-132.htm.html#pgepubid00139"
+    },
+    {
+      "depth": 0,
+      "label": "BOOK SEVEN: 1810 - 11",
+      "href": "OEBPS/5181035024980665104_2600-h-133.htm.html#pgepubid00140"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER I",
+      "href": "OEBPS/5181035024980665104_2600-h-133.htm.html#pgepubid00141"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER II",
+      "href": "OEBPS/5181035024980665104_2600-h-134.htm.html#pgepubid00142"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER III",
+      "href": "OEBPS/5181035024980665104_2600-h-135.htm.html#pgepubid00143"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER IV",
+      "href": "OEBPS/5181035024980665104_2600-h-136.htm.html#pgepubid00144"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER V",
+      "href": "OEBPS/5181035024980665104_2600-h-137.htm.html#pgepubid00145"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER VI",
+      "href": "OEBPS/5181035024980665104_2600-h-138.htm.html#pgepubid00146"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER VII",
+      "href": "OEBPS/5181035024980665104_2600-h-139.htm.html#pgepubid00147"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER VIII",
+      "href": "OEBPS/5181035024980665104_2600-h-140.htm.html#pgepubid00148"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER IX",
+      "href": "OEBPS/5181035024980665104_2600-h-141.htm.html#pgepubid00149"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER X",
+      "href": "OEBPS/5181035024980665104_2600-h-142.htm.html#pgepubid00150"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XI",
+      "href": "OEBPS/5181035024980665104_2600-h-143.htm.html#pgepubid00151"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XII",
+      "href": "OEBPS/5181035024980665104_2600-h-144.htm.html#pgepubid00152"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XIII",
+      "href": "OEBPS/5181035024980665104_2600-h-145.htm.html#pgepubid00153"
+    },
+    {
+      "depth": 0,
+      "label": "BOOK EIGHT: 1811 - 12",
+      "href": "OEBPS/5181035024980665104_2600-h-146.htm.html#pgepubid00154"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER I",
+      "href": "OEBPS/5181035024980665104_2600-h-146.htm.html#pgepubid00155"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER II",
+      "href": "OEBPS/5181035024980665104_2600-h-147.htm.html#pgepubid00156"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER III",
+      "href": "OEBPS/5181035024980665104_2600-h-148.htm.html#pgepubid00157"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER IV",
+      "href": "OEBPS/5181035024980665104_2600-h-149.htm.html#pgepubid00158"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER V",
+      "href": "OEBPS/5181035024980665104_2600-h-150.htm.html#pgepubid00159"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER VI",
+      "href": "OEBPS/5181035024980665104_2600-h-151.htm.html#pgepubid00160"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER VII",
+      "href": "OEBPS/5181035024980665104_2600-h-152.htm.html#pgepubid00161"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER VIII",
+      "href": "OEBPS/5181035024980665104_2600-h-153.htm.html#pgepubid00162"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER IX",
+      "href": "OEBPS/5181035024980665104_2600-h-154.htm.html#pgepubid00163"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER X",
+      "href": "OEBPS/5181035024980665104_2600-h-155.htm.html#pgepubid00164"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XI",
+      "href": "OEBPS/5181035024980665104_2600-h-156.htm.html#pgepubid00165"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XII",
+      "href": "OEBPS/5181035024980665104_2600-h-157.htm.html#pgepubid00166"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XIII",
+      "href": "OEBPS/5181035024980665104_2600-h-158.htm.html#pgepubid00167"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XIV",
+      "href": "OEBPS/5181035024980665104_2600-h-159.htm.html#pgepubid00168"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XV",
+      "href": "OEBPS/5181035024980665104_2600-h-160.htm.html#pgepubid00169"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XVI",
+      "href": "OEBPS/5181035024980665104_2600-h-161.htm.html#pgepubid00170"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XVII",
+      "href": "OEBPS/5181035024980665104_2600-h-162.htm.html#pgepubid00171"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XVIII",
+      "href": "OEBPS/5181035024980665104_2600-h-163.htm.html#pgepubid00172"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XIX",
+      "href": "OEBPS/5181035024980665104_2600-h-164.htm.html#pgepubid00173"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XX",
+      "href": "OEBPS/5181035024980665104_2600-h-165.htm.html#pgepubid00174"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XXI",
+      "href": "OEBPS/5181035024980665104_2600-h-166.htm.html#pgepubid00175"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XXII",
+      "href": "OEBPS/5181035024980665104_2600-h-167.htm.html#pgepubid00176"
+    },
+    {
+      "depth": 0,
+      "label": "BOOK NINE: 1812",
+      "href": "OEBPS/5181035024980665104_2600-h-168.htm.html#pgepubid00177"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER I",
+      "href": "OEBPS/5181035024980665104_2600-h-168.htm.html#pgepubid00178"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER II",
+      "href": "OEBPS/5181035024980665104_2600-h-169.htm.html#pgepubid00179"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER III",
+      "href": "OEBPS/5181035024980665104_2600-h-170.htm.html#pgepubid00180"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER IV",
+      "href": "OEBPS/5181035024980665104_2600-h-171.htm.html#pgepubid00181"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER V",
+      "href": "OEBPS/5181035024980665104_2600-h-172.htm.html#pgepubid00182"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER VI",
+      "href": "OEBPS/5181035024980665104_2600-h-173.htm.html#pgepubid00183"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER VII",
+      "href": "OEBPS/5181035024980665104_2600-h-174.htm.html#pgepubid00184"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER VIII",
+      "href": "OEBPS/5181035024980665104_2600-h-175.htm.html#pgepubid00185"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER IX",
+      "href": "OEBPS/5181035024980665104_2600-h-176.htm.html#pgepubid00186"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER X",
+      "href": "OEBPS/5181035024980665104_2600-h-177.htm.html#pgepubid00187"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XI",
+      "href": "OEBPS/5181035024980665104_2600-h-178.htm.html#pgepubid00188"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XII",
+      "href": "OEBPS/5181035024980665104_2600-h-179.htm.html#pgepubid00189"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XIII",
+      "href": "OEBPS/5181035024980665104_2600-h-180.htm.html#pgepubid00190"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XIV",
+      "href": "OEBPS/5181035024980665104_2600-h-181.htm.html#pgepubid00191"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XV",
+      "href": "OEBPS/5181035024980665104_2600-h-182.htm.html#pgepubid00192"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XVI",
+      "href": "OEBPS/5181035024980665104_2600-h-183.htm.html#pgepubid00193"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XVII",
+      "href": "OEBPS/5181035024980665104_2600-h-184.htm.html#pgepubid00194"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XVIII",
+      "href": "OEBPS/5181035024980665104_2600-h-185.htm.html#pgepubid00195"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XIX",
+      "href": "OEBPS/5181035024980665104_2600-h-186.htm.html#pgepubid00196"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XX",
+      "href": "OEBPS/5181035024980665104_2600-h-187.htm.html#pgepubid00197"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XXI",
+      "href": "OEBPS/5181035024980665104_2600-h-188.htm.html#pgepubid00198"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XXII",
+      "href": "OEBPS/5181035024980665104_2600-h-189.htm.html#pgepubid00199"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XXIII",
+      "href": "OEBPS/5181035024980665104_2600-h-190.htm.html#pgepubid00200"
+    },
+    {
+      "depth": 0,
+      "label": "BOOK TEN: 1812",
+      "href": "OEBPS/5181035024980665104_2600-h-191.htm.html#pgepubid00201"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER I",
+      "href": "OEBPS/5181035024980665104_2600-h-191.htm.html#pgepubid00202"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER II",
+      "href": "OEBPS/5181035024980665104_2600-h-192.htm.html#pgepubid00203"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER III",
+      "href": "OEBPS/5181035024980665104_2600-h-193.htm.html#pgepubid00204"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER IV",
+      "href": "OEBPS/5181035024980665104_2600-h-194.htm.html#pgepubid00205"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER V",
+      "href": "OEBPS/5181035024980665104_2600-h-195.htm.html#pgepubid00206"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER VI",
+      "href": "OEBPS/5181035024980665104_2600-h-196.htm.html#pgepubid00207"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER VII",
+      "href": "OEBPS/5181035024980665104_2600-h-197.htm.html#pgepubid00208"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER VIII",
+      "href": "OEBPS/5181035024980665104_2600-h-198.htm.html#pgepubid00209"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER IX",
+      "href": "OEBPS/5181035024980665104_2600-h-199.htm.html#pgepubid00210"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER X",
+      "href": "OEBPS/5181035024980665104_2600-h-200.htm.html#pgepubid00211"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XI",
+      "href": "OEBPS/5181035024980665104_2600-h-201.htm.html#pgepubid00212"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XII",
+      "href": "OEBPS/5181035024980665104_2600-h-202.htm.html#pgepubid00213"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XIII",
+      "href": "OEBPS/5181035024980665104_2600-h-203.htm.html#pgepubid00214"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XIV",
+      "href": "OEBPS/5181035024980665104_2600-h-204.htm.html#pgepubid00215"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XV",
+      "href": "OEBPS/5181035024980665104_2600-h-205.htm.html#pgepubid00216"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XVI",
+      "href": "OEBPS/5181035024980665104_2600-h-206.htm.html#pgepubid00217"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XVII",
+      "href": "OEBPS/5181035024980665104_2600-h-207.htm.html#pgepubid00218"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XVIII",
+      "href": "OEBPS/5181035024980665104_2600-h-208.htm.html#pgepubid00219"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XIX",
+      "href": "OEBPS/5181035024980665104_2600-h-209.htm.html#pgepubid00220"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XX",
+      "href": "OEBPS/5181035024980665104_2600-h-210.htm.html#pgepubid00221"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XXI",
+      "href": "OEBPS/5181035024980665104_2600-h-211.htm.html#pgepubid00222"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XXII",
+      "href": "OEBPS/5181035024980665104_2600-h-212.htm.html#pgepubid00223"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XXIII",
+      "href": "OEBPS/5181035024980665104_2600-h-213.htm.html#pgepubid00224"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XXIV",
+      "href": "OEBPS/5181035024980665104_2600-h-214.htm.html#pgepubid00225"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XXV",
+      "href": "OEBPS/5181035024980665104_2600-h-215.htm.html#pgepubid00226"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XXVI",
+      "href": "OEBPS/5181035024980665104_2600-h-216.htm.html#pgepubid00227"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XXVII",
+      "href": "OEBPS/5181035024980665104_2600-h-217.htm.html#pgepubid00228"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XXVIII",
+      "href": "OEBPS/5181035024980665104_2600-h-218.htm.html#pgepubid00229"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XXIX",
+      "href": "OEBPS/5181035024980665104_2600-h-219.htm.html#pgepubid00230"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XXX",
+      "href": "OEBPS/5181035024980665104_2600-h-220.htm.html#pgepubid00231"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XXXI",
+      "href": "OEBPS/5181035024980665104_2600-h-221.htm.html#pgepubid00232"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XXXII",
+      "href": "OEBPS/5181035024980665104_2600-h-222.htm.html#pgepubid00233"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XXXIII",
+      "href": "OEBPS/5181035024980665104_2600-h-223.htm.html#pgepubid00234"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XXXIV",
+      "href": "OEBPS/5181035024980665104_2600-h-224.htm.html#pgepubid00235"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XXXV",
+      "href": "OEBPS/5181035024980665104_2600-h-225.htm.html#pgepubid00236"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XXXVI",
+      "href": "OEBPS/5181035024980665104_2600-h-226.htm.html#pgepubid00237"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XXXVII",
+      "href": "OEBPS/5181035024980665104_2600-h-227.htm.html#pgepubid00238"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XXXVIII",
+      "href": "OEBPS/5181035024980665104_2600-h-228.htm.html#pgepubid00239"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XXXIX",
+      "href": "OEBPS/5181035024980665104_2600-h-229.htm.html#pgepubid00240"
+    },
+    {
+      "depth": 0,
+      "label": "BOOK ELEVEN: 1812",
+      "href": "OEBPS/5181035024980665104_2600-h-230.htm.html#pgepubid00241"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER I",
+      "href": "OEBPS/5181035024980665104_2600-h-230.htm.html#pgepubid00242"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER II",
+      "href": "OEBPS/5181035024980665104_2600-h-231.htm.html#pgepubid00243"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER III",
+      "href": "OEBPS/5181035024980665104_2600-h-232.htm.html#pgepubid00244"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER IV",
+      "href": "OEBPS/5181035024980665104_2600-h-233.htm.html#pgepubid00245"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER V",
+      "href": "OEBPS/5181035024980665104_2600-h-234.htm.html#pgepubid00246"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER VI",
+      "href": "OEBPS/5181035024980665104_2600-h-235.htm.html#pgepubid00247"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER VII",
+      "href": "OEBPS/5181035024980665104_2600-h-236.htm.html#pgepubid00248"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER VIII",
+      "href": "OEBPS/5181035024980665104_2600-h-237.htm.html#pgepubid00249"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER IX",
+      "href": "OEBPS/5181035024980665104_2600-h-238.htm.html#pgepubid00250"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER X",
+      "href": "OEBPS/5181035024980665104_2600-h-239.htm.html#pgepubid00251"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XI",
+      "href": "OEBPS/5181035024980665104_2600-h-240.htm.html#pgepubid00252"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XII",
+      "href": "OEBPS/5181035024980665104_2600-h-241.htm.html#pgepubid00253"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XIII",
+      "href": "OEBPS/5181035024980665104_2600-h-242.htm.html#pgepubid00254"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XIV",
+      "href": "OEBPS/5181035024980665104_2600-h-243.htm.html#pgepubid00255"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XV",
+      "href": "OEBPS/5181035024980665104_2600-h-244.htm.html#pgepubid00256"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XVI",
+      "href": "OEBPS/5181035024980665104_2600-h-245.htm.html#pgepubid00257"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XVII",
+      "href": "OEBPS/5181035024980665104_2600-h-246.htm.html#pgepubid00258"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XVIII",
+      "href": "OEBPS/5181035024980665104_2600-h-247.htm.html#pgepubid00259"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XIX",
+      "href": "OEBPS/5181035024980665104_2600-h-248.htm.html#pgepubid00260"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XX",
+      "href": "OEBPS/5181035024980665104_2600-h-249.htm.html#pgepubid00261"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XXI",
+      "href": "OEBPS/5181035024980665104_2600-h-250.htm.html#pgepubid00262"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XXII",
+      "href": "OEBPS/5181035024980665104_2600-h-251.htm.html#pgepubid00263"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XXIII",
+      "href": "OEBPS/5181035024980665104_2600-h-252.htm.html#pgepubid00264"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XXIV",
+      "href": "OEBPS/5181035024980665104_2600-h-253.htm.html#pgepubid00265"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XXV",
+      "href": "OEBPS/5181035024980665104_2600-h-254.htm.html#pgepubid00266"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XXVI",
+      "href": "OEBPS/5181035024980665104_2600-h-255.htm.html#pgepubid00267"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XXVII",
+      "href": "OEBPS/5181035024980665104_2600-h-256.htm.html#pgepubid00268"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XXVIII",
+      "href": "OEBPS/5181035024980665104_2600-h-257.htm.html#pgepubid00269"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XXIX",
+      "href": "OEBPS/5181035024980665104_2600-h-258.htm.html#pgepubid00270"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XXX",
+      "href": "OEBPS/5181035024980665104_2600-h-259.htm.html#pgepubid00271"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XXXI",
+      "href": "OEBPS/5181035024980665104_2600-h-260.htm.html#pgepubid00272"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XXXII",
+      "href": "OEBPS/5181035024980665104_2600-h-261.htm.html#pgepubid00273"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XXXIII",
+      "href": "OEBPS/5181035024980665104_2600-h-262.htm.html#pgepubid00274"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XXXIV",
+      "href": "OEBPS/5181035024980665104_2600-h-263.htm.html#pgepubid00275"
+    },
+    {
+      "depth": 0,
+      "label": "BOOK TWELVE: 1812",
+      "href": "OEBPS/5181035024980665104_2600-h-264.htm.html#pgepubid00276"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER I",
+      "href": "OEBPS/5181035024980665104_2600-h-264.htm.html#pgepubid00277"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER II",
+      "href": "OEBPS/5181035024980665104_2600-h-265.htm.html#pgepubid00278"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER III",
+      "href": "OEBPS/5181035024980665104_2600-h-266.htm.html#pgepubid00279"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER IV",
+      "href": "OEBPS/5181035024980665104_2600-h-267.htm.html#pgepubid00280"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER V",
+      "href": "OEBPS/5181035024980665104_2600-h-268.htm.html#pgepubid00281"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER VI",
+      "href": "OEBPS/5181035024980665104_2600-h-269.htm.html#pgepubid00282"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER VII",
+      "href": "OEBPS/5181035024980665104_2600-h-270.htm.html#pgepubid00283"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER VIII",
+      "href": "OEBPS/5181035024980665104_2600-h-271.htm.html#pgepubid00284"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER IX",
+      "href": "OEBPS/5181035024980665104_2600-h-272.htm.html#pgepubid00285"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER X",
+      "href": "OEBPS/5181035024980665104_2600-h-273.htm.html#pgepubid00286"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XI",
+      "href": "OEBPS/5181035024980665104_2600-h-274.htm.html#pgepubid00287"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XII",
+      "href": "OEBPS/5181035024980665104_2600-h-275.htm.html#pgepubid00288"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XIII",
+      "href": "OEBPS/5181035024980665104_2600-h-276.htm.html#pgepubid00289"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XIV",
+      "href": "OEBPS/5181035024980665104_2600-h-277.htm.html#pgepubid00290"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XV",
+      "href": "OEBPS/5181035024980665104_2600-h-278.htm.html#pgepubid00291"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XVI",
+      "href": "OEBPS/5181035024980665104_2600-h-279.htm.html#pgepubid00292"
+    },
+    {
+      "depth": 0,
+      "label": "BOOK THIRTEEN: 1812",
+      "href": "OEBPS/5181035024980665104_2600-h-280.htm.html#pgepubid00293"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER I",
+      "href": "OEBPS/5181035024980665104_2600-h-280.htm.html#pgepubid00294"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER II",
+      "href": "OEBPS/5181035024980665104_2600-h-281.htm.html#pgepubid00295"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER III",
+      "href": "OEBPS/5181035024980665104_2600-h-282.htm.html#pgepubid00296"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER IV",
+      "href": "OEBPS/5181035024980665104_2600-h-283.htm.html#pgepubid00297"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER V",
+      "href": "OEBPS/5181035024980665104_2600-h-284.htm.html#pgepubid00298"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER VI",
+      "href": "OEBPS/5181035024980665104_2600-h-285.htm.html#pgepubid00299"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER VII",
+      "href": "OEBPS/5181035024980665104_2600-h-286.htm.html#pgepubid00300"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER VIII",
+      "href": "OEBPS/5181035024980665104_2600-h-287.htm.html#pgepubid00301"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER IX",
+      "href": "OEBPS/5181035024980665104_2600-h-288.htm.html#pgepubid00302"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER X",
+      "href": "OEBPS/5181035024980665104_2600-h-289.htm.html#pgepubid00303"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XI",
+      "href": "OEBPS/5181035024980665104_2600-h-290.htm.html#pgepubid00304"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XII",
+      "href": "OEBPS/5181035024980665104_2600-h-291.htm.html#pgepubid00305"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XIII",
+      "href": "OEBPS/5181035024980665104_2600-h-292.htm.html#pgepubid00306"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XIV",
+      "href": "OEBPS/5181035024980665104_2600-h-293.htm.html#pgepubid00307"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XV",
+      "href": "OEBPS/5181035024980665104_2600-h-294.htm.html#pgepubid00308"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XVI",
+      "href": "OEBPS/5181035024980665104_2600-h-295.htm.html#pgepubid00309"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XVII",
+      "href": "OEBPS/5181035024980665104_2600-h-296.htm.html#pgepubid00310"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XVIII",
+      "href": "OEBPS/5181035024980665104_2600-h-297.htm.html#pgepubid00311"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XIX",
+      "href": "OEBPS/5181035024980665104_2600-h-298.htm.html#pgepubid00312"
+    },
+    {
+      "depth": 0,
+      "label": "BOOK FOURTEEN: 1812",
+      "href": "OEBPS/5181035024980665104_2600-h-299.htm.html#pgepubid00313"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER I",
+      "href": "OEBPS/5181035024980665104_2600-h-299.htm.html#pgepubid00314"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER II",
+      "href": "OEBPS/5181035024980665104_2600-h-300.htm.html#pgepubid00315"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER III",
+      "href": "OEBPS/5181035024980665104_2600-h-301.htm.html#pgepubid00316"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER IV",
+      "href": "OEBPS/5181035024980665104_2600-h-302.htm.html#pgepubid00317"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER V",
+      "href": "OEBPS/5181035024980665104_2600-h-303.htm.html#pgepubid00318"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER VI",
+      "href": "OEBPS/5181035024980665104_2600-h-304.htm.html#pgepubid00319"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER VII",
+      "href": "OEBPS/5181035024980665104_2600-h-305.htm.html#pgepubid00320"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER VIII",
+      "href": "OEBPS/5181035024980665104_2600-h-306.htm.html#pgepubid00321"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER IX",
+      "href": "OEBPS/5181035024980665104_2600-h-307.htm.html#pgepubid00322"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER X",
+      "href": "OEBPS/5181035024980665104_2600-h-308.htm.html#pgepubid00323"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XI",
+      "href": "OEBPS/5181035024980665104_2600-h-309.htm.html#pgepubid00324"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XII",
+      "href": "OEBPS/5181035024980665104_2600-h-310.htm.html#pgepubid00325"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XIII",
+      "href": "OEBPS/5181035024980665104_2600-h-311.htm.html#pgepubid00326"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XIV",
+      "href": "OEBPS/5181035024980665104_2600-h-312.htm.html#pgepubid00327"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XV",
+      "href": "OEBPS/5181035024980665104_2600-h-313.htm.html#pgepubid00328"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XVI",
+      "href": "OEBPS/5181035024980665104_2600-h-314.htm.html#pgepubid00329"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XVII",
+      "href": "OEBPS/5181035024980665104_2600-h-315.htm.html#pgepubid00330"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XVIII",
+      "href": "OEBPS/5181035024980665104_2600-h-316.htm.html#pgepubid00331"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XIX",
+      "href": "OEBPS/5181035024980665104_2600-h-317.htm.html#pgepubid00332"
+    },
+    {
+      "depth": 0,
+      "label": "BOOK FIFTEEN: 1812 - 13",
+      "href": "OEBPS/5181035024980665104_2600-h-318.htm.html#pgepubid00333"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER I",
+      "href": "OEBPS/5181035024980665104_2600-h-318.htm.html#pgepubid00334"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER II",
+      "href": "OEBPS/5181035024980665104_2600-h-319.htm.html#pgepubid00335"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER III",
+      "href": "OEBPS/5181035024980665104_2600-h-320.htm.html#pgepubid00336"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER IV",
+      "href": "OEBPS/5181035024980665104_2600-h-321.htm.html#pgepubid00337"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER V",
+      "href": "OEBPS/5181035024980665104_2600-h-322.htm.html#pgepubid00338"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER VI",
+      "href": "OEBPS/5181035024980665104_2600-h-323.htm.html#pgepubid00339"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER VII",
+      "href": "OEBPS/5181035024980665104_2600-h-324.htm.html#pgepubid00340"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER VIII",
+      "href": "OEBPS/5181035024980665104_2600-h-325.htm.html#pgepubid00341"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER IX",
+      "href": "OEBPS/5181035024980665104_2600-h-326.htm.html#pgepubid00342"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER X",
+      "href": "OEBPS/5181035024980665104_2600-h-327.htm.html#pgepubid00343"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XI",
+      "href": "OEBPS/5181035024980665104_2600-h-328.htm.html#pgepubid00344"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XII",
+      "href": "OEBPS/5181035024980665104_2600-h-329.htm.html#pgepubid00345"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XIII",
+      "href": "OEBPS/5181035024980665104_2600-h-330.htm.html#pgepubid00346"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XIV",
+      "href": "OEBPS/5181035024980665104_2600-h-331.htm.html#pgepubid00347"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XV",
+      "href": "OEBPS/5181035024980665104_2600-h-332.htm.html#pgepubid00348"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XVI",
+      "href": "OEBPS/5181035024980665104_2600-h-333.htm.html#pgepubid00349"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XVII",
+      "href": "OEBPS/5181035024980665104_2600-h-334.htm.html#pgepubid00350"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XVIII",
+      "href": "OEBPS/5181035024980665104_2600-h-335.htm.html#pgepubid00351"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XIX",
+      "href": "OEBPS/5181035024980665104_2600-h-336.htm.html#pgepubid00352"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XX",
+      "href": "OEBPS/5181035024980665104_2600-h-337.htm.html#pgepubid00353"
+    },
+    {
+      "depth": 0,
+      "label": "FIRST EPILOGUE: 1813 - 20",
+      "href": "OEBPS/5181035024980665104_2600-h-338.htm.html#pgepubid00354"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER I",
+      "href": "OEBPS/5181035024980665104_2600-h-338.htm.html#pgepubid00355"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER II",
+      "href": "OEBPS/5181035024980665104_2600-h-339.htm.html#pgepubid00356"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER III",
+      "href": "OEBPS/5181035024980665104_2600-h-340.htm.html#pgepubid00357"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER IV",
+      "href": "OEBPS/5181035024980665104_2600-h-341.htm.html#pgepubid00358"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER V",
+      "href": "OEBPS/5181035024980665104_2600-h-342.htm.html#pgepubid00359"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER VI",
+      "href": "OEBPS/5181035024980665104_2600-h-343.htm.html#pgepubid00360"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER VII",
+      "href": "OEBPS/5181035024980665104_2600-h-344.htm.html#pgepubid00361"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER VIII",
+      "href": "OEBPS/5181035024980665104_2600-h-345.htm.html#pgepubid00362"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER IX",
+      "href": "OEBPS/5181035024980665104_2600-h-346.htm.html#pgepubid00363"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER X",
+      "href": "OEBPS/5181035024980665104_2600-h-347.htm.html#pgepubid00364"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XI",
+      "href": "OEBPS/5181035024980665104_2600-h-348.htm.html#pgepubid00365"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XII",
+      "href": "OEBPS/5181035024980665104_2600-h-349.htm.html#pgepubid00366"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XIII",
+      "href": "OEBPS/5181035024980665104_2600-h-350.htm.html#pgepubid00367"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XIV",
+      "href": "OEBPS/5181035024980665104_2600-h-351.htm.html#pgepubid00368"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XV",
+      "href": "OEBPS/5181035024980665104_2600-h-352.htm.html#pgepubid00369"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XVI",
+      "href": "OEBPS/5181035024980665104_2600-h-353.htm.html#pgepubid00370"
+    },
+    {
+      "depth": 0,
+      "label": "SECOND EPILOGUE",
+      "href": "OEBPS/5181035024980665104_2600-h-354.htm.html#pgepubid00371"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER I",
+      "href": "OEBPS/5181035024980665104_2600-h-354.htm.html#pgepubid00372"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER II",
+      "href": "OEBPS/5181035024980665104_2600-h-355.htm.html#pgepubid00373"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER III",
+      "href": "OEBPS/5181035024980665104_2600-h-356.htm.html#pgepubid00374"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER IV",
+      "href": "OEBPS/5181035024980665104_2600-h-357.htm.html#pgepubid00375"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER V",
+      "href": "OEBPS/5181035024980665104_2600-h-358.htm.html#pgepubid00376"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER VI",
+      "href": "OEBPS/5181035024980665104_2600-h-359.htm.html#pgepubid00377"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER VII",
+      "href": "OEBPS/5181035024980665104_2600-h-360.htm.html#pgepubid00378"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER VIII",
+      "href": "OEBPS/5181035024980665104_2600-h-361.htm.html#pgepubid00379"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER IX",
+      "href": "OEBPS/5181035024980665104_2600-h-362.htm.html#pgepubid00380"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER X",
+      "href": "OEBPS/5181035024980665104_2600-h-363.htm.html#pgepubid00381"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XI",
+      "href": "OEBPS/5181035024980665104_2600-h-364.htm.html#pgepubid00382"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER XII",
+      "href": "OEBPS/5181035024980665104_2600-h-365.htm.html#pgepubid00383"
+    },
+    {
+      "depth": 0,
+      "label": "THE FULL PROJECT GUTENBERG™ LICENSE",
+      "href": "OEBPS/5181035024980665104_2600-h-365.htm.html#pg-footer-heading"
+    }
+  ],
+  "chunkCount": 11741,
+  "fullTextSha1": "00f69ed4699954357aa815f51979e3e628f865e9",
+  "sections": [
+    {
+      "href": "OEBPS/wrap0000.html",
+      "blockCount": 1,
+      "kinds": {
+        "paragraph": 1
+      },
+      "textSha1": "bcf399308732f6113aebe29311b1f286b681d073",
+      "sample": "[image]"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-0.htm.html",
+      "blockCount": 16,
+      "kinds": {
+        "heading": 4,
+        "paragraph": 9,
+        "hr": 2,
+        "table": 1
+      },
+      "textSha1": "511b59169a0e67d1a0b21658506f22083fb5f857",
+      "sample": "The Project Gutenberg eBook of War and Peace\n\nThis eBook is for the use of anyone anywhere in the Un"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-1.htm.html",
+      "blockCount": 44,
+      "kinds": {
+        "heading": 2,
+        "paragraph": 42
+      },
+      "textSha1": "cf01946f98620cfcff894af11035d601ec215f1e",
+      "sample": "BOOK ONE: 1805\n\nCHAPTER I\n\n“Well, Prince, so Genoa and Lucca are now just family estates of the Buon"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-2.htm.html",
+      "blockCount": 19,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 18
+      },
+      "textSha1": "e17c617b2bb27b7bd0567b8b5594b2820eb58980",
+      "sample": "CHAPTER II\n\nAnna Pávlovna’s drawing room was gradually filling. The highest Petersburg society was a"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-3.htm.html",
+      "blockCount": 32,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 31
+      },
+      "textSha1": "8aa7c4676b00df7ce5ae27407d5092c3c9e2a9be",
+      "sample": "CHAPTER III\n\nAnna Pávlovna’s reception was in full swing. The spindles hummed steadily and ceaseless"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-4.htm.html",
+      "blockCount": 39,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 38
+      },
+      "textSha1": "3e8c08b8367d7dd7ad0cfc48abf6342fe2cca098",
+      "sample": "CHAPTER IV\n\nJust then another visitor entered the drawing room: Prince Andrew Bolkónski, the little "
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-5.htm.html",
+      "blockCount": 59,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 58
+      },
+      "textSha1": "590d8f19a6ddf27635cff293a03659d417281e2d",
+      "sample": "CHAPTER V\n\n“And what do you think of this latest comedy, the coronation at Milan?” asked Anna Pávlov"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-6.htm.html",
+      "blockCount": 44,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 43
+      },
+      "textSha1": "5d157b2fdf5e0dd437df51ca5ac4623633b2ed14",
+      "sample": "CHAPTER VI\n\nHaving thanked Anna Pávlovna for her charming soiree, the guests began to take their lea"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-7.htm.html",
+      "blockCount": 34,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 33
+      },
+      "textSha1": "ab95c714ae5da1df6407d9928b0cac4b85324527",
+      "sample": "CHAPTER VII\n\nThe rustle of a woman’s dress was heard in the next room. Prince Andrew shook himself a"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-8.htm.html",
+      "blockCount": 24,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 23
+      },
+      "textSha1": "6e690f5a3d5690857987a26fd1432049a1902333",
+      "sample": "CHAPTER VIII\n\nThe friends were silent. Neither cared to begin talking. Pierre continually glanced at"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-9.htm.html",
+      "blockCount": 57,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 56
+      },
+      "textSha1": "c2cd8b85304fafc0bbb0f7bea30eb3a60b709129",
+      "sample": "CHAPTER IX\n\nIt was past one o’clock when Pierre left his friend. It was a cloudless, northern, summe"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-10.htm.html",
+      "blockCount": 31,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 30
+      },
+      "textSha1": "f64c056b65597d6f96b58a4bfcae3350fdbe9b08",
+      "sample": "CHAPTER X\n\nPrince Vasíli kept the promise he had given to Princess Drubetskáya who had spoken to him"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-11.htm.html",
+      "blockCount": 18,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 17
+      },
+      "textSha1": "fcc2e82269fe7c23a987584ddf703af0ae160d90",
+      "sample": "CHAPTER XI\n\nSilence ensued. The countess looked at her callers, smiling affably, but not concealing "
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-12.htm.html",
+      "blockCount": 32,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 31
+      },
+      "textSha1": "ebef7fe788d71f1168c3b1f22a25abcd100b1b72",
+      "sample": "CHAPTER XII\n\nThe only young people remaining in the drawing room, not counting the young lady visito"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-13.htm.html",
+      "blockCount": 35,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 34
+      },
+      "textSha1": "37b827231b7ce50225be0c3ca6c332f5ff616d39",
+      "sample": "CHAPTER XIII\n\nWhen Natásha ran out of the drawing room she only went as far as the conservatory. The"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-14.htm.html",
+      "blockCount": 42,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 41
+      },
+      "textSha1": "69c428440187a40c2ec0262882707661ee0e95bc",
+      "sample": "CHAPTER XIV\n\nAfter receiving her visitors, the countess was so tired that she gave orders to admit n"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-15.htm.html",
+      "blockCount": 48,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 47
+      },
+      "textSha1": "be10afb893200c8ba605a808972f12e1008408e1",
+      "sample": "CHAPTER XV\n\n“My dear Borís,” said Princess Anna Mikháylovna to her son as Countess Rostóva’s carriag"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-16.htm.html",
+      "blockCount": 51,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 50
+      },
+      "textSha1": "5688a46e2c6016d47539ea4972b8b39f1aab3a86",
+      "sample": "CHAPTER XVI\n\nPierre, after all, had not managed to choose a career for himself in Petersburg, and ha"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-17.htm.html",
+      "blockCount": 30,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 29
+      },
+      "textSha1": "a816e42cc37eb47c50a9ce6b27fe0b5c2e67e4cf",
+      "sample": "CHAPTER XVII\n\nAfter Anna Mikháylovna had driven off with her son to visit Count Cyril Vladímirovich "
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-18.htm.html",
+      "blockCount": 38,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 37
+      },
+      "textSha1": "73acde027c03ff07c0ae81fd9bafd73c2e133d28",
+      "sample": "CHAPTER XVIII\n\nCountess Rostóva, with her daughters and a large number of guests, was already seated"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-19.htm.html",
+      "blockCount": 47,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 46
+      },
+      "textSha1": "4bd91b0977795dd184cd4bb200ae513d1c53f2f5",
+      "sample": "CHAPTER XIX\n\nAt the men’s end of the table the talk grew more and more animated. The colonel told th"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-20.htm.html",
+      "blockCount": 47,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 46
+      },
+      "textSha1": "ced294c251116aca16612a2b566334ad97515fb6",
+      "sample": "CHAPTER XX\n\nThe card tables were drawn out, sets made up for boston, and the count’s visitors settle"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-21.htm.html",
+      "blockCount": 81,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 80
+      },
+      "textSha1": "b9fa4c8a8c61cc5677395d8bb38e29eadaf3f8c0",
+      "sample": "CHAPTER XXI\n\nWhile in the Rostóvs’ ballroom the sixth anglaise was being danced, to a tune in which "
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-22.htm.html",
+      "blockCount": 28,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 27
+      },
+      "textSha1": "c7caac02b8844b32fec60c6fa3cf1cab9dac080f",
+      "sample": "CHAPTER XXII\n\nWhile these conversations were going on in the reception room and the princess’ room, "
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-23.htm.html",
+      "blockCount": 16,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 15
+      },
+      "textSha1": "5d359f1f6a6214cd1aed4701c4f0251a9a39d38b",
+      "sample": "CHAPTER XXIII\n\nPierre well knew this large room divided by columns and an arch, its walls hung round"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-24.htm.html",
+      "blockCount": 44,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 43
+      },
+      "textSha1": "b2e8722433d36f804a1e202a44e506d0842fc807",
+      "sample": "CHAPTER XXIV\n\nThere was now no one in the reception room except Prince Vasíli and the eldest princes"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-25.htm.html",
+      "blockCount": 46,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 45
+      },
+      "textSha1": "fe84436c871af5813f8a17114b1b2c8314805737",
+      "sample": "CHAPTER XXV\n\nAt Bald Hills, Prince Nicholas Andréevich Bolkónski’s estate, the arrival of young Prin"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-26.htm.html",
+      "blockCount": 51,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 50
+      },
+      "textSha1": "217991c1586efe6aa49a2140106cb2e541c6e89f",
+      "sample": "CHAPTER XXVI\n\nThe gray-haired valet was sitting drowsily listening to the snoring of the prince, who"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-27.htm.html",
+      "blockCount": 35,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 34
+      },
+      "textSha1": "46c65eb183583bf253640515321ecee623f5d9c7",
+      "sample": "CHAPTER XXVII\n\nAt the appointed hour the prince, powdered and shaven, entered the dining room where "
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-28.htm.html",
+      "blockCount": 98,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 97
+      },
+      "textSha1": "294259a55b0106cc7d5ae08aecffee625a3b187b",
+      "sample": "CHAPTER XXVIII\n\nPrince Andrew was to leave next evening. The old prince, not altering his routine, r"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-29.htm.html",
+      "blockCount": 41,
+      "kinds": {
+        "heading": 2,
+        "paragraph": 39
+      },
+      "textSha1": "62827445962aa1bd5f45be952d946f087ceb90b9",
+      "sample": "BOOK TWO: 1805\n\nCHAPTER I\n\nIn October, 1805, a Russian army was occupying the villages and towns of "
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-30.htm.html",
+      "blockCount": 87,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 86
+      },
+      "textSha1": "ede6881f4308cab6510122b244028f6a6859cd29",
+      "sample": "CHAPTER II\n\n“He’s coming!” shouted the signaler at that moment.\n\nThe regimental commander, flushing,"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-31.htm.html",
+      "blockCount": 62,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 61
+      },
+      "textSha1": "93a7b37886adaba74c3b6adc42dad0b050cd3e77",
+      "sample": "CHAPTER III\n\nOn returning from the review, Kutúzov took the Austrian general into his private room a"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-32.htm.html",
+      "blockCount": 130,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 129
+      },
+      "textSha1": "71729a2185129de937b1470a1114a120df14ac1d",
+      "sample": "CHAPTER IV\n\nThe Pávlograd Hussars were stationed two miles from Braunau. The squadron in which Nicho"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-33.htm.html",
+      "blockCount": 43,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 42
+      },
+      "textSha1": "353f4055db25316644227809440a961e07f29aa9",
+      "sample": "CHAPTER V\n\nThat same evening there was an animated discussion among the squadron’s officers in Denís"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-34.htm.html",
+      "blockCount": 30,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 29
+      },
+      "textSha1": "f8ff60b8ea60cc3d5fa9f38e0b95b257ea64ced8",
+      "sample": "CHAPTER VI\n\nKutúzov fell back toward Vienna, destroying behind him the bridges over the rivers Inn ("
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-35.htm.html",
+      "blockCount": 51,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 50
+      },
+      "textSha1": "41a0cc16ca991539cca595edef94a38a8a02630d",
+      "sample": "CHAPTER VII\n\nTwo of the enemy’s shots had already flown across the bridge, where there was a crush. "
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-36.htm.html",
+      "blockCount": 72,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 71
+      },
+      "textSha1": "256862535f3939197be6fd102314f2f2a1c69cfd",
+      "sample": "CHAPTER VIII\n\nThe last of the infantry hurriedly crossed the bridge, squeezing together as they appr"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-37.htm.html",
+      "blockCount": 25,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 24
+      },
+      "textSha1": "af5649ac04a91435c553ada95d875fe489c6ed48",
+      "sample": "CHAPTER IX\n\nPursued by the French army of a hundred thousand men under the command of Bonaparte, enc"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-38.htm.html",
+      "blockCount": 45,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 44
+      },
+      "textSha1": "4bb782c035cf54e123fd961cc511259198fa988c",
+      "sample": "CHAPTER X\n\nPrince Andrew stayed at Brünn with Bilíbin, a Russian acquaintance of his in the diplomat"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-39.htm.html",
+      "blockCount": 30,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 29
+      },
+      "textSha1": "62891a99719236390eafb9785ad66481571eb4e6",
+      "sample": "CHAPTER XI\n\nNext day he woke late. Recalling his recent impressions, the first thought that came int"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-40.htm.html",
+      "blockCount": 64,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 63
+      },
+      "textSha1": "509927de4b3313c155dde783c3ea8c5bdf0cede1",
+      "sample": "CHAPTER XII\n\nAt the levee Prince Andrew stood among the Austrian officers as he had been told to, an"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-41.htm.html",
+      "blockCount": 64,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 63
+      },
+      "textSha1": "d2843ddce60a3871fd630481fc91569d71529802",
+      "sample": "CHAPTER XIII\n\nThat same night, having taken leave of the Minister of War, Bolkónski set off to rejoi"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-42.htm.html",
+      "blockCount": 16,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 15
+      },
+      "textSha1": "8509a37c9adb3309c06aec2314c783d5c65ec896",
+      "sample": "CHAPTER XIV\n\nOn November 1 Kutúzov had received, through a spy, news that the army he commanded was "
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-43.htm.html",
+      "blockCount": 53,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 52
+      },
+      "textSha1": "2c865ab2884a8f00ed332aada1999bdf795fbe9e",
+      "sample": "CHAPTER XV\n\nBetween three and four o’clock in the afternoon Prince Andrew, who had persisted in his "
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-44.htm.html",
+      "blockCount": 14,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 13
+      },
+      "textSha1": "1a8aa4b68d200b999dd2f8683da4d43ce4b9a1ed",
+      "sample": "CHAPTER XVI\n\nHaving ridden round the whole line from right flank to left, Prince Andrew made his way"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-45.htm.html",
+      "blockCount": 26,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 25
+      },
+      "textSha1": "5868de2af66801ba1044b31f36db0b2214601570",
+      "sample": "CHAPTER XVII\n\nMounting his horse again Prince Andrew lingered with the battery, looking at the puff "
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-46.htm.html",
+      "blockCount": 15,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 14
+      },
+      "textSha1": "839f831414fd18e71fc568f6c975a28c708162fe",
+      "sample": "CHAPTER XVIII\n\nPrince Bagratión, having reached the highest point of our right flank, began riding d"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-47.htm.html",
+      "blockCount": 25,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 24
+      },
+      "textSha1": "d927c6ef7d5275acdd3f026b80ed2adf4175e05e",
+      "sample": "CHAPTER XIX\n\nThe attack of the Sixth Chasseurs secured the retreat of our right flank. In the center"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-48.htm.html",
+      "blockCount": 42,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 41
+      },
+      "textSha1": "e37f11b25ec07ac7af1a842ce6d89824c0aa8e40",
+      "sample": "CHAPTER XX\n\nThe infantry regiments that had been caught unawares in the outskirts of the wood ran ou"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-49.htm.html",
+      "blockCount": 72,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 71
+      },
+      "textSha1": "a60009b3da2a2573471445f84cd3785b00b81615",
+      "sample": "CHAPTER XXI\n\nThe wind had fallen and black clouds, merging with the powder smoke, hung low over the "
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-50.htm.html",
+      "blockCount": 39,
+      "kinds": {
+        "heading": 2,
+        "paragraph": 37
+      },
+      "textSha1": "b16566ffbec1b0e57adb816117b4471655c02bf0",
+      "sample": "BOOK THREE: 1805\n\nCHAPTER I\n\nPrince Vasíli was not a man who deliberately thought out his plans. Sti"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-51.htm.html",
+      "blockCount": 53,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 52
+      },
+      "textSha1": "4d6e365d199151c8ef31f496afe6c727865eed60",
+      "sample": "CHAPTER II\n\nIn November, 1805, Prince Vasíli had to go on a tour of inspection in four different pro"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-52.htm.html",
+      "blockCount": 72,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 71
+      },
+      "textSha1": "4d058586581637e7ae63cf577283b3ff4d057d21",
+      "sample": "CHAPTER III\n\nOld Prince Nicholas Bolkónski received a letter from Prince Vasíli in November, 1805, a"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-53.htm.html",
+      "blockCount": 55,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 54
+      },
+      "textSha1": "8c1c287bc2400528bc63c277ecea50e5727ef9a4",
+      "sample": "CHAPTER IV\n\nWhen Princess Mary came down, Prince Vasíli and his son were already in the drawing room"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-54.htm.html",
+      "blockCount": 50,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 49
+      },
+      "textSha1": "5ae14ce2312e8f67488c3be6a35d644fe6483329",
+      "sample": "CHAPTER V\n\nThey all separated, but, except Anatole who fell asleep as soon as he got into bed, all k"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-55.htm.html",
+      "blockCount": 64,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 63
+      },
+      "textSha1": "191a9077bda2efd25f7af4f8539b00e945b629db",
+      "sample": "CHAPTER VI\n\nIt was long since the Rostóvs had news of Nicholas. Not till midwinter was the count at "
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-56.htm.html",
+      "blockCount": 69,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 68
+      },
+      "textSha1": "bdcebc69b988d0d04a1eef07a361958120e4a611",
+      "sample": "CHAPTER VII\n\nOn the twelfth of November, Kutúzov’s active army, in camp before Olmütz, was preparing"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-57.htm.html",
+      "blockCount": 35,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 34
+      },
+      "textSha1": "01dc4bb53bc3f76aba822eda34be1e4a8fe707ac",
+      "sample": "CHAPTER VIII\n\nThe day after Rostóv had been to see Borís, a review was held of the Austrian and Russ"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-58.htm.html",
+      "blockCount": 39,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 38
+      },
+      "textSha1": "1fa3dc051fb3332714977397ec556d8306c75d7d",
+      "sample": "CHAPTER IX\n\nThe day after the review, Borís, in his best uniform and with his comrade Berg’s best wi"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-59.htm.html",
+      "blockCount": 36,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 35
+      },
+      "textSha1": "83c438efcdc9b89524404f4cabcd658c2cd5290d",
+      "sample": "CHAPTER X\n\nAt dawn on the sixteenth of November, Denísov’s squadron, in which Nicholas Rostóv served"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-60.htm.html",
+      "blockCount": 33,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 32
+      },
+      "textSha1": "928aaaf682ff9a71279fe0210d1956adfeecb9b1",
+      "sample": "CHAPTER XI\n\nThe next day the Emperor stopped at Wischau, and Villier, his physician, was repeatedly "
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-61.htm.html",
+      "blockCount": 37,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 36
+      },
+      "textSha1": "76a9d8db673e8be448d5e9aaad354571d7348e0b",
+      "sample": "CHAPTER XII\n\nShortly after nine o’clock that evening, Weyrother drove with his plans to Kutúzov’s qu"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-62.htm.html",
+      "blockCount": 44,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 43
+      },
+      "textSha1": "70fd26efd7f0f92e098c58a34139d65f4ebb781e",
+      "sample": "CHAPTER XIII\n\nThat same night, Rostóv was with a platoon on skirmishing duty in front of Bagratión’s"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-63.htm.html",
+      "blockCount": 28,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 27
+      },
+      "textSha1": "48d270a2c66011fff888a6231d43978e23a4b72c",
+      "sample": "CHAPTER XIV\n\nAt five in the morning it was still quite dark. The troops of the center, the reserves,"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-64.htm.html",
+      "blockCount": 47,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 46
+      },
+      "textSha1": "a9f9231732ae4c82229508cc4dbb38878c8e3558",
+      "sample": "CHAPTER XV\n\nAt eight o’clock Kutúzov rode to Pratzen at the head of the fourth column, Milorádovich’"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-65.htm.html",
+      "blockCount": 26,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 25
+      },
+      "textSha1": "c65b727366e03238443519588d212bd4442aa9a1",
+      "sample": "CHAPTER XVI\n\nKutúzov accompanied by his adjutants rode at a walking pace behind the carabineers.\n\nWh"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-66.htm.html",
+      "blockCount": 46,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 45
+      },
+      "textSha1": "5f0e31082eff1bf2e8d566c022582ae2db69fd68",
+      "sample": "CHAPTER XVII\n\nOn our right flank commanded by Bagratión, at nine o’clock the battle had not yet begu"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-67.htm.html",
+      "blockCount": 47,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 46
+      },
+      "textSha1": "b0494959f6666a04d326e4092764cb59f22bd9a5",
+      "sample": "CHAPTER XVIII\n\nRostóv had been ordered to look for Kutúzov and the Emperor near the village of Pratz"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-68.htm.html",
+      "blockCount": 44,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 43
+      },
+      "textSha1": "bdf8aaf9626f643391ab278c167178d128d6cbb5",
+      "sample": "CHAPTER XIX\n\nOn the Pratzen Heights, where he had fallen with the flagstaff in his hand, lay Prince "
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-69.htm.html",
+      "blockCount": 97,
+      "kinds": {
+        "heading": 2,
+        "paragraph": 95
+      },
+      "textSha1": "6758a071077bb97297918ef8cab3456d609c147f",
+      "sample": "BOOK FOUR: 1806\n\nCHAPTER I\n\nEarly in the year 1806 Nicholas Rostóv returned home on leave. Denísov w"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-70.htm.html",
+      "blockCount": 37,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 36
+      },
+      "textSha1": "4ea0d6d716ac77b258be1d543c5add8638dc4b6d",
+      "sample": "CHAPTER II\n\nOn his return to Moscow from the army, Nicholas Rostóv was welcomed by his home circle a"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-71.htm.html",
+      "blockCount": 21,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 20
+      },
+      "textSha1": "f468a3c298e57c5979d332ca8581428beea4b037",
+      "sample": "CHAPTER III\n\nOn that third of March, all the rooms in the English Club were filled with a hum of con"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-72.htm.html",
+      "blockCount": 37,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 36
+      },
+      "textSha1": "688d884b922ba8f290c74ffd4b218df8b8ba0cda",
+      "sample": "CHAPTER IV\n\nPierre sat opposite Dólokhov and Nicholas Rostóv. As usual, he ate and drank much, and e"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-73.htm.html",
+      "blockCount": 27,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 26
+      },
+      "textSha1": "c3de0e2d47f72b09ef875fcd4f7874368f783e34",
+      "sample": "CHAPTER V\n\n“Well, begin!” said Dólokhov.\n\n“All right,” said Pierre, still smiling in the same way. A"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-74.htm.html",
+      "blockCount": 40,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 39
+      },
+      "textSha1": "c3b4ee0a6d905175e12d305721c92b6813f3f8c1",
+      "sample": "CHAPTER VI\n\nPierre had of late rarely seen his wife alone. Both in Petersburg and in Moscow their ho"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-75.htm.html",
+      "blockCount": 29,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 28
+      },
+      "textSha1": "4b9ed1cce1bf651c7d4c0a2e3888b8d466a00834",
+      "sample": "CHAPTER VII\n\nTwo months had elapsed since the news of the battle of Austerlitz and the loss of Princ"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-76.htm.html",
+      "blockCount": 40,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 39
+      },
+      "textSha1": "db25a33e1bd0961245b74858a20571a80af7b15d",
+      "sample": "CHAPTER VIII\n\n“Dearest,” said the little princess after breakfast on the morning of the nineteenth M"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-77.htm.html",
+      "blockCount": 21,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 20
+      },
+      "textSha1": "fa8ce956779f07ecc9e26af6a62d5c2c47ea1c5b",
+      "sample": "CHAPTER IX\n\nThe little princess lay supported by pillows, with a white cap on her head (the pains ha"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-78.htm.html",
+      "blockCount": 19,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 18
+      },
+      "textSha1": "118cdf96d855558df99ad5b4de52f9bacef56027",
+      "sample": "CHAPTER X\n\nRostóv’s share in Dólokhov’s duel with Bezúkhov was hushed up by the efforts of the old c"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-79.htm.html",
+      "blockCount": 34,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 33
+      },
+      "textSha1": "96c4de6e7ace3ab5ee37f11b18d4bab924c1bd77",
+      "sample": "CHAPTER XI\n\nOn the third day after Christmas Nicholas dined at home, a thing he had rarely done of l"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-80.htm.html",
+      "blockCount": 29,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 28
+      },
+      "textSha1": "306479fabd6e8be44f0cbe5bf14103bbcba17a05",
+      "sample": "CHAPTER XII\n\nIogel’s were the most enjoyable balls in Moscow. So said the mothers as they watched th"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-81.htm.html",
+      "blockCount": 35,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 34
+      },
+      "textSha1": "123b977e9806855cbae58ab0cbe036bed33d33d6",
+      "sample": "CHAPTER XIII\n\nFor two days after that Rostóv did not see Dólokhov at his own or at Dólokhov’s home: "
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-82.htm.html",
+      "blockCount": 27,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 26
+      },
+      "textSha1": "6c9466c656681cd1aad0230ed898a606a751798e",
+      "sample": "CHAPTER XIV\n\nAn hour and a half later most of the players were but little interested in their own pl"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-83.htm.html",
+      "blockCount": 35,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 34
+      },
+      "textSha1": "2993912309f45ae124bb34bec7e62b5b32d7ed66",
+      "sample": "CHAPTER XV\n\nTo say “tomorrow” and keep up a dignified tone was not difficult, but to go home alone, "
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-84.htm.html",
+      "blockCount": 51,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 50
+      },
+      "textSha1": "4617ed6a13ad68bf450e62f1e9bc43c4bfb4e2a5",
+      "sample": "CHAPTER XVI\n\nIt was long since Rostóv had felt such enjoyment from music as he did that day. But no "
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-85.htm.html",
+      "blockCount": 20,
+      "kinds": {
+        "heading": 2,
+        "paragraph": 18
+      },
+      "textSha1": "042646c57f3a8451e8a80d1ea4d8b6b75d802be6",
+      "sample": "BOOK FIVE: 1806 - 07\n\nCHAPTER I\n\nAfter his interview with his wife Pierre left for Petersburg. At th"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-86.htm.html",
+      "blockCount": 52,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 51
+      },
+      "textSha1": "b5b44ec37ca2690bc58c1225e788ee2723ecbdb5",
+      "sample": "CHAPTER II\n\n“I have the pleasure of addressing Count Bezúkhov, if I am not mistaken,” said the stran"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-87.htm.html",
+      "blockCount": 56,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 55
+      },
+      "textSha1": "9d8add2f6670c4892008b032a166e32b65b78f41",
+      "sample": "CHAPTER III\n\nOn reaching Petersburg Pierre did not let anyone know of his arrival, he went nowhere a"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-88.htm.html",
+      "blockCount": 13,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 12
+      },
+      "textSha1": "149af567214c83e0cda8eff81ea58176e7c6e130",
+      "sample": "CHAPTER IV\n\nSoon after this there came into the dark chamber to fetch Pierre, not the Rhetor but Pie"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-89.htm.html",
+      "blockCount": 15,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 14
+      },
+      "textSha1": "f63a28e8e650adfcbefbae084e7477babff75a4a",
+      "sample": "CHAPTER V\n\nThe day after he had been received into the Lodge, Pierre was sitting at home reading a b"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-90.htm.html",
+      "blockCount": 26,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 25
+      },
+      "textSha1": "90de4c00db5d9a2f38fa369c3fd91fb6ffad33d4",
+      "sample": "CHAPTER VI\n\nThe duel between Pierre and Dólokhov was hushed up and, in spite of the Emperor’s severi"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-91.htm.html",
+      "blockCount": 23,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 22
+      },
+      "textSha1": "f495fdc1a9d2ff19c028d90b77f6be1f7f7584bb",
+      "sample": "CHAPTER VII\n\nWhen Borís and Anna Pávlovna returned to the others Prince Hippolyte had the ear of the"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-92.htm.html",
+      "blockCount": 35,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 34
+      },
+      "textSha1": "d8f1396c3eab8a4b177cce7b77cec550deb4b9e9",
+      "sample": "CHAPTER VIII\n\nThe war was flaming up and nearing the Russian frontier. Everywhere one heard curses o"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-93.htm.html",
+      "blockCount": 24,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 23
+      },
+      "textSha1": "792b13dd0b6c40b238c32b5e9d7a62bd38e47fb2",
+      "sample": "CHAPTER IX\n\nBilíbin was now at army headquarters in a diplomatic capacity, and though he wrote in Fr"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-94.htm.html",
+      "blockCount": 20,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 19
+      },
+      "textSha1": "a2226e069999d01441d47be59634332e7d040be7",
+      "sample": "CHAPTER X\n\nSoon after his admission to the Masonic Brotherhood, Pierre went to the Kiev province, wh"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-95.htm.html",
+      "blockCount": 68,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 67
+      },
+      "textSha1": "9e9f04d827c131183343eeb03f4f3105c9efd23d",
+      "sample": "CHAPTER XI\n\nReturning from his journey through South Russia in the happiest state of mind, Pierre ca"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-96.htm.html",
+      "blockCount": 29,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 28
+      },
+      "textSha1": "1096242c8798aa9d29dca66425992f0d4d46ce0b",
+      "sample": "CHAPTER XII\n\nIn the evening Andrew and Pierre got into the open carriage and drove to Bald Hills. Pr"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-97.htm.html",
+      "blockCount": 50,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 49
+      },
+      "textSha1": "62ef53d01659b42c261d54776743d957d24d76c2",
+      "sample": "CHAPTER XIII\n\nIt was getting dusk when Prince Andrew and Pierre drove up to the front entrance of th"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-98.htm.html",
+      "blockCount": 17,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 16
+      },
+      "textSha1": "b273ef81464e218e3dc71e21292c69b379954316",
+      "sample": "CHAPTER XIV\n\nThe pilgrim woman was appeased and, being encouraged to talk, gave a long account of Fa"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-99.htm.html",
+      "blockCount": 19,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 18
+      },
+      "textSha1": "14e02b0b77918ebe6b4d35cf23877f2f137ed1d3",
+      "sample": "CHAPTER XV\n\nWhen returning from his leave, Rostóv felt, for the first time, how close was the bond t"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-100.htm.html",
+      "blockCount": 41,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 40
+      },
+      "textSha1": "3cc5e8771aab4f5457eb66ac2189db3bf6d1316c",
+      "sample": "CHAPTER XVI\n\nIn April the troops were enlivened by news of the Emperor’s arrival, but Rostóv had no "
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-101.htm.html",
+      "blockCount": 39,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 38
+      },
+      "textSha1": "77b7ce49e91bd2f6e3eef9517984726dd8a4b14e",
+      "sample": "CHAPTER XVII\n\nIn June the battle of Friedland was fought, in which the Pávlograds did not take part,"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-102.htm.html",
+      "blockCount": 21,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 20
+      },
+      "textSha1": "924e9c260d378eb2f98271965497f660ed2c286d",
+      "sample": "CHAPTER XVIII\n\nGoing along the corridor, the assistant led Rostóv to the officers’ wards, consisting"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-103.htm.html",
+      "blockCount": 33,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 32
+      },
+      "textSha1": "458b55738569e1086496de35c9a16d37c3326fcd",
+      "sample": "CHAPTER XIX\n\nHaving returned to the regiment and told the commander the state of Denísov’s affairs, "
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-104.htm.html",
+      "blockCount": 36,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 35
+      },
+      "textSha1": "94577078cc06329df549656d0306bfc58746d919",
+      "sample": "CHAPTER XX\n\nRostóv had come to Tilsit the day least suitable for a petition on Denísov’s behalf. He "
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-105.htm.html",
+      "blockCount": 44,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 43
+      },
+      "textSha1": "f9a8c9bfd8edd9a2b98c8c6a97ce4adec5e03a9e",
+      "sample": "CHAPTER XXI\n\nThe Emperor rode to the square where, facing one another, a battalion of the Preobrazhé"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-106.htm.html",
+      "blockCount": 3,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 2
+      },
+      "textSha1": "9dbb8aaefeb9d98305ffdb892142799f2dffa393",
+      "sample": "CHAPTER XXII\n\nIn 1809 the intimacy between “the world’s two arbiters,” as Napoleon and Alexander wer"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-107.htm.html",
+      "blockCount": 21,
+      "kinds": {
+        "heading": 2,
+        "paragraph": 19
+      },
+      "textSha1": "56706432f28c6ffe8e7c72bf997f34f47b64eac0",
+      "sample": "BOOK SIX: 1808 - 10\n\nCHAPTER I\n\nPrince Andrew had spent two years continuously in the country.\n\nAll "
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-108.htm.html",
+      "blockCount": 26,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 25
+      },
+      "textSha1": "99a3e60b87e320cd989b6d44e052d548841b3fbc",
+      "sample": "CHAPTER II\n\nPrince Andrew had to see the Marshal of the Nobility for the district in connection with"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-109.htm.html",
+      "blockCount": 12,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 11
+      },
+      "textSha1": "6a549865f2a5d0a52bcd6213a45299ce32de9d45",
+      "sample": "CHAPTER III\n\nNext morning, having taken leave of no one but the count, and not waiting for the ladie"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-110.htm.html",
+      "blockCount": 27,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 26
+      },
+      "textSha1": "62f4400915286c1ca930051723b45de3241993f0",
+      "sample": "CHAPTER IV\n\nPrince Andrew arrived in Petersburg in August, 1809. It was the time when the youthful S"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-111.htm.html",
+      "blockCount": 42,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 41
+      },
+      "textSha1": "562caad979775ffc237e66e49a118a9bec053ecb",
+      "sample": "CHAPTER V\n\nWhile waiting for the announcement of his appointment to the committee Prince Andrew look"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-112.htm.html",
+      "blockCount": 15,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 14
+      },
+      "textSha1": "64621dd916375518492ac83fced8094b239a2811",
+      "sample": "CHAPTER VI\n\nDuring the first weeks of his stay in Petersburg Prince Andrew felt the whole trend of t"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-113.htm.html",
+      "blockCount": 21,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 20
+      },
+      "textSha1": "06d2b2ae6b07bd276f2b29de6829dfe63e6899d3",
+      "sample": "CHAPTER VII\n\nNearly two years before this, in 1808, Pierre on returning to Petersburg after visiting"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-114.htm.html",
+      "blockCount": 13,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 12
+      },
+      "textSha1": "c0fde3d84bb25e1c1b71ea12f732336ecdb9e696",
+      "sample": "CHAPTER VIII\n\nAgain Pierre was overtaken by the depression he so dreaded. For three days after the d"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-115.htm.html",
+      "blockCount": 10,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 9
+      },
+      "textSha1": "0db3daf6978c153f05ceb5d7ec35c060a7d20774",
+      "sample": "CHAPTER IX\n\nAt that time, as always happens, the highest society that met at court and at the grand "
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-116.htm.html",
+      "blockCount": 23,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 22
+      },
+      "textSha1": "d90e4a98fb68ec6e62a6b30e40c9fefac9cf0ef7",
+      "sample": "CHAPTER X\n\nPierre went on with his diary, and this is what he wrote in it during that time:\n\n24th No"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-117.htm.html",
+      "blockCount": 21,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 20
+      },
+      "textSha1": "e604b6d160a24aa0c3f88126095fa6ef5d85bec1",
+      "sample": "CHAPTER XI\n\nThe Rostóvs’ monetary affairs had not improved during the two years they had spent in th"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-118.htm.html",
+      "blockCount": 16,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 15
+      },
+      "textSha1": "1c9f887ccd5192a210f2b442d9166c4a9a3ae387",
+      "sample": "CHAPTER XII\n\nNatásha was sixteen and it was the year 1809, the very year to which she had counted on"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-119.htm.html",
+      "blockCount": 44,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 43
+      },
+      "textSha1": "89bc2bf3126312e1903c51d2160ce0e1ba7a05b6",
+      "sample": "CHAPTER XIII\n\nOne night when the old countess, in nightcap and dressing jacket, without her false cu"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-120.htm.html",
+      "blockCount": 47,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 46
+      },
+      "textSha1": "e83f03232995a69defd7e13059e77b978e1d9b2e",
+      "sample": "CHAPTER XIV\n\nOn the thirty-first of December, New Year’s Eve, 1809 - 10 an old grandee of Catherine’"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-121.htm.html",
+      "blockCount": 21,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 20
+      },
+      "textSha1": "68f79d39f53344145f4ad23de065e857e5ecc052",
+      "sample": "CHAPTER XV\n\nNatásha had not had a moment free since early morning and had not once had time to think"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-122.htm.html",
+      "blockCount": 15,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 14
+      },
+      "textSha1": "5cbf11670cea6d2cd4eeaf151f9cbac9c9f085d2",
+      "sample": "CHAPTER XVI\n\nSuddenly everybody stirred, began talking, and pressed forward and then back, and betwe"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-123.htm.html",
+      "blockCount": 15,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 14
+      },
+      "textSha1": "603a5b6244a806bca27bb001e5c07e552ee9d168",
+      "sample": "CHAPTER XVII\n\nAfter Prince Andrew, Borís came up to ask Natásha for a dance, and then the aide-de-ca"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-124.htm.html",
+      "blockCount": 24,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 23
+      },
+      "textSha1": "c61f223905efb1b1c7b9f16357e6375052310d27",
+      "sample": "CHAPTER XVIII\n\nNext day Prince Andrew thought of the ball, but his mind did not dwell on it long. “Y"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-125.htm.html",
+      "blockCount": 7,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 6
+      },
+      "textSha1": "7235698277c1be33572a458aa4d0662bc32dba32",
+      "sample": "CHAPTER XIX\n\nNext day Prince Andrew called at a few houses he had not visited before, and among them"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-126.htm.html",
+      "blockCount": 25,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 24
+      },
+      "textSha1": "f4d5e4bc4af092f63f1ed74418bec60db074761f",
+      "sample": "CHAPTER XX\n\nOne morning Colonel Berg, whom Pierre knew as he knew everybody in Moscow and Petersburg"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-127.htm.html",
+      "blockCount": 26,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 25
+      },
+      "textSha1": "dd1e01e6c0b6917cd6498d3b3224fa404fdc8d90",
+      "sample": "CHAPTER XXI\n\nPierre, as one of the principal guests, had to sit down to boston with Count Rostóv, th"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-128.htm.html",
+      "blockCount": 35,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 34
+      },
+      "textSha1": "28a8b16b3d779f1b688f3e86a24c84009eb89f89",
+      "sample": "CHAPTER XXII\n\nNext day, having been invited by the count, Prince Andrew dined with the Rostóvs and s"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-129.htm.html",
+      "blockCount": 66,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 65
+      },
+      "textSha1": "24d96985b62f9274f7f810ac877c5fc684020bf1",
+      "sample": "CHAPTER XXIII\n\nPrince Andrew needed his father’s consent to his marriage, and to obtain this he star"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-130.htm.html",
+      "blockCount": 16,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 15
+      },
+      "textSha1": "2382e7c17b500ec0e23abd72a87b06dd8cadccfb",
+      "sample": "CHAPTER XXIV\n\nNo betrothal ceremony took place and Natásha’s engagement to Bolkónski was not announc"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-131.htm.html",
+      "blockCount": 10,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 9
+      },
+      "textSha1": "80d5341c02f664335811b1bca2a1c1f0608d4888",
+      "sample": "CHAPTER XXV\n\nDuring that year after his son’s departure, Prince Nicholas Bolkónski’s health and temp"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-132.htm.html",
+      "blockCount": 14,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 13
+      },
+      "textSha1": "8e431df00b2d331df06697a6fb635fec10951076",
+      "sample": "CHAPTER XXVI\n\nIn the middle of the summer Princess Mary received an unexpected letter from Prince An"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-133.htm.html",
+      "blockCount": 24,
+      "kinds": {
+        "heading": 2,
+        "paragraph": 22
+      },
+      "textSha1": "65fb518757a39cddf067bf67f08531272cc3879e",
+      "sample": "BOOK SEVEN: 1810 - 11\n\nCHAPTER I\n\nThe Bible legend tells us that the absence of labor—idleness—was a"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-134.htm.html",
+      "blockCount": 17,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 16
+      },
+      "textSha1": "83aec0943a128d93b1ab7b4e3fa230dfd8231019",
+      "sample": "CHAPTER II\n\nAfter reaching home Nicholas was at first serious and even dull. He was worried by the i"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-135.htm.html",
+      "blockCount": 22,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 21
+      },
+      "textSha1": "d8c8abef090b9750a0572606f8aa1d5b37c92adf",
+      "sample": "CHAPTER III\n\nThe weather was already growing wintry and morning frosts congealed an earth saturated "
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-136.htm.html",
+      "blockCount": 48,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 47
+      },
+      "textSha1": "3d2b6eee3d5872347a385253928b4d37f4a1fe93",
+      "sample": "CHAPTER IV\n\nThe old count, who had always kept up an enormous hunting establishment but had now hand"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-137.htm.html",
+      "blockCount": 27,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 26
+      },
+      "textSha1": "5e55498cbf548882178031193f645b63a5113a48",
+      "sample": "CHAPTER V\n\nNicholas Rostóv meanwhile remained at his post, waiting for the wolf. By the way the hunt"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-138.htm.html",
+      "blockCount": 48,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 47
+      },
+      "textSha1": "c247c2a0205a45292a5512d311dd2035edfbc851",
+      "sample": "CHAPTER VI\n\nThe old count went home, and Natásha and Pétya promised to return very soon, but as it w"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-139.htm.html",
+      "blockCount": 74,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 73
+      },
+      "textSha1": "2f31ce313ede91204cb7ebabac37dbfe69d9223a",
+      "sample": "CHAPTER VII\n\nToward evening Ilágin took leave of Nicholas, who found that they were so far from home"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-140.htm.html",
+      "blockCount": 15,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 14
+      },
+      "textSha1": "d9188839895b53e490551ef865705dc19fcb9f6b",
+      "sample": "CHAPTER VIII\n\nCount Ilyá Rostóv had resigned the position of Marshal of the Nobility because it invo"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-141.htm.html",
+      "blockCount": 49,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 48
+      },
+      "textSha1": "4fc1ad5974f79a85a4a4dc03069f3aa09f82464c",
+      "sample": "CHAPTER IX\n\nChristmas came and except for the ceremonial Mass, the solemn and wearisome Christmas co"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-142.htm.html",
+      "blockCount": 90,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 89
+      },
+      "textSha1": "7048cb4b181e0e06481fc877c729d64c43b71fb5",
+      "sample": "CHAPTER X\n\n“Does it ever happen to you,” said Natásha to her brother, when they settled down in the "
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-143.htm.html",
+      "blockCount": 43,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 42
+      },
+      "textSha1": "02d387625148d655e2a076b64c54394e1d162178",
+      "sample": "CHAPTER XI\n\nPelagéya Danílovna Melyukóva, a broadly built, energetic woman wearing spectacles, sat i"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-144.htm.html",
+      "blockCount": 44,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 43
+      },
+      "textSha1": "825bf44b45540a519015c35ab7186aec949e34e0",
+      "sample": "CHAPTER XII\n\nWhen they all drove back from Pelagéya Danílovna’s, Natásha, who always saw and noticed"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-145.htm.html",
+      "blockCount": 17,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 16
+      },
+      "textSha1": "02983e30804140d81113502fe8f2138641693208",
+      "sample": "CHAPTER XIII\n\nSoon after the Christmas holidays Nicholas told his mother of his love for Sónya and o"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-146.htm.html",
+      "blockCount": 18,
+      "kinds": {
+        "heading": 2,
+        "paragraph": 16
+      },
+      "textSha1": "fa0b100ba09d2df9fa3c11216cba2d2d4b1f7e92",
+      "sample": "BOOK EIGHT: 1811 - 12\n\nCHAPTER I\n\nAfter Prince Andrew’s engagement to Natásha, Pierre without any ap"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-147.htm.html",
+      "blockCount": 9,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 8
+      },
+      "textSha1": "06654dee55202c482c8ac1a0f693c4b79003df65",
+      "sample": "CHAPTER II\n\nAt the beginning of winter Prince Nicholas Bolkónski and his daughter moved to Moscow. A"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-148.htm.html",
+      "blockCount": 52,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 51
+      },
+      "textSha1": "cb0cf87291ae791505e1a1ab00be0d94b638a38f",
+      "sample": "CHAPTER III\n\nIn 1811 there was living in Moscow a French doctor—Métivier—who had rapidly become the "
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-149.htm.html",
+      "blockCount": 40,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 39
+      },
+      "textSha1": "b1c10e7eaed1204bb956bc6b3482c25bee2d03e4",
+      "sample": "CHAPTER IV\n\nPrincess Mary as she sat listening to the old men’s talk and faultfinding, understood no"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-150.htm.html",
+      "blockCount": 28,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 27
+      },
+      "textSha1": "ed8a80b65a50988598ea7ff73a15dde6fe442c21",
+      "sample": "CHAPTER V\n\nBorís had not succeeded in making a wealthy match in Petersburg, so with the same object "
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-151.htm.html",
+      "blockCount": 15,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 14
+      },
+      "textSha1": "33263334437d9c7012693e1d9d138f573e25196e",
+      "sample": "CHAPTER VI\n\nAt the end of January old Count Rostóv went to Moscow with Natásha and Sónya. The counte"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-152.htm.html",
+      "blockCount": 27,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 26
+      },
+      "textSha1": "4c005b6dec63f78cc59d52657f89d80e01def973",
+      "sample": "CHAPTER VII\n\nNext day, by Márya Dmítrievna’s advice, Count Rostóv took Natásha to call on Prince Nic"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-153.htm.html",
+      "blockCount": 30,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 29
+      },
+      "textSha1": "78cd93ec1777b7c0385a4eb9ecd39621e57c8213",
+      "sample": "CHAPTER VIII\n\nThat evening the Rostóvs went to the Opera, for which Márya Dmítrievna had taken a box"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-154.htm.html",
+      "blockCount": 24,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 23
+      },
+      "textSha1": "adf0198686e81fda45d2abc23a350d50fb72e133",
+      "sample": "CHAPTER IX\n\nThe floor of the stage consisted of smooth boards, at the sides was some painted cardboa"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-155.htm.html",
+      "blockCount": 19,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 18
+      },
+      "textSha1": "209e54c0748304f87d8abd65653fb7f225978965",
+      "sample": "CHAPTER X\n\nDuring the entr’acte a whiff of cold air came into Hélène’s box, the door opened, and Ana"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-156.htm.html",
+      "blockCount": 17,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 16
+      },
+      "textSha1": "97ee4f9dc32c6d93a9053158196e597c555becfc",
+      "sample": "CHAPTER XI\n\nAnatole Kurágin was staying in Moscow because his father had sent him away from Petersbu"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-157.htm.html",
+      "blockCount": 18,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 17
+      },
+      "textSha1": "e91c64bd7c51323d5875d209c07775d46e4278cd",
+      "sample": "CHAPTER XII\n\nThe day after the opera the Rostóvs went nowhere and nobody came to see them. Márya Dmí"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-158.htm.html",
+      "blockCount": 28,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 27
+      },
+      "textSha1": "de1697cb06563e886568ffa36304724ac8e66100",
+      "sample": "CHAPTER XIII\n\nCount Rostóv took the girls to Countess Bezúkhova’s. There were a good many people the"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-159.htm.html",
+      "blockCount": 29,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 28
+      },
+      "textSha1": "a0f409eadcd0d71a674e9b706ba1816fa9261798",
+      "sample": "CHAPTER XIV\n\nMorning came with its cares and bustle. Everyone got up and began to move about and tal"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-160.htm.html",
+      "blockCount": 76,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 75
+      },
+      "textSha1": "69dd6e44600de4ed051cdc8f187df356a30b2545",
+      "sample": "CHAPTER XV\n\nOn returning late in the evening Sónya went to Natásha’s room, and to her surprise found"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-161.htm.html",
+      "blockCount": 58,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 57
+      },
+      "textSha1": "785d362a6e1f6a990a7dc290413e5617ab231e9b",
+      "sample": "CHAPTER XVI\n\nAnatole had lately moved to Dólokhov’s. The plan for Natalie Rostóva’s abduction had be"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-162.htm.html",
+      "blockCount": 37,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 36
+      },
+      "textSha1": "42b55623f7c4a4d27c2299096d7ceff918e77142",
+      "sample": "CHAPTER XVII\n\nAnatole went out of the room and returned a few minutes later wearing a fur coat girt "
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-163.htm.html",
+      "blockCount": 27,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 26
+      },
+      "textSha1": "c971e057c2d631b1aec05025982f928dd8e8c4ef",
+      "sample": "CHAPTER XVIII\n\nMárya Dmítrievna, having found Sónya weeping in the corridor, made her confess everyt"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-164.htm.html",
+      "blockCount": 37,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 36
+      },
+      "textSha1": "fc383564de2d887fcf611e551b3a7d422de2b16b",
+      "sample": "CHAPTER XIX\n\nFrom the day his wife arrived in Moscow Pierre had been intending to go away somewhere,"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-165.htm.html",
+      "blockCount": 39,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 38
+      },
+      "textSha1": "501b146b5fcb876c59267e1f5f514989b0705155",
+      "sample": "CHAPTER XX\n\nPierre did not stay for dinner, but left the room and went away at once. He drove throug"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-166.htm.html",
+      "blockCount": 44,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 43
+      },
+      "textSha1": "ec6040b9f6b0fe6c9f2b1ea010681646f861a0d4",
+      "sample": "CHAPTER XXI\n\nPierre drove to Márya Dmítrievna’s to tell her of the fulfillment of her wish that Kurá"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-167.htm.html",
+      "blockCount": 37,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 36
+      },
+      "textSha1": "83c2a9f39e0e8ddf92607c4e443db2762083cba6",
+      "sample": "CHAPTER XXII\n\nThat same evening Pierre went to the Rostóvs’ to fulfill the commission entrusted to h"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-168.htm.html",
+      "blockCount": 22,
+      "kinds": {
+        "heading": 2,
+        "paragraph": 20
+      },
+      "textSha1": "e05542c0c69636f2912cb599e993074d29b65de4",
+      "sample": "BOOK NINE: 1812\n\nCHAPTER I\n\nFrom the close of the year 1811 an intensified arming and concentrating "
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-169.htm.html",
+      "blockCount": 19,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 18
+      },
+      "textSha1": "84e553344caad357ac1452a29dee5c472de9917c",
+      "sample": "CHAPTER II\n\nOn the twenty-ninth of May Napoleon left Dresden, where he had spent three weeks surroun"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-170.htm.html",
+      "blockCount": 23,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 22
+      },
+      "textSha1": "ac734a51f41f2599dff43c02f45dcb6afb5ed1b1",
+      "sample": "CHAPTER III\n\nThe Emperor of Russia had, meanwhile, been in Vílna for more than a month, reviewing tr"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-171.htm.html",
+      "blockCount": 31,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 30
+      },
+      "textSha1": "fb9c5e816dc8b71527a21469fca94b137d13559a",
+      "sample": "CHAPTER IV\n\nAt two in the morning of the fourteenth of June, the Emperor, having sent for Balashëv a"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-172.htm.html",
+      "blockCount": 20,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 19
+      },
+      "textSha1": "5ecf83fca84f84918a3cee027f9d1f9ba1ecf259",
+      "sample": "CHAPTER V\n\nDavout was to Napoleon what Arakchéev was to Alexander—though not a coward like Arakchéev"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-173.htm.html",
+      "blockCount": 48,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 47
+      },
+      "textSha1": "da904b039006ca957e47320be6954c0cb197ff6a",
+      "sample": "CHAPTER VI\n\nThough Balashëv was used to imperial pomp, he was amazed at the luxury and magnificence "
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-174.htm.html",
+      "blockCount": 29,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 28
+      },
+      "textSha1": "d304a22df7b3c711ec9f4557cbe3e84347969337",
+      "sample": "CHAPTER VII\n\nAfter all that Napoleon had said to him—those bursts of anger and the last dryly spoken"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-175.htm.html",
+      "blockCount": 31,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 30
+      },
+      "textSha1": "bd96184cda825aab763bf3a2fd09c7dd2a6e976d",
+      "sample": "CHAPTER VIII\n\nAfter his interview with Pierre in Moscow, Prince Andrew went to Petersburg, on busine"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-176.htm.html",
+      "blockCount": 20,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 19
+      },
+      "textSha1": "77a1cc248c175925e688aa59b0a1500c3edf7c22",
+      "sample": "CHAPTER IX\n\nPrince Andrew reached the general headquarters of the army at the end of June. The first"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-177.htm.html",
+      "blockCount": 12,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 11
+      },
+      "textSha1": "2f94e0153992c57e9b38e81cccb604ae735085eb",
+      "sample": "CHAPTER X\n\nThis letter had not yet been presented to the Emperor when Barclay, one day at dinner, in"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-178.htm.html",
+      "blockCount": 20,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 19
+      },
+      "textSha1": "7855b07ce3e29768d7a0fbfa6febf9c38d9296b3",
+      "sample": "CHAPTER XI\n\nPrince Andrew’s eyes were still following Pfuel out of the room when Count Bennigsen ent"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-179.htm.html",
+      "blockCount": 23,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 22
+      },
+      "textSha1": "6a1dd27bed49b37ed6e7013ce28ba60d9facc2d6",
+      "sample": "CHAPTER XII\n\nBefore the beginning of the campaign, Rostóv had received a letter from his parents in "
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-180.htm.html",
+      "blockCount": 27,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 26
+      },
+      "textSha1": "f38c5152002c04576b3713ce36d33f01cb69d8ac",
+      "sample": "CHAPTER XIII\n\nIn the tavern, before which stood the doctor’s covered cart, there were already some f"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-181.htm.html",
+      "blockCount": 20,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 19
+      },
+      "textSha1": "842a45244b1824137682cb1ff9738b473e8283a2",
+      "sample": "CHAPTER XIV\n\nIt was nearly three o’clock but no one was yet asleep, when the quartermaster appeared "
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-182.htm.html",
+      "blockCount": 12,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 11
+      },
+      "textSha1": "308f37ce04bb52bc29a877b97263bdacb2e61173",
+      "sample": "CHAPTER XV\n\nRostóv, with his keen sportsman’s eye, was one of the first to catch sight of these blue"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-183.htm.html",
+      "blockCount": 9,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 8
+      },
+      "textSha1": "61a48f1c62f1b028fcebe42f9856481732ea20de",
+      "sample": "CHAPTER XVI\n\nOn receiving news of Natásha’s illness, the countess, though not quite well yet and sti"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-184.htm.html",
+      "blockCount": 11,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 10
+      },
+      "textSha1": "fad2eaf8f1c40fbf263d7e75db2b4e1424091225",
+      "sample": "CHAPTER XVII\n\nNatásha was calmer but no happier. She not merely avoided all external forms of pleasu"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-185.htm.html",
+      "blockCount": 25,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 24
+      },
+      "textSha1": "625ca55a979f80a84ba4c1befcf2a2de3d565b2b",
+      "sample": "CHAPTER XVIII\n\nAt the beginning of July more and more disquieting reports about the war began to spr"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-186.htm.html",
+      "blockCount": 18,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 17
+      },
+      "textSha1": "b8afcb76aaf46b5dafa9012cddcdf9d6ea72f5cd",
+      "sample": "CHAPTER XIX\n\nFrom the day when Pierre, after leaving the Rostóvs’ with Natásha’s grateful look fresh"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-187.htm.html",
+      "blockCount": 87,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 86
+      },
+      "textSha1": "efef9653c43c7c9582cfe4bdfcbf86c30d209464",
+      "sample": "CHAPTER XX\n\nA few intimate friends were dining with the Rostóvs that day, as usual on Sundays.\n\nPier"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-188.htm.html",
+      "blockCount": 31,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 30
+      },
+      "textSha1": "d80495f75d101fdad970ccddbacef51bc961b7fc",
+      "sample": "CHAPTER XXI\n\nAfter the definite refusal he had received, Pétya went to his room and there locked him"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-189.htm.html",
+      "blockCount": 32,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 31
+      },
+      "textSha1": "000fc00fa650b480599787c5c9328d3503020b06",
+      "sample": "CHAPTER XXII\n\nTwo days later, on the fifteenth of July, an immense number of carriages were standing"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-190.htm.html",
+      "blockCount": 17,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 16
+      },
+      "textSha1": "c330bc431329c993e70f6358b212f358ae09d5cf",
+      "sample": "CHAPTER XXIII\n\nAt that moment Count Rostopchín with his protruding chin and alert eyes, wearing the "
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-191.htm.html",
+      "blockCount": 25,
+      "kinds": {
+        "heading": 2,
+        "paragraph": 23
+      },
+      "textSha1": "0d8da1340e21b3815d67133b8e52ee28e39e09a2",
+      "sample": "BOOK TEN: 1812\n\nCHAPTER I\n\nNapoleon began the war with Russia because he could not resist going to D"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-192.htm.html",
+      "blockCount": 47,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 46
+      },
+      "textSha1": "9b541cba8ba1204b8fb359fbbaedffd1c7422fa6",
+      "sample": "CHAPTER II\n\nThe day after his son had left, Prince Nicholas sent for Princess Mary to come to his st"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-193.htm.html",
+      "blockCount": 25,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 24
+      },
+      "textSha1": "4e97e8117c9a8852dc02764754f4bf5747d8b8f5",
+      "sample": "CHAPTER III\n\nWhen Michael Ivánovich returned to the study with the letter, the old prince, with spec"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-194.htm.html",
+      "blockCount": 104,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 103
+      },
+      "textSha1": "fa2bd00cbec33fa5bda1191561d360654cc0d0bd",
+      "sample": "CHAPTER IV\n\nBald Hills, Prince Nicholas Bolkónski’s estate, lay forty miles east from Smolénsk and t"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-195.htm.html",
+      "blockCount": 39,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 38
+      },
+      "textSha1": "d10a3311f739c5030343c368544f7f2dedbe146a",
+      "sample": "CHAPTER V\n\nFrom Smolénsk the troops continued to retreat, followed by the enemy. On the tenth of Aug"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-196.htm.html",
+      "blockCount": 28,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 27
+      },
+      "textSha1": "fe628dc07de3e505c310e5b6cab130439ffb13e1",
+      "sample": "CHAPTER VI\n\nAmong the innumerable categories applicable to the phenomena of human life one may discr"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-197.htm.html",
+      "blockCount": 24,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 23
+      },
+      "textSha1": "c10f9e07f6cce30bf92dea4080a45d8417a60257",
+      "sample": "CHAPTER VII\n\nWhile this was taking place in Petersburg the French had already passed Smolénsk and we"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-198.htm.html",
+      "blockCount": 70,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 69
+      },
+      "textSha1": "f5aa33c31b58ecdb3d155c7c8f3bd1b113fd8986",
+      "sample": "CHAPTER VIII\n\nPrincess Mary was not in Moscow and out of danger as Prince Andrew supposed.\n\nAfter th"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-199.htm.html",
+      "blockCount": 32,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 31
+      },
+      "textSha1": "79fe0e4864ffbbcb1ec89c2d8bc212294f660b60",
+      "sample": "CHAPTER IX\n\nUntil Prince Andrew settled in Boguchárovo its owners had always been absentees, and its"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-200.htm.html",
+      "blockCount": 47,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 46
+      },
+      "textSha1": "8f743235f082d3e96e4d025f1d754519ec9e6026",
+      "sample": "CHAPTER X\n\nAfter her father’s funeral Princess Mary shut herself up in her room and did not admit an"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-201.htm.html",
+      "blockCount": 37,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 36
+      },
+      "textSha1": "bcec4af0478024ae94e822eb531c9e0e3f3d921e",
+      "sample": "CHAPTER XI\n\nAn hour later Dunyásha came to tell the princess that Dron had come, and all the peasant"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-202.htm.html",
+      "blockCount": 9,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 8
+      },
+      "textSha1": "f5edb31c4ecf7a4c9cbb80ac764f058d4c964291",
+      "sample": "CHAPTER XII\n\nFor a long time that night Princess Mary sat by the open window of her room hearing the"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-203.htm.html",
+      "blockCount": 47,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 46
+      },
+      "textSha1": "4f87ab08ece92187daf283475951ba5f70a99c8f",
+      "sample": "CHAPTER XIII\n\nOn the seventeenth of August Rostóv and Ilyín, accompanied by Lavrúshka who had just r"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-204.htm.html",
+      "blockCount": 56,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 55
+      },
+      "textSha1": "184ce2752478d0d6b6828c74a2884b31471a1f7a",
+      "sample": "CHAPTER XIV\n\n“Well, is she pretty? Ah, friend—my pink one is delicious; her name is Dunyásha....”\n\nB"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-205.htm.html",
+      "blockCount": 43,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 42
+      },
+      "textSha1": "137c8b56ad8e3023f23099882cbca5ffc421e974",
+      "sample": "CHAPTER XV\n\nOn receiving command of the armies Kutúzov remembered Prince Andrew and sent an order fo"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-206.htm.html",
+      "blockCount": 25,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 24
+      },
+      "textSha1": "cf91cea46547a0ca53e2a2d248b0a896d2521da6",
+      "sample": "CHAPTER XVI\n\n“Well, that’s all!” said Kutúzov as he signed the last of the documents, and rising hea"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-207.htm.html",
+      "blockCount": 54,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 53
+      },
+      "textSha1": "b87dd2873a18ec0e78f438099b743e8ba0b6e167",
+      "sample": "CHAPTER XVII\n\nAfter the Emperor had left Moscow, life flowed on there in its usual course, and its c"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-208.htm.html",
+      "blockCount": 42,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 41
+      },
+      "textSha1": "5fb09a5d957510ce89128f51f3a7fbf5adecc7be",
+      "sample": "CHAPTER XVIII\n\nWhen Pierre returned home he was handed two of Rostopchín’s broadsheets that had been"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-209.htm.html",
+      "blockCount": 20,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 19
+      },
+      "textSha1": "4dee6fe76b0b386ebb808fb23b221e3f662b6736",
+      "sample": "CHAPTER XIX\n\nOn the twenty-fourth of August the battle of the Shevárdino Redoubt was fought, on the "
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-210.htm.html",
+      "blockCount": 35,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 34
+      },
+      "textSha1": "66158328ec10a740d68034ab5a23583a545219c7",
+      "sample": "CHAPTER XX\n\nOn the morning of the twenty-fifth Pierre was leaving Mozháysk. At the descent of the hi"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-211.htm.html",
+      "blockCount": 39,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 38
+      },
+      "textSha1": "210ad8617902f1b446a7ba6394c1a99752fca28d",
+      "sample": "CHAPTER XXI\n\nPierre stepped out of his carriage and, passing the toiling militiamen, ascended the kn"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-212.htm.html",
+      "blockCount": 48,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 47
+      },
+      "textSha1": "582dd840e6fde09dce1ad6d1b6674df421d421f5",
+      "sample": "CHAPTER XXII\n\nStaggering amid the crush, Pierre looked about him.\n\n“Count Peter Kirílovich! How did "
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-213.htm.html",
+      "blockCount": 11,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 10
+      },
+      "textSha1": "b4891eee37954dbf0d441c9ac4f7bbccf18f4586",
+      "sample": "CHAPTER XXIII\n\nFrom Górki, Bennigsen descended the highroad to the bridge which, when they had looke"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-214.htm.html",
+      "blockCount": 17,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 16
+      },
+      "textSha1": "417ca337c0af454a08dc13229c4e043b5208df79",
+      "sample": "CHAPTER XXIV\n\nOn that bright evening of August 25, Prince Andrew lay leaning on his elbow in a broke"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-215.htm.html",
+      "blockCount": 55,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 54
+      },
+      "textSha1": "487cdc260f0d20cfcbf2deec58c301d5ba9ed7c0",
+      "sample": "CHAPTER XXV\n\nThe officers were about to take leave, but Prince Andrew, apparently reluctant to be le"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-216.htm.html",
+      "blockCount": 41,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 40
+      },
+      "textSha1": "bd300051fe669f9482e4e48dafdc8855943d09a3",
+      "sample": "CHAPTER XXVI\n\nOn August 25, the eve of the battle of Borodinó, M. de Beausset, prefect of the French"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-217.htm.html",
+      "blockCount": 27,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 26
+      },
+      "textSha1": "5d16b23e14df1a1589fee9c7430907bcc90751a3",
+      "sample": "CHAPTER XXVII\n\nOn the twenty-fifth of August, so his historians tell us, Napoleon spent the whole da"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-218.htm.html",
+      "blockCount": 12,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 11
+      },
+      "textSha1": "bf65d3cbf320c2f49ceb2a2cc3ecb2f21a0927c0",
+      "sample": "CHAPTER XXVIII\n\nMany historians say that the French did not win the battle of Borodinó because Napol"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-219.htm.html",
+      "blockCount": 37,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 36
+      },
+      "textSha1": "299272a94de0eb95794ba793a99cd0a3a9de8035",
+      "sample": "CHAPTER XXIX\n\nOn returning from a second inspection of the lines, Napoleon remarked:\n\n“The chessmen "
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-220.htm.html",
+      "blockCount": 21,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 20
+      },
+      "textSha1": "95de55c3e7aaf347a8e25dbb579dd49b53be568c",
+      "sample": "CHAPTER XXX\n\nOn returning to Górki after having seen Prince Andrew, Pierre ordered his groom to get "
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-221.htm.html",
+      "blockCount": 90,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 89
+      },
+      "textSha1": "dfa3a5d65ce932daf70d5c8d868d25135f55241a",
+      "sample": "CHAPTER XXXI\n\nHaving descended the hill the general after whom Pierre was galloping turned sharply t"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-222.htm.html",
+      "blockCount": 11,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 10
+      },
+      "textSha1": "f22ff6242c9b1a5f0023b1560e26ab5becb6aca0",
+      "sample": "CHAPTER XXXII\n\nBeside himself with terror Pierre jumped up and ran back to the battery, as to the on"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-223.htm.html",
+      "blockCount": 13,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 12
+      },
+      "textSha1": "8bb5639640547b166088b346cf29f5cff71f1983",
+      "sample": "CHAPTER XXXIII\n\nThe chief action of the battle of Borodinó was fought within the seven thousand feet"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-224.htm.html",
+      "blockCount": 44,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 43
+      },
+      "textSha1": "eeab9ab551fe55a2c8009cf9a408c9e1f20f70a0",
+      "sample": "CHAPTER XXXIV\n\nNapoleon’s generals—Davout, Ney, and Murat, who were near that region of fire and som"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-225.htm.html",
+      "blockCount": 41,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 40
+      },
+      "textSha1": "4bc250c1ee7ead9e0b586c08dbfa5af5e8d39f51",
+      "sample": "CHAPTER XXXV\n\nOn the rug-covered bench where Pierre had seen him in the morning sat Kutúzov, his gra"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-226.htm.html",
+      "blockCount": 30,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 29
+      },
+      "textSha1": "18ed06f9b9ff46f3caadef7151509b16985c3507",
+      "sample": "CHAPTER XXXVI\n\nPrince Andrew’s regiment was among the reserves which till after one o’clock were sta"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-227.htm.html",
+      "blockCount": 22,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 21
+      },
+      "textSha1": "5c15d28d5e1297ed6c0156ac4186bdbf58e358b1",
+      "sample": "CHAPTER XXXVII\n\nOne of the doctors came out of the tent in a bloodstained apron, holding a cigar bet"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-228.htm.html",
+      "blockCount": 20,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 19
+      },
+      "textSha1": "6675cc576f5824dd6383b72b3ab4836ee7bcda4a",
+      "sample": "CHAPTER XXXVIII\n\nThe terrible spectacle of the battlefield covered with dead and wounded, together w"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-229.htm.html",
+      "blockCount": 9,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 8
+      },
+      "textSha1": "725598d1aa3b1fa639ac0eb02580ba9a34cfb045",
+      "sample": "CHAPTER XXXIX\n\nSeveral tens of thousands of the slain lay in diverse postures and various uniforms o"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-230.htm.html",
+      "blockCount": 19,
+      "kinds": {
+        "heading": 2,
+        "paragraph": 17
+      },
+      "textSha1": "87ec8ed2f549bcc24e343d711ccfc1e1555ad238",
+      "sample": "BOOK ELEVEN: 1812\n\nCHAPTER I\n\nAbsolute continuity of motion is not comprehensible to the human mind."
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-231.htm.html",
+      "blockCount": 10,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 9
+      },
+      "textSha1": "398d5f45e149e4d1844462fe73a7e611d22932f2",
+      "sample": "CHAPTER II\n\nThe forces of a dozen European nations burst into Russia. The Russian army and people av"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-232.htm.html",
+      "blockCount": 8,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 7
+      },
+      "textSha1": "173ef99480612182641076e72e98ba99e95f6463",
+      "sample": "CHAPTER III\n\nWhen Ermólov, having been sent by Kutúzov to inspect the position, told the field marsh"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-233.htm.html",
+      "blockCount": 20,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 19
+      },
+      "textSha1": "b3bd11eea1b57412af5b9fae9e62c93846719e07",
+      "sample": "CHAPTER IV\n\nThe Council of War began to assemble at two in the afternoon in the better and roomier p"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-234.htm.html",
+      "blockCount": 8,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 7
+      },
+      "textSha1": "3da43a9d010c2f15fc73b9a1cd8a600986b2bd6e",
+      "sample": "CHAPTER V\n\nAt that very time, in circumstances even more important than retreating without a battle,"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-235.htm.html",
+      "blockCount": 24,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 23
+      },
+      "textSha1": "4fbbfbf71445c8bd289d635f8b0d5857e2b66351",
+      "sample": "CHAPTER VI\n\nHélène, having returned with the court from Vílna to Petersburg, found herself in a diff"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-236.htm.html",
+      "blockCount": 40,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 39
+      },
+      "textSha1": "c57857998d89ebf67bb593d02c53de6cb328ec9b",
+      "sample": "CHAPTER VII\n\nHélène understood that the question was very simple and easy from the ecclesiastical po"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-237.htm.html",
+      "blockCount": 30,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 29
+      },
+      "textSha1": "4baee71168d7beeb82a41a6dcea5849b0a7ba26e",
+      "sample": "CHAPTER VIII\n\nToward the end of the battle of Borodinó, Pierre, having run down from Raévski’s batte"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-238.htm.html",
+      "blockCount": 15,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 14
+      },
+      "textSha1": "c095da5df4b3aa62be16ad5a41b386c821633941",
+      "sample": "CHAPTER IX\n\nScarcely had Pierre laid his head on the pillow before he felt himself falling asleep, b"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-239.htm.html",
+      "blockCount": 31,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 30
+      },
+      "textSha1": "6ced28065822d8ef1e828eb5212d9401789b2193",
+      "sample": "CHAPTER X\n\nOn the thirtieth of August Pierre reached Moscow. Close to the gates of the city he was m"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-240.htm.html",
+      "blockCount": 19,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 18
+      },
+      "textSha1": "09eb5f6ca83b1747a1f4732fc09a9606d5d1429a",
+      "sample": "CHAPTER XI\n\nIn the middle of this fresh tale Pierre was summoned to the commander in chief.\n\nWhen he"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-241.htm.html",
+      "blockCount": 11,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 10
+      },
+      "textSha1": "5bf0b8e2f9512028ac196d1cf32ebc7dce01099e",
+      "sample": "CHAPTER XII\n\nThe Rostóvs remained in Moscow till the first of September, that is, till the eve of th"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-242.htm.html",
+      "blockCount": 37,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 36
+      },
+      "textSha1": "0e284c4e3f255c2b40563b01b11b756752408a98",
+      "sample": "CHAPTER XIII\n\nOn Saturday, the thirty-first of August, everything in the Rostóvs’ house seemed topsy"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-243.htm.html",
+      "blockCount": 32,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 31
+      },
+      "textSha1": "cf7e1f90e6514afa35de138c5199c4671c7a42a5",
+      "sample": "CHAPTER XIV\n\nMadame Schoss, who had been out to visit her daughter, increased the countess’ fears st"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-244.htm.html",
+      "blockCount": 28,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 27
+      },
+      "textSha1": "cd2d68676c30d18b287e1ea4d84ab61a85b3b412",
+      "sample": "CHAPTER XV\n\nMoscow’s last day had come. It was a clear bright autumn day, a Sunday. The church bells"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-245.htm.html",
+      "blockCount": 58,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 57
+      },
+      "textSha1": "ab0f8f8aa6eed294514dab047bfc56f918137a32",
+      "sample": "CHAPTER XVI\n\nBerg, the Rostóvs’ son-in-law, was already a colonel wearing the orders of Vladímir and"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-246.htm.html",
+      "blockCount": 58,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 57
+      },
+      "textSha1": "f5a237e30fba80c8656bdc4cc7987d5f1f04d132",
+      "sample": "CHAPTER XVII\n\nBefore two o’clock in the afternoon the Rostóvs’ four carriages, packed full and with "
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-247.htm.html",
+      "blockCount": 31,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 30
+      },
+      "textSha1": "c219ea5e64fa53f976c4b22b5c61267d02ecba62",
+      "sample": "CHAPTER XVIII\n\nFor the last two days, ever since leaving home, Pierre had been living in the empty h"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-248.htm.html",
+      "blockCount": 26,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 25
+      },
+      "textSha1": "f979c3486fdfa893dab2f2a50ee79d6a97f5ec03",
+      "sample": "CHAPTER XIX\n\nKutúzov’s order to retreat through Moscow to the Ryazán road was issued at night on the"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-249.htm.html",
+      "blockCount": 12,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 11
+      },
+      "textSha1": "910c1c87d01070b70bc0908de7b91394296f4eae",
+      "sample": "CHAPTER XX\n\nMeanwhile Moscow was empty. There were still people in it, perhaps a fiftieth part of it"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-250.htm.html",
+      "blockCount": 22,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 21
+      },
+      "textSha1": "5ecdea64075175b90d0ade44cafae1459ad68c4c",
+      "sample": "CHAPTER XXI\n\nThe Russian troops were passing through Moscow from two o’clock at night till two in th"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-251.htm.html",
+      "blockCount": 33,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 32
+      },
+      "textSha1": "2f5122f8bbdedc758549d126489d77aa8b977352",
+      "sample": "CHAPTER XXII\n\nMeanwhile, the city itself was deserted. There was hardly anyone in the streets. The g"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-252.htm.html",
+      "blockCount": 46,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 45
+      },
+      "textSha1": "ff59400efa4c1fcf6dea0431c22cbc05a8334a8f",
+      "sample": "CHAPTER XXIII\n\nFrom an unfinished house on the Varvárka, the ground floor of which was a dramshop, c"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-253.htm.html",
+      "blockCount": 21,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 20
+      },
+      "textSha1": "4f7f4efbeb52be971e638487a70d33fa79337520",
+      "sample": "CHAPTER XXIV\n\nOn the evening of the first of September, after his interview with Kutúzov, Count Rost"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-254.htm.html",
+      "blockCount": 74,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 73
+      },
+      "textSha1": "507978b2d1daeabbf4448608db6d420c00c3d389",
+      "sample": "CHAPTER XXV\n\nToward nine o’clock in the morning, when the troops were already moving through Moscow,"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-255.htm.html",
+      "blockCount": 26,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 25
+      },
+      "textSha1": "92e0b71c502e80cacaf1acb0ef29a2f329e22040",
+      "sample": "CHAPTER XXVI\n\nToward four o’clock in the afternoon Murat’s troops were entering Moscow. In front rod"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-256.htm.html",
+      "blockCount": 29,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 28
+      },
+      "textSha1": "c49df9d2c240ef836cbdd9b043c7d51322524799",
+      "sample": "CHAPTER XXVII\n\nThe absorption of the French by Moscow, radiating starwise as it did, only reached th"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-257.htm.html",
+      "blockCount": 36,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 35
+      },
+      "textSha1": "d549478b5e1e571e3b11c8ead78d1885e291937f",
+      "sample": "CHAPTER XXVIII\n\nPierre, having decided that until he had carried out his design he would disclose ne"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-258.htm.html",
+      "blockCount": 74,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 73
+      },
+      "textSha1": "5bcb9c4054b53f64a1478c3a70c88d7808a2e277",
+      "sample": "CHAPTER XXIX\n\nWhen the French officer went into the room with Pierre the latter again thought it his"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-259.htm.html",
+      "blockCount": 25,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 24
+      },
+      "textSha1": "4c537686c095adb142ab5ff05ea20e64ddc7e9ad",
+      "sample": "CHAPTER XXX\n\nThe glow of the first fire that began on the second of September was watched from the v"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-260.htm.html",
+      "blockCount": 38,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 37
+      },
+      "textSha1": "558b2ae8cdaf95d2a6f34277a0d5eb3f169be833",
+      "sample": "CHAPTER XXXI\n\nThe valet, returning to the cottage, informed the count that Moscow was burning. The c"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-261.htm.html",
+      "blockCount": 42,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 41
+      },
+      "textSha1": "f84b2f7c0fc2947af7ecdf9bad4dba22b4e93c77",
+      "sample": "CHAPTER XXXII\n\nSeven days had passed since Prince Andrew found himself in the ambulance station on t"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-262.htm.html",
+      "blockCount": 44,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 43
+      },
+      "textSha1": "ef5ea2f7769eb01426887774f705917e658ba996",
+      "sample": "CHAPTER XXXIII\n\nOn the third of September Pierre awoke late. His head was aching, the clothes in whi"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-263.htm.html",
+      "blockCount": 39,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 38
+      },
+      "textSha1": "77306770501b0d13e73ce518ff62f8686e129247",
+      "sample": "CHAPTER XXXIV\n\nHaving run through different yards and side streets, Pierre got back with his little "
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-264.htm.html",
+      "blockCount": 29,
+      "kinds": {
+        "heading": 2,
+        "paragraph": 27
+      },
+      "textSha1": "4071733ba29f05d3c7b65a9ab931694199b56ee5",
+      "sample": "BOOK TWELVE: 1812\n\nCHAPTER I\n\nIn Petersburg at that time a complicated struggle was being carried on"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-265.htm.html",
+      "blockCount": 15,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 14
+      },
+      "textSha1": "9d4b97cc5658b78ffbf7333fd1872076f3e72e2c",
+      "sample": "CHAPTER II\n\nAnna Pávlovna’s presentiment was in fact fulfilled. Next day during the service at the p"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-266.htm.html",
+      "blockCount": 33,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 32
+      },
+      "textSha1": "54d37d49f0551029b117f8367b49a6086a96f326",
+      "sample": "CHAPTER III\n\nNine days after the abandonment of Moscow, a messenger from Kutúzov reached Petersburg "
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-267.htm.html",
+      "blockCount": 23,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 22
+      },
+      "textSha1": "28f763e45b0d68b90da21b6f43fb8a69e79d8cd3",
+      "sample": "CHAPTER IV\n\nIt is natural for us who were not living in those days to imagine that when half Russia "
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-268.htm.html",
+      "blockCount": 41,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 40
+      },
+      "textSha1": "5c3de7745acfa6c73b46e774d66843744f969a90",
+      "sample": "CHAPTER V\n\nNicholas sat leaning slightly forward in an armchair, bending closely over the blonde lad"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-269.htm.html",
+      "blockCount": 17,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 16
+      },
+      "textSha1": "e838af346cf53834b23c1c495a649014a1de1d76",
+      "sample": "CHAPTER VI\n\nOn reaching Moscow after her meeting with Rostóv, Princess Mary had found her nephew the"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-270.htm.html",
+      "blockCount": 29,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 28
+      },
+      "textSha1": "8f6e5c3820cfaf342c8a04c0a3165d73cdd3cc86",
+      "sample": "CHAPTER VII\n\nThe dreadful news of the battle of Borodinó, of our losses in killed and wounded, and t"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-271.htm.html",
+      "blockCount": 33,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 32
+      },
+      "textSha1": "569ef45817f85179613cddfdf55fe318ba449856",
+      "sample": "CHAPTER VIII\n\nSónya’s letter written from Tróitsa, which had come as an answer to Nicholas’ prayer, "
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-272.htm.html",
+      "blockCount": 12,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 11
+      },
+      "textSha1": "1c5805431086ca2d85bdb4d044fbcbf2afba4fdf",
+      "sample": "CHAPTER IX\n\nThe officer and soldiers who had arrested Pierre treated him with hostility but yet with"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-273.htm.html",
+      "blockCount": 32,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 31
+      },
+      "textSha1": "f64e7ab26d80fea9647be2c86b1912a6e01bfda6",
+      "sample": "CHAPTER X\n\nOn the eighth of September an officer—a very important one judging by the respect the gua"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-274.htm.html",
+      "blockCount": 20,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 19
+      },
+      "textSha1": "4ea4e815e0f06581083ed2d91eb325b0a27ad78c",
+      "sample": "CHAPTER XI\n\nFrom Prince Shcherbátov’s house the prisoners were led straight down the Virgin’s Field,"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-275.htm.html",
+      "blockCount": 54,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 53
+      },
+      "textSha1": "a16040e757a89dffeecaab2fe1a6d75309ac8ddc",
+      "sample": "CHAPTER XII\n\nAfter the execution Pierre was separated from the rest of the prisoners and placed alon"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-276.htm.html",
+      "blockCount": 13,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 12
+      },
+      "textSha1": "e05b5ece1e5cef34e46f71a9894fd6bb9361fd79",
+      "sample": "CHAPTER XIII\n\nTwenty-three soldiers, three officers, and two officials were confined in the shed in "
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-277.htm.html",
+      "blockCount": 50,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 49
+      },
+      "textSha1": "181033c7ba8b13d203eb3f3bccecd821ff6e8cbc",
+      "sample": "CHAPTER XIV\n\nWhen Princess Mary heard from Nicholas that her brother was with the Rostóvs at Yaroslá"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-278.htm.html",
+      "blockCount": 48,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 47
+      },
+      "textSha1": "9526ae44c749a64ff7606e4d527348216c589d39",
+      "sample": "CHAPTER XV\n\nWhen Natásha opened Prince Andrew’s door with a familiar movement and let Princess Mary "
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-279.htm.html",
+      "blockCount": 49,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 48
+      },
+      "textSha1": "7f1b8904657b9997861ea8de9e5bcd4642685abe",
+      "sample": "CHAPTER XVI\n\nNot only did Prince Andrew know he would die, but he felt that he was dying and was alr"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-280.htm.html",
+      "blockCount": 7,
+      "kinds": {
+        "heading": 2,
+        "paragraph": 5
+      },
+      "textSha1": "4fca6fb87a04c6f736624e9d87b2a98b9b4e2e34",
+      "sample": "BOOK THIRTEEN: 1812\n\nCHAPTER I\n\nMan’s mind cannot grasp the causes of events in their completeness, "
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-281.htm.html",
+      "blockCount": 16,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 15
+      },
+      "textSha1": "37b922df2eaf2baa618810e6d489802bf0d409b7",
+      "sample": "CHAPTER II\n\nThe famous flank movement merely consisted in this: after the advance of the French had "
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-282.htm.html",
+      "blockCount": 12,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 11
+      },
+      "textSha1": "36c27e86dbc6222e6cb393772d2cc04b6792b018",
+      "sample": "CHAPTER III\n\nThe Russian army was commanded by Kutúzov and his staff, and also by the Emperor from P"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-283.htm.html",
+      "blockCount": 24,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 23
+      },
+      "textSha1": "4780e4da2ae375b1e875919b5938d4ffd53bfc3e",
+      "sample": "CHAPTER IV\n\nBennigsen’s note and the Cossack’s information that the left flank of the French was ung"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-284.htm.html",
+      "blockCount": 6,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 5
+      },
+      "textSha1": "fec125058ea0ef3929d764ea5966645c06125f88",
+      "sample": "CHAPTER V\n\nNext day the decrepit Kutúzov, having given orders to be called early, said his prayers, "
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-285.htm.html",
+      "blockCount": 23,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 22
+      },
+      "textSha1": "e27193355b0e4e2dfbd36140c8b2dbf4d26f1405",
+      "sample": "CHAPTER VI\n\nNext day the troops assembled in their appointed places in the evening and advanced duri"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-286.htm.html",
+      "blockCount": 19,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 18
+      },
+      "textSha1": "9a2bcdd76899c0f7c660b872fbbdf87d3d8b2c4f",
+      "sample": "CHAPTER VII\n\nMeanwhile another column was to have attacked the French from the front, but Kutúzov ac"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-287.htm.html",
+      "blockCount": 7,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 6
+      },
+      "textSha1": "7631dc915dc611c9479ada9a8c6807ab17091535",
+      "sample": "CHAPTER VIII\n\nNapoleon enters Moscow after the brilliant victory de la Moskowa; there can be no doub"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-288.htm.html",
+      "blockCount": 22,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 21
+      },
+      "textSha1": "2250e5d94558d6df9b6762ae49a9cfd99222ee5c",
+      "sample": "CHAPTER IX\n\nWith regard to military matters, Napoleon immediately on his entry into Moscow gave Gene"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-289.htm.html",
+      "blockCount": 23,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 22
+      },
+      "textSha1": "af474a53d0d69fd46869e37097f3962d1e978e52",
+      "sample": "CHAPTER X\n\nBut strange to say, all these measures, efforts, and plans—which were not at all worse th"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-290.htm.html",
+      "blockCount": 34,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 33
+      },
+      "textSha1": "2ae0a330e674b75908bf728c3454429c4ec409b0",
+      "sample": "CHAPTER XI\n\nEarly in the morning of the sixth of October Pierre went out of the shed, and on returni"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-291.htm.html",
+      "blockCount": 8,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 7
+      },
+      "textSha1": "a0100acd93e0a79271ef7249c281de5b5e1ad3c2",
+      "sample": "CHAPTER XII\n\nFour weeks had passed since Pierre had been taken prisoner and though the French had of"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-292.htm.html",
+      "blockCount": 31,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 30
+      },
+      "textSha1": "dd1c3365604e40e65b5a9e899ce0f77a4c39f9fe",
+      "sample": "CHAPTER XIII\n\nThe French evacuation began on the night between the sixth and seventh of October: kit"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-293.htm.html",
+      "blockCount": 26,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 25
+      },
+      "textSha1": "edfccdf822169db56a6e10dc52ed18d806c95124",
+      "sample": "CHAPTER XIV\n\nThrough the cross streets of the Khamóvniki quarter the prisoners marched, followed onl"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-294.htm.html",
+      "blockCount": 9,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 8
+      },
+      "textSha1": "cdfd79ac22be421b7044e5357b4760f1a0cb64e1",
+      "sample": "CHAPTER XV\n\nIn the early days of October another envoy came to Kutúzov with a letter from Napoleon p"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-295.htm.html",
+      "blockCount": 28,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 27
+      },
+      "textSha1": "4ef80a5d8bebbb0c5d882760c587568df57ab28e",
+      "sample": "CHAPTER XVI\n\nIt was a warm, dark, autumn night. It had been raining for four days. Having changed ho"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-296.htm.html",
+      "blockCount": 21,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 20
+      },
+      "textSha1": "7693aebdabe9803baf29151380091af2ca079ab0",
+      "sample": "CHAPTER XVII\n\nKutúzov like all old people did not sleep much at night. He often fell asleep unexpect"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-297.htm.html",
+      "blockCount": 12,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 11
+      },
+      "textSha1": "fa0eaf767ad9639772f934d6cd52414b3cb51850",
+      "sample": "CHAPTER XVIII\n\nFrom the time he received this news to the end of the campaign all Kutúzov’s activity"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-298.htm.html",
+      "blockCount": 13,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 12
+      },
+      "textSha1": "7badf07493d88c50b1f9efdf4ec4b133cf03c350",
+      "sample": "CHAPTER XIX\n\nA man in motion always devises an aim for that motion. To be able to go a thousand mile"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-299.htm.html",
+      "blockCount": 16,
+      "kinds": {
+        "heading": 2,
+        "paragraph": 14
+      },
+      "textSha1": "7c681dd835c76e9d4eeeb55942a0e9e4293fb3a7",
+      "sample": "BOOK FOURTEEN: 1812\n\nCHAPTER I\n\nThe Battle of Borodinó, with the occupation of Moscow that followed "
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-300.htm.html",
+      "blockCount": 17,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 16
+      },
+      "textSha1": "6e50f2a021f85298f67c137d64e12c4327584618",
+      "sample": "CHAPTER II\n\nOne of the most obvious and advantageous departures from the so-called laws of war is th"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-301.htm.html",
+      "blockCount": 12,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 11
+      },
+      "textSha1": "de4892e9798f6aa7f85670eac957b337a7694b31",
+      "sample": "CHAPTER III\n\nThe so-called partisan war began with the entry of the French into Smolénsk.\n\nBefore pa"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-302.htm.html",
+      "blockCount": 40,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 39
+      },
+      "textSha1": "77e90b75403b232610e02c809713924934e82137",
+      "sample": "CHAPTER IV\n\nIt was a warm rainy autumn day. The sky and the horizon were both the color of muddy wat"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-303.htm.html",
+      "blockCount": 31,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 30
+      },
+      "textSha1": "605aeeb130db7679577f4aa816491e9cf81804f7",
+      "sample": "CHAPTER V\n\nThe rain had stopped, and only the mist was falling and drops from the trees. Denísov, th"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-304.htm.html",
+      "blockCount": 28,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 27
+      },
+      "textSha1": "c9847e04a9715437f9ab270a581458c2c6632128",
+      "sample": "CHAPTER VI\n\nAfter talking for some time with the esaul about next day’s attack, which now, seeing ho"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-305.htm.html",
+      "blockCount": 39,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 38
+      },
+      "textSha1": "9fb59ac29f85bae06c1696150ae2843c89b1fe37",
+      "sample": "CHAPTER VII\n\nPétya, having left his people after their departure from Moscow, joined his regiment an"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-306.htm.html",
+      "blockCount": 25,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 24
+      },
+      "textSha1": "bc667ecea099474822aea2387173ec40df24025f",
+      "sample": "CHAPTER VIII\n\nThe arrival of Dólokhov diverted Pétya’s attention from the drummer boy, to whom Denís"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-307.htm.html",
+      "blockCount": 45,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 44
+      },
+      "textSha1": "d1c06951053cd155cb1b3c499b18a35d72fbc9dd",
+      "sample": "CHAPTER IX\n\nHaving put on French greatcoats and shakos, Pétya and Dólokhov rode to the clearing from"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-308.htm.html",
+      "blockCount": 48,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 47
+      },
+      "textSha1": "8323fce2a347b0d3e7b6cd47c19eee6936d93b64",
+      "sample": "CHAPTER X\n\nHaving returned to the watchman’s hut, Pétya found Denísov in the passage. He was awaitin"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-309.htm.html",
+      "blockCount": 23,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 22
+      },
+      "textSha1": "58deffaf4811ea0c86ea148d6781ad9a1b84d315",
+      "sample": "CHAPTER XI\n\nThe men rapidly picked out their horses in the semidarkness, tightened their saddle girt"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-310.htm.html",
+      "blockCount": 15,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 14
+      },
+      "textSha1": "1b85e97c9bbeb1dec285eb6630da05a3eb7adb0f",
+      "sample": "CHAPTER XII\n\nDuring the whole of their march from Moscow no fresh orders had been issued by the Fren"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-311.htm.html",
+      "blockCount": 15,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 14
+      },
+      "textSha1": "cac617a4cc6923e81a18d12bca51769803ff2653",
+      "sample": "CHAPTER XIII\n\nAt midday on the twenty-second of October Pierre was going uphill along the muddy, sli"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-312.htm.html",
+      "blockCount": 13,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 12
+      },
+      "textSha1": "8f8036151a2fd3a6aa597fc76461a3c18293f20b",
+      "sample": "CHAPTER XIV\n\n“À vos places!” * suddenly cried a voice.\n\n* “To your places.”\n\nA pleasant feeling of e"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-313.htm.html",
+      "blockCount": 26,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 25
+      },
+      "textSha1": "4387d9ed1f4e9eba2ed61e6eb709e6b849e5546e",
+      "sample": "CHAPTER XV\n\nThe stores, the prisoners, and the marshal’s baggage train stopped at the village of Shá"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-314.htm.html",
+      "blockCount": 9,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 8
+      },
+      "textSha1": "77a0b14bbb892829a60aa4cb21ff967d3045942d",
+      "sample": "CHAPTER XVI\n\nAfter the twenty-eighth of October when the frosts began, the flight of the French assu"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-315.htm.html",
+      "blockCount": 8,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 7
+      },
+      "textSha1": "cff3c82a9bd9bf0868c4499169cf2159433e06e5",
+      "sample": "CHAPTER XVII\n\nThe movements of the Russian and French armies during the campaign from Moscow back to"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-316.htm.html",
+      "blockCount": 15,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 14
+      },
+      "textSha1": "776121ca26b0a5b24158596128ace9a59487b0af",
+      "sample": "CHAPTER XVIII\n\nThis campaign consisted in a flight of the French during which they did all they coul"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-317.htm.html",
+      "blockCount": 31,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 30
+      },
+      "textSha1": "b0bd951fa4ab0ec5349b0a084ad5082017eaa9c7",
+      "sample": "CHAPTER XIX\n\nWhat Russian, reading the account of the last part of the campaign of 1812, has not exp"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-318.htm.html",
+      "blockCount": 23,
+      "kinds": {
+        "heading": 2,
+        "paragraph": 21
+      },
+      "textSha1": "6de2a6c3895b9fd7499ebe26980f4ad75a5b8c25",
+      "sample": "BOOK FIFTEEN: 1812 - 13\n\nCHAPTER I\n\nWhen seeing a dying animal a man feels a sense of horror: substa"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-319.htm.html",
+      "blockCount": 24,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 23
+      },
+      "textSha1": "7e9705b64576fa500204a74f0e7e1bd12d16c78a",
+      "sample": "CHAPTER II\n\nBesides a feeling of aloofness from everybody Natásha was feeling a special estrangement"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-320.htm.html",
+      "blockCount": 23,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 22
+      },
+      "textSha1": "a851b819faa8079dae767121ec5ba57df4ae58e6",
+      "sample": "CHAPTER III\n\nPrincess Mary postponed her departure. Sónya and the count tried to replace Natásha but"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-321.htm.html",
+      "blockCount": 19,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 18
+      },
+      "textSha1": "a0441b56394fb4fc42d0d44d4c97972446f79c4d",
+      "sample": "CHAPTER IV\n\nAfter the encounter at Vyázma, where Kutúzov had been unable to hold back his troops in "
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-322.htm.html",
+      "blockCount": 18,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 17
+      },
+      "textSha1": "afcd15a5a48b1234e0d96cfeda60feb6219d1f23",
+      "sample": "CHAPTER V\n\nIn 1812 and 1813 Kutúzov was openly accused of blundering. The Emperor was dissatisfied w"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-323.htm.html",
+      "blockCount": 22,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 21
+      },
+      "textSha1": "9c5f27435511172074c81a999550b5809a716661",
+      "sample": "CHAPTER VI\n\nThe fifth of November was the first day of what is called the battle of Krásnoe. Toward "
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-324.htm.html",
+      "blockCount": 23,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 22
+      },
+      "textSha1": "b7c63efdf0890e24e4f085d9526a8de72760c57e",
+      "sample": "CHAPTER VII\n\nWhen the troops reached their night’s halting place on the eighth of November, the last"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-325.htm.html",
+      "blockCount": 54,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 53
+      },
+      "textSha1": "cf5496fe14540ab1db6b50d0932170a5b6c14b66",
+      "sample": "CHAPTER VIII\n\nOne would have thought that under the almost incredibly wretched conditions the Russia"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-326.htm.html",
+      "blockCount": 31,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 30
+      },
+      "textSha1": "c45aa296d0760ad19b440c6de7742e96fa9c1ddd",
+      "sample": "CHAPTER IX\n\nThe Fifth company was bivouacking at the very edge of the forest. A huge campfire was bl"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-327.htm.html",
+      "blockCount": 29,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 28
+      },
+      "textSha1": "e889e8d59130895dde23d8c6cb0da8b41a68bb80",
+      "sample": "CHAPTER X\n\nThe French army melted away at the uniform rate of a mathematical progression; and that c"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-328.htm.html",
+      "blockCount": 14,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 13
+      },
+      "textSha1": "81edd0f7c47eb289376e51fb709035a5ecee3d19",
+      "sample": "CHAPTER XI\n\nNext day the field marshal gave a dinner and ball which the Emperor honored by his prese"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-329.htm.html",
+      "blockCount": 10,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 9
+      },
+      "textSha1": "e622c65c31f61d97b26923aa840a876df9ed454f",
+      "sample": "CHAPTER XII\n\nAs generally happens, Pierre did not feel the full effects of the physical privation an"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-330.htm.html",
+      "blockCount": 32,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 31
+      },
+      "textSha1": "6c2b093583c595c1326724e48a30ca3ddd477c41",
+      "sample": "CHAPTER XIII\n\nIn external ways Pierre had hardly changed at all. In appearance he was just what he u"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-331.htm.html",
+      "blockCount": 10,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 9
+      },
+      "textSha1": "91f00ab017d0e4bc756f3132692aa7eed17a99f8",
+      "sample": "CHAPTER XIV\n\nIt would be difficult to explain why and whither ants whose heap has been destroyed are"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-332.htm.html",
+      "blockCount": 25,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 24
+      },
+      "textSha1": "522f072a2e9164d825f8d15a24310642470af966",
+      "sample": "CHAPTER XV\n\nAt the end of January Pierre went to Moscow and stayed in an annex of his house which ha"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-333.htm.html",
+      "blockCount": 32,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 31
+      },
+      "textSha1": "24af692589afde276209ce0f5edb5d5b54f77db9",
+      "sample": "CHAPTER XVI\n\n“She has come to stay with me,” said Princess Mary. “The count and countess will be her"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-334.htm.html",
+      "blockCount": 58,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 57
+      },
+      "textSha1": "102492e53a4cd796a519170816a81ef20e1040c2",
+      "sample": "CHAPTER XVII\n\nPierre was shown into the large, brightly lit dining room; a few minutes later he hear"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-335.htm.html",
+      "blockCount": 60,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 59
+      },
+      "textSha1": "ded2f7647c5b758d1b53fb44e9db1fba2abde9d4",
+      "sample": "CHAPTER XVIII\n\nIt was a long time before Pierre could fall asleep that night. He paced up and down h"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-336.htm.html",
+      "blockCount": 10,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 9
+      },
+      "textSha1": "fefe4285fdfb96087431e659c6be3e8ad39d6d0e",
+      "sample": "CHAPTER XIX\n\nThere was nothing in Pierre’s soul now at all like what had troubled it during his cour"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-337.htm.html",
+      "blockCount": 22,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 21
+      },
+      "textSha1": "0823f5930e6aa26bf8bdeaf90dab3616aa327e2e",
+      "sample": "CHAPTER XX\n\nAfter Pierre’s departure that first evening, when Natásha had said to Princess Mary with"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-338.htm.html",
+      "blockCount": 19,
+      "kinds": {
+        "heading": 2,
+        "paragraph": 17
+      },
+      "textSha1": "1ce6bbba29ee0128f8ecf6679cd299cb5794a2b4",
+      "sample": "FIRST EPILOGUE: 1813 - 20\n\nCHAPTER I\n\nSeven years had passed. The storm-tossed sea of European histo"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-339.htm.html",
+      "blockCount": 12,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 11
+      },
+      "textSha1": "57a7f9ac2fbebe0cd77a549d0f62094757c47b32",
+      "sample": "CHAPTER II\n\nIf we assume as the historians do that great men lead humanity to the attainment of cert"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-340.htm.html",
+      "blockCount": 17,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 16
+      },
+      "textSha1": "44f80fdfab01e6b1837d3c2e63f4cfb7b6e2ee25",
+      "sample": "CHAPTER III\n\nThe fundamental and essential significance of the European events of the beginning of t"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-341.htm.html",
+      "blockCount": 21,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 20
+      },
+      "textSha1": "7b38db337d5d7e17cec7cd404a1586db769eb0f8",
+      "sample": "CHAPTER IV\n\nThe flood of nations begins to subside into its normal channels. The waves of the great "
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-342.htm.html",
+      "blockCount": 15,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 14
+      },
+      "textSha1": "4631f5ecf4764091a35a6a9ff3c6aa5328add292",
+      "sample": "CHAPTER V\n\nNatásha’s wedding to Bezúkhov, which took place in 1813, was the last happy event in the "
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-343.htm.html",
+      "blockCount": 47,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 46
+      },
+      "textSha1": "3133d39460a9c408533ad1de1de30c3429fa920b",
+      "sample": "CHAPTER VI\n\nAt the beginning of winter Princess Mary came to Moscow. From reports current in town sh"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-344.htm.html",
+      "blockCount": 15,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 14
+      },
+      "textSha1": "2c0877dd135692b98dfab1e8dc5467cd62db5c1b",
+      "sample": "CHAPTER VII\n\nIn the winter of 1813 Nicholas married Princess Mary and moved to Bald Hills with his w"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-345.htm.html",
+      "blockCount": 26,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 25
+      },
+      "textSha1": "768dff0ea17ad5b81062009399e96dae7187748b",
+      "sample": "CHAPTER VIII\n\nOne matter connected with his management sometimes worried Nicholas, and that was his "
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-346.htm.html",
+      "blockCount": 55,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 54
+      },
+      "textSha1": "66bb419b7f8202986d9da4c5a480ecd436fe2080",
+      "sample": "CHAPTER IX\n\nIt was the eve of St. Nicholas, the fifth of December, 1820. Natásha had been staying at"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-347.htm.html",
+      "blockCount": 22,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 21
+      },
+      "textSha1": "a856fc084d8342375631bf5de9582b5ac68d0512",
+      "sample": "CHAPTER X\n\nNatásha had married in the early spring of 1813, and in 1820 already had three daughters "
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-348.htm.html",
+      "blockCount": 37,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 36
+      },
+      "textSha1": "5e0a247df77f11abb25eeec4ba4f924c08d4e843",
+      "sample": "CHAPTER XI\n\nTwo months previously when Pierre was already staying with the Rostóvs he had received a"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-349.htm.html",
+      "blockCount": 34,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 33
+      },
+      "textSha1": "31496473f6e2ac131e506a832426a2df953db80e",
+      "sample": "CHAPTER XII\n\nAs in every large household, there were at Bald Hills several perfectly distinct worlds"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-350.htm.html",
+      "blockCount": 23,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 22
+      },
+      "textSha1": "9a3eb947feceb9baf1465d533d48d68813a82f2c",
+      "sample": "CHAPTER XIII\n\nWhen Pierre and his wife entered the drawing room the countess was in one of her custo"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-351.htm.html",
+      "blockCount": 53,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 52
+      },
+      "textSha1": "f9c6ca95a94b4ca10a60026bef8a8cb6c1540647",
+      "sample": "CHAPTER XIV\n\nSoon after this the children came in to say good night. They kissed everyone, the tutor"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-352.htm.html",
+      "blockCount": 37,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 36
+      },
+      "textSha1": "575d63c299d674ab06d1d729f73d9724d87c0b53",
+      "sample": "CHAPTER XV\n\nThe conversation at supper was not about politics or societies, but turned on the subjec"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-353.htm.html",
+      "blockCount": 48,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 47
+      },
+      "textSha1": "8009238c7836f548210b66afbf7257bf4a75d9f3",
+      "sample": "CHAPTER XVI\n\nNatásha and Pierre, left alone, also began to talk as only a husband and wife can talk,"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-354.htm.html",
+      "blockCount": 26,
+      "kinds": {
+        "heading": 2,
+        "paragraph": 24
+      },
+      "textSha1": "e35619e4992b652a3f36fbb29ecec8323090df01",
+      "sample": "SECOND EPILOGUE\n\nCHAPTER I\n\nHistory is the life of nations and of humanity. To seize and put into wo"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-355.htm.html",
+      "blockCount": 14,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 13
+      },
+      "textSha1": "2010ad8dac5d507f48858373bb6efb47da38d813",
+      "sample": "CHAPTER II\n\nWhat force moves the nations?\n\nBiographical historians and historians of separate nation"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-356.htm.html",
+      "blockCount": 10,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 9
+      },
+      "textSha1": "6b164353240746875bbe4df81ac37c1983d29330",
+      "sample": "CHAPTER III\n\nA locomotive is moving. Someone asks: “What moves it?” A peasant says the devil moves i"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-357.htm.html",
+      "blockCount": 33,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 32
+      },
+      "textSha1": "d153cb63e6614bda7ccb70e7bc82f7e243a492d9",
+      "sample": "CHAPTER IV\n\nHaving abandoned the conception of the ancients as to the divine subjection of the will "
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-358.htm.html",
+      "blockCount": 20,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 19
+      },
+      "textSha1": "ead16655ae1a038a183864c553e01245ff1f1d54",
+      "sample": "CHAPTER V\n\nThe life of the nations is not contained in the lives of a few men, for the connection be"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-359.htm.html",
+      "blockCount": 21,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 20
+      },
+      "textSha1": "f58ec4414e82512f7f094f12cf68000817ab1e92",
+      "sample": "CHAPTER VI\n\nOnly the expression of the will of the Deity, not dependent on time, can relate to a who"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-360.htm.html",
+      "blockCount": 24,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 23
+      },
+      "textSha1": "f88502fb74072810e13ce2d5c54c909acfa7fd90",
+      "sample": "CHAPTER VII\n\nWhen an event is taking place people express their opinions and wishes about it, and as"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-361.htm.html",
+      "blockCount": 31,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 30
+      },
+      "textSha1": "0e38554535aa48a37ffdfff2a7096fac8ddd2719",
+      "sample": "CHAPTER VIII\n\nIf history dealt only with external phenomena, the establishment of this simple and ob"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-362.htm.html",
+      "blockCount": 28,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 27
+      },
+      "textSha1": "a1c7a0a78e24274591204ae93bf251a16c705168",
+      "sample": "CHAPTER IX\n\nFor the solution of the question of free will or inevitability, history has this advanta"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-363.htm.html",
+      "blockCount": 35,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 34
+      },
+      "textSha1": "553d3c2c925598830d98c431ea34b8ecbc2f8db3",
+      "sample": "CHAPTER X\n\nThus our conception of free will and inevitability gradually diminishes or increases acco"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-364.htm.html",
+      "blockCount": 11,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 10
+      },
+      "textSha1": "10b5c7d64bc5818b9160643e70b4fd53435ca336",
+      "sample": "CHAPTER XI\n\nHistory examines the manifestations of man’s free will in connection with the external w"
+    },
+    {
+      "href": "OEBPS/5181035024980665104_2600-h-365.htm.html",
+      "blockCount": 22,
+      "kinds": {
+        "heading": 2,
+        "paragraph": 16,
+        "list_item": 4
+      },
+      "textSha1": "aafc84b63035592cbd8950202e2111535d8012dd",
+      "sample": "CHAPTER XII\n\nFrom the time the law of Copernicus was discovered and proved, the mere recognition of "
+    }
+  ]
+}

@@ -1,8 +1,9 @@
 // Port of container.go + the zip layer (Go's zip.Reader/indexZipFiles/openZipPath),
 // backed by fflate.
-import { unzipSync, strFromU8 } from 'fflate'
+import { strFromU8 } from 'fflate'
 import { posixClean } from './util'
 import { parseXmlLenient, elementsByLocal, attr } from './minidom'
+import { readCentralDirectory, readEntry, type ZipEntry } from './zip'
 import { ErrEmptyInput, ErrMissingContainer, ErrNoRootfile, SpineError } from './errors'
 
 /** Decode file bytes to text, honoring UTF-16/UTF-8 BOMs (default UTF-8). */
@@ -26,28 +27,19 @@ export function decodeText(b: Uint8Array): string {
 export class Archive {
   readonly names: string[] = []
   private data: Uint8Array
-  /** clean path -> original zip entry name */
-  private entryByClean = new Map<string, string>()
+  /** clean path -> central directory entry */
+  private entryByClean = new Map<string, ZipEntry>()
   /** clean path -> decompressed bytes */
   private cache = new Map<string, Uint8Array>()
 
   constructor(bytes: Uint8Array) {
     if (!bytes || bytes.byteLength === 0) throw ErrEmptyInput
     this.data = bytes
-    try {
-      unzipSync(bytes, {
-        filter: (f) => {
-          if (!f.name.endsWith('/')) this.names.push(f.name)
-          return false // index only — nothing is inflated here
-        },
-      })
-    } catch (e) {
-      const detail = e instanceof Error ? e.message : String(e)
-      throw new SpineError('invalid_zip', `invalid zip: ${detail}`, { cause: e })
-    }
-    for (const name of this.names) {
-      const key = this.key(name)
-      if (!this.entryByClean.has(key)) this.entryByClean.set(key, name)
+    for (const entry of readCentralDirectory(bytes)) {
+      if (entry.name.endsWith('/')) continue // directory entries
+      this.names.push(entry.name)
+      const key = this.key(entry.name)
+      if (!this.entryByClean.has(key)) this.entryByClean.set(key, entry)
     }
   }
 
@@ -65,12 +57,7 @@ export class Archive {
     if (cached) return cached
     const entry = this.entryByClean.get(key)
     if (entry === undefined) return undefined
-    let out: Uint8Array | undefined
-    try {
-      out = unzipSync(this.data, { filter: (f) => f.name === entry })[entry]
-    } catch {
-      return undefined
-    }
+    const out = readEntry(this.data, entry)
     if (out) this.cache.set(key, out)
     return out
   }
