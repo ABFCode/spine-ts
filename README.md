@@ -1,24 +1,44 @@
 # @abfcode/spine
 
-A fast, dependency-light EPUB parser. Structured content blocks, a normalized
-TOC, metadata, chunking, chapters, and anchor resolution — built to survive
-the full range of real-world EPUBs, from pristine EPUB3 to broken OPF soup.
+[![npm](https://img.shields.io/npm/v/%40abfcode%2Fspine)](https://www.npmjs.com/package/@abfcode/spine)
+[![CI](https://github.com/ABFCode/spine-ts/actions/workflows/ci.yml/badge.svg)](https://github.com/ABFCode/spine-ts/actions/workflows/ci.yml)
+[![license](https://img.shields.io/npm/l/%40abfcode%2Fspine)](LICENSE)
 
-- **Runs anywhere, zero setup**: Node, browsers, Web Workers, Electron
-  (renderer *and* main), Bun/Deno/edge. No DOM required — parsing runs on an
-  in-tree streaming tokenizer that passes 2460/2460 applicable html5lib
-  tokenizer conformance tests.
-- **One runtime dependency** (`fflate` for zip). Everything else is in-tree.
-- **Fast**: full text extraction of Moby-Dick in ~43ms; lazy zip
-  decompression means metadata-only parses stay sub-millisecond and images
-  are never inflated unless you ask for them.
-- **Robust by default**: malformed XML is recovered (with warnings), missing
-  containers/spines/TOCs fall back to archive scanning and heading derivation,
-  DRM is detected and reported with a typed error instead of garbage output.
-- **Typed errors** with stable codes, structured warnings for everything
-  non-fatal.
-- Validated against a golden corpus of real books on every test run, plus a
-  differential test against a DOMParser reference.
+A fast EPUB parser for everything: readers, RAG pipelines, TTS, search
+indexing, text export. One `parse()` call turns EPUB bytes into structured
+content blocks, real chapters, a normalized TOC, metadata, text chunks, and
+resolved anchors — and it's built to survive the full range of real-world
+files, from pristine EPUB3 to broken OPF soup.
+
+```sh
+npm install @abfcode/spine
+```
+
+## Why this one
+
+- **Runs anywhere, zero setup.** Node, browsers, Web Workers, Electron
+  (renderer *and* main), Bun, Deno, edge runtimes. No DOM required — parsing
+  runs on an in-tree streaming tokenizer that passes **2460/2460** applicable
+  html5lib tokenizer conformance tests.
+- **Fast, and it stays fast at scale.** Moby-Dick fully extracted in ~43ms;
+  a 3,000-chapter / 14MB web novel in ~450ms, scaling linearly. Lazy zip
+  decompression keeps metadata-only parses in the 0.1–4ms range and never
+  inflates images you don't ask for.
+- **One runtime dependency** (`fflate`, for DEFLATE). Everything else —
+  tokenizer, entity decoding, zip directory, XML handling — is in-tree and
+  purpose-built for ebooks.
+- **Hard to break.** Malformed XML is recovered (with warnings), missing
+  containers/spines/TOCs fall back to archive scanning and heading
+  derivation, DRM is detected and reported as a typed error instead of
+  garbage output, and a fuzz suite guarantees any input terminates cleanly.
+- **Real chapters, not just files.** Chapter extraction cuts at TOC targets,
+  so several chapters packed into one file and one chapter spanning several
+  files both come out right — with resolved titles.
+- **Typed end to end.** TypeScript-first API, typed errors with stable
+  `code`s, structured warnings for everything non-fatal.
+- **Verified.** 2,500+ tests: unit, html5lib conformance, deterministic
+  fuzzing, a golden corpus of real books snapshot-checked on every run, and
+  a differential test against a browser-grade reference parser.
 
 ## Usage
 
@@ -36,9 +56,10 @@ book.blocks(0)                // structured blocks for spine item 0
 
 ```ts
 for (const ch of book.iterChapters()) {
-  console.log(ch.title) // 'CHAPTER 1. Loomings.' — cut at TOC targets,
-  console.log(ch.text)  // so multi-chapter files and file-spanning
-}                       // chapters both come out right
+  ch.title // 'CHAPTER 1. Loomings.' — cut at TOC targets, so multi-chapter
+  ch.text  // files and file-spanning chapters both come out right
+  ch.start // { spineIndex, blockIndex } — map text back to structure
+}
 ```
 
 ### Chunks (fixed-size text windows)
@@ -56,7 +77,22 @@ const blocks = book.blocks(spineIndex)
 // See docs/API.md for the full Block/Inline model and whitespace contract.
 ```
 
-### Performance
+### Error handling
+
+```ts
+import { isSpineError } from '@abfcode/spine'
+
+try {
+  const book = parse(bytes)
+  console.warn(book.warnings) // non-fatal recoveries, if any
+} catch (e) {
+  if (isSpineError(e, 'drm_encrypted')) {
+    // tell the user the book is DRM-protected
+  }
+}
+```
+
+## Performance
 
 Full pipeline (parse + every block + fixed-size chunks), Node 24:
 
@@ -72,7 +108,7 @@ Full pipeline (parse + every block + fixed-size chunks), Node 24:
 
 Metadata + TOC only: 0.1–4 ms even on the largest books. Scaling is linear
 in book size — a 6,000-chapter novel takes ~2× the 3,000-chapter one. Run
-`pnpm bench` for the full suite.
+`pnpm bench` to reproduce.
 
 ## Documentation
 
@@ -83,7 +119,7 @@ in book size — a 6,000-chapter novel takes ~2× the 3,000-chapter one. Run
 ## Development
 
 - `pnpm test` — vitest suite: unit, golden corpus, html5lib tokenizer
-  conformance, and a differential test against a jsdom DOMParser reference
+  conformance, fuzzing, and a differential test against a jsdom reference
 - `UPDATE_GOLDEN=1 pnpm test` — regenerate golden snapshots after an
   intentional parser change (review the diff!)
 - `pnpm bench` — corpus benchmarks
@@ -92,7 +128,7 @@ in book size — a 6,000-chapter novel takes ~2× the 3,000-chapter one. Run
 ## Status
 
 0.x: the API is still settling; breaking changes land at minor versions and
-are called out in the CHANGELOG.
+are called out in the [CHANGELOG](CHANGELOG.md).
 
 ## License
 
