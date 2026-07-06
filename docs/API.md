@@ -203,3 +203,92 @@ document) automatically.
 
 Titles resolve TOC label → first heading → cleaned filename, overridable via
 `titleSource`, with `titleFallback` as the last resort.
+
+## Writing EPUBs (experimental until 1.0)
+
+The writer is a separate subpath, so parser-only consumers do not load it:
+
+```ts
+import { writeEpub } from '@abfcode/spine/write'
+
+const bytes = writeEpub({
+  metadata: {
+    title: 'My Book',
+    authors: [{ name: 'A. Writer', role: 'aut' }],
+  },
+  chapters: [
+    { title: 'Chapter 1', content: { text: 'First paragraph.\n\nSecond paragraph.' } },
+  ],
+})
+```
+
+`writeEpub(spec)` is synchronous and returns a `Uint8Array`. It is
+deterministic by default: identical input produces identical bytes, including
+stable identifiers, ordering, and zip timestamps.
+
+Chapter content accepts canonical `Block[]`, an XHTML document/fragment via
+`{ xhtml }`, or blank-line-separated plain text via `{ text }`. Hrefs in
+the spec use the parser's archive-root-relative convention. Stylesheets and
+images are supplied as resources:
+
+```ts
+const bytes = writeEpub({
+  metadata: { title: 'Illustrated' },
+  chapters: [{
+    title: 'Map',
+    content: blocks,
+    cssHrefs: ['styles/book.css'],
+  }],
+  resources: [
+    { href: 'styles/book.css', bytes: cssBytes, mediaType: 'text/css' },
+    { href: 'images/map.png', bytes: pngBytes, mediaType: 'image/png' },
+  ],
+  cover: { href: 'images/map.png' },
+})
+```
+
+The default target is `'epub3+ncx'` for broad reader compatibility.
+`options.target` also accepts `'epub3'` (nav only) and `'epub2'` (OPF
+2.0, NCX, XHTML 1.1). Other options control deterministic output, pretty
+printing, compression, fixed-layout viewport dimensions, accessibility
+metadata sugar, and warning delivery through `onWarning`.
+
+### Block serialization
+
+```ts
+import { blocksToXhtml } from '@abfcode/spine/write'
+
+const xhtml = blocksToXhtml(blocks, {
+  title: 'Chapter 1',
+  baseHref: 'text/chapter-1.xhtml',
+  language: 'en',
+})
+```
+
+`blocksToXhtml` preserves the block model's whitespace contract and
+relativizes archive-root references when `baseHref` is supplied.
+
+### Parse, modify, write
+
+```ts
+import { parse } from '@abfcode/spine'
+import { bookToSpec, writeEpub } from '@abfcode/spine/write'
+
+const book = parse(inputBytes)
+const spec = bookToSpec(book)
+spec.metadata.title = 'Normalized title'
+const normalizedBytes = writeEpub(spec)
+```
+
+`bookToSpec` retains spine documents, resources, cover, TOC/landmarks/page
+list, reading direction, and refined metadata. The result is a clean,
+deterministic normalizer for malformed-but-readable books.
+
+Writer errors use `SpineError` codes `invalid_spec`, `duplicate_href`,
+and `unresolved_reference`. Non-fatal resource issues are reported through
+`options.onWarning`.
+
+For a complete file-based example, see
+`scripts/text-dir-to-epub.mjs`. Generated releases are checked with
+epubcheck; the manual reader procedure is in
+`docs/write-release-checklist.md`.

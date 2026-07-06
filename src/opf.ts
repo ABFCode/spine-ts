@@ -106,6 +106,12 @@ export function parseOpf(
     list.push(mv)
     metaTargets.set(id, list)
   }
+  const addDate = (id: string, value: string, language: string) => {
+    const mv = mkMeta(id, value, language)
+    meta.dates.push(mv)
+    track(id, mv)
+    if (!meta.pubDate) meta.pubDate = value
+  }
 
   // ---- metadata ----
   const metadataEl = childByLocal(pkg, 'metadata')
@@ -170,12 +176,7 @@ export function parseOpf(
           }
           break
         case 'date':
-          if (text) {
-            const mv = mkMeta(id, text, lang)
-            meta.dates.push(mv)
-            track(id, mv)
-            if (!meta.pubDate) meta.pubDate = text
-          }
+          if (text) addDate(id, text, lang)
           break
         case 'description':
           if (text) {
@@ -212,6 +213,10 @@ export function parseOpf(
           }
           if (property.endsWith('modified')) {
             if (text) meta.modified = text
+            break
+          }
+          if (property === 'dcterms:date' && text) {
+            addDate(idAttr, text, attr(el, 'lang'))
             break
           }
           if (property && refines) {

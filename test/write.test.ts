@@ -1,0 +1,401 @@
+import { describe, it, expect } from 'vitest'
+import { strFromU8 } from 'fflate'
+import { parse, isSpineError, flattenToc } from '../src/index'
+import { writeEpub, blocksToXhtml, bookToSpec, relativizeHref } from '../src/write/index'
+import { parseXhtmlBlocks } from '../src/xhtml'
+import { blocksToText } from '../src/chunk'
+import type { Block } from '../src/types'
+import type { EpubSpec } from '../src/write/model'
+
+const BLOCKS: Block[] = [
+  { kind: 'heading', level: 1, inlines: [{ kind: 'text', text: 'Chapter One' }], anchors: ['c1'] },
+  {
+    kind: 'paragraph',
+    inlines: [
+      { kind: 'text', text: 'Plain ' },
+      { kind: 'text', text: 'styled', emph: true, strong: true },
+      { kind: 'text', text: ' and a ' },
+      { kind: 'link', text: 'link', href: 'text/ch00002.xhtml#c2' },
+      { kind: 'text', text: ' plus ' },
+      { kind: 'image', src: 'images/pic.png', alt: 'pic' },
+    ],
+    anchors: [],
+  },
+]
+
+function baseSpec(): EpubSpec {
+  return {
+    metadata: {
+      title: 'Written Book',
+      authors: [{ name: 'Ann Author', fileAs: 'Author, Ann', role: 'aut' }],
+      language: 'en',
+      series: { name: 'The Series', index: '2' },
+      pageProgression: 'rtl',
+      properties: { 'rendition:layout': 'reflowable', 'schema:accessibilityFeature': ['structuralNavigation', 'alternativeText'] },
+      identifiers: [{ value: 'urn:isbn:9780000000009', scheme: 'ISBN' }],
+    },
+    chapters: [
+      { title: 'One', content: BLOCKS },
+      {
+        title: 'Two',
+        content: { xhtml: '<h1 id="c2">Two</h1><p>From a fragment with <em>style</em>.</p>' },
+        tocChildren: [{ title: 'Two point one', content: { text: 'First para.\n\nSecond para.' } }],
+      },
+    ],
+    resources: [{ href: 'images/pic.png', bytes: new Uint8Array([0x89, 0x50, 0x4e, 0x47]) }],
+    cover: { bytes: new Uint8Array([0xff, 0xd8, 0xff, 0xe0]), mediaType: 'image/jpeg' },
+  }
+}
+
+describe('writeEpub end-to-end', () => {
+  const bytes = writeEpub(baseSpec())
+  const book = parse(bytes)
+
+  it('produces a parseable book with full metadata', () => {
+    expect(book.metadata.title).toBe('Written Book')
+    expect(book.metadata.authors).toEqual(['Ann Author'])
+    expect(book.metadata.creators[0].fileAs).toBe('Author, Ann')
+    expect(book.metadata.creators[0].role).toBe('aut')
+    expect(book.metadata.series).toBe('The Series')
+    expect(book.metadata.seriesIndex).toBe('2')
+    expect(book.pageProgression).toBe('rtl')
+    expect(book.metadata.properties['rendition:layout']).toEqual(['reflowable'])
+    expect(book.metadata.properties['schema:accessibilityFeature']).toEqual([
+      'structuralNavigation',
+      'alternativeText',
+    ])
+    expect(book.metadata.identifiers.some((i) => i.value === 'urn:isbn:9780000000009')).toBe(true)
+    expect(book.metadata.coverHref).toBe('images/cover.jpg')
+    expect(book.warnings).toEqual([])
+  })
+
+  it('round-trips Block[] content byte-equal', () => {
+    expect(book.blocks(0)).toEqual(BLOCKS)
+  })
+
+  it('builds a nested TOC (nav) with working targets', () => {
+    const flat = flattenToc(book.toc)
+    expect(flat.map((t) => [t.label, t.depth])).toEqual([
+      ['One', 0],
+      ['Two', 0],
+      ['Two point one', 1],
+    ])
+    const ref = book.resolveAnchor(flat[0].href + '#c1')
+    expect(ref?.spineIndex).toBe(0)
+  })
+
+  it('handles xhtml-fragment and plain-text chapter content', () => {
+    const two = blocksToText(book.blocks(1))
+    expect(two).toContain('From a fragment with style.')
+    const three = blocksToText(book.blocks(2))
+    expect(three).toBe('First para.\n\nSecond para.')
+  })
+
+  it('internal links and image srcs re-resolve to archive paths', () => {
+    const inlines = book.blocks(0)[1].inlines!
+    expect(inlines.find((i) => i.kind === 'link')!.href).toBe('text/ch00002.xhtml#c2')
+    expect(inlines.find((i) => i.kind === 'image')!.src).toBe('images/pic.png')
+    expect(book.openResource('images/pic.png')).toBeDefined()
+  })
+
+  it('emits NCX alongside nav by default and its TOC matches', () => {
+    const ncx = book.openResource('toc.ncx')
+    expect(ncx).toBeDefined()
+    const navOnly = parse(writeEpub({ ...baseSpec(), options: { target: 'epub3' } }))
+    expect(navOnly.openResource('toc.ncx')).toBeUndefined()
+    expect(flattenToc(navOnly.toc).map((t) => t.label)).toEqual(
+      flattenToc(book.toc).map((t) => t.label),
+    )
+  })
+
+  it('mimetype is the first entry and stored uncompressed', () => {
+    // local file header: sig(4) ver(2) flags(2) method(2)... name at 30
+    expect(bytes[0]).toBe(0x50)
+    expect(bytes[1]).toBe(0x4b)
+    const method = bytes[8] | (bytes[9] << 8)
+    expect(method).toBe(0)
+    const nameLen = bytes[26] | (bytes[27] << 8)
+    const name = String.fromCharCode(...bytes.subarray(30, 30 + nameLen))
+    expect(name).toBe('mimetype')
+  })
+
+  it('is deterministic: identical spec, identical bytes', () => {
+    const a = writeEpub(baseSpec())
+    const b = writeEpub(baseSpec())
+    expect(Buffer.from(a).equals(Buffer.from(b))).toBe(true)
+  })
+})
+
+describe('compatibility and metadata fidelity', () => {
+  it('writes a conforming EPUB2 package with NCX-only navigation', () => {
+    const epub2 = parse(
+      writeEpub({
+        metadata: {
+          title: 'EPUB Two',
+          authors: [{ name: 'Author', fileAs: 'Author, A.', role: 'aut' }],
+          identifier: { value: 'urn:uuid:123e4567-e89b-12d3-a456-426614174000', scheme: 'UUID' },
+        },
+        chapters: [
+          {
+            title: 'Chapter',
+            content: [
+              {
+                kind: 'paragraph',
+                epubType: 'footnote',
+                inlines: [{ kind: 'text', text: 'Legacy content.' }],
+                anchors: ['legacy'],
+              },
+            ],
+          },
+        ],
+        options: { target: 'epub2' },
+      }),
+    )
+
+    expect(epub2.openResource('nav.xhtml')).toBeUndefined()
+    expect(epub2.openResource('toc.ncx')).toBeDefined()
+    expect(flattenToc(epub2.toc).map((item) => item.label)).toEqual(['Chapter'])
+
+    const opf = strFromU8(epub2.openResource('content.opf')!)
+    expect(opf).toContain('version="2.0"')
+    expect(opf).toContain('opf:role="aut"')
+    expect(opf).toContain('opf:scheme="UUID"')
+    expect(opf).not.toContain('property="dcterms:modified"')
+    expect(opf).not.toContain('properties="nav"')
+
+    const xhtml = strFromU8(epub2.openResource('text/ch00001.xhtml')!)
+    expect(xhtml).toContain('XHTML 1.1')
+    expect(xhtml).not.toContain('epub:type')
+  })
+
+  it('round-trips repeated refined metadata and accessibility convenience fields', () => {
+    const written = parse(
+      writeEpub({
+        metadata: {
+          title: 'Metadata',
+          titles: [
+            { value: 'Metadata', type: 'main', language: 'en', displaySeq: 1 },
+            { value: 'The Subtitle', type: 'subtitle', language: 'en', displaySeq: 2 },
+          ],
+          authors: [
+            {
+              name: 'Ann Author',
+              fileAs: 'Author, Ann',
+              role: 'aut',
+              language: 'en',
+              displaySeq: 1,
+              properties: { 'alternate-script': 'kana' },
+            },
+          ],
+          publishers: [
+            { value: 'First House', language: 'en' },
+            { value: 'Second House', language: 'fr' },
+          ],
+          dates: [
+            { value: '2020-01-01', type: 'publication' },
+            { value: '2021-01-01', type: 'reprint' },
+          ],
+          descriptions: [{ value: 'Description', language: 'en' }],
+          subjects: [{ value: 'Testing', language: 'en' }, 'EPUB'],
+          rightsEntries: [{ value: 'Public domain', language: 'en' }],
+          collections: [
+            { name: 'A Series', type: 'series', position: '2' },
+            { name: 'A Set', type: 'set' },
+          ],
+        },
+        chapters: [{ title: 'Only', content: [] }],
+        options: {
+          accessibility: {
+            feature: ['structuralNavigation'],
+            mode: 'textual',
+            hazard: ['none'],
+            summary: 'Accessible text.',
+          },
+        },
+      }),
+    )
+
+    expect(written.metadata.titles.map((v) => [v.value, v.scheme, v.displaySeq])).toEqual([
+      ['Metadata', 'main', 1],
+      ['The Subtitle', 'subtitle', 2],
+    ])
+    expect(written.metadata.creators[0]).toMatchObject({
+      value: 'Ann Author',
+      fileAs: 'Author, Ann',
+      role: 'aut',
+      language: 'en',
+      displaySeq: 1,
+    })
+    expect(written.metadata.creators[0].refinements['alternate-script']).toBe('kana')
+    expect(written.metadata.publishers.map((v) => [v.value, v.language])).toEqual([
+      ['First House', 'en'],
+      ['Second House', 'fr'],
+    ])
+    expect(written.metadata.dates.map((v) => [v.value, v.scheme])).toEqual([
+      ['2020-01-01', 'publication'],
+      ['2021-01-01', 'reprint'],
+    ])
+    expect(written.metadata.collections.map((v) => [v.name, v.type, v.position])).toEqual([
+      ['A Series', 'series', '2'],
+      ['A Set', 'set', ''],
+    ])
+    expect(written.metadata.properties['schema:accessibilityFeature']).toEqual([
+      'structuralNavigation',
+    ])
+    expect(written.metadata.properties['schema:accessibilitySummary']).toEqual([
+      'Accessible text.',
+    ])
+  })
+
+  it('derives the default identifier from content, not only title and href', () => {
+    const make = (text: string) =>
+      parse(
+        writeEpub({
+          metadata: { title: 'Same' },
+          chapters: [
+            {
+              title: 'Same',
+              content: [
+                { kind: 'paragraph', inlines: [{ kind: 'text', text }], anchors: [] },
+              ],
+            },
+          ],
+        }),
+      ).metadata.identifiers[0].value
+
+    expect(make('first')).not.toBe(make('second'))
+  })
+})
+
+describe('writeEpub validation', () => {
+  const code = (fn: () => unknown): string => {
+    try {
+      fn()
+    } catch (e) {
+      if (isSpineError(e)) return e.code
+      throw e
+    }
+    return ''
+  }
+
+  it('rejects missing title / chapters / duplicate hrefs / unresolved refs', () => {
+    expect(code(() => writeEpub({ metadata: { title: '' }, chapters: [] } as never))).toBe('invalid_spec')
+    expect(code(() => writeEpub({ metadata: { title: 'x' }, chapters: [] }))).toBe('invalid_spec')
+    expect(
+      code(() =>
+        writeEpub({
+          metadata: { title: 'x' },
+          chapters: [
+            { title: 'a', content: [], href: 'same.xhtml' },
+            { title: 'b', content: [], href: 'same.xhtml' },
+          ],
+        }),
+      ),
+    ).toBe('duplicate_href')
+    expect(
+      code(() =>
+        writeEpub({
+          metadata: { title: 'x' },
+          chapters: [{ title: 'a', content: [] }],
+          cover: { href: 'images/missing.png' },
+        }),
+      ),
+    ).toBe('unresolved_reference')
+  })
+
+  it('warns about images referenced but not supplied', () => {
+    const warnings: string[] = []
+    writeEpub({
+      metadata: { title: 'x' },
+      chapters: [
+        {
+          title: 'a',
+          content: [
+            { kind: 'paragraph', inlines: [{ kind: 'image', src: 'images/nope.png', alt: '' }], anchors: [] },
+          ],
+        },
+      ],
+      options: { onWarning: (w) => warnings.push(`${w.code}:${w.message}`) },
+    })
+    expect(warnings.some((w) => w.startsWith('resource:') && w.includes('images/nope.png'))).toBe(true)
+  })
+})
+
+describe('blocksToXhtml standalone', () => {
+  it('round-trips a hand-built canonical model', () => {
+    const xhtml = blocksToXhtml(BLOCKS, { title: 't', baseHref: 'text/ch00001.xhtml' })
+    const reparsed = parseXhtmlBlocks(xhtml, { baseHref: 'text/ch00001.xhtml' })
+    expect(reparsed).toEqual(BLOCKS)
+  })
+
+  it('relativizeHref covers the path shapes', () => {
+    expect(relativizeHref('images/x.png', 'text/ch1.xhtml')).toBe('../images/x.png')
+    expect(relativizeHref('text/ch2.xhtml#f', 'text/ch1.xhtml')).toBe('ch2.xhtml#f')
+    expect(relativizeHref('text/ch1.xhtml#f', 'text/ch1.xhtml')).toBe('#f')
+    expect(relativizeHref('root.xhtml', 'text/deep/ch1.xhtml')).toBe('../../root.xhtml')
+    expect(relativizeHref('https://x.test/a', 'text/ch1.xhtml')).toBe('https://x.test/a')
+  })
+})
+
+describe('bookToSpec normalizer (whole corpus)', async () => {
+  const { readFileSync, readdirSync } = await import('node:fs')
+  const { resolve } = await import('node:path')
+  const FIXTURES = resolve('test/fixtures')
+
+  for (const fixture of readdirSync(FIXTURES).filter((f) => f.endsWith('.epub'))) {
+    it(`rebuilds ${fixture} losslessly`, { timeout: 60000 }, () => {
+      const original = parse(new Uint8Array(readFileSync(resolve(FIXTURES, fixture))))
+      const rebuilt = parse(writeEpub(bookToSpec(original)))
+
+      expect(rebuilt.metadata.title).toBe(original.metadata.title)
+      expect(rebuilt.metadata.authors).toEqual(original.metadata.authors)
+      expect(rebuilt.metadata.language).toBe(original.metadata.language)
+      // Documented normalization: the writer always encodes file-as/role/
+      // title-type/date-type/display-seq as EPUB3 refine metas, so books that
+      // carried them as EPUB2 opf: attributes gain refinements entries on
+      // rebuild. The facts themselves are compared via the first-class fields
+      // below; only refinements BEYOND the promoted set must round-trip.
+      const PROMOTED = ['file-as', 'role', 'title-type', 'date-type', 'display-seq']
+      const values = (items: typeof original.metadata.titles) =>
+        items.map((item) => ({
+          value: item.value,
+          language: item.language,
+          scheme: item.scheme,
+          fileAs: item.fileAs,
+          role: item.role,
+          displaySeq: item.displaySeq,
+          refinements: Object.fromEntries(
+            Object.entries(item.refinements).filter(([k]) => !PROMOTED.includes(k)),
+          ),
+        }))
+      expect(values(rebuilt.metadata.titles)).toEqual(values(original.metadata.titles))
+      expect(values(rebuilt.metadata.creators)).toEqual(values(original.metadata.creators))
+      expect(values(rebuilt.metadata.contributors)).toEqual(values(original.metadata.contributors))
+      expect(values(rebuilt.metadata.publishers)).toEqual(values(original.metadata.publishers))
+      expect(values(rebuilt.metadata.dates)).toEqual(values(original.metadata.dates))
+      expect(values(rebuilt.metadata.subjects)).toEqual(values(original.metadata.subjects))
+      expect(values(rebuilt.metadata.rights)).toEqual(values(original.metadata.rights))
+      expect(values(rebuilt.metadata.descriptions)).toEqual(values(original.metadata.descriptions))
+      expect(
+        rebuilt.metadata.identifiers.map((item) => [item.value, item.type || item.scheme]),
+      ).toEqual(original.metadata.identifiers.map((item) => [item.value, item.type || item.scheme]))
+      expect(
+        rebuilt.metadata.collections.map((item) => [item.name, item.type, item.position]),
+      ).toEqual(original.metadata.collections.map((item) => [item.name, item.type, item.position]))
+      expect(rebuilt.metadata.properties).toEqual(original.metadata.properties)
+      expect(rebuilt.pageProgression).toBe(original.pageProgression)
+      expect(rebuilt.spine.length).toBe(original.spine.length)
+      expect(flattenToc(rebuilt.toc).map((t) => [t.label, t.href])).toEqual(
+        flattenToc(original.toc).map((t) => [t.label, t.href]),
+      )
+      // blocks are carried over verbatim, so the models must be deep-equal
+      for (let i = 0; i < original.spine.length; i++) {
+        expect(rebuilt.blocks(i), `spine ${i} blocks`).toEqual(original.blocks(i))
+      }
+      const chOrig = original.chapters()
+      const chNew = rebuilt.chapters()
+      expect(chNew.map((c) => c.title)).toEqual(chOrig.map((c) => c.title))
+      expect(chNew.map((c) => c.text)).toEqual(chOrig.map((c) => c.text))
+    })
+  }
+})

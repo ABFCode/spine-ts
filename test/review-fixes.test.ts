@@ -43,7 +43,8 @@ describe('anchor-only <a> does not unbalance links (finding B)', () => {
     )
     const inlines = blocks[0].inlines!
     const linked = inlines.filter((i) => i.kind === 'link').map((i) => i.text)
-    expect(linked).toContain('one')
+    // adjacent same-attribution link runs merge in the canonical model
+    expect(linked.join('')).toContain('one')
     expect(linked.join('')).toContain('two')
     const plain = inlines.find((i) => i.text?.includes('plain'))!
     expect(plain.kind).toBe('text')

@@ -1,6 +1,8 @@
 // Synthetic EPUB construction for tests, using fflate's zipSync.
 import { zipSync, strToU8 } from 'fflate'
 
+// Intentionally hand-rolled: these tiny builders remain independent parser
+// oracles so writer bugs cannot validate themselves through every test path.
 export function makeZip(files: Record<string, string | Uint8Array>): Uint8Array {
   const entries: Record<string, Uint8Array> = {}
   for (const [name, content] of Object.entries(files)) {

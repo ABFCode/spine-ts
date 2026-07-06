@@ -19,6 +19,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
+      - run: node scripts/check-parser-size.mjs
       - run: pnpm test
       - name: Node smoke (dist)
         run: node scripts/smoke.mjs
@@ -46,3 +47,24 @@ jobs:
           deno-version: v2.x
       - name: Deno smoke
         run: deno run --allow-read scripts/smoke.mjs
+epubcheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/cache@v4
+        with:
+          path: .epubcheck
+          key: epubcheck-5.1.0
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm conformance

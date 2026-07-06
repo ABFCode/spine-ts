@@ -1,0 +1,367 @@
+// Input spec for writeEpub, plus normalization/validation into a resolved
+// internal build plan. All hrefs are archive-root-relative (the same
+// convention the parser emits), so bookToSpec output plugs straight in.
+import { SpineError } from '../errors'
+import { contentTypeFromHref, stableId } from '../util'
+import type { Block, Warning } from '../types'
+
+export interface WriteMetaValue {
+  value: string
+  language?: string
+  fileAs?: string
+  role?: string
+  type?: string
+  displaySeq?: number
+  properties?: Record<string, string>
+}
+
+export interface WritePerson {
+  name: string
+  fileAs?: string
+  /** MARC relator code, e.g. 'aut', 'edt', 'ill', 'trl' */
+  role?: string
+  language?: string
+  displaySeq?: number
+  properties?: Record<string, string>
+}
+
+export interface WriteTitle {
+  value: string
+  /** EPUB3 title-type refinement: main | subtitle | short | collection | edition | expanded */
+  type?: string
+  language?: string
+  fileAs?: string
+  displaySeq?: number
+  properties?: Record<string, string>
+}
+
+export interface WriteIdentifier {
+  value: string
+  scheme?: string
+}
+
+export interface WriteCollection {
+  name: string
+  type?: string
+  position?: string
+}
+
+export interface WriteMetadata {
+  title: string
+  titles?: WriteTitle[]
+  authors?: (string | WritePerson)[]
+  contributors?: (string | WritePerson)[]
+  language?: string
+  languages?: string[]
+  identifier?: WriteIdentifier
+  identifiers?: WriteIdentifier[]
+  publisher?: string
+  publishers?: (string | WriteMetaValue)[]
+  /** publication date, ISO 8601 */
+  date?: string
+  dates?: (string | WriteMetaValue)[]
+  /** dcterms:modified (CCYY-MM-DDThh:mm:ssZ). Defaults to a fixed constant
+   *  when options.deterministic (never an implicit "now"). */
+  modified?: string
+  description?: string
+  descriptions?: (string | WriteMetaValue)[]
+  subjects?: (string | WriteMetaValue)[]
+  rights?: string
+  rightsEntries?: (string | WriteMetaValue)[]
+  series?: { name: string; index?: string; alsoCalibre?: boolean }
+  collections?: WriteCollection[]
+  pageProgression?: 'ltr' | 'rtl'
+  /** raw package-level meta properties: rendition:*, schema:*, anything */
+  properties?: Record<string, string | string[]>
+}
+
+export type ChapterContent = Block[] | { xhtml: string } | { text: string }
+
+export interface ChapterSpec {
+  title: string
+  content: ChapterContent
+  /** archive path; default text/chNNNNN.xhtml */
+  href?: string
+  language?: string
+  dir?: 'ltr' | 'rtl'
+  /** stylesheet hrefs (archive-relative) linked from this document */
+  cssHrefs?: string[]
+  /** nested TOC entries below this chapter */
+  tocChildren?: ChapterSpec[]
+  excludeFromToc?: boolean
+  /** spine linear="no" */
+  linear?: boolean
+}
+
+export interface ResourceSpec {
+  href: string
+  bytes: Uint8Array
+  mediaType?: string
+  /** extra manifest properties */
+  properties?: string[]
+}
+
+export interface CoverSpec {
+  /** either supply bytes (+ href optional, default images/cover.<ext by mediaType>) ... */
+  bytes?: Uint8Array
+  mediaType?: string
+  /** ... or reference an entry already in `resources` */
+  href?: string
+}
+
+export interface TocEntrySpec {
+  label: string
+  /** archive href, optionally with #fragment */
+  href: string
+  /** required semantics for landmarks entries (e.g. 'bodymatter', 'toc',
+   *  'cover'); defaults to 'bodymatter' there. Ignored for the TOC nav. */
+  epubType?: string
+  children?: TocEntrySpec[]
+}
+
+export interface WriteOptions {
+  /** 'epub3+ncx' (default), 'epub3' (nav only), or 'epub2' (NCX only). */
+  target?: 'epub3' | 'epub3+ncx' | 'epub2'
+  /** stable bytes for identical input (fixed zip mtimes, derived identifier).
+   *  Default true. */
+  deterministic?: boolean
+  prettyPrint?: boolean
+  /** fflate compression level for compressed entries (default 6) */
+  compressionLevel?: number
+  /** page dimensions for fixed-layout books (rendition:layout
+   *  pre-paginated); emitted as the required viewport meta in every
+   *  content document. Defaults to 1200x1600 (with a warning) when the
+   *  layout is pre-paginated and this is unset. */
+  fixedLayout?: { width: number; height: number }
+  /** non-fatal issues (e.g. a block references an image not in resources) */
+  onWarning?: (warning: Warning) => void
+  /** Convenience mapping to schema.org accessibility package metadata. */
+  accessibility?: {
+    feature?: string[]
+    mode?: string | string[]
+    modeSufficient?: string | string[]
+    hazard?: string[]
+    summary?: string
+  }
+}
+
+export interface EpubSpec {
+  metadata: WriteMetadata
+  chapters: ChapterSpec[]
+  resources?: ResourceSpec[]
+  cover?: CoverSpec
+  /** overrides the chapter-derived TOC entirely */
+  toc?: TocEntrySpec[]
+  landmarks?: TocEntrySpec[]
+  pageList?: TocEntrySpec[]
+  options?: WriteOptions
+}
+
+// ── resolved build plan ──────────────────────────────────────────────────────
+
+export interface ResolvedChapter {
+  title: string
+  href: string
+  content: ChapterContent
+  language?: string
+  dir?: 'ltr' | 'rtl'
+  cssHrefs: string[]
+  linear: boolean
+  inToc: boolean
+  tocChildren: ResolvedChapter[]
+}
+
+export interface ResolvedSpec {
+  metadata: Required<Pick<WriteMetadata, 'title' | 'language' | 'modified'>> & WriteMetadata
+  identifier: WriteIdentifier
+  chapters: ResolvedChapter[]      // flat, spine order
+  chapterTree: ResolvedChapter[]   // nested, for the TOC
+  resources: ResourceSpec[]
+  coverHref?: string
+  toc?: TocEntrySpec[]
+  landmarks: TocEntrySpec[]
+  pageList: TocEntrySpec[]
+  target: 'epub3' | 'epub3+ncx' | 'epub2'
+  deterministic: boolean
+  prettyPrint: boolean
+  compressionLevel: number
+  viewport?: { width: number; height: number }
+  warn: (code: string, message: string, path?: string) => void
+}
+
+const DETERMINISTIC_MODIFIED = '2000-01-01T00:00:00Z'
+
+function invalid(message: string): never {
+  throw new SpineError('invalid_spec', `invalid epub spec: ${message}`)
+}
+
+function bytesFingerprint(bytes: Uint8Array): string {
+  let hash = 2166136261
+  for (const byte of bytes) hash = Math.imul(hash ^ byte, 16777619)
+  return (hash >>> 0).toString(16).padStart(8, '0') + ':' + bytes.length
+}
+
+function values(value: string | string[] | undefined): string[] {
+  if (value === undefined) return []
+  return Array.isArray(value) ? value : [value]
+}
+
+export function resolveSpec(spec: EpubSpec): ResolvedSpec {
+  if (!spec || typeof spec !== 'object') invalid('spec must be an object')
+  if (!spec.metadata || !spec.metadata.title || spec.metadata.title.trim() === '') {
+    invalid('metadata.title is required')
+  }
+  if (!Array.isArray(spec.chapters) || spec.chapters.length === 0) {
+    invalid('at least one chapter is required')
+  }
+
+  const onWarning = spec.options?.onWarning
+  const warn = (code: string, message: string, path = '') => {
+    onWarning?.({ code, message, path })
+  }
+
+  // chapters: assign hrefs, flatten the tree into spine order
+  const flat: ResolvedChapter[] = []
+  const seenHrefs = new Set<string>()
+  let auto = 0
+  const resolveChapter = (c: ChapterSpec): ResolvedChapter => {
+    if (!c.title && c.title !== '') invalid('chapter.title is required')
+    if (c.content === undefined || c.content === null) {
+      invalid(`chapter "${c.title}" has no content`)
+    }
+    auto++
+    const href = c.href ?? `text/ch${String(auto).padStart(5, '0')}.xhtml`
+    if (!/\.x?html?$/i.test(href)) invalid(`chapter href must end in .xhtml/.html/.htm: ${href}`)
+    if (seenHrefs.has(href)) {
+      throw new SpineError('duplicate_href', `duplicate archive path: ${href}`)
+    }
+    seenHrefs.add(href)
+    const resolved: ResolvedChapter = {
+      title: c.title,
+      href,
+      content: c.content,
+      language: c.language,
+      dir: c.dir,
+      cssHrefs: c.cssHrefs ?? [],
+      linear: c.linear !== false,
+      inToc: c.excludeFromToc !== true,
+      tocChildren: [],
+    }
+    flat.push(resolved)
+    resolved.tocChildren = (c.tocChildren ?? []).map(resolveChapter)
+    return resolved
+  }
+  const chapterTree = spec.chapters.map(resolveChapter)
+
+  // resources
+  const resources: ResourceSpec[] = []
+  for (const r of spec.resources ?? []) {
+    if (!r.href) invalid('resource.href is required')
+    if (!r.bytes) invalid(`resource ${r.href} has no bytes`)
+    if (seenHrefs.has(r.href)) {
+      throw new SpineError('duplicate_href', `duplicate archive path: ${r.href}`)
+    }
+    seenHrefs.add(r.href)
+    resources.push({ ...r, mediaType: r.mediaType || contentTypeFromHref(r.href) })
+  }
+
+  // cover
+  let coverHref: string | undefined
+  if (spec.cover) {
+    if (spec.cover.bytes) {
+      const mediaType = spec.cover.mediaType ?? 'image/jpeg'
+      const ext = mediaType === 'image/png' ? 'png' : mediaType === 'image/gif' ? 'gif' : 'jpg'
+      coverHref = spec.cover.href ?? `images/cover.${ext}`
+      if (seenHrefs.has(coverHref)) {
+        throw new SpineError('duplicate_href', `duplicate archive path: ${coverHref}`)
+      }
+      seenHrefs.add(coverHref)
+      resources.push({ href: coverHref, bytes: spec.cover.bytes, mediaType })
+    } else if (spec.cover.href) {
+      coverHref = spec.cover.href
+      if (!resources.some((r) => r.href === coverHref)) {
+        throw new SpineError(
+          'unresolved_reference',
+          `cover.href ${coverHref} is not among resources`,
+        )
+      }
+    } else {
+      invalid('cover needs bytes or an href referencing a resource')
+    }
+  }
+
+  // css referenced by chapters must exist
+  for (const ch of flat) {
+    for (const css of ch.cssHrefs) {
+      if (!resources.some((r) => r.href === css)) {
+        throw new SpineError(
+          'unresolved_reference',
+          `chapter "${ch.title}" links stylesheet ${css} which is not among resources`,
+        )
+      }
+    }
+  }
+
+  const deterministic = spec.options?.deterministic !== false
+  const metadata = { ...spec.metadata }
+  const properties = { ...(metadata.properties ?? {}) }
+  const accessibility = spec.options?.accessibility
+  const addAccessibility = (property: string, value: string | string[] | undefined) => {
+    const additions = values(value)
+    if (additions.length === 0) return
+    const existing = values(properties[property])
+    properties[property] = [...existing, ...additions]
+  }
+  if (accessibility) {
+    addAccessibility('schema:accessibilityFeature', accessibility.feature)
+    addAccessibility('schema:accessMode', accessibility.mode)
+    addAccessibility('schema:accessModeSufficient', accessibility.modeSufficient)
+    addAccessibility('schema:accessibilityHazard', accessibility.hazard)
+    addAccessibility('schema:accessibilitySummary', accessibility.summary)
+  }
+  if (Object.keys(properties).length > 0) metadata.properties = properties
+
+  const language = metadata.language ?? metadata.languages?.[0] ?? 'en'
+  const modified =
+    metadata.modified ?? (deterministic ? DETERMINISTIC_MODIFIED : new Date().toISOString().replace(/\.\d+Z$/, 'Z'))
+
+  const identifier: WriteIdentifier =
+    metadata.identifier ??
+    metadata.identifiers?.[0] ?? {
+      // deterministic content-derived identifier — stable across rebuilds
+      value:
+        'urn:spine:' +
+        stableId(
+          JSON.stringify(metadata),
+          ...flat.map((c) => c.href + ':' + JSON.stringify(c.content)),
+          ...resources.map((r) => r.href + ':' + (r.mediaType ?? '') + ':' + bytesFingerprint(r.bytes)),
+        ).slice(3),
+    }
+
+  // fixed-layout books require a viewport in every content document
+  const layoutValues = metadata.properties?.['rendition:layout']
+  const isFixed = (Array.isArray(layoutValues) ? layoutValues : [layoutValues]).includes('pre-paginated')
+  let viewport = spec.options?.fixedLayout
+  if (isFixed && !viewport) {
+    viewport = { width: 1200, height: 1600 }
+    warn('viewport', 'pre-paginated layout without options.fixedLayout; defaulting viewport to 1200x1600')
+  }
+
+  return {
+    metadata: { ...metadata, title: metadata.title, language, modified },
+    identifier,
+    viewport,
+    chapters: flat,
+    chapterTree,
+    resources,
+    coverHref,
+    toc: spec.toc,
+    landmarks: spec.landmarks ?? [],
+    pageList: spec.pageList ?? [],
+    target: spec.options?.target ?? 'epub3+ncx',
+    deterministic,
+    prettyPrint: spec.options?.prettyPrint !== false,
+    compressionLevel: spec.options?.compressionLevel ?? 6,
+    warn,
+  }
+}

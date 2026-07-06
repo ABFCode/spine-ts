@@ -4,8 +4,8 @@
 [![CI](https://github.com/ABFCode/spine-ts/actions/workflows/ci.yml/badge.svg)](https://github.com/ABFCode/spine-ts/actions/workflows/ci.yml)
 [![license](https://img.shields.io/npm/l/%40abfcode%2Fspine)](LICENSE)
 
-A fast EPUB parser for everything: readers, RAG pipelines, TTS, search
-indexing, text export. One `parse()` call turns EPUB bytes into structured
+A fast EPUB toolkit for everything: parsing, writing, normalization, readers,
+RAG pipelines, TTS, search indexing, and text export. One `parse()` call turns EPUB bytes into structured
 content blocks, real chapters, a normalized TOC, metadata, text chunks, and
 resolved anchors — and it's built to survive the full range of real-world
 files, from pristine EPUB3 to broken OPF soup.
@@ -44,12 +44,10 @@ npm install @abfcode/spine
 - **Typed end to end.** TypeScript-first API, typed errors with stable
   `code`s, structured warnings for everything non-fatal, and a `VERSION`
   export for cache invalidation.
-- **Verified six ways.** 2,600+ tests: unit, html5lib conformance,
-  deterministic fuzzing, a golden corpus of real books snapshot-checked on
-  every run, a differential test against a browser-grade reference parser,
-  and a model-based round-trip harness that generates 1,500 random valid
-  documents per run and checks the parse against the generator's own
-  prediction.
+- **Verified eight ways.** 2,600+ tests: unit, html5lib conformance,
+  deterministic fuzzing, a golden corpus of real books, differential testing
+  against a browser-grade parser, 1,500 generated model round-trips, a
+  3,000-chapter scale harness, and warning-free external epubcheck validation.
 
 ## Usage
 
@@ -62,6 +60,31 @@ book.metadata.title           // 'Moby Dick; Or, The Whale'
 book.toc                      // normalized table of contents
 book.blocks(0)                // structured blocks for spine item 0
 ```
+
+### Writing and normalizing EPUBs
+
+The experimental writer lives at a separate subpath, keeping parser-only
+bundles unchanged:
+
+```ts
+import { parse } from '@abfcode/spine'
+import { writeEpub, bookToSpec } from '@abfcode/spine/write'
+
+const bytes = writeEpub({
+  metadata: { title: 'My Book', authors: ['A. Writer'] },
+  chapters: [
+    { title: 'One', content: { text: 'First paragraph.\n\nSecond paragraph.' } },
+  ],
+})
+
+// Clean and rewrite an existing book:
+const normalized = writeEpub(bookToSpec(parse(existingBytes)))
+```
+
+Output is deterministic by default. EPUB3+NCX, nav-only EPUB3, and EPUB2 are
+supported; the generated conformance matrix passes epubcheck with warnings
+treated as failures. The writer API remains experimental until 1.0. See
+[the API reference](docs/API.md#writing-epubs-experimental-until-10).
 
 ### Chapters (RAG / TTS / export)
 

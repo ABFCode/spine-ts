@@ -17,6 +17,7 @@
 // on every run.
 import { describe, it, expect } from 'vitest'
 import { parseXhtmlBlocks } from '../src/xhtml'
+import { blocksToXhtml } from '../src/write/xhtmlWriter'
 import type { Block, Inline } from '../src/types'
 
 // ── deterministic PRNG ───────────────────────────────────────────────────────
@@ -490,13 +491,32 @@ describe('model-based round-trip (generated documents)', () => {
       const model = genBlocks(rand, 0)
       const html = `<html><body>${serializeBlocks(model, rand)}</body></html>`
       const expected = predict(model)
-      const actual = extract(parseXhtmlBlocks(html))
+      const parsed = parseXhtmlBlocks(html)
+      const actual = extract(parsed)
       try {
         expect(normalize(actual)).toEqual(normalize(expected))
       } catch (e) {
         throw new Error(
           `round-trip mismatch at case ${i}\nhtml:\n${html.slice(0, 2000)}\n\n${(e as Error).message}`,
         )
+      }
+      // writer lane: parser-canonical blocks -> blocksToXhtml -> parse must
+      // reproduce the model EXACTLY (byte-equal Block[], not just tokens)
+      const rewritten = blocksToXhtml(parsed, { bodyOnly: false, title: 'rt' })
+      const reparsed = parseXhtmlBlocks(rewritten)
+      const aStr = JSON.stringify(normalize(parsed))
+      const bStr = JSON.stringify(normalize(reparsed))
+      if (aStr !== bStr) {
+        let detail = `lengths ${parsed.length} vs ${reparsed.length}`
+        for (let k = 0; k < Math.max(parsed.length, reparsed.length); k++) {
+          const x = JSON.stringify(normalize(parsed[k] ?? null))
+          const y = JSON.stringify(normalize(reparsed[k] ?? null))
+          if (x !== y) {
+            detail = `first differing block ${k}\n  orig: ${x.slice(0, 600)}\n  new:  ${y.slice(0, 600)}`
+            break
+          }
+        }
+        throw new Error(`WRITER round-trip mismatch at case ${i}\n${detail}`)
       }
     }
   }, 60000)

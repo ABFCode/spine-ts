@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.8.0 - 2026-07-06
+
+The package is now a complete EPUB toolkit: parse, transform, normalize, and
+write without adding another runtime dependency. The writer is experimental
+until 1.0; the parser API remains stable.
+
+### Added
+
+- New `@abfcode/spine/write` subpath with synchronous `writeEpub`,
+  `blocksToXhtml`, and `bookToSpec` APIs.
+- Deterministic EPUB3, EPUB3+NCX, and EPUB2 output; nested TOCs, landmarks,
+  page lists, covers, resources, linear spine flags, RTL progression,
+  fixed-layout viewports, and warning callbacks.
+- Full refined metadata serialization: titles, creators/contributors,
+  identifiers, repeated Dublin Core values, collections/series, arbitrary
+  package properties, and accessibility convenience fields.
+- Parse-modify-write normalization with whole-corpus semantic round-trips.
+- Warning-free epubcheck 5.1.0 CI matrix, including EPUB2, fixed-layout,
+  nested navigation, normalized real-world input, and 3,000 chapters.
+- Writer smoke coverage on Node, Bun, and Deno; parser bundle boundary guard.
+- `scripts/text-dir-to-epub.mjs` consumer example and writer release
+  checklist.
+
+### Changed
+
+- The synthetic web-novel scale fixture now uses the public writer, exercising
+  3,000-document generation and parsing in the regular test suite.
+- Adjacent parser-canonical inline runs with identical attribution are merged,
+  making parse-write-parse models stable.
+- Additional valid `dcterms:date` metadata is parsed as repeated dates.
+
 ## 0.7.0 — 2026-07-06
 
 The pre-1.0 "API regrets" pass: breaking cleanups made now, while they are

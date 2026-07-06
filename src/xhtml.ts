@@ -126,9 +126,36 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
     }
   }
 
+  // Canonicalize: merge adjacent text runs with identical attribution.
+  // They arise from separator whitespace nodes and are indistinguishable
+  // in any serialized form, so the canonical model keeps them merged.
+  // '\n' inlines (the <br> marker) stay separate outside <pre>.
+  const mergeInlineRuns = (inlines: Inline[], isPre: boolean) => {
+    for (let k = inlines.length - 1; k > 0; k--) {
+      const a = inlines[k - 1]
+      const b = inlines[k]
+      if (a.kind === 'image' || b.kind === 'image') continue
+      if (!isPre && (a.text === '\n' || b.text === '\n')) continue
+      if (
+        a.kind === b.kind &&
+        a.href === b.href &&
+        a.epubType === b.epubType &&
+        (a.emph === true) === (b.emph === true) &&
+        (a.strong === true) === (b.strong === true) &&
+        (a.code === true) === (b.code === true)
+      ) {
+        a.text = (a.text ?? '') + (b.text ?? '')
+        inlines.splice(k, 1)
+      }
+    }
+  }
+
   const flush = () => {
     if (!cur) return
-    if (cur.kind !== 'pre' && cur.inlines) trimEdgeSpaces(cur.inlines)
+    if (cur.inlines) {
+      mergeInlineRuns(cur.inlines, cur.kind === 'pre')
+      if (cur.kind !== 'pre') trimEdgeSpaces(cur.inlines)
+    }
     const empty =
       (!cur.inlines || cur.inlines.length === 0) &&
       (!cur.anchors || cur.anchors.length === 0) &&
@@ -443,6 +470,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
       case 'th': {
         const top = topTable()
         if (top && top.cell) {
+          mergeInlineRuns(top.cell.inlines, false)
           trimEdgeSpaces(top.cell.inlines)
           top.cell = null
         }
@@ -454,7 +482,10 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
         break
       }
       case 'figure':
-        if (currentFigure) trimEdgeSpaces(currentFigure.caption)
+        if (currentFigure) {
+          mergeInlineRuns(currentFigure.caption, false)
+          trimEdgeSpaces(currentFigure.caption)
+        }
         if (cur && cur.kind === 'figure') flush()
         currentFigure = null
         inFigcaption = false

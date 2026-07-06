@@ -1,0 +1,311 @@
+// Block[] -> XHTML: the exact inverse of src/xhtml.ts for parser-canonical
+// models. Round-trip contract (tested): for any Block[] the parser can
+// produce from a document at `baseHref`, parsing blocksToXhtml(blocks,
+// { baseHref }) at the same baseHref yields a deep-equal model.
+//
+// The critical invariant is the whitespace contract: inline texts carry
+// their own separator spaces, so inlines are concatenated with NO
+// whitespace between elements — `(<i>sic</i>)` stays fused because the
+// model says so, not because of markup spacing.
+import { escapeText, escapeAttr, attrs } from './escape'
+import type { Block, Inline, Table, TableCell, Figure } from '../types'
+
+export interface XhtmlWriterOptions {
+  title?: string
+  language?: string
+  dir?: 'ltr' | 'rtl'
+  /** stylesheet hrefs; archive-relative when baseHref is set (relativized like content refs) */
+  cssHrefs?: string[]
+  /** emit only the body content (no doctype/html/head wrapper) */
+  bodyOnly?: boolean
+  /** newlines between blocks (formatting whitespace; parser drops it) */
+  prettyPrint?: boolean
+  /** Content-document vocabulary. Defaults to EPUB3 HTML5. */
+  target?: 'epub3' | 'epub2'
+  /**
+   * Archive path of the document being written. When set, archive-relative
+   * link hrefs and image srcs in the model (the parser's convention) are
+   * relativized against this path, so re-parsing with the same baseHref
+   * round-trips to identical archive paths.
+   */
+  baseHref?: string
+  /** viewport meta (REQUIRED by fixed-layout documents) */
+  viewport?: { width: number; height: number }
+}
+
+/** 'text/ch1.xhtml' viewing 'images/x.png' -> '../images/x.png'. */
+export function relativizeHref(target: string, baseHref: string): string {
+  if (target === '' || /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(target) || target.startsWith('//')) {
+    return target // external scheme or empty
+  }
+  const hash = target.indexOf('#')
+  const path = hash === -1 ? target : target.slice(0, hash)
+  const frag = hash === -1 ? '' : target.slice(hash)
+  if (path === '') return target // pure fragment
+  if (path === baseHref) return frag || target // same-document
+  const baseParts = baseHref.split('/')
+  baseParts.pop() // drop filename
+  const targetParts = path.split('/')
+  let common = 0
+  while (
+    common < baseParts.length &&
+    common < targetParts.length - 1 &&
+    baseParts[common] === targetParts[common]
+  ) {
+    common++
+  }
+  const ups = baseParts.length - common
+  const rel = '../'.repeat(ups) + targetParts.slice(common).join('/')
+  return rel + frag
+}
+
+interface Ctx {
+  pretty: boolean
+  rel: (href: string) => string
+  epub2: boolean
+}
+
+function styleWrap(inline: Inline, inner: string): string {
+  // canonical nesting: strong > em > code (parser accepts any order)
+  let out = inner
+  if (inline.code) out = `<code>${out}</code>`
+  if (inline.emph) out = `<em>${out}</em>`
+  if (inline.strong) out = `<strong>${out}</strong>`
+  return out
+}
+
+function serializeInline(inline: Inline, inPre: boolean, ctx: Ctx): string {
+  if (inline.kind === 'image') {
+    const img = `<img${attrs([
+      ['src', ctx.rel(inline.src ?? '')],
+      ['alt', inline.alt ?? ''],
+    ])}/>`
+    if (inline.href) {
+      return `<a${attrs([['href', ctx.rel(inline.href)]])}>${img}</a>`
+    }
+    return img
+  }
+  const text = inline.text ?? ''
+  if (!inPre && text === '\n') return '<br/>'
+  let out = styleWrap(inline, escapeText(text))
+  if (inline.kind === 'link') {
+    out = `<a${attrs([
+      ['href', ctx.rel(inline.href ?? '')],
+      ['epub:type', ctx.epub2 ? undefined : inline.epubType],
+    ])}>${out}</a>`
+  }
+  return out
+}
+
+function serializeInlines(inlines: Inline[] | undefined, inPre: boolean, ctx: Ctx): string {
+  let out = ''
+  for (const inline of inlines ?? []) out += serializeInline(inline, inPre, ctx)
+  return out
+}
+
+/** id from the first anchor; the rest become empty <a id=""/> markers. */
+function anchorParts(anchorsList: string[] | undefined): { id?: string; extra: string } {
+  const list = anchorsList ?? []
+  if (list.length === 0) return { extra: '' }
+  let extra = ''
+  for (const a of list.slice(1)) extra += `<a id="${escapeAttr(a)}"></a>`
+  return { id: list[0], extra }
+}
+
+function blockAttrPairs(block: Block, ctx: Ctx): [string, string | undefined][] {
+  const { id } = anchorParts(block.anchors)
+  return [
+    ['id', id],
+    ['epub:type', ctx.epub2 ? undefined : block.epubType],
+    ['class', block.attrs?.class],
+    ['lang', block.attrs?.lang],
+    ['xml:lang', block.attrs?.lang],
+    ['dir', block.attrs?.dir],
+  ]
+}
+
+function serializeCell(cell: TableCell, ctx: Ctx, leadingAnchors = ''): string {
+  const tag = cell.header ? 'th' : 'td'
+  let inner = leadingAnchors + serializeInlines(cell.inlines, false, ctx)
+  for (const nested of cell.tables ?? []) inner += serializeTable(nested, undefined, ctx)
+  return `<${tag}${attrs([
+    ['colspan', cell.colspan !== undefined ? String(cell.colspan) : undefined],
+    ['rowspan', cell.rowspan !== undefined ? String(cell.rowspan) : undefined],
+  ])}>${inner}</${tag}>`
+}
+
+function serializeTable(
+  table: Table,
+  blockPairs: [string, string | undefined][] | undefined,
+  ctx: Ctx,
+  extraAnchors = '',
+): string {
+  // Extra anchor markers are not valid children of <table>; they go at the
+  // start of the first cell (the parser attaches them to the table block),
+  // or into a <caption> when there are no cells.
+  let injected = extraAnchors
+  const rows = table.rows
+    .map((row) => {
+      const cells = row.cells
+        .map((c) => {
+          const lead = injected
+          injected = ''
+          return serializeCell(c, ctx, lead)
+        })
+        .join('')
+      return `<tr>${cells}</tr>`
+    })
+    .join('')
+  const caption = injected ? `<caption>${injected}</caption>` : ''
+  return `<table${blockPairs ? attrs(blockPairs) : ''}>${caption}${rows}</table>`
+}
+
+function serializeFigure(
+  figure: Figure,
+  pairs: [string, string | undefined][],
+  extra: string,
+  ctx: Ctx,
+): string {
+  const images = serializeInlines(figure.images, false, ctx)
+  const caption =
+    figure.caption.length > 0
+      ? ctx.epub2
+        ? `<p class="figcaption">${serializeInlines(figure.caption, false, ctx)}</p>`
+        : `<figcaption>${serializeInlines(figure.caption, false, ctx)}</figcaption>`
+      : ''
+  if (ctx.epub2) return `<div${attrs(pairs)}>${extra}${images}${caption}</div>`
+  return `<figure${attrs(pairs)}>${extra}${images}${caption}</figure>`
+}
+
+function serializeBlock(block: Block, ctx: Ctx): string {
+  const pairs = blockAttrPairs(block, ctx)
+  const { extra } = anchorParts(block.anchors)
+  switch (block.kind) {
+    case 'paragraph':
+    case 'blockquote': // wrapped in <blockquote> by serializeBlocks grouping
+      return `<p${attrs(pairs)}>${extra}${serializeInlines(block.inlines, false, ctx)}</p>`
+    case 'heading': {
+      let level = block.level ?? 1
+      if (level < 1) level = 1
+      if (level > 6) level = 6
+      return `<h${level}${attrs(pairs)}>${extra}${serializeInlines(block.inlines, false, ctx)}</h${level}>`
+    }
+    case 'pre':
+      return `<pre${attrs(pairs)}>${extra}${serializeInlines(block.inlines, true, ctx)}</pre>`
+    case 'hr':
+      return '<hr/>'
+    case 'table':
+      return block.table
+        ? serializeTable(block.table, pairs, ctx, extra)
+        : `<table${attrs(pairs)}>${extra ? `<caption>${extra}</caption>` : ''}</table>`
+    case 'figure':
+      return block.figure
+        ? serializeFigure(block.figure, pairs, extra, ctx)
+        : `<figure${attrs(pairs)}>${extra}</figure>`
+    case 'list_item':
+      // handled by serializeBlocks grouping; fallback for a lone item
+      return `<ul><li${attrs(pairs)}>${extra}${serializeInlines(block.inlines, false, ctx)}</li></ul>`
+  }
+}
+
+/**
+ * Serialize a run of blocks, grouping consecutive list items into lists and
+ * consecutive blockquote blocks into a single <blockquote>.
+ */
+function serializeBlocksCtx(blocks: Block[], ctx: Ctx): string {
+  const sep = ctx.pretty ? '\n' : ''
+  const out: string[] = []
+  let i = 0
+  while (i < blocks.length) {
+    const block = blocks[i]
+    if (block.kind === 'list_item') {
+      const ordered = block.ordered === true
+      const items: Block[] = [block]
+      let j = i + 1
+      while (
+        j < blocks.length &&
+        blocks[j].kind === 'list_item' &&
+        (blocks[j].ordered === true) === ordered &&
+        blocks[j].listIndex === (blocks[j - 1].listIndex ?? 0) + 1
+      ) {
+        items.push(blocks[j])
+        j++
+      }
+      const tag = ordered ? 'ol' : 'ul'
+      const start = ordered && (block.listIndex ?? 1) !== 1 ? ` start="${block.listIndex}"` : ''
+      const lis = items
+        .map((item) => {
+          const pairs = blockAttrPairs(item, ctx)
+          const { extra } = anchorParts(item.anchors)
+          return `<li${attrs(pairs)}>${extra}${serializeInlines(item.inlines, false, ctx)}</li>`
+        })
+        .join(sep)
+      out.push(`<${tag}${start}>${sep}${lis}${sep}</${tag}>`)
+      i = j
+      continue
+    }
+    if (block.kind === 'blockquote') {
+      const items: Block[] = [block]
+      let j = i + 1
+      while (j < blocks.length && blocks[j].kind === 'blockquote') {
+        items.push(blocks[j])
+        j++
+      }
+      const ps = items.map((b) => serializeBlock(b, ctx)).join(sep)
+      out.push(`<blockquote>${sep}${ps}${sep}</blockquote>`)
+      i = j
+      continue
+    }
+    out.push(serializeBlock(block, ctx))
+    i++
+  }
+  return out.join(sep)
+}
+
+function usesEpubType(blocks: Block[]): boolean {
+  return blocks.some(
+    (b) =>
+      b.epubType !== undefined ||
+      (b.inlines ?? []).some((i) => i.epubType !== undefined) ||
+      b.table?.rows.some((r) => r.cells.some((c) => c.inlines.some((i) => i.epubType !== undefined))) ||
+      b.figure?.caption.some((i) => i.epubType !== undefined),
+  )
+}
+
+/** Serialize blocks into a complete (or body-only) XHTML document. */
+export function blocksToXhtml(blocks: Block[], opts?: XhtmlWriterOptions): string {
+  const pretty = opts?.prettyPrint !== false
+  const epub2 = opts?.target === 'epub2'
+  const baseHref = opts?.baseHref
+  const ctx: Ctx = {
+    pretty,
+    rel: baseHref ? (href) => relativizeHref(href, baseHref) : (href) => href,
+    epub2,
+  }
+  const body = serializeBlocksCtx(blocks, ctx)
+  if (opts?.bodyOnly) return body
+
+  const epubNs = !epub2 && usesEpubType(blocks) ? ' xmlns:epub="http://www.idpf.org/2007/ops"' : ''
+  const langAttrs = opts?.language
+    ? ` lang="${escapeAttr(opts.language)}" xml:lang="${escapeAttr(opts.language)}"`
+    : ''
+  const dirAttr = opts?.dir ? ` dir="${opts.dir}"` : ''
+  const css = (opts?.cssHrefs ?? [])
+    .map((href) => `<link rel="stylesheet" type="text/css" href="${escapeAttr(ctx.rel(href))}"/>`)
+    .join(pretty ? '\n' : '')
+  const nl = pretty ? '\n' : ''
+  const doctype = epub2
+    ? '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd">'
+    : '<!DOCTYPE html>'
+  const viewport = opts?.viewport
+    ? `<meta name="viewport" content="width=${opts.viewport.width}, height=${opts.viewport.height}"/>${nl}`
+    : ''
+  return (
+    `<?xml version="1.0" encoding="UTF-8"?>${nl}` +
+    `${doctype}${nl}` +
+    `<html xmlns="http://www.w3.org/1999/xhtml"${epubNs}${langAttrs}${dirAttr}>${nl}` +
+    `<head>${nl}<title>${escapeText(opts?.title ?? '')}</title>${nl}${viewport}${css}${css ? nl : ''}</head>${nl}` +
+    `<body>${nl}${body}${nl}</body>${nl}` +
+    `</html>${nl}`
+  )
+}

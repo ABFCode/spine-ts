@@ -1,7 +1,7 @@
-// Deterministic synthetic web-novel EPUB: one XHTML file per chapter, an
-// EPUB3 nav with an entry per chapter. Models the shape real translation
-// sites export — thousands of chapters, 10MB+ of pure text, zero images.
-import { zipSync, strToU8 } from 'fflate'
+// Deterministic synthetic web novel built through the public writer.
+// This keeps the 3,000-chapter scale test honest for both writing and parsing.
+import { writeEpub } from '../src/write'
+import type { Block, Inline } from '../src/types'
 
 const WORDS = [
   'sword', 'cultivation', 'meridian', 'sect', 'elder', 'disciple', 'aura',
@@ -17,21 +17,25 @@ function sentence(chapter: number, para: number, s: number): string {
   )
 }
 
-function chapterXhtml(chapter: number, parasPerChapter: number): string {
-  const paras: string[] = []
+function textInline(text: string): Inline[] {
+  return [{ kind: 'text', text }]
+}
+
+function chapterBlocks(chapter: number, parasPerChapter: number): Block[] {
+  const blocks: Block[] = [
+    {
+      kind: 'heading',
+      level: 1,
+      inlines: textInline(`Chapter ${chapter}: The ${WORDS[chapter % WORDS.length]} Rises`),
+      anchors: [],
+    },
+  ]
   for (let p = 0; p < parasPerChapter; p++) {
     const sentences: string[] = []
     for (let s = 0; s < 4; s++) sentences.push(sentence(chapter, p, s))
-    paras.push(`<p>${sentences.join(' ')}</p>`)
+    blocks.push({ kind: 'paragraph', inlines: textInline(sentences.join(' ')), anchors: [] })
   }
-  return `<?xml version="1.0" encoding="UTF-8"?>
-<html xmlns="http://www.w3.org/1999/xhtml">
-<head><title>Chapter ${chapter}</title></head>
-<body>
-<h1>Chapter ${chapter}: The ${WORDS[chapter % WORDS.length]} Rises</h1>
-${paras.join('\n')}
-</body>
-</html>`
+  return blocks
 }
 
 export interface WebNovelOptions {
@@ -39,55 +43,23 @@ export interface WebNovelOptions {
   parasPerChapter?: number
 }
 
-/** Build the synthetic epub. Defaults produce ~3,000 chapters / ~14 MB of text. */
+/** Build the synthetic EPUB. Defaults produce about 3,000 chapters / 14 MB of text. */
 export function makeWebNovel(opts?: WebNovelOptions): Uint8Array {
-  const chapters = opts?.chapters ?? 3000
+  const count = opts?.chapters ?? 3000
   const parasPerChapter = opts?.parasPerChapter ?? 12
-
-  const files: Record<string, Uint8Array> = {
-    mimetype: strToU8('application/epub+zip'),
-    'META-INF/container.xml': strToU8(`<?xml version="1.0" encoding="UTF-8"?>
-<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
-  <rootfiles>
-    <rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/>
-  </rootfiles>
-</container>`),
-  }
-
-  const items: string[] = ['<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>']
-  const refs: string[] = []
-  const navEntries: string[] = []
-  for (let c = 1; c <= chapters; c++) {
-    const name = `ch${String(c).padStart(5, '0')}.xhtml`
-    files[`OEBPS/${name}`] = strToU8(chapterXhtml(c, parasPerChapter))
-    items.push(`<item id="c${c}" href="${name}" media-type="application/xhtml+xml"/>`)
-    refs.push(`<itemref idref="c${c}"/>`)
-    navEntries.push(`<li><a href="${name}">Chapter ${c}: The ${WORDS[c % WORDS.length]} Rises</a></li>`)
-  }
-
-  files['OEBPS/nav.xhtml'] = strToU8(`<?xml version="1.0" encoding="UTF-8"?>
-<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops">
-<head><title>Contents</title></head>
-<body><nav epub:type="toc"><ol>
-${navEntries.join('\n')}
-</ol></nav></body>
-</html>`)
-
-  files['OEBPS/content.opf'] = strToU8(`<?xml version="1.0" encoding="UTF-8"?>
-<package xmlns="http://www.idpf.org/2007/opf" xmlns:dc="http://purl.org/dc/elements/1.1/" version="3.0" unique-identifier="uid">
-  <metadata>
-    <dc:title>Synthetic Web Novel (${chapters} chapters)</dc:title>
-    <dc:creator>Generator</dc:creator>
-    <dc:identifier id="uid">synthetic-webnovel-${chapters}</dc:identifier>
-    <dc:language>en</dc:language>
-  </metadata>
-  <manifest>
-${items.join('\n')}
-  </manifest>
-  <spine>
-${refs.join('\n')}
-  </spine>
-</package>`)
-
-  return zipSync(files)
+  return writeEpub({
+    metadata: {
+      title: `Synthetic Web Novel (${count} chapters)`,
+      authors: ['Generator'],
+      identifier: { value: `synthetic-webnovel-${count}` },
+    },
+    chapters: Array.from({ length: count }, (_, index) => {
+      const chapter = index + 1
+      return {
+        title: `Chapter ${chapter}: The ${WORDS[chapter % WORDS.length]} Rises`,
+        content: chapterBlocks(chapter, parasPerChapter),
+        href: `OEBPS/ch${String(chapter).padStart(5, '0')}.xhtml`,
+      }
+    }),
+  })
 }

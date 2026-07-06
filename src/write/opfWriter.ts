@@ -1,0 +1,194 @@
+// ResolvedSpec -> OPF package document (EPUB3 with EPUB2 compat metadata).
+import { escapeText, escapeAttr } from './escape'
+import { contentTypeFromHref } from '../util'
+import type { ResolvedSpec, WriteMetaValue, WritePerson } from './model'
+
+// The OPF, nav, and NCX live at the archive ROOT so manifest/nav hrefs are
+// archive-root-relative — exactly the convention of spec hrefs and of the
+// paths the parser emits. No path translation anywhere.
+export const OPF_PATH = 'content.opf'
+export const NAV_HREF = 'nav.xhtml'
+export const NCX_HREF = 'toc.ncx'
+
+function person(p: string | WritePerson): WritePerson {
+  return typeof p === 'string' ? { name: p } : p
+}
+
+function metaValue(value: string | WriteMetaValue): WriteMetaValue {
+  return typeof value === 'string' ? { value } : value
+}
+
+export function buildOpf(spec: ResolvedSpec): string {
+  const m = spec.metadata
+  const epub2 = spec.target === 'epub2'
+  const nl = spec.prettyPrint ? '\n' : ''
+  const pad = spec.prettyPrint ? '  ' : ''
+  const lines: string[] = []
+  const push = (s: string) => lines.push(pad + pad + s)
+
+  // ── metadata ──
+  let refineId = 0
+  const nextId = (prefix: string) => `${prefix}${++refineId}`
+  const refine = (id: string, property: string, value: string | number | undefined, scheme?: string) => {
+    if (epub2 || value === undefined || value === '') return
+    const schemeAttr = scheme ? ` scheme="${escapeAttr(scheme)}"` : ''
+    push(
+      `<meta refines="#${id}" property="${escapeAttr(property)}"${schemeAttr}>${escapeText(String(value))}</meta>`,
+    )
+  }
+  const extraRefinements = (id: string, properties: Record<string, string> | undefined) => {
+    for (const [property, value] of Object.entries(properties ?? {})) refine(id, property, value)
+  }
+
+  const uidScheme =
+    epub2 && spec.identifier.scheme
+      ? ` opf:scheme="${escapeAttr(spec.identifier.scheme)}"`
+      : ''
+  push(`<dc:identifier id="uid"${uidScheme}>${escapeText(spec.identifier.value)}</dc:identifier>`)
+  refine('uid', 'identifier-type', spec.identifier.scheme)
+  for (const ident of m.identifiers ?? []) {
+    if (ident.value === spec.identifier.value) continue
+    const id = nextId('ident')
+    const scheme = epub2 && ident.scheme ? ` opf:scheme="${escapeAttr(ident.scheme)}"` : ''
+    push(`<dc:identifier id="${id}"${scheme}>${escapeText(ident.value)}</dc:identifier>`)
+    refine(id, 'identifier-type', ident.scheme)
+  }
+
+  const titles = m.titles && m.titles.length > 0 ? m.titles : [{ value: m.title, type: 'main' }]
+  titles.forEach((t, i) => {
+    const id = `title${i + 1}`
+    const lang = t.language ? ` xml:lang="${escapeAttr(t.language)}"` : ''
+    const fileAs = epub2 && t.fileAs ? ` opf:file-as="${escapeAttr(t.fileAs)}"` : ''
+    push(`<dc:title id="${id}"${lang}${fileAs}>${escapeText(t.value)}</dc:title>`)
+    refine(id, 'title-type', t.type)
+    refine(id, 'file-as', t.fileAs)
+    refine(id, 'display-seq', t.displaySeq)
+    extraRefinements(id, t.properties)
+  })
+
+  const people = (list: (string | WritePerson)[] | undefined, tag: 'creator' | 'contributor') => {
+    ;(list ?? []).forEach((raw, i) => {
+      const p = person(raw)
+      const id = `${tag}${i + 1}`
+      const lang = p.language ? ` xml:lang="${escapeAttr(p.language)}"` : ''
+      const fileAs = epub2 && p.fileAs ? ` opf:file-as="${escapeAttr(p.fileAs)}"` : ''
+      const role = epub2 && p.role ? ` opf:role="${escapeAttr(p.role)}"` : ''
+      push(`<dc:${tag} id="${id}"${lang}${fileAs}${role}>${escapeText(p.name)}</dc:${tag}>`)
+      refine(id, 'role', p.role, 'marc:relators')
+      refine(id, 'file-as', p.fileAs)
+      refine(id, 'display-seq', p.displaySeq)
+      extraRefinements(id, p.properties)
+    })
+  }
+  people(m.authors, 'creator')
+  people(m.contributors, 'contributor')
+
+  for (const lang of m.languages && m.languages.length > 0 ? m.languages : [m.language]) {
+    push(`<dc:language>${escapeText(lang)}</dc:language>`)
+  }
+  const emitValues = (
+    tag: 'publisher' | 'date' | 'description' | 'subject' | 'rights',
+    entries: (string | WriteMetaValue)[] | undefined,
+    fallback: string | undefined,
+    typeProperty?: string,
+  ) => {
+    const selected = entries && entries.length > 0 ? entries : fallback ? [fallback] : []
+    selected.forEach((raw, i) => {
+      const value = metaValue(raw)
+      const id = `${tag}${i + 1}`
+      const lang = value.language ? ` xml:lang="${escapeAttr(value.language)}"` : ''
+      const fileAs = epub2 && value.fileAs ? ` opf:file-as="${escapeAttr(value.fileAs)}"` : ''
+      const role = epub2 && value.role ? ` opf:role="${escapeAttr(value.role)}"` : ''
+      if (tag === 'date' && i > 0 && !epub2) {
+        push(`<meta property="dcterms:date" id="${id}"${lang}>${escapeText(value.value)}</meta>`)
+      } else {
+        push(`<dc:${tag} id="${id}"${lang}${fileAs}${role}>${escapeText(value.value)}</dc:${tag}>`)
+      }
+      refine(id, 'file-as', value.fileAs)
+      refine(id, 'role', value.role, 'marc:relators')
+      if (typeProperty) refine(id, typeProperty, value.type)
+      if (value.displaySeq !== undefined) refine(id, 'display-seq', value.displaySeq)
+      extraRefinements(id, value.properties)
+    })
+  }
+  emitValues('publisher', m.publishers, m.publisher)
+  emitValues('date', m.dates, m.date, 'date-type')
+  emitValues('description', m.descriptions, m.description)
+  emitValues('subject', m.subjects, undefined)
+  emitValues('rights', m.rightsEntries, m.rights)
+  if (!epub2) push(`<meta property="dcterms:modified">${escapeText(m.modified)}</meta>`)
+
+  const collections =
+    m.collections && m.collections.length > 0
+      ? m.collections
+      : m.series
+        ? [{ name: m.series.name, type: 'series', position: m.series.index }]
+        : []
+  if (!epub2) {
+    collections.forEach((collection, i) => {
+      const id = `collection${i + 1}`
+      push(`<meta property="belongs-to-collection" id="${id}">${escapeText(collection.name)}</meta>`)
+      refine(id, 'collection-type', collection.type)
+      refine(id, 'group-position', collection.position)
+    })
+  }
+  if (m.series?.alsoCalibre !== false && m.series) {
+    push(`<meta name="calibre:series" content="${escapeAttr(m.series.name)}"/>`)
+    if (m.series.index !== undefined) {
+      push(`<meta name="calibre:series_index" content="${escapeAttr(m.series.index)}"/>`)
+    }
+  }
+
+  if (!epub2) {
+    for (const [property, value] of Object.entries(m.properties ?? {})) {
+      for (const v of Array.isArray(value) ? value : [value]) {
+        push(`<meta property="${escapeAttr(property)}">${escapeText(v)}</meta>`)
+      }
+    }
+  }
+
+  if (spec.coverHref) {
+    // EPUB2 legacy cover pointer (the EPUB3 marker is the manifest property)
+    push(`<meta name="cover" content="cover-image"/>`)
+  }
+
+  const metadataXml = lines.join(nl)
+
+  // ── manifest ──
+  const manifest: string[] = []
+  if (!epub2) manifest.push(`<item id="nav" href="${NAV_HREF}" media-type="application/xhtml+xml" properties="nav"/>`)
+  if (spec.target !== 'epub3') {
+    manifest.push(`<item id="ncx" href="${NCX_HREF}" media-type="application/x-dtbncx+xml"/>`)
+  }
+  spec.chapters.forEach((ch, i) => {
+    manifest.push(`<item id="ch${i + 1}" href="${escapeAttr(ch.href)}" media-type="application/xhtml+xml"/>`)
+  })
+  spec.resources.forEach((r, i) => {
+    const id = r.href === spec.coverHref ? 'cover-image' : `res${i + 1}`
+    const props = [...(r.properties ?? [])]
+    if (r.href === spec.coverHref && !props.includes('cover-image')) props.push('cover-image')
+    const propAttr = !epub2 && props.length > 0 ? ` properties="${escapeAttr(props.join(' '))}"` : ''
+    const mediaType = r.mediaType || contentTypeFromHref(r.href) || 'application/octet-stream'
+    manifest.push(`<item id="${id}" href="${escapeAttr(r.href)}" media-type="${escapeAttr(mediaType)}"${propAttr}/>`)
+  })
+
+  // ── spine ──
+  const spineAttrs =
+    (spec.target !== 'epub3' ? ' toc="ncx"' : '') +
+    (!epub2 && m.pageProgression ? ` page-progression-direction="${m.pageProgression}"` : '')
+  const spine = spec.chapters.map(
+    (ch, i) => `<itemref idref="ch${i + 1}"${ch.linear ? '' : ' linear="no"'}/>`,
+  )
+
+  const indent = (arr: string[]) => arr.map((s) => pad + pad + s).join(nl)
+  const version = epub2 ? '2.0' : '3.0'
+  const opfNamespace = epub2 ? ' xmlns:opf="http://www.idpf.org/2007/opf"' : ''
+  return (
+    `<?xml version="1.0" encoding="UTF-8"?>${nl}` +
+    `<package xmlns="http://www.idpf.org/2007/opf" xmlns:dc="http://purl.org/dc/elements/1.1/"${opfNamespace} version="${version}" unique-identifier="uid">${nl}` +
+    `${pad}<metadata>${nl}${metadataXml}${nl}${pad}</metadata>${nl}` +
+    `${pad}<manifest>${nl}${indent(manifest)}${nl}${pad}</manifest>${nl}` +
+    `${pad}<spine${spineAttrs}>${nl}${indent(spine)}${nl}${pad}</spine>${nl}` +
+    `</package>${nl}`
+  )
+}

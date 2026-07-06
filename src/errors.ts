@@ -12,6 +12,10 @@ export type SpineErrorCode =
   | 'no_spine'
   | 'malformed_toc'
   | 'drm_encrypted'
+  // writer (@abfcode/spine/write)
+  | 'invalid_spec'
+  | 'duplicate_href'
+  | 'unresolved_reference'
 
 export class SpineError extends Error {
   readonly code: SpineErrorCode

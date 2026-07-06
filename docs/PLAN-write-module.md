@@ -1,7 +1,7 @@
 # Plan: `@abfcode/spine/write` — the full EPUB writing/serialization module
 
-Status: PLANNED, not started. This document is self-contained: it carries all
-project context needed to execute it without prior conversation history.
+Status: IMPLEMENTED for 0.8.0. This document is retained as the execution
+record and design rationale for the writer module.
 Execute phases in order; each phase ends green (tests + CI) and committable.
 
 ---

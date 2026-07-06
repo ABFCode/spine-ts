@@ -90,14 +90,14 @@ tokenizer, is owned in-tree.
 
 ## Testing doctrine
 
-Six harnesses, each with a defined blind spot the others cover: unit tests
+Eight harnesses, each with a defined blind spot the others cover: unit tests
 (hand-picked cases), golden corpus (real books), html5lib conformance
 (tokenizer spec), differential vs DOMParser (event-source equivalence),
-deterministic fuzzing (termination on garbage), and the model-based
-round-trip generator (semantic correctness on machine-generated shapes —
-validated by mutation: both pre-0.5.0 review bugs are caught within the
-first ~25 generated documents). Every review finding becomes a permanent
-shape test; every recovery path asserts its warning.
+deterministic fuzzing (termination on garbage), the model-based round-trip
+generator (semantic correctness on 1,500 machine-generated shapes), web-novel
+scale tests (3,000 documents), and external epubcheck conformance for generated
+EPUB2/EPUB3 books. Every review finding becomes a permanent shape test; every
+recovery path asserts its warning.
 
 ## Milestone 6 — metadata completeness + verified runtimes (0.6.0) — DONE
 
@@ -120,13 +120,17 @@ Remaining 1.0 gates (not code): Librium living on the current API, a
 settling period with outside users, and one release cycle where no
 breaking change is wanted.
 
-## Milestone 8 — write/serialize module (`@abfcode/spine/write`) — PLANNED
+## Milestone 8 — write/serialize module (`@abfcode/spine/write`) — DONE, awaiting publish
 
-Full plan with all context needed to execute it:
-[docs/PLAN-write-module.md](docs/PLAN-write-module.md). Seven phases:
-blocksToXhtml serializer → core writeEpub → NCX/compat → full metadata →
-bookToSpec (parse-modify-write normalizer) → epubcheck conformance CI →
-dogfood/docs/0.8.0 release.
+- [x] `blocksToXhtml` serializer for the complete parser-canonical model.
+- [x] Deterministic `writeEpub` orchestration and archive validation.
+- [x] EPUB3 nav, NCX compatibility, and a conforming EPUB2 target.
+- [x] Refined/repeated metadata, collections, accessibility, and fixed layout.
+- [x] `bookToSpec` parse-modify-write normalizer with corpus round-trips.
+- [x] Warning-free epubcheck CI plus Node/Bun/Deno writer smoke.
+- [x] Writer-powered scale fixture, docs, consumer example, and 0.8.0 metadata.
+
+Full execution record: [docs/PLAN-write-module.md](docs/PLAN-write-module.md).
 
 ## Next (unscheduled, demand-driven)
 
