@@ -1,0 +1,488 @@
+{
+  "metadata": {
+    "title": "Frankenstein; or, the modern prometheus",
+    "authors": [
+      "Mary Wollstonecraft Shelley"
+    ],
+    "language": "en"
+  },
+  "warnings": [],
+  "spineLength": 31,
+  "toc": [
+    {
+      "depth": 0,
+      "label": "Frankenstein;",
+      "href": "OEBPS/8687221241995638950_84-h-0.htm.html#pgepubid00000"
+    },
+    {
+      "depth": 0,
+      "label": "or, the Modern Prometheus",
+      "href": "OEBPS/8687221241995638950_84-h-0.htm.html#pgepubid00001"
+    },
+    {
+      "depth": 0,
+      "label": "CONTENTS",
+      "href": "OEBPS/8687221241995638950_84-h-1.htm.html#pgepubid00002"
+    },
+    {
+      "depth": 0,
+      "label": "Letter 1",
+      "href": "OEBPS/8687221241995638950_84-h-2.htm.html#pgepubid00003"
+    },
+    {
+      "depth": 0,
+      "label": "Letter 2",
+      "href": "OEBPS/8687221241995638950_84-h-3.htm.html#pgepubid00004"
+    },
+    {
+      "depth": 0,
+      "label": "Letter 3",
+      "href": "OEBPS/8687221241995638950_84-h-4.htm.html#pgepubid00005"
+    },
+    {
+      "depth": 0,
+      "label": "Letter 4",
+      "href": "OEBPS/8687221241995638950_84-h-5.htm.html#pgepubid00006"
+    },
+    {
+      "depth": 0,
+      "label": "Chapter 1",
+      "href": "OEBPS/8687221241995638950_84-h-6.htm.html#pgepubid00007"
+    },
+    {
+      "depth": 0,
+      "label": "Chapter 2",
+      "href": "OEBPS/8687221241995638950_84-h-7.htm.html#pgepubid00008"
+    },
+    {
+      "depth": 0,
+      "label": "Chapter 3",
+      "href": "OEBPS/8687221241995638950_84-h-8.htm.html#pgepubid00009"
+    },
+    {
+      "depth": 0,
+      "label": "Chapter 4",
+      "href": "OEBPS/8687221241995638950_84-h-9.htm.html#pgepubid00010"
+    },
+    {
+      "depth": 0,
+      "label": "Chapter 5",
+      "href": "OEBPS/8687221241995638950_84-h-10.htm.html#pgepubid00011"
+    },
+    {
+      "depth": 0,
+      "label": "Chapter 6",
+      "href": "OEBPS/8687221241995638950_84-h-11.htm.html#pgepubid00012"
+    },
+    {
+      "depth": 0,
+      "label": "Chapter 7",
+      "href": "OEBPS/8687221241995638950_84-h-12.htm.html#pgepubid00013"
+    },
+    {
+      "depth": 0,
+      "label": "Chapter 8",
+      "href": "OEBPS/8687221241995638950_84-h-13.htm.html#pgepubid00014"
+    },
+    {
+      "depth": 0,
+      "label": "Chapter 9",
+      "href": "OEBPS/8687221241995638950_84-h-14.htm.html#pgepubid00015"
+    },
+    {
+      "depth": 0,
+      "label": "Chapter 10",
+      "href": "OEBPS/8687221241995638950_84-h-15.htm.html#pgepubid00016"
+    },
+    {
+      "depth": 0,
+      "label": "Chapter 11",
+      "href": "OEBPS/8687221241995638950_84-h-16.htm.html#pgepubid00017"
+    },
+    {
+      "depth": 0,
+      "label": "Chapter 12",
+      "href": "OEBPS/8687221241995638950_84-h-17.htm.html#pgepubid00018"
+    },
+    {
+      "depth": 0,
+      "label": "Chapter 13",
+      "href": "OEBPS/8687221241995638950_84-h-18.htm.html#pgepubid00019"
+    },
+    {
+      "depth": 0,
+      "label": "Chapter 14",
+      "href": "OEBPS/8687221241995638950_84-h-19.htm.html#pgepubid00020"
+    },
+    {
+      "depth": 0,
+      "label": "Chapter 15",
+      "href": "OEBPS/8687221241995638950_84-h-20.htm.html#pgepubid00021"
+    },
+    {
+      "depth": 0,
+      "label": "Chapter 16",
+      "href": "OEBPS/8687221241995638950_84-h-21.htm.html#pgepubid00022"
+    },
+    {
+      "depth": 0,
+      "label": "Chapter 17",
+      "href": "OEBPS/8687221241995638950_84-h-22.htm.html#pgepubid00023"
+    },
+    {
+      "depth": 0,
+      "label": "Chapter 18",
+      "href": "OEBPS/8687221241995638950_84-h-23.htm.html#pgepubid00024"
+    },
+    {
+      "depth": 0,
+      "label": "Chapter 19",
+      "href": "OEBPS/8687221241995638950_84-h-24.htm.html#pgepubid00025"
+    },
+    {
+      "depth": 0,
+      "label": "Chapter 20",
+      "href": "OEBPS/8687221241995638950_84-h-25.htm.html#pgepubid00026"
+    },
+    {
+      "depth": 0,
+      "label": "Chapter 21",
+      "href": "OEBPS/8687221241995638950_84-h-26.htm.html#pgepubid00027"
+    },
+    {
+      "depth": 0,
+      "label": "Chapter 22",
+      "href": "OEBPS/8687221241995638950_84-h-27.htm.html#pgepubid00028"
+    },
+    {
+      "depth": 0,
+      "label": "Chapter 23",
+      "href": "OEBPS/8687221241995638950_84-h-28.htm.html#pgepubid00029"
+    },
+    {
+      "depth": 0,
+      "label": "Chapter 24",
+      "href": "OEBPS/8687221241995638950_84-h-29.htm.html#pgepubid00030"
+    },
+    {
+      "depth": 0,
+      "label": "THE FULL PROJECT GUTENBERG™ LICENSE",
+      "href": "OEBPS/8687221241995638950_84-h-29.htm.html#pg-footer-heading"
+    }
+  ],
+  "chunkCount": 811,
+  "fullTextSha1": "4b14c1e9bbff92d7e4aa4c129fb353d1d06f3736",
+  "sections": [
+    {
+      "href": "OEBPS/wrap0000.html",
+      "blockCount": 1,
+      "kinds": {
+        "paragraph": 1
+      },
+      "textSha1": "bcf399308732f6113aebe29311b1f286b681d073",
+      "sample": "[image]"
+    },
+    {
+      "href": "OEBPS/8687221241995638950_84-h-0.htm.html",
+      "blockCount": 12,
+      "kinds": {
+        "heading": 4,
+        "paragraph": 7,
+        "hr": 1
+      },
+      "textSha1": "85deee23e582c0b773c356a12e453bb7ee650a30",
+      "sample": "The Project Gutenberg eBook of Frankenstein; or, the modern prometheus\n\nThis eBook is for the use of"
+    },
+    {
+      "href": "OEBPS/8687221241995638950_84-h-1.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "table": 1
+      },
+      "textSha1": "beaa93a133e82f46ca27cc384a10af99af2ac140",
+      "sample": "CONTENTS\n\nLetter 1\nLetter 2\nLetter 3\nLetter 4\nChapter 1\nChapter 2\nChapter 3\nChapter 4\nChapter 5\nChap"
+    },
+    {
+      "href": "OEBPS/8687221241995638950_84-h-2.htm.html",
+      "blockCount": 13,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 12
+      },
+      "textSha1": "03571530f51e11af44119320a31b2b35c3c45370",
+      "sample": "Letter 1\n\nTo Mrs. Saville, England.\n\nSt. Petersburgh, Dec. 11th, 17—.\n\nYou will rejoice to hear that"
+    },
+    {
+      "href": "OEBPS/8687221241995638950_84-h-3.htm.html",
+      "blockCount": 11,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 10
+      },
+      "textSha1": "6b4dd3278ec8ca09da31240ab8b17f4e5d3b303c",
+      "sample": "Letter 2\n\nTo Mrs. Saville, England.\n\nArchangel, 28th March, 17—.\n\nHow slowly the time passes here, e"
+    },
+    {
+      "href": "OEBPS/8687221241995638950_84-h-4.htm.html",
+      "blockCount": 10,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 9
+      },
+      "textSha1": "d1cbb1f1f0067f9b95ec56660b00f126be5ba705",
+      "sample": "Letter 3\n\nTo Mrs. Saville, England.\n\nJuly 7th, 17—.\n\nMy dear Sister,\n\nI write a few lines in haste t"
+    },
+    {
+      "href": "OEBPS/8687221241995638950_84-h-5.htm.html",
+      "blockCount": 40,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 39
+      },
+      "textSha1": "7081b9fec385a05f415e3c0927c3ef93c56dca52",
+      "sample": "Letter 4\n\nTo Mrs. Saville, England.\n\nAugust 5th, 17—.\n\nSo strange an accident has happened to us tha"
+    },
+    {
+      "href": "OEBPS/8687221241995638950_84-h-6.htm.html",
+      "blockCount": 12,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 11
+      },
+      "textSha1": "08a37bacdc5143a10f49489922935ed8ad33fb76",
+      "sample": "Chapter 1\n\nI am by birth a Genevese, and my family is one of the most distinguished of that republic"
+    },
+    {
+      "href": "OEBPS/8687221241995638950_84-h-7.htm.html",
+      "blockCount": 17,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 16
+      },
+      "textSha1": "cb42cf4f9ec6adda828358d2bebae6549d7222ac",
+      "sample": "Chapter 2\n\nWe were brought up together; there was not quite a year difference in our ages. I need no"
+    },
+    {
+      "href": "OEBPS/8687221241995638950_84-h-8.htm.html",
+      "blockCount": 22,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 21
+      },
+      "textSha1": "5a54845c30317c554048757c15b552f2159beb51",
+      "sample": "Chapter 3\n\nWhen I had attained the age of seventeen my parents resolved that I should become a stude"
+    },
+    {
+      "href": "OEBPS/8687221241995638950_84-h-9.htm.html",
+      "blockCount": 15,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 14
+      },
+      "textSha1": "59af451a46c4b6ab0a76f9b67002e44dc7fe32cf",
+      "sample": "Chapter 4\n\nFrom this day natural philosophy, and particularly chemistry, in the most comprehensive s"
+    },
+    {
+      "href": "OEBPS/8687221241995638950_84-h-10.htm.html",
+      "blockCount": 28,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 27
+      },
+      "textSha1": "0c92d4061f81b7dc0d494f8e90ba64ca34fe0e59",
+      "sample": "Chapter 5\n\nIt was on a dreary night of November that I beheld the accomplishment of my toils. With a"
+    },
+    {
+      "href": "OEBPS/8687221241995638950_84-h-11.htm.html",
+      "blockCount": 24,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 23
+      },
+      "textSha1": "bc947158a157b251c60d180ffa3b055da4ab21fe",
+      "sample": "Chapter 6\n\nClerval then put the following letter into my hands. It was from my own Elizabeth:\n\n“My d"
+    },
+    {
+      "href": "OEBPS/8687221241995638950_84-h-12.htm.html",
+      "blockCount": 51,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 50
+      },
+      "textSha1": "9fbfae0158d5ec4231146e2a41df02d099835532",
+      "sample": "Chapter 7\n\nOn my return, I found the following letter from my father:—\n\n“My dear Victor,\n\n“You have "
+    },
+    {
+      "href": "OEBPS/8687221241995638950_84-h-13.htm.html",
+      "blockCount": 34,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 33
+      },
+      "textSha1": "28f9c36ec1611a621306339856011e794077f6d2",
+      "sample": "Chapter 8\n\nWe passed a few sad hours until eleven o’clock, when the trial was to commence. My father"
+    },
+    {
+      "href": "OEBPS/8687221241995638950_84-h-14.htm.html",
+      "blockCount": 17,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 16
+      },
+      "textSha1": "1566a0a0071f6cf141c72ae03826f26205e8d7bb",
+      "sample": "Chapter 9\n\nNothing is more painful to the human mind than, after the feelings have been worked up by"
+    },
+    {
+      "href": "OEBPS/8687221241995638950_84-h-15.htm.html",
+      "blockCount": 18,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 17
+      },
+      "textSha1": "a851a7cf2ef9b8421719ff97c8f72127b74de323",
+      "sample": "Chapter 10\n\nI spent the following day roaming through the valley. I stood beside the sources of the "
+    },
+    {
+      "href": "OEBPS/8687221241995638950_84-h-16.htm.html",
+      "blockCount": 19,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 18
+      },
+      "textSha1": "7c54e9c5813c27517289c1f6a4216e3d06746422",
+      "sample": "Chapter 11\n\n“It is with considerable difficulty that I remember the original era of my being; all th"
+    },
+    {
+      "href": "OEBPS/8687221241995638950_84-h-17.htm.html",
+      "blockCount": 20,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 19
+      },
+      "textSha1": "3fb9040277f09c55ab49293441983bc47e6f3dfa",
+      "sample": "Chapter 12\n\n“I lay on my straw, but I could not sleep. I thought of the occurrences of the day. What"
+    },
+    {
+      "href": "OEBPS/8687221241995638950_84-h-18.htm.html",
+      "blockCount": 23,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 22
+      },
+      "textSha1": "b540a764e8ee93700f552263099de7951035d21c",
+      "sample": "Chapter 13\n\n“I now hasten to the more moving part of my story. I shall relate events that impressed "
+    },
+    {
+      "href": "OEBPS/8687221241995638950_84-h-19.htm.html",
+      "blockCount": 21,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 20
+      },
+      "textSha1": "7fae92c802676c04ff99c9e8b9071da29d365cc3",
+      "sample": "Chapter 14\n\n“Some time elapsed before I learned the history of my friends. It was one which could no"
+    },
+    {
+      "href": "OEBPS/8687221241995638950_84-h-20.htm.html",
+      "blockCount": 39,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 38
+      },
+      "textSha1": "2e1a876c3269cae54b9e850917ac3c0718896723",
+      "sample": "Chapter 15\n\n“Such was the history of my beloved cottagers. It impressed me deeply. I learned, from t"
+    },
+    {
+      "href": "OEBPS/8687221241995638950_84-h-21.htm.html",
+      "blockCount": 38,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 37
+      },
+      "textSha1": "5a51e8ad026e0aa857cebd16cae6488ff0fa50a5",
+      "sample": "Chapter 16\n\n“Cursed, cursed creator! Why did I live? Why, in that instant, did I not extinguish the "
+    },
+    {
+      "href": "OEBPS/8687221241995638950_84-h-22.htm.html",
+      "blockCount": 22,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 21
+      },
+      "textSha1": "9e20d794901e9442b5537484a832e0b82704d0cb",
+      "sample": "Chapter 17\n\nThe being finished speaking and fixed his looks upon me in the expectation of a reply. B"
+    },
+    {
+      "href": "OEBPS/8687221241995638950_84-h-23.htm.html",
+      "blockCount": 26,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 25
+      },
+      "textSha1": "fa98f3b7d72fb4779441ad73891ce9fe796e745b",
+      "sample": "Chapter 18\n\nDay after day, week after week, passed away on my return to Geneva; and I could not coll"
+    },
+    {
+      "href": "OEBPS/8687221241995638950_84-h-24.htm.html",
+      "blockCount": 24,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 23
+      },
+      "textSha1": "9b90b9298832ed07cdd34451f32e763e74931a4b",
+      "sample": "Chapter 19\n\nLondon was our present point of rest; we determined to remain several months in this won"
+    },
+    {
+      "href": "OEBPS/8687221241995638950_84-h-25.htm.html",
+      "blockCount": 38,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 37
+      },
+      "textSha1": "e9d122a3ff2f6c21199314d02a64a15eff85cb2b",
+      "sample": "Chapter 20\n\nI sat one evening in my laboratory; the sun had set, and the moon was just rising from t"
+    },
+    {
+      "href": "OEBPS/8687221241995638950_84-h-26.htm.html",
+      "blockCount": 50,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 49
+      },
+      "textSha1": "8a0c747ee4cebb72ed4101063e28aa1a86aaeaf0",
+      "sample": "Chapter 21\n\nI was soon introduced into the presence of the magistrate, an old benevolent man with ca"
+    },
+    {
+      "href": "OEBPS/8687221241995638950_84-h-27.htm.html",
+      "blockCount": 42,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 41
+      },
+      "textSha1": "5049010f20b497d1a872cef43eb32ea83ac5bcc3",
+      "sample": "Chapter 22\n\nThe voyage came to an end. We landed, and proceeded to Paris. I soon found that I had ov"
+    },
+    {
+      "href": "OEBPS/8687221241995638950_84-h-28.htm.html",
+      "blockCount": 31,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 30
+      },
+      "textSha1": "7523d8ffac2c7ac648c7b7c37642ad3a7c6bfc3d",
+      "sample": "Chapter 23\n\nIt was eight o’clock when we landed; we walked for a short time on the shore, enjoying t"
+    },
+    {
+      "href": "OEBPS/8687221241995638950_84-h-29.htm.html",
+      "blockCount": 91,
+      "kinds": {
+        "heading": 2,
+        "paragraph": 85,
+        "list_item": 4
+      },
+      "textSha1": "f276087a04d7ffb7bf37f90054d6e571e9591943",
+      "sample": "Chapter 24\n\nMy present situation was one in which all voluntary thought was swallowed up and lost. I"
+    }
+  ]
+}

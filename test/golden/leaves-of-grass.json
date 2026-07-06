@@ -1,0 +1,5698 @@
+{
+  "metadata": {
+    "title": "Leaves of Grass",
+    "authors": [
+      "Walt Whitman"
+    ],
+    "language": "en"
+  },
+  "warnings": [],
+  "spineLength": 379,
+  "toc": [
+    {
+      "depth": 0,
+      "label": "LEAVES OF GRASS",
+      "href": "OEBPS/4415953213239441802_1322-h-0.htm.html#pgepubid00000"
+    },
+    {
+      "depth": 0,
+      "label": "Contents",
+      "href": "OEBPS/4415953213239441802_1322-h-0.htm.html#pgepubid00001"
+    },
+    {
+      "depth": 0,
+      "label": "BOOK I. INSCRIPTIONS",
+      "href": "OEBPS/4415953213239441802_1322-h-1.htm.html#pgepubid00002"
+    },
+    {
+      "depth": 0,
+      "label": "One’s-Self I Sing",
+      "href": "OEBPS/4415953213239441802_1322-h-1.htm.html#pgepubid00003"
+    },
+    {
+      "depth": 0,
+      "label": "As I Ponder’d in Silence",
+      "href": "OEBPS/4415953213239441802_1322-h-2.htm.html#pgepubid00004"
+    },
+    {
+      "depth": 0,
+      "label": "In Cabin’d Ships at Sea",
+      "href": "OEBPS/4415953213239441802_1322-h-3.htm.html#pgepubid00005"
+    },
+    {
+      "depth": 0,
+      "label": "To Foreign Lands",
+      "href": "OEBPS/4415953213239441802_1322-h-4.htm.html#pgepubid00006"
+    },
+    {
+      "depth": 0,
+      "label": "To a Historian",
+      "href": "OEBPS/4415953213239441802_1322-h-5.htm.html#pgepubid00007"
+    },
+    {
+      "depth": 0,
+      "label": "To Thee Old Cause",
+      "href": "OEBPS/4415953213239441802_1322-h-6.htm.html#pgepubid00008"
+    },
+    {
+      "depth": 0,
+      "label": "Eidolons",
+      "href": "OEBPS/4415953213239441802_1322-h-7.htm.html#pgepubid00009"
+    },
+    {
+      "depth": 0,
+      "label": "For Him I Sing",
+      "href": "OEBPS/4415953213239441802_1322-h-8.htm.html#pgepubid00010"
+    },
+    {
+      "depth": 0,
+      "label": "When I Read the Book",
+      "href": "OEBPS/4415953213239441802_1322-h-9.htm.html#pgepubid00011"
+    },
+    {
+      "depth": 0,
+      "label": "Beginning My Studies",
+      "href": "OEBPS/4415953213239441802_1322-h-10.htm.html#pgepubid00012"
+    },
+    {
+      "depth": 0,
+      "label": "Beginners",
+      "href": "OEBPS/4415953213239441802_1322-h-11.htm.html#pgepubid00013"
+    },
+    {
+      "depth": 0,
+      "label": "To the States",
+      "href": "OEBPS/4415953213239441802_1322-h-12.htm.html#pgepubid00014"
+    },
+    {
+      "depth": 0,
+      "label": "On Journeys Through the States",
+      "href": "OEBPS/4415953213239441802_1322-h-13.htm.html#pgepubid00015"
+    },
+    {
+      "depth": 0,
+      "label": "To a Certain Cantatrice",
+      "href": "OEBPS/4415953213239441802_1322-h-14.htm.html#pgepubid00016"
+    },
+    {
+      "depth": 0,
+      "label": "Me Imperturbe",
+      "href": "OEBPS/4415953213239441802_1322-h-15.htm.html#pgepubid00017"
+    },
+    {
+      "depth": 0,
+      "label": "Savantism",
+      "href": "OEBPS/4415953213239441802_1322-h-16.htm.html#pgepubid00018"
+    },
+    {
+      "depth": 0,
+      "label": "The Ship Starting",
+      "href": "OEBPS/4415953213239441802_1322-h-17.htm.html#pgepubid00019"
+    },
+    {
+      "depth": 0,
+      "label": "I Hear America Singing",
+      "href": "OEBPS/4415953213239441802_1322-h-18.htm.html#pgepubid00020"
+    },
+    {
+      "depth": 0,
+      "label": "What Place Is Besieged?",
+      "href": "OEBPS/4415953213239441802_1322-h-19.htm.html#pgepubid00021"
+    },
+    {
+      "depth": 0,
+      "label": "Still Though the One I Sing",
+      "href": "OEBPS/4415953213239441802_1322-h-20.htm.html#pgepubid00022"
+    },
+    {
+      "depth": 0,
+      "label": "Shut Not Your Doors",
+      "href": "OEBPS/4415953213239441802_1322-h-21.htm.html#pgepubid00023"
+    },
+    {
+      "depth": 0,
+      "label": "Poets to Come",
+      "href": "OEBPS/4415953213239441802_1322-h-22.htm.html#pgepubid00024"
+    },
+    {
+      "depth": 0,
+      "label": "To You",
+      "href": "OEBPS/4415953213239441802_1322-h-23.htm.html#pgepubid00025"
+    },
+    {
+      "depth": 0,
+      "label": "Thou Reader",
+      "href": "OEBPS/4415953213239441802_1322-h-24.htm.html#pgepubid00026"
+    },
+    {
+      "depth": 0,
+      "label": "BOOK II",
+      "href": "OEBPS/4415953213239441802_1322-h-25.htm.html#pgepubid00027"
+    },
+    {
+      "depth": 0,
+      "label": "BOOK III",
+      "href": "OEBPS/4415953213239441802_1322-h-26.htm.html#pgepubid00028"
+    },
+    {
+      "depth": 0,
+      "label": "BOOK IV. CHILDREN OF ADAM",
+      "href": "OEBPS/4415953213239441802_1322-h-28.htm.html#pgepubid00029"
+    },
+    {
+      "depth": 0,
+      "label": "From Pent-Up Aching Rivers",
+      "href": "OEBPS/4415953213239441802_1322-h-29.htm.html#pgepubid00030"
+    },
+    {
+      "depth": 0,
+      "label": "I Sing the Body Electric",
+      "href": "OEBPS/4415953213239441802_1322-h-30.htm.html#pgepubid00031"
+    },
+    {
+      "depth": 0,
+      "label": "A Woman Waits for Me",
+      "href": "OEBPS/4415953213239441802_1322-h-31.htm.html#pgepubid00032"
+    },
+    {
+      "depth": 0,
+      "label": "Spontaneous Me",
+      "href": "OEBPS/4415953213239441802_1322-h-32.htm.html#pgepubid00033"
+    },
+    {
+      "depth": 0,
+      "label": "One Hour to Madness and Joy",
+      "href": "OEBPS/4415953213239441802_1322-h-33.htm.html#pgepubid00034"
+    },
+    {
+      "depth": 0,
+      "label": "Out of the Rolling Ocean the Crowd",
+      "href": "OEBPS/4415953213239441802_1322-h-34.htm.html#pgepubid00035"
+    },
+    {
+      "depth": 0,
+      "label": "Ages and Ages Returning at Intervals",
+      "href": "OEBPS/4415953213239441802_1322-h-35.htm.html#pgepubid00036"
+    },
+    {
+      "depth": 0,
+      "label": "We Two, How Long We Were Fool’d",
+      "href": "OEBPS/4415953213239441802_1322-h-36.htm.html#pgepubid00037"
+    },
+    {
+      "depth": 0,
+      "label": "O Hymen! O Hymenee!",
+      "href": "OEBPS/4415953213239441802_1322-h-37.htm.html#pgepubid00038"
+    },
+    {
+      "depth": 0,
+      "label": "I Am He That Aches with Love",
+      "href": "OEBPS/4415953213239441802_1322-h-38.htm.html#pgepubid00039"
+    },
+    {
+      "depth": 0,
+      "label": "Native Moments",
+      "href": "OEBPS/4415953213239441802_1322-h-39.htm.html#pgepubid00040"
+    },
+    {
+      "depth": 0,
+      "label": "Once I Pass’d Through a Populous City",
+      "href": "OEBPS/4415953213239441802_1322-h-40.htm.html#pgepubid00041"
+    },
+    {
+      "depth": 0,
+      "label": "I Heard You Solemn-Sweet Pipes of the Organ",
+      "href": "OEBPS/4415953213239441802_1322-h-41.htm.html#pgepubid00042"
+    },
+    {
+      "depth": 0,
+      "label": "Facing West from California’s Shores",
+      "href": "OEBPS/4415953213239441802_1322-h-42.htm.html#pgepubid00043"
+    },
+    {
+      "depth": 0,
+      "label": "As Adam Early in the Morning",
+      "href": "OEBPS/4415953213239441802_1322-h-43.htm.html#pgepubid00044"
+    },
+    {
+      "depth": 0,
+      "label": "BOOK V. CALAMUS",
+      "href": "OEBPS/4415953213239441802_1322-h-44.htm.html#pgepubid00045"
+    },
+    {
+      "depth": 0,
+      "label": "Scented Herbage of My Breast",
+      "href": "OEBPS/4415953213239441802_1322-h-45.htm.html#pgepubid00046"
+    },
+    {
+      "depth": 0,
+      "label": "Whoever You Are Holding Me Now in Hand",
+      "href": "OEBPS/4415953213239441802_1322-h-46.htm.html#pgepubid00047"
+    },
+    {
+      "depth": 0,
+      "label": "For You, O Democracy",
+      "href": "OEBPS/4415953213239441802_1322-h-47.htm.html#pgepubid00048"
+    },
+    {
+      "depth": 0,
+      "label": "These I Singing in Spring",
+      "href": "OEBPS/4415953213239441802_1322-h-48.htm.html#pgepubid00049"
+    },
+    {
+      "depth": 0,
+      "label": "Not Heaving from My Ribb’d Breast Only",
+      "href": "OEBPS/4415953213239441802_1322-h-49.htm.html#pgepubid00050"
+    },
+    {
+      "depth": 0,
+      "label": "Of the Terrible Doubt of Appearances",
+      "href": "OEBPS/4415953213239441802_1322-h-50.htm.html#pgepubid00051"
+    },
+    {
+      "depth": 0,
+      "label": "The Base of All Metaphysics",
+      "href": "OEBPS/4415953213239441802_1322-h-51.htm.html#pgepubid00052"
+    },
+    {
+      "depth": 0,
+      "label": "Recorders Ages Hence",
+      "href": "OEBPS/4415953213239441802_1322-h-52.htm.html#pgepubid00053"
+    },
+    {
+      "depth": 0,
+      "label": "When I Heard at the Close of the Day",
+      "href": "OEBPS/4415953213239441802_1322-h-53.htm.html#pgepubid00054"
+    },
+    {
+      "depth": 0,
+      "label": "Are You the New Person Drawn Toward Me?",
+      "href": "OEBPS/4415953213239441802_1322-h-54.htm.html#pgepubid00055"
+    },
+    {
+      "depth": 0,
+      "label": "Roots and Leaves Themselves Alone",
+      "href": "OEBPS/4415953213239441802_1322-h-55.htm.html#pgepubid00056"
+    },
+    {
+      "depth": 0,
+      "label": "Not Heat Flames Up and Consumes",
+      "href": "OEBPS/4415953213239441802_1322-h-56.htm.html#pgepubid00057"
+    },
+    {
+      "depth": 0,
+      "label": "Trickle Drops",
+      "href": "OEBPS/4415953213239441802_1322-h-57.htm.html#pgepubid00058"
+    },
+    {
+      "depth": 0,
+      "label": "City of Orgies",
+      "href": "OEBPS/4415953213239441802_1322-h-58.htm.html#pgepubid00059"
+    },
+    {
+      "depth": 0,
+      "label": "Behold This Swarthy Face",
+      "href": "OEBPS/4415953213239441802_1322-h-59.htm.html#pgepubid00060"
+    },
+    {
+      "depth": 0,
+      "label": "I Saw in Louisiana a Live-Oak Growing",
+      "href": "OEBPS/4415953213239441802_1322-h-60.htm.html#pgepubid00061"
+    },
+    {
+      "depth": 0,
+      "label": "To a Stranger",
+      "href": "OEBPS/4415953213239441802_1322-h-61.htm.html#pgepubid00062"
+    },
+    {
+      "depth": 0,
+      "label": "This Moment Yearning and Thoughtful",
+      "href": "OEBPS/4415953213239441802_1322-h-62.htm.html#pgepubid00063"
+    },
+    {
+      "depth": 0,
+      "label": "I Hear It Was Charged Against Me",
+      "href": "OEBPS/4415953213239441802_1322-h-63.htm.html#pgepubid00064"
+    },
+    {
+      "depth": 0,
+      "label": "The Prairie-Grass Dividing",
+      "href": "OEBPS/4415953213239441802_1322-h-64.htm.html#pgepubid00065"
+    },
+    {
+      "depth": 0,
+      "label": "When I Peruse the Conquer’d Fame",
+      "href": "OEBPS/4415953213239441802_1322-h-65.htm.html#pgepubid00066"
+    },
+    {
+      "depth": 0,
+      "label": "We Two Boys Together Clinging",
+      "href": "OEBPS/4415953213239441802_1322-h-66.htm.html#pgepubid00067"
+    },
+    {
+      "depth": 0,
+      "label": "A Promise to California",
+      "href": "OEBPS/4415953213239441802_1322-h-67.htm.html#pgepubid00068"
+    },
+    {
+      "depth": 0,
+      "label": "Here the Frailest Leaves of Me",
+      "href": "OEBPS/4415953213239441802_1322-h-68.htm.html#pgepubid00069"
+    },
+    {
+      "depth": 0,
+      "label": "No Labor-Saving Machine",
+      "href": "OEBPS/4415953213239441802_1322-h-69.htm.html#pgepubid00070"
+    },
+    {
+      "depth": 0,
+      "label": "A Glimpse",
+      "href": "OEBPS/4415953213239441802_1322-h-70.htm.html#pgepubid00071"
+    },
+    {
+      "depth": 0,
+      "label": "A Leaf for Hand in Hand",
+      "href": "OEBPS/4415953213239441802_1322-h-71.htm.html#pgepubid00072"
+    },
+    {
+      "depth": 0,
+      "label": "Earth, My Likeness",
+      "href": "OEBPS/4415953213239441802_1322-h-72.htm.html#pgepubid00073"
+    },
+    {
+      "depth": 0,
+      "label": "I Dream’d in a Dream",
+      "href": "OEBPS/4415953213239441802_1322-h-73.htm.html#pgepubid00074"
+    },
+    {
+      "depth": 0,
+      "label": "What Think You I Take My Pen in Hand?",
+      "href": "OEBPS/4415953213239441802_1322-h-74.htm.html#pgepubid00075"
+    },
+    {
+      "depth": 0,
+      "label": "To the East and to the West",
+      "href": "OEBPS/4415953213239441802_1322-h-75.htm.html#pgepubid00076"
+    },
+    {
+      "depth": 0,
+      "label": "Sometimes with One I Love",
+      "href": "OEBPS/4415953213239441802_1322-h-76.htm.html#pgepubid00077"
+    },
+    {
+      "depth": 0,
+      "label": "To a Western Boy",
+      "href": "OEBPS/4415953213239441802_1322-h-77.htm.html#pgepubid00078"
+    },
+    {
+      "depth": 0,
+      "label": "Fast Anchor’d Eternal O Love!",
+      "href": "OEBPS/4415953213239441802_1322-h-78.htm.html#pgepubid00079"
+    },
+    {
+      "depth": 0,
+      "label": "Among the Multitude",
+      "href": "OEBPS/4415953213239441802_1322-h-79.htm.html#pgepubid00080"
+    },
+    {
+      "depth": 0,
+      "label": "O You Whom I Often and Silently Come",
+      "href": "OEBPS/4415953213239441802_1322-h-80.htm.html#pgepubid00081"
+    },
+    {
+      "depth": 0,
+      "label": "That Shadow My Likeness",
+      "href": "OEBPS/4415953213239441802_1322-h-81.htm.html#pgepubid00082"
+    },
+    {
+      "depth": 0,
+      "label": "Full of Life Now",
+      "href": "OEBPS/4415953213239441802_1322-h-82.htm.html#pgepubid00083"
+    },
+    {
+      "depth": 0,
+      "label": "BOOK VI",
+      "href": "OEBPS/4415953213239441802_1322-h-83.htm.html#pgepubid00084"
+    },
+    {
+      "depth": 0,
+      "label": "BOOK VII",
+      "href": "OEBPS/4415953213239441802_1322-h-84.htm.html#pgepubid00085"
+    },
+    {
+      "depth": 0,
+      "label": "BOOK VIII",
+      "href": "OEBPS/4415953213239441802_1322-h-85.htm.html#pgepubid00086"
+    },
+    {
+      "depth": 0,
+      "label": "BOOK IX",
+      "href": "OEBPS/4415953213239441802_1322-h-86.htm.html#pgepubid00087"
+    },
+    {
+      "depth": 0,
+      "label": "BOOK X",
+      "href": "OEBPS/4415953213239441802_1322-h-87.htm.html#pgepubid00088"
+    },
+    {
+      "depth": 0,
+      "label": "BOOK XI",
+      "href": "OEBPS/4415953213239441802_1322-h-88.htm.html#pgepubid00089"
+    },
+    {
+      "depth": 0,
+      "label": "BOOK XII",
+      "href": "OEBPS/4415953213239441802_1322-h-89.htm.html#pgepubid00090"
+    },
+    {
+      "depth": 0,
+      "label": "BOOK XIII",
+      "href": "OEBPS/4415953213239441802_1322-h-90.htm.html#pgepubid00091"
+    },
+    {
+      "depth": 0,
+      "label": "BOOK XIV",
+      "href": "OEBPS/4415953213239441802_1322-h-91.htm.html#pgepubid00092"
+    },
+    {
+      "depth": 0,
+      "label": "BOOK XV",
+      "href": "OEBPS/4415953213239441802_1322-h-92.htm.html#pgepubid00093"
+    },
+    {
+      "depth": 0,
+      "label": "BOOK XVI",
+      "href": "OEBPS/4415953213239441802_1322-h-93.htm.html#pgepubid00094"
+    },
+    {
+      "depth": 0,
+      "label": "Youth, Day, Old Age and Night",
+      "href": "OEBPS/4415953213239441802_1322-h-94.htm.html#pgepubid00095"
+    },
+    {
+      "depth": 0,
+      "label": "BOOK XVII. BIRDS OF PASSAGE",
+      "href": "OEBPS/4415953213239441802_1322-h-95.htm.html#pgepubid00096"
+    },
+    {
+      "depth": 0,
+      "label": "Pioneers! O Pioneers!",
+      "href": "OEBPS/4415953213239441802_1322-h-96.htm.html#pgepubid00097"
+    },
+    {
+      "depth": 0,
+      "label": "To You",
+      "href": "OEBPS/4415953213239441802_1322-h-97.htm.html#pgepubid00098"
+    },
+    {
+      "depth": 0,
+      "label": "France [the 18th Year of these States",
+      "href": "OEBPS/4415953213239441802_1322-h-98.htm.html#pgepubid00099"
+    },
+    {
+      "depth": 0,
+      "label": "Myself and Mine",
+      "href": "OEBPS/4415953213239441802_1322-h-99.htm.html#pgepubid00100"
+    },
+    {
+      "depth": 0,
+      "label": "Year of Meteors [1859-60",
+      "href": "OEBPS/4415953213239441802_1322-h-100.htm.html#pgepubid00101"
+    },
+    {
+      "depth": 0,
+      "label": "With Antecedents",
+      "href": "OEBPS/4415953213239441802_1322-h-101.htm.html#pgepubid00102"
+    },
+    {
+      "depth": 0,
+      "label": "BOOK XVIII",
+      "href": "OEBPS/4415953213239441802_1322-h-102.htm.html#pgepubid00103"
+    },
+    {
+      "depth": 0,
+      "label": "BOOK XIX. SEA-DRIFT",
+      "href": "OEBPS/4415953213239441802_1322-h-103.htm.html#pgepubid00104"
+    },
+    {
+      "depth": 0,
+      "label": "As I Ebb’d with the Ocean of Life",
+      "href": "OEBPS/4415953213239441802_1322-h-104.htm.html#pgepubid00105"
+    },
+    {
+      "depth": 0,
+      "label": "Tears",
+      "href": "OEBPS/4415953213239441802_1322-h-105.htm.html#pgepubid00106"
+    },
+    {
+      "depth": 0,
+      "label": "To the Man-of-War-Bird",
+      "href": "OEBPS/4415953213239441802_1322-h-106.htm.html#pgepubid00107"
+    },
+    {
+      "depth": 0,
+      "label": "Aboard at a Ship’s Helm",
+      "href": "OEBPS/4415953213239441802_1322-h-107.htm.html#pgepubid00108"
+    },
+    {
+      "depth": 0,
+      "label": "On the Beach at Night",
+      "href": "OEBPS/4415953213239441802_1322-h-108.htm.html#pgepubid00109"
+    },
+    {
+      "depth": 0,
+      "label": "The World below the Brine",
+      "href": "OEBPS/4415953213239441802_1322-h-109.htm.html#pgepubid00110"
+    },
+    {
+      "depth": 0,
+      "label": "On the Beach at Night Alone",
+      "href": "OEBPS/4415953213239441802_1322-h-110.htm.html#pgepubid00111"
+    },
+    {
+      "depth": 0,
+      "label": "Song for All Seas, All Ships",
+      "href": "OEBPS/4415953213239441802_1322-h-111.htm.html#pgepubid00112"
+    },
+    {
+      "depth": 0,
+      "label": "Patroling Barnegat",
+      "href": "OEBPS/4415953213239441802_1322-h-112.htm.html#pgepubid00113"
+    },
+    {
+      "depth": 0,
+      "label": "After the Sea-Ship",
+      "href": "OEBPS/4415953213239441802_1322-h-113.htm.html#pgepubid00114"
+    },
+    {
+      "depth": 0,
+      "label": "BOOK XX. BY THE ROADSIDE",
+      "href": "OEBPS/4415953213239441802_1322-h-114.htm.html#pgepubid00115"
+    },
+    {
+      "depth": 0,
+      "label": "Europe [The 72d and 73d Years of These States]",
+      "href": "OEBPS/4415953213239441802_1322-h-115.htm.html#pgepubid00116"
+    },
+    {
+      "depth": 0,
+      "label": "A Hand-Mirror",
+      "href": "OEBPS/4415953213239441802_1322-h-116.htm.html#pgepubid00117"
+    },
+    {
+      "depth": 0,
+      "label": "Gods",
+      "href": "OEBPS/4415953213239441802_1322-h-117.htm.html#pgepubid00118"
+    },
+    {
+      "depth": 0,
+      "label": "Germs",
+      "href": "OEBPS/4415953213239441802_1322-h-118.htm.html#pgepubid00119"
+    },
+    {
+      "depth": 0,
+      "label": "Thoughts",
+      "href": "OEBPS/4415953213239441802_1322-h-119.htm.html#pgepubid00120"
+    },
+    {
+      "depth": 0,
+      "label": "Perfections",
+      "href": "OEBPS/4415953213239441802_1322-h-120.htm.html#pgepubid00121"
+    },
+    {
+      "depth": 0,
+      "label": "O Me! O Life!",
+      "href": "OEBPS/4415953213239441802_1322-h-121.htm.html#pgepubid00122"
+    },
+    {
+      "depth": 0,
+      "label": "To a President",
+      "href": "OEBPS/4415953213239441802_1322-h-122.htm.html#pgepubid00123"
+    },
+    {
+      "depth": 0,
+      "label": "I Sit and Look Out",
+      "href": "OEBPS/4415953213239441802_1322-h-123.htm.html#pgepubid00124"
+    },
+    {
+      "depth": 0,
+      "label": "To Rich Givers",
+      "href": "OEBPS/4415953213239441802_1322-h-124.htm.html#pgepubid00125"
+    },
+    {
+      "depth": 0,
+      "label": "The Dalliance of the Eagles",
+      "href": "OEBPS/4415953213239441802_1322-h-125.htm.html#pgepubid00126"
+    },
+    {
+      "depth": 0,
+      "label": "Roaming in Thought [After reading Hegel]",
+      "href": "OEBPS/4415953213239441802_1322-h-126.htm.html#pgepubid00127"
+    },
+    {
+      "depth": 0,
+      "label": "A Farm Picture",
+      "href": "OEBPS/4415953213239441802_1322-h-127.htm.html#pgepubid00128"
+    },
+    {
+      "depth": 0,
+      "label": "A Child’s Amaze",
+      "href": "OEBPS/4415953213239441802_1322-h-128.htm.html#pgepubid00129"
+    },
+    {
+      "depth": 0,
+      "label": "The Runner",
+      "href": "OEBPS/4415953213239441802_1322-h-129.htm.html#pgepubid00130"
+    },
+    {
+      "depth": 0,
+      "label": "Beautiful Women",
+      "href": "OEBPS/4415953213239441802_1322-h-130.htm.html#pgepubid00131"
+    },
+    {
+      "depth": 0,
+      "label": "Mother and Babe",
+      "href": "OEBPS/4415953213239441802_1322-h-131.htm.html#pgepubid00132"
+    },
+    {
+      "depth": 0,
+      "label": "Thought",
+      "href": "OEBPS/4415953213239441802_1322-h-132.htm.html#pgepubid00133"
+    },
+    {
+      "depth": 0,
+      "label": "Visor’d",
+      "href": "OEBPS/4415953213239441802_1322-h-133.htm.html#pgepubid00134"
+    },
+    {
+      "depth": 0,
+      "label": "Thought",
+      "href": "OEBPS/4415953213239441802_1322-h-134.htm.html#pgepubid00135"
+    },
+    {
+      "depth": 0,
+      "label": "Gliding O’er all",
+      "href": "OEBPS/4415953213239441802_1322-h-135.htm.html#pgepubid00136"
+    },
+    {
+      "depth": 0,
+      "label": "Hast Never Come to Thee an Hour",
+      "href": "OEBPS/4415953213239441802_1322-h-136.htm.html#pgepubid00137"
+    },
+    {
+      "depth": 0,
+      "label": "Thought",
+      "href": "OEBPS/4415953213239441802_1322-h-137.htm.html#pgepubid00138"
+    },
+    {
+      "depth": 0,
+      "label": "To Old Age",
+      "href": "OEBPS/4415953213239441802_1322-h-138.htm.html#pgepubid00139"
+    },
+    {
+      "depth": 0,
+      "label": "Locations and Times",
+      "href": "OEBPS/4415953213239441802_1322-h-139.htm.html#pgepubid00140"
+    },
+    {
+      "depth": 0,
+      "label": "Offerings",
+      "href": "OEBPS/4415953213239441802_1322-h-140.htm.html#pgepubid00141"
+    },
+    {
+      "depth": 0,
+      "label": "To The States [To Identify the 16th, 17th, or 18th Presidentiad]",
+      "href": "OEBPS/4415953213239441802_1322-h-141.htm.html#pgepubid00142"
+    },
+    {
+      "depth": 0,
+      "label": "BOOK XXI. DRUM-TAPS",
+      "href": "OEBPS/4415953213239441802_1322-h-142.htm.html#pgepubid00143"
+    },
+    {
+      "depth": 0,
+      "label": "Eighteen Sixty-One",
+      "href": "OEBPS/4415953213239441802_1322-h-143.htm.html#pgepubid00144"
+    },
+    {
+      "depth": 0,
+      "label": "Beat! Beat! Drums!",
+      "href": "OEBPS/4415953213239441802_1322-h-144.htm.html#pgepubid00145"
+    },
+    {
+      "depth": 0,
+      "label": "From Paumanok Starting I Fly Like a Bird",
+      "href": "OEBPS/4415953213239441802_1322-h-145.htm.html#pgepubid00146"
+    },
+    {
+      "depth": 0,
+      "label": "Song of the Banner at Daybreak",
+      "href": "OEBPS/4415953213239441802_1322-h-146.htm.html#pgepubid00147"
+    },
+    {
+      "depth": 0,
+      "label": "Rise O Days from Your Fathomless Deeps",
+      "href": "OEBPS/4415953213239441802_1322-h-147.htm.html#pgepubid00148"
+    },
+    {
+      "depth": 0,
+      "label": "Virginia—The West",
+      "href": "OEBPS/4415953213239441802_1322-h-148.htm.html#pgepubid00149"
+    },
+    {
+      "depth": 0,
+      "label": "City of Ships",
+      "href": "OEBPS/4415953213239441802_1322-h-149.htm.html#pgepubid00150"
+    },
+    {
+      "depth": 0,
+      "label": "The Centenarian’s Story",
+      "href": "OEBPS/4415953213239441802_1322-h-150.htm.html#pgepubid00151"
+    },
+    {
+      "depth": 0,
+      "label": "Cavalry Crossing a Ford",
+      "href": "OEBPS/4415953213239441802_1322-h-151.htm.html#pgepubid00152"
+    },
+    {
+      "depth": 0,
+      "label": "Bivouac on a Mountain Side",
+      "href": "OEBPS/4415953213239441802_1322-h-152.htm.html#pgepubid00153"
+    },
+    {
+      "depth": 0,
+      "label": "An Army Corps on the March",
+      "href": "OEBPS/4415953213239441802_1322-h-153.htm.html#pgepubid00154"
+    },
+    {
+      "depth": 0,
+      "label": "Come Up from the Fields Father",
+      "href": "OEBPS/4415953213239441802_1322-h-155.htm.html#pgepubid00155"
+    },
+    {
+      "depth": 0,
+      "label": "Vigil Strange I Kept on the Field One Night",
+      "href": "OEBPS/4415953213239441802_1322-h-156.htm.html#pgepubid00156"
+    },
+    {
+      "depth": 0,
+      "label": "A March in the Ranks Hard-Prest, and the Road Unknown",
+      "href": "OEBPS/4415953213239441802_1322-h-157.htm.html#pgepubid00157"
+    },
+    {
+      "depth": 0,
+      "label": "A Sight in Camp in the Daybreak Gray and Dim",
+      "href": "OEBPS/4415953213239441802_1322-h-158.htm.html#pgepubid00158"
+    },
+    {
+      "depth": 0,
+      "label": "As Toilsome I Wander’d Virginia’s Woods",
+      "href": "OEBPS/4415953213239441802_1322-h-159.htm.html#pgepubid00159"
+    },
+    {
+      "depth": 0,
+      "label": "Not the Pilot",
+      "href": "OEBPS/4415953213239441802_1322-h-160.htm.html#pgepubid00160"
+    },
+    {
+      "depth": 0,
+      "label": "Year That Trembled and Reel’d Beneath Me",
+      "href": "OEBPS/4415953213239441802_1322-h-161.htm.html#pgepubid00161"
+    },
+    {
+      "depth": 0,
+      "label": "The Wound-Dresser",
+      "href": "OEBPS/4415953213239441802_1322-h-162.htm.html#pgepubid00162"
+    },
+    {
+      "depth": 0,
+      "label": "Long, Too Long America",
+      "href": "OEBPS/4415953213239441802_1322-h-163.htm.html#pgepubid00163"
+    },
+    {
+      "depth": 0,
+      "label": "Give Me the Splendid Silent Sun",
+      "href": "OEBPS/4415953213239441802_1322-h-164.htm.html#pgepubid00164"
+    },
+    {
+      "depth": 0,
+      "label": "Dirge for Two Veterans",
+      "href": "OEBPS/4415953213239441802_1322-h-165.htm.html#pgepubid00165"
+    },
+    {
+      "depth": 0,
+      "label": "Over the Carnage Rose Prophetic a Voice",
+      "href": "OEBPS/4415953213239441802_1322-h-166.htm.html#pgepubid00166"
+    },
+    {
+      "depth": 0,
+      "label": "I Saw Old General at Bay",
+      "href": "OEBPS/4415953213239441802_1322-h-167.htm.html#pgepubid00167"
+    },
+    {
+      "depth": 0,
+      "label": "The Artilleryman’s Vision",
+      "href": "OEBPS/4415953213239441802_1322-h-168.htm.html#pgepubid00168"
+    },
+    {
+      "depth": 0,
+      "label": "Ethiopia Saluting the Colors",
+      "href": "OEBPS/4415953213239441802_1322-h-169.htm.html#pgepubid00169"
+    },
+    {
+      "depth": 0,
+      "label": "Not Youth Pertains to Me",
+      "href": "OEBPS/4415953213239441802_1322-h-170.htm.html#pgepubid00170"
+    },
+    {
+      "depth": 0,
+      "label": "Race of Veterans",
+      "href": "OEBPS/4415953213239441802_1322-h-171.htm.html#pgepubid00171"
+    },
+    {
+      "depth": 0,
+      "label": "World Take Good Notice",
+      "href": "OEBPS/4415953213239441802_1322-h-172.htm.html#pgepubid00172"
+    },
+    {
+      "depth": 0,
+      "label": "O Tan-Faced Prairie-Boy",
+      "href": "OEBPS/4415953213239441802_1322-h-173.htm.html#pgepubid00173"
+    },
+    {
+      "depth": 0,
+      "label": "Look Down Fair Moon",
+      "href": "OEBPS/4415953213239441802_1322-h-174.htm.html#pgepubid00174"
+    },
+    {
+      "depth": 0,
+      "label": "Reconciliation",
+      "href": "OEBPS/4415953213239441802_1322-h-175.htm.html#pgepubid00175"
+    },
+    {
+      "depth": 0,
+      "label": "How Solemn As One by One [Washington City, 1865]",
+      "href": "OEBPS/4415953213239441802_1322-h-176.htm.html#pgepubid00176"
+    },
+    {
+      "depth": 0,
+      "label": "As I Lay with My Head in Your Lap Camerado",
+      "href": "OEBPS/4415953213239441802_1322-h-177.htm.html#pgepubid00177"
+    },
+    {
+      "depth": 0,
+      "label": "Delicate Cluster",
+      "href": "OEBPS/4415953213239441802_1322-h-178.htm.html#pgepubid00178"
+    },
+    {
+      "depth": 0,
+      "label": "To a Certain Civilian",
+      "href": "OEBPS/4415953213239441802_1322-h-179.htm.html#pgepubid00179"
+    },
+    {
+      "depth": 0,
+      "label": "Lo, Victress on the Peaks",
+      "href": "OEBPS/4415953213239441802_1322-h-180.htm.html#pgepubid00180"
+    },
+    {
+      "depth": 0,
+      "label": "Spirit Whose Work Is Done [Washington City, 1865]",
+      "href": "OEBPS/4415953213239441802_1322-h-181.htm.html#pgepubid00181"
+    },
+    {
+      "depth": 0,
+      "label": "Adieu to a Soldier",
+      "href": "OEBPS/4415953213239441802_1322-h-182.htm.html#pgepubid00182"
+    },
+    {
+      "depth": 0,
+      "label": "Turn O Libertad",
+      "href": "OEBPS/4415953213239441802_1322-h-183.htm.html#pgepubid00183"
+    },
+    {
+      "depth": 0,
+      "label": "To the Leaven’d Soil They Trod",
+      "href": "OEBPS/4415953213239441802_1322-h-184.htm.html#pgepubid00184"
+    },
+    {
+      "depth": 0,
+      "label": "BOOK XXII. MEMORIES OF PRESIDENT LINCOLN",
+      "href": "OEBPS/4415953213239441802_1322-h-185.htm.html#pgepubid00185"
+    },
+    {
+      "depth": 0,
+      "label": "O Captain! My Captain!",
+      "href": "OEBPS/4415953213239441802_1322-h-186.htm.html#pgepubid00186"
+    },
+    {
+      "depth": 0,
+      "label": "Hush’d Be the Camps To-Day [May 4, 1865",
+      "href": "OEBPS/4415953213239441802_1322-h-187.htm.html#pgepubid00187"
+    },
+    {
+      "depth": 0,
+      "label": "This Dust Was Once the Man",
+      "href": "OEBPS/4415953213239441802_1322-h-188.htm.html#pgepubid00188"
+    },
+    {
+      "depth": 0,
+      "label": "BOOK XXIII",
+      "href": "OEBPS/4415953213239441802_1322-h-189.htm.html#pgepubid00189"
+    },
+    {
+      "depth": 0,
+      "label": "Reversals",
+      "href": "OEBPS/4415953213239441802_1322-h-190.htm.html#pgepubid00190"
+    },
+    {
+      "depth": 0,
+      "label": "BOOK XXIV. AUTUMN RIVULETS",
+      "href": "OEBPS/4415953213239441802_1322-h-191.htm.html#pgepubid00191"
+    },
+    {
+      "depth": 0,
+      "label": "The Return of the Heroes",
+      "href": "OEBPS/4415953213239441802_1322-h-192.htm.html#pgepubid00192"
+    },
+    {
+      "depth": 0,
+      "label": "There Was a Child Went Forth",
+      "href": "OEBPS/4415953213239441802_1322-h-193.htm.html#pgepubid00193"
+    },
+    {
+      "depth": 0,
+      "label": "Old Ireland",
+      "href": "OEBPS/4415953213239441802_1322-h-194.htm.html#pgepubid00194"
+    },
+    {
+      "depth": 0,
+      "label": "The City Dead-House",
+      "href": "OEBPS/4415953213239441802_1322-h-195.htm.html#pgepubid00195"
+    },
+    {
+      "depth": 0,
+      "label": "This Compost",
+      "href": "OEBPS/4415953213239441802_1322-h-196.htm.html#pgepubid00196"
+    },
+    {
+      "depth": 0,
+      "label": "To a Foil’d European Revolutionaire",
+      "href": "OEBPS/4415953213239441802_1322-h-197.htm.html#pgepubid00197"
+    },
+    {
+      "depth": 0,
+      "label": "Unnamed Land",
+      "href": "OEBPS/4415953213239441802_1322-h-198.htm.html#pgepubid00198"
+    },
+    {
+      "depth": 0,
+      "label": "Song of Prudence",
+      "href": "OEBPS/4415953213239441802_1322-h-199.htm.html#pgepubid00199"
+    },
+    {
+      "depth": 0,
+      "label": "The Singer in the Prison",
+      "href": "OEBPS/4415953213239441802_1322-h-200.htm.html#pgepubid00200"
+    },
+    {
+      "depth": 0,
+      "label": "Warble for Lilac-Time",
+      "href": "OEBPS/4415953213239441802_1322-h-201.htm.html#pgepubid00201"
+    },
+    {
+      "depth": 0,
+      "label": "Outlines for a Tomb [G. P., Buried 1870]",
+      "href": "OEBPS/4415953213239441802_1322-h-202.htm.html#pgepubid00202"
+    },
+    {
+      "depth": 0,
+      "label": "Out from Behind This Mask [To Confront a Portrait]",
+      "href": "OEBPS/4415953213239441802_1322-h-203.htm.html#pgepubid00203"
+    },
+    {
+      "depth": 0,
+      "label": "Vocalism",
+      "href": "OEBPS/4415953213239441802_1322-h-204.htm.html#pgepubid00204"
+    },
+    {
+      "depth": 0,
+      "label": "To Him That Was Crucified",
+      "href": "OEBPS/4415953213239441802_1322-h-205.htm.html#pgepubid00205"
+    },
+    {
+      "depth": 0,
+      "label": "You Felons on Trial in Courts",
+      "href": "OEBPS/4415953213239441802_1322-h-206.htm.html#pgepubid00206"
+    },
+    {
+      "depth": 0,
+      "label": "Laws for Creations",
+      "href": "OEBPS/4415953213239441802_1322-h-207.htm.html#pgepubid00207"
+    },
+    {
+      "depth": 0,
+      "label": "To a Common Prostitute",
+      "href": "OEBPS/4415953213239441802_1322-h-208.htm.html#pgepubid00208"
+    },
+    {
+      "depth": 0,
+      "label": "I Was Looking a Long While",
+      "href": "OEBPS/4415953213239441802_1322-h-209.htm.html#pgepubid00209"
+    },
+    {
+      "depth": 0,
+      "label": "Thought",
+      "href": "OEBPS/4415953213239441802_1322-h-210.htm.html#pgepubid00210"
+    },
+    {
+      "depth": 0,
+      "label": "Miracles",
+      "href": "OEBPS/4415953213239441802_1322-h-211.htm.html#pgepubid00211"
+    },
+    {
+      "depth": 0,
+      "label": "Sparkles from the Wheel",
+      "href": "OEBPS/4415953213239441802_1322-h-212.htm.html#pgepubid00212"
+    },
+    {
+      "depth": 0,
+      "label": "To a Pupil",
+      "href": "OEBPS/4415953213239441802_1322-h-213.htm.html#pgepubid00213"
+    },
+    {
+      "depth": 0,
+      "label": "Unfolded out of the Folds",
+      "href": "OEBPS/4415953213239441802_1322-h-214.htm.html#pgepubid00214"
+    },
+    {
+      "depth": 0,
+      "label": "What Am I After All",
+      "href": "OEBPS/4415953213239441802_1322-h-215.htm.html#pgepubid00215"
+    },
+    {
+      "depth": 0,
+      "label": "Kosmos",
+      "href": "OEBPS/4415953213239441802_1322-h-216.htm.html#pgepubid00216"
+    },
+    {
+      "depth": 0,
+      "label": "Others May Praise What They Like",
+      "href": "OEBPS/4415953213239441802_1322-h-217.htm.html#pgepubid00217"
+    },
+    {
+      "depth": 0,
+      "label": "Who Learns My Lesson Complete?",
+      "href": "OEBPS/4415953213239441802_1322-h-218.htm.html#pgepubid00218"
+    },
+    {
+      "depth": 0,
+      "label": "Tests",
+      "href": "OEBPS/4415953213239441802_1322-h-219.htm.html#pgepubid00219"
+    },
+    {
+      "depth": 0,
+      "label": "The Torch",
+      "href": "OEBPS/4415953213239441802_1322-h-220.htm.html#pgepubid00220"
+    },
+    {
+      "depth": 0,
+      "label": "O Star of France [1870-71]",
+      "href": "OEBPS/4415953213239441802_1322-h-221.htm.html#pgepubid00221"
+    },
+    {
+      "depth": 0,
+      "label": "The Ox-Tamer",
+      "href": "OEBPS/4415953213239441802_1322-h-222.htm.html#pgepubid00222"
+    },
+    {
+      "depth": 0,
+      "label": "Wandering at Morn",
+      "href": "OEBPS/4415953213239441802_1322-h-223.htm.html#pgepubid00223"
+    },
+    {
+      "depth": 0,
+      "label": "With All Thy Gifts",
+      "href": "OEBPS/4415953213239441802_1322-h-224.htm.html#pgepubid00224"
+    },
+    {
+      "depth": 0,
+      "label": "My Picture-Gallery",
+      "href": "OEBPS/4415953213239441802_1322-h-225.htm.html#pgepubid00225"
+    },
+    {
+      "depth": 0,
+      "label": "The Prairie States",
+      "href": "OEBPS/4415953213239441802_1322-h-226.htm.html#pgepubid00226"
+    },
+    {
+      "depth": 0,
+      "label": "BOOK XXV",
+      "href": "OEBPS/4415953213239441802_1322-h-227.htm.html#pgepubid00227"
+    },
+    {
+      "depth": 0,
+      "label": "BOOK XXVI",
+      "href": "OEBPS/4415953213239441802_1322-h-228.htm.html#pgepubid00228"
+    },
+    {
+      "depth": 0,
+      "label": "BOOK XXVII",
+      "href": "OEBPS/4415953213239441802_1322-h-229.htm.html#pgepubid00229"
+    },
+    {
+      "depth": 0,
+      "label": "BOOK XXVIII",
+      "href": "OEBPS/4415953213239441802_1322-h-230.htm.html#pgepubid00230"
+    },
+    {
+      "depth": 0,
+      "label": "Transpositions",
+      "href": "OEBPS/4415953213239441802_1322-h-231.htm.html#pgepubid00231"
+    },
+    {
+      "depth": 0,
+      "label": "BOOK XXIX",
+      "href": "OEBPS/4415953213239441802_1322-h-232.htm.html#pgepubid00232"
+    },
+    {
+      "depth": 0,
+      "label": "BOOK XXX. WHISPERS OF HEAVENLY DEATH",
+      "href": "OEBPS/4415953213239441802_1322-h-233.htm.html#pgepubid00233"
+    },
+    {
+      "depth": 0,
+      "label": "Whispers of Heavenly Death",
+      "href": "OEBPS/4415953213239441802_1322-h-234.htm.html#pgepubid00234"
+    },
+    {
+      "depth": 0,
+      "label": "Chanting the Square Deific",
+      "href": "OEBPS/4415953213239441802_1322-h-235.htm.html#pgepubid00235"
+    },
+    {
+      "depth": 0,
+      "label": "Of Him I Love Day and Night",
+      "href": "OEBPS/4415953213239441802_1322-h-236.htm.html#pgepubid00236"
+    },
+    {
+      "depth": 0,
+      "label": "Yet, Yet, Ye Downcast Hours",
+      "href": "OEBPS/4415953213239441802_1322-h-237.htm.html#pgepubid00237"
+    },
+    {
+      "depth": 0,
+      "label": "As If a Phantom Caress’d Me",
+      "href": "OEBPS/4415953213239441802_1322-h-238.htm.html#pgepubid00238"
+    },
+    {
+      "depth": 0,
+      "label": "Assurances",
+      "href": "OEBPS/4415953213239441802_1322-h-239.htm.html#pgepubid00239"
+    },
+    {
+      "depth": 0,
+      "label": "Quicksand Years",
+      "href": "OEBPS/4415953213239441802_1322-h-240.htm.html#pgepubid00240"
+    },
+    {
+      "depth": 0,
+      "label": "That Music Always Round Me",
+      "href": "OEBPS/4415953213239441802_1322-h-241.htm.html#pgepubid00241"
+    },
+    {
+      "depth": 0,
+      "label": "What Ship Puzzled at Sea",
+      "href": "OEBPS/4415953213239441802_1322-h-242.htm.html#pgepubid00242"
+    },
+    {
+      "depth": 0,
+      "label": "A Noiseless Patient Spider",
+      "href": "OEBPS/4415953213239441802_1322-h-243.htm.html#pgepubid00243"
+    },
+    {
+      "depth": 0,
+      "label": "O Living Always, Always Dying",
+      "href": "OEBPS/4415953213239441802_1322-h-244.htm.html#pgepubid00244"
+    },
+    {
+      "depth": 0,
+      "label": "To One Shortly to Die",
+      "href": "OEBPS/4415953213239441802_1322-h-245.htm.html#pgepubid00245"
+    },
+    {
+      "depth": 0,
+      "label": "Night on the Prairies",
+      "href": "OEBPS/4415953213239441802_1322-h-246.htm.html#pgepubid00246"
+    },
+    {
+      "depth": 0,
+      "label": "Thought",
+      "href": "OEBPS/4415953213239441802_1322-h-247.htm.html#pgepubid00247"
+    },
+    {
+      "depth": 0,
+      "label": "The Last Invocation",
+      "href": "OEBPS/4415953213239441802_1322-h-248.htm.html#pgepubid00248"
+    },
+    {
+      "depth": 0,
+      "label": "As I Watch the Ploughman Ploughing",
+      "href": "OEBPS/4415953213239441802_1322-h-249.htm.html#pgepubid00249"
+    },
+    {
+      "depth": 0,
+      "label": "Pensive and Faltering",
+      "href": "OEBPS/4415953213239441802_1322-h-250.htm.html#pgepubid00250"
+    },
+    {
+      "depth": 0,
+      "label": "BOOK XXXI",
+      "href": "OEBPS/4415953213239441802_1322-h-251.htm.html#pgepubid00251"
+    },
+    {
+      "depth": 0,
+      "label": "A Paumanok Picture",
+      "href": "OEBPS/4415953213239441802_1322-h-252.htm.html#pgepubid00252"
+    },
+    {
+      "depth": 0,
+      "label": "BOOK XXXII. FROM NOON TO STARRY NIGHT",
+      "href": "OEBPS/4415953213239441802_1322-h-253.htm.html#pgepubid00253"
+    },
+    {
+      "depth": 0,
+      "label": "Faces",
+      "href": "OEBPS/4415953213239441802_1322-h-254.htm.html#pgepubid00254"
+    },
+    {
+      "depth": 0,
+      "label": "The Mystic Trumpeter",
+      "href": "OEBPS/4415953213239441802_1322-h-255.htm.html#pgepubid00255"
+    },
+    {
+      "depth": 0,
+      "label": "To a Locomotive in Winter",
+      "href": "OEBPS/4415953213239441802_1322-h-256.htm.html#pgepubid00256"
+    },
+    {
+      "depth": 0,
+      "label": "O Magnet-South",
+      "href": "OEBPS/4415953213239441802_1322-h-257.htm.html#pgepubid00257"
+    },
+    {
+      "depth": 0,
+      "label": "Mannahatta",
+      "href": "OEBPS/4415953213239441802_1322-h-258.htm.html#pgepubid00258"
+    },
+    {
+      "depth": 0,
+      "label": "All Is Truth",
+      "href": "OEBPS/4415953213239441802_1322-h-259.htm.html#pgepubid00259"
+    },
+    {
+      "depth": 0,
+      "label": "A Riddle Song",
+      "href": "OEBPS/4415953213239441802_1322-h-260.htm.html#pgepubid00260"
+    },
+    {
+      "depth": 0,
+      "label": "Excelsior",
+      "href": "OEBPS/4415953213239441802_1322-h-261.htm.html#pgepubid00261"
+    },
+    {
+      "depth": 0,
+      "label": "Ah Poverties, Wincings, and Sulky Retreats",
+      "href": "OEBPS/4415953213239441802_1322-h-262.htm.html#pgepubid00262"
+    },
+    {
+      "depth": 0,
+      "label": "Thoughts",
+      "href": "OEBPS/4415953213239441802_1322-h-263.htm.html#pgepubid00263"
+    },
+    {
+      "depth": 0,
+      "label": "Mediums",
+      "href": "OEBPS/4415953213239441802_1322-h-264.htm.html#pgepubid00264"
+    },
+    {
+      "depth": 0,
+      "label": "Weave in, My Hardy Life",
+      "href": "OEBPS/4415953213239441802_1322-h-265.htm.html#pgepubid00265"
+    },
+    {
+      "depth": 0,
+      "label": "Spain, 1873-74",
+      "href": "OEBPS/4415953213239441802_1322-h-266.htm.html#pgepubid00266"
+    },
+    {
+      "depth": 0,
+      "label": "From Far Dakota’s Canyons [June 25, 1876]",
+      "href": "OEBPS/4415953213239441802_1322-h-268.htm.html#pgepubid00267"
+    },
+    {
+      "depth": 0,
+      "label": "Old War-Dreams",
+      "href": "OEBPS/4415953213239441802_1322-h-269.htm.html#pgepubid00268"
+    },
+    {
+      "depth": 0,
+      "label": "Thick-Sprinkled Bunting",
+      "href": "OEBPS/4415953213239441802_1322-h-270.htm.html#pgepubid00269"
+    },
+    {
+      "depth": 0,
+      "label": "As I Walk These Broad Majestic Days",
+      "href": "OEBPS/4415953213239441802_1322-h-271.htm.html#pgepubid00270"
+    },
+    {
+      "depth": 0,
+      "label": "A Clear Midnight",
+      "href": "OEBPS/4415953213239441802_1322-h-272.htm.html#pgepubid00271"
+    },
+    {
+      "depth": 0,
+      "label": "BOOK XXXIII. SONGS OF PARTING",
+      "href": "OEBPS/4415953213239441802_1322-h-273.htm.html#pgepubid00272"
+    },
+    {
+      "depth": 0,
+      "label": "Years of the Modern",
+      "href": "OEBPS/4415953213239441802_1322-h-274.htm.html#pgepubid00273"
+    },
+    {
+      "depth": 0,
+      "label": "Ashes of Soldiers",
+      "href": "OEBPS/4415953213239441802_1322-h-275.htm.html#pgepubid00274"
+    },
+    {
+      "depth": 0,
+      "label": "Thoughts",
+      "href": "OEBPS/4415953213239441802_1322-h-276.htm.html#pgepubid00275"
+    },
+    {
+      "depth": 0,
+      "label": "Song at Sunset",
+      "href": "OEBPS/4415953213239441802_1322-h-277.htm.html#pgepubid00276"
+    },
+    {
+      "depth": 0,
+      "label": "As at Thy Portals Also Death",
+      "href": "OEBPS/4415953213239441802_1322-h-278.htm.html#pgepubid00277"
+    },
+    {
+      "depth": 0,
+      "label": "My Legacy",
+      "href": "OEBPS/4415953213239441802_1322-h-279.htm.html#pgepubid00278"
+    },
+    {
+      "depth": 0,
+      "label": "Pensive on Her Dead Gazing",
+      "href": "OEBPS/4415953213239441802_1322-h-280.htm.html#pgepubid00279"
+    },
+    {
+      "depth": 0,
+      "label": "Camps of Green",
+      "href": "OEBPS/4415953213239441802_1322-h-281.htm.html#pgepubid00280"
+    },
+    {
+      "depth": 0,
+      "label": "The Sobbing of the Bells [Midnight, Sept. 19-20, 1881]",
+      "href": "OEBPS/4415953213239441802_1322-h-282.htm.html#pgepubid00281"
+    },
+    {
+      "depth": 0,
+      "label": "As They Draw to a Close",
+      "href": "OEBPS/4415953213239441802_1322-h-283.htm.html#pgepubid00282"
+    },
+    {
+      "depth": 0,
+      "label": "Joy, Shipmate, Joy!",
+      "href": "OEBPS/4415953213239441802_1322-h-284.htm.html#pgepubid00283"
+    },
+    {
+      "depth": 0,
+      "label": "The Untold Want",
+      "href": "OEBPS/4415953213239441802_1322-h-285.htm.html#pgepubid00284"
+    },
+    {
+      "depth": 0,
+      "label": "Portals",
+      "href": "OEBPS/4415953213239441802_1322-h-286.htm.html#pgepubid00285"
+    },
+    {
+      "depth": 0,
+      "label": "These Carols",
+      "href": "OEBPS/4415953213239441802_1322-h-287.htm.html#pgepubid00286"
+    },
+    {
+      "depth": 0,
+      "label": "Now Finale to the Shore",
+      "href": "OEBPS/4415953213239441802_1322-h-288.htm.html#pgepubid00287"
+    },
+    {
+      "depth": 0,
+      "label": "So Long!",
+      "href": "OEBPS/4415953213239441802_1322-h-289.htm.html#pgepubid00288"
+    },
+    {
+      "depth": 0,
+      "label": "BOOK XXXIV. SANDS AT SEVENTY",
+      "href": "OEBPS/4415953213239441802_1322-h-290.htm.html#pgepubid00289"
+    },
+    {
+      "depth": 0,
+      "label": "Paumanok",
+      "href": "OEBPS/4415953213239441802_1322-h-291.htm.html#pgepubid00290"
+    },
+    {
+      "depth": 0,
+      "label": "From Montauk Point",
+      "href": "OEBPS/4415953213239441802_1322-h-292.htm.html#pgepubid00291"
+    },
+    {
+      "depth": 0,
+      "label": "To Those Who’ve Fail’d",
+      "href": "OEBPS/4415953213239441802_1322-h-293.htm.html#pgepubid00292"
+    },
+    {
+      "depth": 0,
+      "label": "A Carol Closing Sixty-Nine",
+      "href": "OEBPS/4415953213239441802_1322-h-294.htm.html#pgepubid00293"
+    },
+    {
+      "depth": 0,
+      "label": "The Bravest Soldiers",
+      "href": "OEBPS/4415953213239441802_1322-h-295.htm.html#pgepubid00294"
+    },
+    {
+      "depth": 0,
+      "label": "A Font of Type",
+      "href": "OEBPS/4415953213239441802_1322-h-296.htm.html#pgepubid00295"
+    },
+    {
+      "depth": 0,
+      "label": "As I Sit Writing Here",
+      "href": "OEBPS/4415953213239441802_1322-h-297.htm.html#pgepubid00296"
+    },
+    {
+      "depth": 0,
+      "label": "My Canary Bird",
+      "href": "OEBPS/4415953213239441802_1322-h-298.htm.html#pgepubid00297"
+    },
+    {
+      "depth": 0,
+      "label": "Queries to My Seventieth Year",
+      "href": "OEBPS/4415953213239441802_1322-h-299.htm.html#pgepubid00298"
+    },
+    {
+      "depth": 0,
+      "label": "The Wallabout Martyrs",
+      "href": "OEBPS/4415953213239441802_1322-h-300.htm.html#pgepubid00299"
+    },
+    {
+      "depth": 0,
+      "label": "The First Dandelion",
+      "href": "OEBPS/4415953213239441802_1322-h-301.htm.html#pgepubid00300"
+    },
+    {
+      "depth": 0,
+      "label": "America",
+      "href": "OEBPS/4415953213239441802_1322-h-302.htm.html#pgepubid00301"
+    },
+    {
+      "depth": 0,
+      "label": "Memories",
+      "href": "OEBPS/4415953213239441802_1322-h-303.htm.html#pgepubid00302"
+    },
+    {
+      "depth": 0,
+      "label": "To-Day and Thee",
+      "href": "OEBPS/4415953213239441802_1322-h-304.htm.html#pgepubid00303"
+    },
+    {
+      "depth": 0,
+      "label": "After the Dazzle of Day",
+      "href": "OEBPS/4415953213239441802_1322-h-305.htm.html#pgepubid00304"
+    },
+    {
+      "depth": 0,
+      "label": "Abraham Lincoln, Born Feb. 12, 1809",
+      "href": "OEBPS/4415953213239441802_1322-h-306.htm.html#pgepubid00305"
+    },
+    {
+      "depth": 0,
+      "label": "Out of May’s Shows Selected",
+      "href": "OEBPS/4415953213239441802_1322-h-307.htm.html#pgepubid00306"
+    },
+    {
+      "depth": 0,
+      "label": "Halcyon Days",
+      "href": "OEBPS/4415953213239441802_1322-h-308.htm.html#pgepubid00307"
+    },
+    {
+      "depth": 0,
+      "label": "Election Day, November, 1884",
+      "href": "OEBPS/4415953213239441802_1322-h-309.htm.html#pgepubid00308"
+    },
+    {
+      "depth": 0,
+      "label": "With Husky-Haughty Lips, O Sea!",
+      "href": "OEBPS/4415953213239441802_1322-h-310.htm.html#pgepubid00309"
+    },
+    {
+      "depth": 0,
+      "label": "Death of General Grant",
+      "href": "OEBPS/4415953213239441802_1322-h-311.htm.html#pgepubid00310"
+    },
+    {
+      "depth": 0,
+      "label": "Red Jacket (From Aloft)",
+      "href": "OEBPS/4415953213239441802_1322-h-312.htm.html#pgepubid00311"
+    },
+    {
+      "depth": 0,
+      "label": "Washington’s Monument February, 1885",
+      "href": "OEBPS/4415953213239441802_1322-h-313.htm.html#pgepubid00312"
+    },
+    {
+      "depth": 0,
+      "label": "Of That Blithe Throat of Thine",
+      "href": "OEBPS/4415953213239441802_1322-h-314.htm.html#pgepubid00313"
+    },
+    {
+      "depth": 0,
+      "label": "Broadway",
+      "href": "OEBPS/4415953213239441802_1322-h-315.htm.html#pgepubid00314"
+    },
+    {
+      "depth": 0,
+      "label": "To Get the Final Lilt of Songs",
+      "href": "OEBPS/4415953213239441802_1322-h-316.htm.html#pgepubid00315"
+    },
+    {
+      "depth": 0,
+      "label": "Old Salt Kossabone",
+      "href": "OEBPS/4415953213239441802_1322-h-317.htm.html#pgepubid00316"
+    },
+    {
+      "depth": 0,
+      "label": "The Dead Tenor",
+      "href": "OEBPS/4415953213239441802_1322-h-318.htm.html#pgepubid00317"
+    },
+    {
+      "depth": 0,
+      "label": "Continuities",
+      "href": "OEBPS/4415953213239441802_1322-h-319.htm.html#pgepubid00318"
+    },
+    {
+      "depth": 0,
+      "label": "Yonnondio",
+      "href": "OEBPS/4415953213239441802_1322-h-320.htm.html#pgepubid00319"
+    },
+    {
+      "depth": 0,
+      "label": "Life",
+      "href": "OEBPS/4415953213239441802_1322-h-321.htm.html#pgepubid00320"
+    },
+    {
+      "depth": 0,
+      "label": "“Going Somewhere”",
+      "href": "OEBPS/4415953213239441802_1322-h-322.htm.html#pgepubid00321"
+    },
+    {
+      "depth": 0,
+      "label": "Small the Theme of My Chant",
+      "href": "OEBPS/4415953213239441802_1322-h-323.htm.html#pgepubid00322"
+    },
+    {
+      "depth": 0,
+      "label": "True Conquerors",
+      "href": "OEBPS/4415953213239441802_1322-h-324.htm.html#pgepubid00323"
+    },
+    {
+      "depth": 0,
+      "label": "The United States to Old World Critics",
+      "href": "OEBPS/4415953213239441802_1322-h-325.htm.html#pgepubid00324"
+    },
+    {
+      "depth": 0,
+      "label": "The Calming Thought of All",
+      "href": "OEBPS/4415953213239441802_1322-h-326.htm.html#pgepubid00325"
+    },
+    {
+      "depth": 0,
+      "label": "Thanks in Old Age",
+      "href": "OEBPS/4415953213239441802_1322-h-327.htm.html#pgepubid00326"
+    },
+    {
+      "depth": 0,
+      "label": "Life and Death",
+      "href": "OEBPS/4415953213239441802_1322-h-328.htm.html#pgepubid00327"
+    },
+    {
+      "depth": 0,
+      "label": "The Voice of the Rain",
+      "href": "OEBPS/4415953213239441802_1322-h-329.htm.html#pgepubid00328"
+    },
+    {
+      "depth": 0,
+      "label": "Soon Shall the Winter’s Foil Be Here",
+      "href": "OEBPS/4415953213239441802_1322-h-330.htm.html#pgepubid00329"
+    },
+    {
+      "depth": 0,
+      "label": "While Not the Past Forgetting",
+      "href": "OEBPS/4415953213239441802_1322-h-331.htm.html#pgepubid00330"
+    },
+    {
+      "depth": 0,
+      "label": "The Dying Veteran",
+      "href": "OEBPS/4415953213239441802_1322-h-332.htm.html#pgepubid00331"
+    },
+    {
+      "depth": 0,
+      "label": "Stronger Lessons",
+      "href": "OEBPS/4415953213239441802_1322-h-333.htm.html#pgepubid00332"
+    },
+    {
+      "depth": 0,
+      "label": "A Prairie Sunset",
+      "href": "OEBPS/4415953213239441802_1322-h-334.htm.html#pgepubid00333"
+    },
+    {
+      "depth": 0,
+      "label": "Twenty Years",
+      "href": "OEBPS/4415953213239441802_1322-h-335.htm.html#pgepubid00334"
+    },
+    {
+      "depth": 0,
+      "label": "Orange Buds by Mail from Florida",
+      "href": "OEBPS/4415953213239441802_1322-h-336.htm.html#pgepubid00335"
+    },
+    {
+      "depth": 0,
+      "label": "Twilight",
+      "href": "OEBPS/4415953213239441802_1322-h-337.htm.html#pgepubid00336"
+    },
+    {
+      "depth": 0,
+      "label": "You Lingering Sparse Leaves of Me",
+      "href": "OEBPS/4415953213239441802_1322-h-338.htm.html#pgepubid00337"
+    },
+    {
+      "depth": 0,
+      "label": "Not Meagre, Latent Boughs Alone",
+      "href": "OEBPS/4415953213239441802_1322-h-339.htm.html#pgepubid00338"
+    },
+    {
+      "depth": 0,
+      "label": "The Dead Emperor",
+      "href": "OEBPS/4415953213239441802_1322-h-340.htm.html#pgepubid00339"
+    },
+    {
+      "depth": 0,
+      "label": "As the Greek’s Signal Flame",
+      "href": "OEBPS/4415953213239441802_1322-h-341.htm.html#pgepubid00340"
+    },
+    {
+      "depth": 0,
+      "label": "The Dismantled Ship",
+      "href": "OEBPS/4415953213239441802_1322-h-342.htm.html#pgepubid00341"
+    },
+    {
+      "depth": 0,
+      "label": "Now Precedent Songs, Farewell",
+      "href": "OEBPS/4415953213239441802_1322-h-343.htm.html#pgepubid00342"
+    },
+    {
+      "depth": 0,
+      "label": "An Evening Lull",
+      "href": "OEBPS/4415953213239441802_1322-h-344.htm.html#pgepubid00343"
+    },
+    {
+      "depth": 0,
+      "label": "Old Age’s Lambent Peaks",
+      "href": "OEBPS/4415953213239441802_1322-h-345.htm.html#pgepubid00344"
+    },
+    {
+      "depth": 0,
+      "label": "After the Supper and Talk",
+      "href": "OEBPS/4415953213239441802_1322-h-346.htm.html#pgepubid00345"
+    },
+    {
+      "depth": 0,
+      "label": "BOOKXXXV. GOOD-BYE MY FANCY",
+      "href": "OEBPS/4415953213239441802_1322-h-347.htm.html#pgepubid00346"
+    },
+    {
+      "depth": 0,
+      "label": "Lingering Last Drops",
+      "href": "OEBPS/4415953213239441802_1322-h-348.htm.html#pgepubid00347"
+    },
+    {
+      "depth": 0,
+      "label": "Good-Bye My Fancy",
+      "href": "OEBPS/4415953213239441802_1322-h-349.htm.html#pgepubid00348"
+    },
+    {
+      "depth": 0,
+      "label": "On, on the Same, Ye Jocund Twain!",
+      "href": "OEBPS/4415953213239441802_1322-h-350.htm.html#pgepubid00349"
+    },
+    {
+      "depth": 0,
+      "label": "MY 71st Year",
+      "href": "OEBPS/4415953213239441802_1322-h-351.htm.html#pgepubid00350"
+    },
+    {
+      "depth": 0,
+      "label": "Apparitions",
+      "href": "OEBPS/4415953213239441802_1322-h-352.htm.html#pgepubid00351"
+    },
+    {
+      "depth": 0,
+      "label": "The Pallid Wreath",
+      "href": "OEBPS/4415953213239441802_1322-h-353.htm.html#pgepubid00352"
+    },
+    {
+      "depth": 0,
+      "label": "An Ended Day",
+      "href": "OEBPS/4415953213239441802_1322-h-354.htm.html#pgepubid00353"
+    },
+    {
+      "depth": 0,
+      "label": "Old Age’s Ship & Crafty Death’s",
+      "href": "OEBPS/4415953213239441802_1322-h-355.htm.html#pgepubid00354"
+    },
+    {
+      "depth": 0,
+      "label": "To the Pending Year",
+      "href": "OEBPS/4415953213239441802_1322-h-356.htm.html#pgepubid00355"
+    },
+    {
+      "depth": 0,
+      "label": "Shakspere-Bacon’s Cipher",
+      "href": "OEBPS/4415953213239441802_1322-h-357.htm.html#pgepubid00356"
+    },
+    {
+      "depth": 0,
+      "label": "Long, Long Hence",
+      "href": "OEBPS/4415953213239441802_1322-h-358.htm.html#pgepubid00357"
+    },
+    {
+      "depth": 0,
+      "label": "Bravo, Paris Exposition!",
+      "href": "OEBPS/4415953213239441802_1322-h-359.htm.html#pgepubid00358"
+    },
+    {
+      "depth": 0,
+      "label": "Interpolation Sounds",
+      "href": "OEBPS/4415953213239441802_1322-h-360.htm.html#pgepubid00359"
+    },
+    {
+      "depth": 0,
+      "label": "To the Sun-Set Breeze",
+      "href": "OEBPS/4415953213239441802_1322-h-361.htm.html#pgepubid00360"
+    },
+    {
+      "depth": 0,
+      "label": "Old Chants",
+      "href": "OEBPS/4415953213239441802_1322-h-362.htm.html#pgepubid00361"
+    },
+    {
+      "depth": 0,
+      "label": "A Christmas Greeting",
+      "href": "OEBPS/4415953213239441802_1322-h-363.htm.html#pgepubid00362"
+    },
+    {
+      "depth": 0,
+      "label": "Sounds of the Winter",
+      "href": "OEBPS/4415953213239441802_1322-h-364.htm.html#pgepubid00363"
+    },
+    {
+      "depth": 0,
+      "label": "A Twilight Song",
+      "href": "OEBPS/4415953213239441802_1322-h-365.htm.html#pgepubid00364"
+    },
+    {
+      "depth": 0,
+      "label": "When the Full-Grown Poet Came",
+      "href": "OEBPS/4415953213239441802_1322-h-366.htm.html#pgepubid00365"
+    },
+    {
+      "depth": 0,
+      "label": "Osceola",
+      "href": "OEBPS/4415953213239441802_1322-h-367.htm.html#pgepubid00366"
+    },
+    {
+      "depth": 0,
+      "label": "A Voice from Death",
+      "href": "OEBPS/4415953213239441802_1322-h-368.htm.html#pgepubid00367"
+    },
+    {
+      "depth": 0,
+      "label": "A Persian Lesson",
+      "href": "OEBPS/4415953213239441802_1322-h-369.htm.html#pgepubid00368"
+    },
+    {
+      "depth": 0,
+      "label": "The Commonplace",
+      "href": "OEBPS/4415953213239441802_1322-h-370.htm.html#pgepubid00369"
+    },
+    {
+      "depth": 0,
+      "label": "“The Rounded Catalogue Divine Complete”",
+      "href": "OEBPS/4415953213239441802_1322-h-371.htm.html#pgepubid00370"
+    },
+    {
+      "depth": 0,
+      "label": "Mirages",
+      "href": "OEBPS/4415953213239441802_1322-h-372.htm.html#pgepubid00371"
+    },
+    {
+      "depth": 0,
+      "label": "L. of G.’s Purport",
+      "href": "OEBPS/4415953213239441802_1322-h-373.htm.html#pgepubid00372"
+    },
+    {
+      "depth": 0,
+      "label": "The Unexpress’d",
+      "href": "OEBPS/4415953213239441802_1322-h-374.htm.html#pgepubid00373"
+    },
+    {
+      "depth": 0,
+      "label": "Grand Is the Seen",
+      "href": "OEBPS/4415953213239441802_1322-h-375.htm.html#pgepubid00374"
+    },
+    {
+      "depth": 0,
+      "label": "Unseen Buds",
+      "href": "OEBPS/4415953213239441802_1322-h-376.htm.html#pgepubid00375"
+    },
+    {
+      "depth": 0,
+      "label": "Good-Bye My Fancy!",
+      "href": "OEBPS/4415953213239441802_1322-h-377.htm.html#pgepubid00376"
+    },
+    {
+      "depth": 0,
+      "label": "THE FULL PROJECT GUTENBERG™ LICENSE",
+      "href": "OEBPS/4415953213239441802_1322-h-377.htm.html#pg-footer-heading"
+    }
+  ],
+  "chunkCount": 812,
+  "fullTextSha1": "8b881c9bf5e5e372e7f4dd1d89ba54068dc3d6b1",
+  "sections": [
+    {
+      "href": "OEBPS/wrap0000.html",
+      "blockCount": 1,
+      "kinds": {
+        "paragraph": 1
+      },
+      "textSha1": "bcf399308732f6113aebe29311b1f286b681d073",
+      "sample": "[image]"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-0.htm.html",
+      "blockCount": 14,
+      "kinds": {
+        "heading": 4,
+        "paragraph": 8,
+        "table": 1,
+        "hr": 1
+      },
+      "textSha1": "cc9ca67e5df779c67f40440abbad2883dd5c4bc4",
+      "sample": "The Project Gutenberg eBook of Leaves of Grass\n\nThis eBook is for the use of anyone anywhere in the "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-1.htm.html",
+      "blockCount": 3,
+      "kinds": {
+        "heading": 2,
+        "paragraph": 1
+      },
+      "textSha1": "4faecc53389dc8da45df244eb1a69493112418c2",
+      "sample": "BOOK I. INSCRIPTIONS\n\nOne’s-Self I Sing\n\nOne’s-self I sing, a simple separate person,\n  Yet utter th"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-2.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "cd92886c923c3ce12ef57b5bcec608070b26a088",
+      "sample": "As I Ponder’d in Silence\n\nAs I ponder’d in silence,\n  Returning upon my poems, considering, lingerin"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-3.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "84b93b78a690c8413e728065f69e80713f31ab4f",
+      "sample": "In Cabin’d Ships at Sea\n\nIn cabin’d ships at sea,\n  The boundless blue on every side expanding,\n  Wi"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-4.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "4f64b72eec2621e8664114432a47f1996598120c",
+      "sample": "To Foreign Lands\n\nI heard that you ask’d for something to prove this puzzle the New World,\n  And to "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-5.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "e61b96c1a943c8cec4531450a61eb50c58e9d6ec",
+      "sample": "To a Historian\n\nYou who celebrate bygones,\n  Who have explored the outward, the surfaces of the race"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-6.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "71748cec23647c0794aeda195924e703ed36cab9",
+      "sample": "To Thee Old Cause\n\nTo thee old cause!\n  Thou peerless, passionate, good cause,\n  Thou stern, remorse"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-7.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "f2e3b6b4a11d3fc0c9ea0775aec998642d184899",
+      "sample": "Eidolons\n\nI met a seer,\n  Passing the hues and objects of the world,\n  The fields of art and learnin"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-8.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "b8eaa403022700d6f9365f3920e78f4c2ef592a1",
+      "sample": "For Him I Sing\n\nFor him I sing,\n  I raise the present on the past,\n  (As some perennial tree out of "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-9.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "72831c762d5c8d2ac7772d7b029c92959668e9d6",
+      "sample": "When I Read the Book\n\nWhen I read the book, the biography famous,\n  And is this then (said I) what t"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-10.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "170fa50b73ea9cff1058385a3c51c84de7b4a964",
+      "sample": "Beginning My Studies\n\nBeginning my studies the first step pleas’d me so much,\n  The mere fact consci"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-11.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "acb4b4e9ec2506492146a096ea940021175e47d4",
+      "sample": "Beginners\n\nHow they are provided for upon the earth, (appearing at intervals,)\n  How dear and dreadf"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-12.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "2882d0b6dfd851acd7d13b0dcf7b8529fafe5288",
+      "sample": "To the States\n\nTo the States or any one of them, or any city of the States, Resist\n      much, obey "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-13.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "d887c2a78d715a1835832dcd40f066b7284ef1ce",
+      "sample": "On Journeys Through the States\n\nOn journeys through the States we start,\n  (Ay through the world, ur"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-14.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "98d606558ffd09ea719ae1286320d6012a35dcd6",
+      "sample": "To a Certain Cantatrice\n\nHere, take this gift,\n  I was reserving it for some hero, speaker, or gener"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-15.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "c2c68f8c7e8e68251401496d4699b096a91fe7eb",
+      "sample": "Me Imperturbe\n\nMe imperturbe, standing at ease in Nature,\n  Master of all or mistress of all, aplomb"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-16.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "ad2d68dc8ed1af13ed8840b7b898a48e677b9b66",
+      "sample": "Savantism\n\nThither as I look I see each result and glory retracing itself and\n      nestling close, "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-17.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "f053d426c55fe5a4eda63d424f205608d393c4ef",
+      "sample": "The Ship Starting\n\nLo, the unbounded sea,\n  On its breast a ship starting, spreading all sails, carr"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-18.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "8299a835750f0c1cf981bf3125ef0401b0a3173f",
+      "sample": "I Hear America Singing\n\nI hear America singing, the varied carols I hear,\n  Those of mechanics, each"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-19.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "7ffa3681f5ee364bb4973cb90645c691d8de1366",
+      "sample": "What Place Is Besieged?\n\nWhat place is besieged, and vainly tries to raise the siege?\n  Lo, I send t"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-20.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "ec39019eadd85d68658f2ea704b6318ef00ddc63",
+      "sample": "Still Though the One I Sing\n\nStill though the one I sing,\n  (One, yet of contradictions made,) I ded"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-21.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "2ee86e44db45c8b70c9a307206fd0cf3a4cb43b4",
+      "sample": "Shut Not Your Doors\n\nShut not your doors to me proud libraries,\n  For that which was lacking on all "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-22.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "12b3008ee8ecdf9314906a3ce6fdb84345859465",
+      "sample": "Poets to Come\n\nPoets to come! orators, singers, musicians to come!\n  Not to-day is to justify me and"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-23.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "e4a1617f64752d71618843d6a2ce047b79b68f4f",
+      "sample": "To You\n\nStranger, if you passing meet me and desire to speak to me, why\n      should you not speak t"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-24.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "c6035f80aff9866f057210688785489f5f2528d2",
+      "sample": "Thou Reader\n\nThou reader throbbest life and pride and love the same as I,\n  Therefore for thee the f"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-25.htm.html",
+      "blockCount": 3,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 2
+      },
+      "textSha1": "a08dfd48e097112f69deb6ab787cddd66735d923",
+      "sample": "BOOK II\n\nStarting from Paumanok\n\n1\n  Starting from fish-shape Paumanok where I was born,\n  Well-bego"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-26.htm.html",
+      "blockCount": 3,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 2
+      },
+      "textSha1": "c7fa640455d5bd39b46774b64e139da07ea4da03",
+      "sample": "BOOK III\n\nSong of Myself\n\n1\n  I celebrate myself, and sing myself,\n  And what I assume you shall ass"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-27.htm.html",
+      "blockCount": 1,
+      "kinds": {
+        "paragraph": 1
+      },
+      "textSha1": "614aa75897cc4b6b6efaa3ab2977f8f82670a87a",
+      "sample": "42\n  A call in the midst of the crowd,\n  My own voice, orotund sweeping and final.\n\n  Come my childr"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-28.htm.html",
+      "blockCount": 3,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 2
+      },
+      "textSha1": "ae37df66dc5b426e92f6850aa40a5cb614c6efe3",
+      "sample": "BOOK IV. CHILDREN OF ADAM\n\nTo the Garden the World\n\nTo the garden the world anew ascending,\n  Potent"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-29.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "96b6072be91776a560f61ee6825d09db9a0f7f40",
+      "sample": "From Pent-Up Aching Rivers\n\nFrom pent-up aching rivers,\n  From that of myself without which I were n"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-30.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "a21d3d0b957095f27f872a163ca3ed2d9fdfc2f1",
+      "sample": "I Sing the Body Electric\n\n1\n  I sing the body electric,\n  The armies of those I love engirth me and "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-31.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "41250fe9f267bf9c160c44e079cfe860a010a00a",
+      "sample": "A Woman Waits for Me\n\nA woman waits for me, she contains all, nothing is lacking,\n  Yet all were lac"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-32.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "5616c7bab95ef9aa1db3ff1be99e0ae9bc3a88d8",
+      "sample": "Spontaneous Me\n\nSpontaneous me, Nature,\n  The loving day, the mounting sun, the friend I am happy wi"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-33.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "9e681e0fa42b779b0bf17b4baf1398ed5adc3567",
+      "sample": "One Hour to Madness and Joy\n\nOne hour to madness and joy! O furious! O confine me not!\n  (What is th"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-34.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "5cb3152d8d2f69d8dacf4ca4381ac4a235b4e8dd",
+      "sample": "Out of the Rolling Ocean the Crowd\n\nOut of the rolling ocean the crowd came a drop gently to me,\n  W"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-35.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "99880282d80d8502b35f9d79fb18b32450a49a7c",
+      "sample": "Ages and Ages Returning at Intervals\n\nAges and ages returning at intervals,\n  Undestroy’d, wandering"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-36.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "0e34f719f1bf62f55a45740b843a738884ff75e7",
+      "sample": "We Two, How Long We Were Fool’d\n\nWe two, how long we were fool’d,\n  Now transmuted, we swiftly escap"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-37.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "05e5112395ac98acebae13773ae23efc7210351b",
+      "sample": "O Hymen! O Hymenee!\n\nO hymen! O hymenee! why do you tantalize me thus?\n  O why sting me for a swift "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-38.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "692d37c4a71e3c46b6a91c0100cf41b1b72b9688",
+      "sample": "I Am He That Aches with Love\n\nI am he that aches with amorous love;\n  Does the earth gravitate? does"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-39.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "8f3fc7c3990cce013352482d12c6d7eedd3f9666",
+      "sample": "Native Moments\n\nNative moments—when you come upon me—ah you are here now,\n  Give me now libidinous j"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-40.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "9a56f03337d4e1de4c504b6a4c6ad8c3bd948ee3",
+      "sample": "Once I Pass’d Through a Populous City\n\nOnce I pass’d through a populous city imprinting my brain for"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-41.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "1aa026367556916548c955adc6f6d65594cf835f",
+      "sample": "I Heard You Solemn-Sweet Pipes of the Organ\n\nI heard you solemn-sweet pipes of the organ as last Sun"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-42.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "bdcf8670404f3819276e004a5d73fec5d7f4ff7e",
+      "sample": "Facing West from California’s Shores\n\nFacing west from California’s shores,\n  Inquiring, tireless, s"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-43.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "7fc0091b3c2cd06e230d4498ea6cf4c6c90e2f89",
+      "sample": "As Adam Early in the Morning\n\nAs Adam early in the morning,\n  Walking forth from the bower refresh’d"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-44.htm.html",
+      "blockCount": 3,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 2
+      },
+      "textSha1": "fb7c5f4221137a23b8f665c6db90a2ebdcba85a2",
+      "sample": "BOOK V. CALAMUS\n\nIn Paths Untrodden\n\nIn paths untrodden,\n  In the growth by margins of pond-waters,\n"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-45.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "2b20fcced361f10bc1be4e52c02523bab80c4278",
+      "sample": "Scented Herbage of My Breast\n\nScented herbage of my breast,\n  Leaves from you I glean, I write, to b"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-46.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "ae34ce71600f1663d9a2f9f7f95dbe399984cf7a",
+      "sample": "Whoever You Are Holding Me Now in Hand\n\nWhoever you are holding me now in hand,\n  Without one thing "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-47.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "34188689cddd0b34e3aec50b591d3970e322551d",
+      "sample": "For You, O Democracy\n\nCome, I will make the continent indissoluble,\n  I will make the most splendid "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-48.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "0c5248462d2ebe4549010fddf8fac217acb94cdc",
+      "sample": "These I Singing in Spring\n\nThese I singing in spring collect for lovers,\n  (For who but I should und"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-49.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "69bdecf720b6356751fedee6b525c568734b1a3d",
+      "sample": "Not Heaving from My Ribb’d Breast Only\n\nNot heaving from my ribb’d breast only,\n  Not in sighs at ni"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-50.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "c6c4d51234d9407c5b870ac72f17ddd8d8d716a9",
+      "sample": "Of the Terrible Doubt of Appearances\n\nOf the terrible doubt of appearances,\n  Of the uncertainty aft"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-51.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "21034b47d174226fa19747395a2341f91d52430f",
+      "sample": "The Base of All Metaphysics\n\nAnd now gentlemen,\n  A word I give to remain in your memories and minds"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-52.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "f5f7d43922d98e52d3e926c16193c3ddcb22f649",
+      "sample": "Recorders Ages Hence\n\nRecorders ages hence,\n  Come, I will take you down underneath this impassive e"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-53.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "751ce884db62f0aa65c60f7593c901a67ec998fd",
+      "sample": "When I Heard at the Close of the Day\n\nWhen I heard at the close of the day how my name had been rece"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-54.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "4fda34a43620f0d52a37588b60a299e55b288930",
+      "sample": "Are You the New Person Drawn Toward Me?\n\nAre you the new person drawn toward me?\n  To begin with tak"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-55.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "6cccdd62ba94cd37dc402920ecd0e9dd35ba676c",
+      "sample": "Roots and Leaves Themselves Alone\n\nRoots and leaves themselves alone are these,\n  Scents brought to "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-56.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "692e832b0b8f40b7473efbbfc414f598c0a2e8c6",
+      "sample": "Not Heat Flames Up and Consumes\n\nNot heat flames up and consumes,\n  Not sea-waves hurry in and out,\n"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-57.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "6bfeff74f78ab04e3bac9ef170a2b6c6c462b8da",
+      "sample": "Trickle Drops\n\nTrickle drops! my blue veins leaving!\n  O drops of me! trickle, slow drops,\n  Candid "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-58.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "c3b6ff3620bafa63e4910a74085659387e3fbe21",
+      "sample": "City of Orgies\n\nCity of orgies, walks and joys,\n  City whom that I have lived and sung in your midst"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-59.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "dd99320c0f9499948224cf93ab597cb98cbd1294",
+      "sample": "Behold This Swarthy Face\n\nBehold this swarthy face, these gray eyes,\n  This beard, the white wool un"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-60.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "5580372cc616d875c472181cc05247458b5570ef",
+      "sample": "I Saw in Louisiana a Live-Oak Growing\n\nI saw in Louisiana a live-oak growing,\n  All alone stood it a"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-61.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "a42b8d74065f084afa234e28a84ae0663a799267",
+      "sample": "To a Stranger\n\nPassing stranger! you do not know how longingly I look upon you,\n  You must be he I w"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-62.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "4b3b617d3bf780128f674cef0819e6c2a0ad045d",
+      "sample": "This Moment Yearning and Thoughtful\n\nThis moment yearning and thoughtful sitting alone,\n  It seems t"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-63.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "269a9245f2773c4f0b4a939eb3449e4306a377f8",
+      "sample": "I Hear It Was Charged Against Me\n\nI hear it was charged against me that I sought to destroy institut"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-64.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "00bf6b38dc2060452bb2a345499622013b120a21",
+      "sample": "The Prairie-Grass Dividing\n\nThe prairie-grass dividing, its special odor breathing,\n  I demand of it"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-65.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "752446bfc384cf85bf000e0cb523242b23f20935",
+      "sample": "When I Peruse the Conquer’d Fame\n\nWhen I peruse the conquer’d fame of heroes and the victories of\n  "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-66.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "0a13d44cd5f3c54bf46794bbd57660b1d00a8e4c",
+      "sample": "We Two Boys Together Clinging\n\nWe two boys together clinging,\n  One the other never leaving,\n  Up an"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-67.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "a468d62df652651efe93ab1e8f292a786cbaff4c",
+      "sample": "A Promise to California\n\nA promise to California,\n  Or inland to the great pastoral Plains, and on t"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-68.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "a79e95ba998f5c7aa9a187a0f39bf9814f776634",
+      "sample": "Here the Frailest Leaves of Me\n\nHere the frailest leaves of me and yet my strongest lasting,\n  Here "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-69.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "f0aeadf383ee6735b59b61a6595e804eade82420",
+      "sample": "No Labor-Saving Machine\n\nNo labor-saving machine,\n  Nor discovery have I made,\n  Nor will I be able "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-70.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "ff6551d8a2f8d55be81106119e8662f5ad46afe7",
+      "sample": "A Glimpse\n\nA glimpse through an interstice caught,\n  Of a crowd of workmen and drivers in a bar-room"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-71.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "c3659da8d55442f85067616b5b2e34531424c443",
+      "sample": "A Leaf for Hand in Hand\n\nA leaf for hand in hand;\n  You natural persons old and young!\n  You on the "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-72.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "22e4a778acab147515bf6ca42b1683e25734de59",
+      "sample": "Earth, My Likeness\n\nEarth, my likeness,\n  Though you look so impassive, ample and spheric there,\n  I"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-73.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "82af13f3c1b8d55314540aee55dfa42cce4af79d",
+      "sample": "I Dream’d in a Dream\n\nI dream’d in a dream I saw a city invincible to the attacks of the\n      whole"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-74.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "35a105b5139fd2270a014c6ac72e74991f61a7be",
+      "sample": "What Think You I Take My Pen in Hand?\n\nWhat think you I take my pen in hand to record?\n  The battle-"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-75.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "6add6263e7889698908c73a7c2c56652c7ff5b89",
+      "sample": "To the East and to the West\n\nTo the East and to the West,\n  To the man of the Seaside State and of P"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-76.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "5a06b0fd5774651436b3a72f8ec1b7c6000e7d76",
+      "sample": "Sometimes with One I Love\n\nSometimes with one I love I fill myself with rage for fear I effuse\n     "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-77.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "577d141295afe26b04dd88442237126b15c281d9",
+      "sample": "To a Western Boy\n\nMany things to absorb I teach to help you become eleve of mine;\n  Yet if blood lik"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-78.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "c9170519340853eacb2a862832ebd0b55a1cf4cf",
+      "sample": "Fast Anchor’d Eternal O Love!\n\nFast-anchor’d eternal O love! O woman I love!\n  O bride! O wife! more"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-79.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "1c48b33623d6106ee7c1f4426d4ed0382348383a",
+      "sample": "Among the Multitude\n\nAmong the men and women the multitude,\n  I perceive one picking me out by secre"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-80.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "8d9760302ee80798acab78bd7e6daedf85891a1b",
+      "sample": "O You Whom I Often and Silently Come\n\nO you whom I often and silently come where you are that I may "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-81.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "b340c8cf55c579456db6dd7d23e1f31232d917ea",
+      "sample": "That Shadow My Likeness\n\nThat shadow my likeness that goes to and fro seeking a livelihood,\n      ch"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-82.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "478c9bbf9a3958f395c10c7907c1ce731695d574",
+      "sample": "Full of Life Now\n\nFull of life now, compact, visible,\n  I, forty years old the eighty-third year of "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-83.htm.html",
+      "blockCount": 3,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 2
+      },
+      "textSha1": "dc5a8ea54b14962a51b8266a2ee4a373d14064ed",
+      "sample": "BOOK VI\n\nSalut au Monde!\n\n1\n  O take my hand Walt Whitman!\n  Such gliding wonders! such sights and s"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-84.htm.html",
+      "blockCount": 3,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 2
+      },
+      "textSha1": "66bae4b20690a404e08e7828ffcd329fbea51acb",
+      "sample": "BOOK VII\n\nSong of the Open Road\n\n1\n  Afoot and light-hearted I take to the open road,\n  Healthy, fre"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-85.htm.html",
+      "blockCount": 3,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 2
+      },
+      "textSha1": "a6257fa0b105fc6ba92bd5a21630ba109362c1ba",
+      "sample": "BOOK VIII\n\nCrossing Brooklyn Ferry\n\n1\n  Flood-tide below me! I see you face to face!\n  Clouds of the"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-86.htm.html",
+      "blockCount": 3,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 2
+      },
+      "textSha1": "6c69f2034ac3f8e2d72137a0846a297f5a76e762",
+      "sample": "BOOK IX\n\nSong of the Answerer\n\n1\n  Now list to my morning’s romanza, I tell the signs of the Answere"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-87.htm.html",
+      "blockCount": 3,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 2
+      },
+      "textSha1": "562693e8108ffb9505460bcbf7f4f80058569eff",
+      "sample": "BOOK X\n\nOur Old Feuillage\n\nAlways our old feuillage!\n  Always Florida’s green peninsula—always the p"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-88.htm.html",
+      "blockCount": 3,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 2
+      },
+      "textSha1": "df39be635b1e8baa6b7063b4d8ec96e001495c64",
+      "sample": "BOOK XI\n\nA Song of Joys\n\nO to make the most jubilant song!\n  Full of music—full of manhood, womanhoo"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-89.htm.html",
+      "blockCount": 3,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 2
+      },
+      "textSha1": "b48c6738ca22e712ec6971d9181b2827aa02d2f2",
+      "sample": "BOOK XII\n\nSong of the Broad-Axe\n\n1\n  Weapon shapely, naked, wan,\n  Head from the mother’s bowels dra"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-90.htm.html",
+      "blockCount": 3,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 2
+      },
+      "textSha1": "9f6677a8219882d2a338d6a41b23be723dfe5ca7",
+      "sample": "BOOK XIII\n\nSong of the Exposition\n\n1\n  (Ah little recks the laborer,\n  How near his work is holding "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-91.htm.html",
+      "blockCount": 3,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 2
+      },
+      "textSha1": "057a9c0d9c1493cc5bb84024bcc7dac8d1027a08",
+      "sample": "BOOK XIV\n\nSong of the Redwood-Tree\n\n1\n  A California song,\n  A prophecy and indirection, a thought i"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-92.htm.html",
+      "blockCount": 3,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 2
+      },
+      "textSha1": "80ec7a7c029be13b02f3cac1476466535d05593a",
+      "sample": "BOOK XV\n\nA Song for Occupations\n\n1\n  A song for occupations!\n  In the labor of engines and trades an"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-93.htm.html",
+      "blockCount": 3,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 2
+      },
+      "textSha1": "df741eb47e9c302e5803679f5cb7f8874ac506bc",
+      "sample": "BOOK XVI\n\nA Song of the Rolling Earth\n\n1\n  A song of the rolling earth, and of words according,\n  We"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-94.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "565c0eb845241614c2629c66fd0917602e28b35c",
+      "sample": "Youth, Day, Old Age and Night\n\nYouth, large, lusty, loving—youth full of grace, force, fascination,\n"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-95.htm.html",
+      "blockCount": 3,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 2
+      },
+      "textSha1": "c827fd04e5515edb5919479798424ef1ca1a2389",
+      "sample": "BOOK XVII. BIRDS OF PASSAGE\n\nSong of the Universal\n\n1\n  Come said the Muse,\n  Sing me a song no poet"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-96.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "4f2b9e2d96a12056b5ee5ad31243c37561b532f0",
+      "sample": "Pioneers! O Pioneers!\n\nCome my tan-faced children,\n  Follow well in order, get your weapons ready,\n "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-97.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "a1e5b90bb474f71d29e04e880906c396c8b44660",
+      "sample": "To You\n\nWhoever you are, I fear you are walking the walks of dreams,\n  I fear these supposed realiti"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-98.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "4f8953697aa7545b87f1395c159acacb8db5552e",
+      "sample": "France [the 18th Year of these States\n\nA great year and place\n  A harsh discordant natal scream out-"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-99.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "a488e4b8b15eececa66fdd50c3e89c68cda5ba50",
+      "sample": "Myself and Mine\n\nMyself and mine gymnastic ever,\n  To stand the cold or heat, to take good aim with "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-100.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "793d0454a24c8d3659a786f9aded884c9594c8ab",
+      "sample": "Year of Meteors [1859-60\n\nYear of meteors! brooding year!\n  I would bind in words retrospective some"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-101.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "2c4a08134b4b223611417a2cdb9fd798bd9a20a8",
+      "sample": "With Antecedents\n\n1\n  With antecedents,\n  With my fathers and mothers and the accumulations of past "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-102.htm.html",
+      "blockCount": 3,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 2
+      },
+      "textSha1": "2fcd6c1a0f4e361cce8a70f99875c709eff2a77f",
+      "sample": "BOOK XVIII\n\nA Broadway Pageant\n\n1\n  Over the Western sea hither from Niphon come,\n  Courteous, the s"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-103.htm.html",
+      "blockCount": 3,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 2
+      },
+      "textSha1": "ffa6a1d37a5db381ada01f655e7ec9f345e00f61",
+      "sample": "BOOK XIX. SEA-DRIFT\n\nOut of the Cradle Endlessly Rocking\n\nOut of the cradle endlessly rocking,\n  Out"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-104.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "3981638392c8c46326030f574a00ec3dfe2c13c0",
+      "sample": "As I Ebb’d with the Ocean of Life\n\n1\n  As I ebb’d with the ocean of life,\n  As I wended the shores I"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-105.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "0fe871c743123e0350a0c21483185fb71f5be12b",
+      "sample": "Tears\n\nTears! tears! tears!\n  In the night, in solitude, tears,\n  On the white shore dripping, dripp"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-106.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "3a11d0390d9593fa06a157ee9aed4ea3b3a2bb75",
+      "sample": "To the Man-of-War-Bird\n\nThou who hast slept all night upon the storm,\n  Waking renew’d on thy prodig"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-107.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "791c4f01ffd4fa31ae292578b04131483ab5fd77",
+      "sample": "Aboard at a Ship’s Helm\n\nAboard at a ship’s helm,\n  A young steersman steering with care.\n\n  Through"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-108.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "59355214cfa5a5474bfedce972150d5562a1e533",
+      "sample": "On the Beach at Night\n\nOn the beach at night,\n  Stands a child with her father,\n  Watching the east,"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-109.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "7ca8580d34f1790ff54063862d154a4cf0a9dc17",
+      "sample": "The World below the Brine\n\nThe world below the brine,\n  Forests at the bottom of the sea, the branch"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-110.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "8c6be331672dfc39ec033bb6ed47a4f86ff59cff",
+      "sample": "On the Beach at Night Alone\n\nOn the beach at night alone,\n  As the old mother sways her to and fro s"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-111.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "cea1b2d0a97db25dd2d631b5938dcda8f47c9cc6",
+      "sample": "Song for All Seas, All Ships\n\n1\n  To-day a rude brief recitative,\n  Of ships sailing the seas, each "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-112.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "863228c4204016ed829283f0fac04a978674fbf7",
+      "sample": "Patroling Barnegat\n\nWild, wild the storm, and the sea high running,\n  Steady the roar of the gale, w"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-113.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "6b17b912a7321553eef8bb6e073db9b73af23ec0",
+      "sample": "After the Sea-Ship\n\nAfter the sea-ship, after the whistling winds,\n  After the white-gray sails taut"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-114.htm.html",
+      "blockCount": 3,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 2
+      },
+      "textSha1": "eceae12b85d80a1418e8056f4cd9f4212966a188",
+      "sample": "BOOK XX. BY THE ROADSIDE\n\nA Boston Ballad [1854]\n\nTo get betimes in Boston town I rose this morning "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-115.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "1e5f6b11bd4875619a43b359be5dd6330720d32c",
+      "sample": "Europe [The 72d and 73d Years of These States]\n\nSuddenly out of its stale and drowsy lair, the lair "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-116.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "f97a43d1c11fccf6adc1d1fba5383493b6814d21",
+      "sample": "A Hand-Mirror\n\nHold it up sternly—see this it sends back, (who is it? is it you?)\n  Outside fair cos"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-117.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "d5eb8ac2e3e25da0a9851e3e3e69235362080ee2",
+      "sample": "Gods\n\nLover divine and perfect Comrade,\n  Waiting content, invisible yet, but certain,\n  Be thou my "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-118.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "864ab8927d980b4f5df683985f4e873d44f719ee",
+      "sample": "Germs\n\nForms, qualities, lives, humanity, language, thoughts,\n  The ones known, and the ones unknown"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-119.htm.html",
+      "blockCount": 3,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 2
+      },
+      "textSha1": "5b7441c55be08b41ac7a50a3537c405e54bde7e5",
+      "sample": "Thoughts\n\nOf ownership—as if one fit to own things could not at pleasure enter\n      upon all, and i"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-120.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "438e6fc4d29ad7f0b62f9e26be1b85bdd896c328",
+      "sample": "Perfections\n\nOnly themselves understand themselves and the like of themselves,\n  As souls only under"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-121.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "372eeea18a8afd81bddf2b3bfe68fd14bf163f30",
+      "sample": "O Me! O Life!\n\nO me! O life! of the questions of these recurring,\n  Of the endless trains of the fai"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-122.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "94de73de11eced598e33d5bb4a9bfb0b15c2ac7c",
+      "sample": "To a President\n\nAll you are doing and saying is to America dangled mirages,\n  You have not learn’d o"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-123.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "ebc27d4d50feb67fb8e908d51027d038c488dcb6",
+      "sample": "I Sit and Look Out\n\nI sit and look out upon all the sorrows of the world, and upon all\n      oppress"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-124.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "72f9a7c54f1912898503fc0f58dcd4d8f0e8962a",
+      "sample": "To Rich Givers\n\nWhat you give me I cheerfully accept,\n  A little sustenance, a hut and garden, a lit"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-125.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "bd8a2919f6f731dd20af9abdbe7c584812afa398",
+      "sample": "The Dalliance of the Eagles\n\nSkirting the river road, (my forenoon walk, my rest,)\n  Skyward in air "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-126.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "1485347b48e070937cf4142404861af117bdb760",
+      "sample": "Roaming in Thought [After reading Hegel]\n\nRoaming in thought over the Universe, I saw the little tha"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-127.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "128023e9b7c41f3665b0c0fc322a733378817393",
+      "sample": "A Farm Picture\n\nThrough the ample open door of the peaceful country barn,\n  A sunlit pasture field w"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-128.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "021dc3d9276c5ba512f8ef1783f22201f98f3d76",
+      "sample": "A Child’s Amaze\n\nSilent and amazed even when a little boy,\n  I remember I heard the preacher every S"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-129.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "ab7f95db6aef734a8ceb085531d3af5b8e73ec64",
+      "sample": "The Runner\n\nOn a flat road runs the well-train’d runner,\n  He is lean and sinewy with muscular legs,"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-130.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "94a62809c5019485fd82f9d894ae072fe5c97acc",
+      "sample": "Beautiful Women\n\nWomen sit or move to and fro, some old, some young,\n  The young are beautiful—but t"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-131.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "c478279b0177c1626aa02187929856e5fdde54da",
+      "sample": "Mother and Babe\n\nI see the sleeping babe nestling the breast of its mother,\n  The sleeping mother an"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-132.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "e2d35bb1a9abea0503044568992ab841d733ecb0",
+      "sample": "Thought\n\nOf obedience, faith, adhesiveness;\n  As I stand aloof and look there is to me something pro"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-133.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "5f1845a8dcf57d907d9d4e52b1f2270875c08a22",
+      "sample": "Visor’d\n\nA mask, a perpetual natural disguiser of herself,\n  Concealing her face, concealing her for"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-134.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "41f582e15ebedb2c7af5b505bdb12189be42554c",
+      "sample": "Thought\n\nOf justice—as If could be any thing but the same ample law,\n      expounded by natural judg"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-135.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "483e43eb52e26d57296672b2bd045f0b65467ace",
+      "sample": "Gliding O’er all\n\nGliding o’er all, through all,\n  Through Nature, Time, and Space,\n  As a ship on t"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-136.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "02d9db0c3e5df78f8330d61acd09a7b411ded4d5",
+      "sample": "Hast Never Come to Thee an Hour\n\nHast never come to thee an hour,\n  A sudden gleam divine, precipita"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-137.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "9aa787138f047fa48f6fb02705e4429c5252d0c8",
+      "sample": "Thought\n\nOf Equality—as if it harm’d me, giving others the same chances and\n      rights as myself—a"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-138.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "7499eb55ceda5c6b0d9715ee012f36585c46e892",
+      "sample": "To Old Age\n\nI see in you the estuary that enlarges and spreads itself grandly as\n      it pours in t"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-139.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "97d57f29760451797bed89db187ebe9d943ca422",
+      "sample": "Locations and Times\n\nLocations and times—what is it in me that meets them all, whenever\n      and wh"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-140.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "fab8817b6e30766178b7736005409d4edcb0e363",
+      "sample": "Offerings\n\nA thousand perfect men and women appear,\n  Around each gathers a cluster of friends, and "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-141.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "20401daccd7df78a0750c842a6c248d9d1f51d76",
+      "sample": "To The States [To Identify the 16th, 17th, or 18th Presidentiad]\n\nWhy reclining, interrogating? why "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-142.htm.html",
+      "blockCount": 3,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 2
+      },
+      "textSha1": "8f977eff7a2811965d610ee0e6e76f9c7afbb0cf",
+      "sample": "BOOK XXI. DRUM-TAPS\n\nFirst O Songs for a Prelude\n\nFirst O songs for a prelude,\n  Lightly strike on t"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-143.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "1f298a1c131176b6092f9ab85c5306cb9ff2f688",
+      "sample": "Eighteen Sixty-One\n\nArm’d year—year of the struggle,\n  No dainty rhymes or sentimental love verses f"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-144.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "314f5ec194a99b5eb00faf44e5d29775baabffd8",
+      "sample": "Beat! Beat! Drums!\n\nBeat! beat! drums!—blow! bugles! blow!\n  Through the windows—through doors—burst"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-145.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "635294ef9e1bc277f2c1634d56cb4b4c9b5d31e5",
+      "sample": "From Paumanok Starting I Fly Like a Bird\n\nFrom Paumanok starting I fly like a bird,\n  Around and aro"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-146.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "ccb49e214958970bfce453754bd69fa1078f9519",
+      "sample": "Song of the Banner at Daybreak\n\nPoet:\n  O A new song, a free song,\n  Flapping, flapping, flapping, f"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-147.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "e839a2c150dceff013323860a73ac994968022c3",
+      "sample": "Rise O Days from Your Fathomless Deeps\n\n1\n  Rise O days from your fathomless deeps, till you loftier"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-148.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "33a3a3fd4de6c2f991a1578668780351c6715dab",
+      "sample": "Virginia—The West\n\nThe noble sire fallen on evil days,\n  I saw with hand uplifted, menacing, brandis"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-149.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "36f9aea3bbfec4167ca8a9b609caff07e86dd0a5",
+      "sample": "City of Ships\n\nCity of ships!\n  (O the black ships! O the fierce ships!\n  O the beautiful sharp-bow’"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-150.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "b126df3367081d4c746629d7e0c8f1f70ca43755",
+      "sample": "The Centenarian’s Story\n\n[Volunteer of 1861-2, at Washington Park, Brooklyn, assisting\n       the Ce"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-151.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "8f6ca0461a1a66b6c181c1a07217458d88a51d7f",
+      "sample": "Cavalry Crossing a Ford\n\nA line in long array where they wind betwixt green islands,\n  They take a s"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-152.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "25b92082b7fab6240f7def1a342171fdfa9cf555",
+      "sample": "Bivouac on a Mountain Side\n\nI see before me now a traveling army halting,\n  Below a fertile valley s"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-153.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "48abe728b6162aacf59abd71d5f0cd30cc3656c7",
+      "sample": "An Army Corps on the March\n\nWith its cloud of skirmishers in advance,\n  With now the sound of a sing"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-154.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "11112a09d3dbdb9d4e0b2eb4e3b467c569ecc222",
+      "sample": "By the Bivouac’s Fitful Flame\n\nBy the bivouac’s fitful flame,\n  A procession winding around me, sole"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-155.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "c7141e36e37786d68e922d98d208009b1b5d95f4",
+      "sample": "Come Up from the Fields Father\n\nCome up from the fields father, here’s a letter from our Pete,\n  And"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-156.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "1b7cd543b301190a2209e261ea7c80d722c57f97",
+      "sample": "Vigil Strange I Kept on the Field One Night\n\nVigil strange I kept on the field one night;\n  When you"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-157.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "cdd3357d09e5222f9a6673e094f060ea7563b077",
+      "sample": "A March in the Ranks Hard-Prest, and the Road Unknown\n\nA march in the ranks hard-prest, and the road"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-158.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "a53a277b1214ba54b872e65f01394c8964d49bd3",
+      "sample": "A Sight in Camp in the Daybreak Gray and Dim\n\nA sight in camp in the daybreak gray and dim,\n  As fro"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-159.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "eeeb98ab3c1ac68f5ffe324d3ff30f77190cb857",
+      "sample": "As Toilsome I Wander’d Virginia’s Woods\n\nAs toilsome I wander’d Virginia’s woods,\n  To the music of "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-160.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "a9c331df59647e0f705b5e7065614a2e3206b486",
+      "sample": "Not the Pilot\n\nNot the pilot has charged himself to bring his ship into port,\n      though beaten ba"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-161.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "3ad5efde47789f2590ecd29f42ed05bb6e66847f",
+      "sample": "Year That Trembled and Reel’d Beneath Me\n\nYear that trembled and reel’d beneath me!\n  Your summer wi"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-162.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "0339c39e4887a9e5e83c4f2d5d6c0f9fe35bf363",
+      "sample": "The Wound-Dresser\n\n1\n  An old man bending I come among new faces,\n  Years looking backward resuming "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-163.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "af22c1335319d5a2b86429b66ad26e2157999cef",
+      "sample": "Long, Too Long America\n\nLong, too long America,\n  Traveling roads all even and peaceful you learn’d "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-164.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "4697363b7c70bbf7bbe647d8e48da503b40f7050",
+      "sample": "Give Me the Splendid Silent Sun\n\n1\n  Give me the splendid silent sun with all his beams full-dazzlin"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-165.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "20c7ac87f33a94496fbe1a94b56f0ae83ba8d109",
+      "sample": "Dirge for Two Veterans\n\nThe last sunbeam\n  Lightly falls from the finish’d Sabbath,\n  On the pavemen"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-166.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "78c2d0916d558c93b4f85d3ff3a9cf081595eaed",
+      "sample": "Over the Carnage Rose Prophetic a Voice\n\nOver the carnage rose prophetic a voice,\n  Be not dishearte"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-167.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "7aa3c1ad255884d2c36f5ef4371a2f57cd501b62",
+      "sample": "I Saw Old General at Bay\n\nI saw old General at bay,\n  (Old as he was, his gray eyes yet shone out in"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-168.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "66d5e0950e2069dfeae4d0aec6c5408c1cc94d2d",
+      "sample": "The Artilleryman’s Vision\n\nWhile my wife at my side lies slumbering, and the wars are over long,\n  A"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-169.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "c0ee4bc01017448b66344bce64b879bf171f27bd",
+      "sample": "Ethiopia Saluting the Colors\n\nWho are you dusky woman, so ancient hardly human,\n  With your woolly-w"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-170.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "d8c560c756e65542a7a3454023d598b520c17c99",
+      "sample": "Not Youth Pertains to Me\n\nNot youth pertains to me,\n  Nor delicatesse, I cannot beguile the time wit"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-171.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "f260aad312a69101ac58da5bd378ad71f17ed4ea",
+      "sample": "Race of Veterans\n\nRace of veterans—race of victors!\n  Race of the soil, ready for conflict—race of t"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-172.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "48e9c9688e3cd2823465c5aa3087d40515c86f42",
+      "sample": "World Take Good Notice\n\nWorld take good notice, silver stars fading,\n  Milky hue ript, wet of white "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-173.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "f67227c176b308eecd7ce0710b187136e5e93327",
+      "sample": "O Tan-Faced Prairie-Boy\n\nO tan-faced prairie-boy,\n  Before you came to camp came many a welcome gift"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-174.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "6d7a3c3dfc44cf69c16fac882057ad9288d54a2a",
+      "sample": "Look Down Fair Moon\n\nLook down fair moon and bathe this scene,\n  Pour softly down night’s nimbus flo"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-175.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "d91ac120f8d62f2835294ebef617779aab5d5ba5",
+      "sample": "Reconciliation\n\nWord over all, beautiful as the sky,\n  Beautiful that war and all its deeds of carna"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-176.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "e98e5885179be0cb3b11f0e726f65e10389b365f",
+      "sample": "How Solemn As One by One [Washington City, 1865]\n\nHow solemn as one by one,\n  As the ranks returning"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-177.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "d1ce734d4ea3a85a24fa9c7604f12f16c995386d",
+      "sample": "As I Lay with My Head in Your Lap Camerado\n\nAs I lay with my head in your lap camerado,\n  The confes"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-178.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "54c3ae8651742765ff9bad16508943cd176ba0c2",
+      "sample": "Delicate Cluster\n\nDelicate cluster! flag of teeming life!\n  Covering all my lands—all my seashores l"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-179.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "a93f371ade43617e20f5fed8674c131751202efd",
+      "sample": "To a Certain Civilian\n\nDid you ask dulcet rhymes from me?\n  Did you seek the civilian’s peaceful and"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-180.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "0715e5ebbb2406169947bd702dca82845190aeed",
+      "sample": "Lo, Victress on the Peaks\n\nLo, Victress on the peaks,\n  Where thou with mighty brow regarding the wo"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-181.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "5c0421c68096faadfb95d1dd887462a662ea80c4",
+      "sample": "Spirit Whose Work Is Done [Washington City, 1865]\n\nSpirit whose work is done—spirit of dreadful hour"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-182.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "41bc6af40751761e72235a75129e0e0525b8f821",
+      "sample": "Adieu to a Soldier\n\nAdieu O soldier,\n  You of the rude campaigning, (which we shared,)\n  The rapid m"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-183.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "ed55f8cd48ee456e598419d5ed85abcc124a1f36",
+      "sample": "Turn O Libertad\n\nTurn O Libertad, for the war is over,\n  From it and all henceforth expanding, doubt"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-184.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "0ed04dfe831012e9398bd37b1bd49b26664d1cfe",
+      "sample": "To the Leaven’d Soil They Trod\n\nTo the leaven’d soil they trod calling I sing for the last,\n  (Forth"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-185.htm.html",
+      "blockCount": 3,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 2
+      },
+      "textSha1": "a828a5b86399e65c13200c06db9379052923739d",
+      "sample": "BOOK XXII. MEMORIES OF PRESIDENT LINCOLN\n\nWhen Lilacs Last in the Dooryard Bloom’d\n\n1\n  When lilacs "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-186.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "6f92d05fb611ec1874e242c59235679d3d406cbe",
+      "sample": "O Captain! My Captain!\n\nO Captain! my Captain! our fearful trip is done,\n  The ship has weather’d ev"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-187.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "a4f4ddc1a924eb6f5b27ba876f868936e1263643",
+      "sample": "Hush’d Be the Camps To-Day [May 4, 1865\n\nHush’d be the camps to-day,\n  And soldiers let us drape our"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-188.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "064efa912a70b728703f89f4d128a8fd21100817",
+      "sample": "This Dust Was Once the Man\n\nThis dust was once the man,\n  Gentle, plain, just and resolute, under wh"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-189.htm.html",
+      "blockCount": 3,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 2
+      },
+      "textSha1": "d44d3bb874eb49ebffc65972b3ee5bb6a6745086",
+      "sample": "BOOK XXIII\n\nBy Blue Ontario’s Shore\n\nBy blue Ontario’s shore,\n  As I mused of these warlike days and"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-190.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "9ee7cb939c8387381f08c36f5afaafb3350d9a43",
+      "sample": "Reversals\n\nLet that which stood in front go behind,\n  Let that which was behind advance to the front"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-191.htm.html",
+      "blockCount": 3,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 2
+      },
+      "textSha1": "0dae4c0f5f8dc9968e07d405d6ce77d6b9def133",
+      "sample": "BOOK XXIV. AUTUMN RIVULETS\n\nAs Consequent, Etc.\n\nAs consequent from store of summer rains,\n  Or wayw"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-192.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "22336f133358da7ec43d5eea6ec4cb9140fee033",
+      "sample": "The Return of the Heroes\n\n1\n  For the lands and for these passionate days and for myself,\n  Now I aw"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-193.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "5c1dc57c94109d35eae44dc8087dd95f21d93570",
+      "sample": "There Was a Child Went Forth\n\nThere was a child went forth every day,\n  And the first object he look"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-194.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "179b912bc24e76685e91ecfb1c5775ea78bae1f4",
+      "sample": "Old Ireland\n\nFar hence amid an isle of wondrous beauty,\n  Crouching over a grave an ancient sorrowfu"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-195.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "dc09d265ee5db0a771eeb613f72974884bb6563d",
+      "sample": "The City Dead-House\n\nBy the city dead-house by the gate,\n  As idly sauntering wending my way from th"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-196.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "abaa15606aa315fdf25e484cc43bfe0c25907356",
+      "sample": "This Compost\n\n1\n  Something startles me where I thought I was safest,\n  I withdraw from the still wo"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-197.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "74129f0ce52e1d4d66b245ca8e01e6ad204b4a5c",
+      "sample": "To a Foil’d European Revolutionaire\n\nCourage yet, my brother or my sister!\n  Keep on—Liberty is to b"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-198.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "ea7ee8493f4ae040cde969920ffdeec782ed1d46",
+      "sample": "Unnamed Land\n\nNations ten thousand years before these States, and many times ten\n      thousand year"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-199.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "0c5e4c2f0fef2697f7a549312e2556e389e3dec7",
+      "sample": "Song of Prudence\n\nManhattan’s streets I saunter’d pondering,\n  On Time, Space, Reality—on such as th"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-200.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "378a14993d30f2a7b6b1a8ec4f894c109627664c",
+      "sample": "The Singer in the Prison\n\nO sight of pity, shame and dole!\n          O fearful thought—a convict sou"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-201.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "fabd285a31efd3f7d30dc533a982348aaa00935f",
+      "sample": "Warble for Lilac-Time\n\nWarble me now for joy of lilac-time, (returning in reminiscence,)\n  Sort me O"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-202.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "22cf9935b5976f8c2a43de07663a9270f7461b64",
+      "sample": "Outlines for a Tomb [G. P., Buried 1870]\n\n1\n  What may we chant, O thou within this tomb?\n  What tab"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-203.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "d73facef5c50f7f3e03ce1c5d38564c2e1ddae22",
+      "sample": "Out from Behind This Mask [To Confront a Portrait]\n\n1\n  Out from behind this bending rough-cut mask,"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-204.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "0edc3c2420607828c6b20336c6f0c601fda47d37",
+      "sample": "Vocalism\n\n1\n  Vocalism, measure, concentration, determination, and the divine\n      power to speak w"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-205.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "aff4a98b57925e7fb865b2ea66eff23e429325ae",
+      "sample": "To Him That Was Crucified\n\nMy spirit to yours dear brother,\n  Do not mind because many sounding your"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-206.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "4c4e674d1b20131e887c88b03aad543b280a98df",
+      "sample": "You Felons on Trial in Courts\n\nYou felons on trial in courts,\n  You convicts in prison-cells, you se"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-207.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "e41b7854a4e3e018527e8607e47146e0bbb420b0",
+      "sample": "Laws for Creations\n\nLaws for creations,\n  For strong artists and leaders, for fresh broods of teache"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-208.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "848a3b4fa18b677ce47d61f36fa224d12dd585aa",
+      "sample": "To a Common Prostitute\n\nBe composed—be at ease with me—I am Walt Whitman, liberal and\n      lusty as"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-209.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "c7e04ad721632500914480ab9728240d4c186645",
+      "sample": "I Was Looking a Long While\n\nI was looking a long while for Intentions,\n  For a clew to the history o"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-210.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "08ede0e58acba55ae0c7c22df8d675b839359376",
+      "sample": "Thought\n\nOf persons arrived at high positions, ceremonies, wealth,\n      scholarships, and the like;"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-211.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "7fac2ed8608c80d24d67e62853a51d9247ce1afc",
+      "sample": "Miracles\n\nWhy, who makes much of a miracle?\n  As to me I know of nothing else but miracles,\n  Whethe"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-212.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "7bf0f78205031b8f5e80fb7af8d3acf1373bc3ea",
+      "sample": "Sparkles from the Wheel\n\nWhere the city’s ceaseless crowd moves on the livelong day,\n  Withdrawn I j"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-213.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "a3abc5ba2c988abcab2cdbb11f541914ea8cbbb4",
+      "sample": "To a Pupil\n\nIs reform needed? is it through you?\n  The greater the reform needed, the greater the Pe"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-214.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "be2b3d31987b06793aac1dc999926f19813cb70d",
+      "sample": "Unfolded out of the Folds\n\nUnfolded out of the folds of the woman man comes unfolded, and is\n      a"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-215.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "6687ec1e86c1162ea29c6a4684a3aa04b24b7c70",
+      "sample": "What Am I After All\n\nWhat am I after all but a child, pleas’d with the sound of my own\n      name? r"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-216.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "99a48b1534831a13c10f05dccc95c031bc1a4b5f",
+      "sample": "Kosmos\n\nWho includes diversity and is Nature,\n  Who is the amplitude of the earth, and the coarsenes"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-217.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "f30b3f314786e9b533bcef920785c1dc9c682d8b",
+      "sample": "Others May Praise What They Like\n\nOthers may praise what they like;\n  But I, from the banks of the r"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-218.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "e41e082354716e0c415d2a1de6983781c97f467d",
+      "sample": "Who Learns My Lesson Complete?\n\nWho learns my lesson complete?\n  Boss, journeyman, apprentice, churc"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-219.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "ac8440608e3921d913cbe7454d985650b29e1f16",
+      "sample": "Tests\n\nAll submit to them where they sit, inner, secure, unapproachable to\n      analysis in the sou"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-220.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "371238cf72068aaa84c3e2c2621fad55650faac2",
+      "sample": "The Torch\n\nOn my Northwest coast in the midst of the night a fishermen’s group\n      stands watching"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-221.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "731a330aa95dc611d08194dd748d3fec482442ef",
+      "sample": "O Star of France [1870-71]\n\nO star of France,\n  The brightness of thy hope and strength and fame,\n  "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-222.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "b39310e251e2645265696ba25e3178b354ce2b35",
+      "sample": "The Ox-Tamer\n\nIn a far-away northern county in the placid pastoral region,\n  Lives my farmer friend,"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-223.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "0167d8204be2bcc0035356f4f71ab170ba03aedf",
+      "sample": "Wandering at Morn\n\nWandering at morn,\n  Emerging from the night from gloomy thoughts, thee in my tho"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-224.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "0ce93cca92222ac4a96c0134fa2af254a4b039df",
+      "sample": "With All Thy Gifts\n\nWith all thy gifts America,\n  Standing secure, rapidly tending, overlooking the "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-225.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "e353b24cffee7b3fdea818c2c7535e6e4298c34e",
+      "sample": "My Picture-Gallery\n\nIn a little house keep I pictures suspended, it is not a fix’d house,\n  It is ro"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-226.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "13f187cfbf747ea46e5474f7521d76c0e229df23",
+      "sample": "The Prairie States\n\nA newer garden of creation, no primal solitude,\n  Dense, joyous, modern, populou"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-227.htm.html",
+      "blockCount": 3,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 2
+      },
+      "textSha1": "3faa2e4aa0168ec5019c5c199c1a7129fe185d99",
+      "sample": "BOOK XXV\n\nProud Music of the Storm\n\n1\n  Proud music of the storm,\n  Blast that careers so free, whis"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-228.htm.html",
+      "blockCount": 3,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 2
+      },
+      "textSha1": "bfed69551b54d12599fb36b42fa1b083862f19d6",
+      "sample": "BOOK XXVI\n\nPassage to India\n\n1\n  Singing my days,\n  Singing the great achievements of the present,\n "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-229.htm.html",
+      "blockCount": 3,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 2
+      },
+      "textSha1": "2166e91953465d4200ac1778cbe8517c9f8974dd",
+      "sample": "BOOK XXVII\n\nPrayer of Columbus\n\nA batter’d, wreck’d old man,\n  Thrown on this savage shore, far, far"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-230.htm.html",
+      "blockCount": 3,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 2
+      },
+      "textSha1": "0de6b485b660d098e0b0b96cffb258c54fc46b9e",
+      "sample": "BOOK XXVIII\n\nThe Sleepers\n\n1\n  I wander all night in my vision,\n  Stepping with light feet, swiftly "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-231.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "0a60580f8c704fdd046ab54f59e76422991113b9",
+      "sample": "Transpositions\n\nLet the reformers descend from the stands where they are forever\n      bawling—let a"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-232.htm.html",
+      "blockCount": 3,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 2
+      },
+      "textSha1": "b1c902330be614d097713532e7cda930a9f27d29",
+      "sample": "BOOK XXIX\n\nTo Think of Time\n\n1\n  To think of time—of all that retrospection,\n  To think of to-day, a"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-233.htm.html",
+      "blockCount": 3,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 2
+      },
+      "textSha1": "dcfaeab2492079ae6c804f72959c1bb7ebb48ee9",
+      "sample": "BOOK XXX. WHISPERS OF HEAVENLY DEATH\n\nDarest Thou Now O Soul\n\nDarest thou now O soul,\n  Walk out wit"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-234.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "a1568de79b097e6f4e20bfa5636229ed926ec644",
+      "sample": "Whispers of Heavenly Death\n\nWhispers of heavenly death murmur’d I hear,\n  Labial gossip of night, si"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-235.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "2158e05caa641762449be0452c0ff9f7559dbb22",
+      "sample": "Chanting the Square Deific\n\n1\n  Chanting the square deific, out of the One advancing, out of the sid"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-236.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "39a97d3744870cff0cda2198c7f14413f9139a0f",
+      "sample": "Of Him I Love Day and Night\n\nOf him I love day and night I dream’d I heard he was dead,\n  And I drea"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-237.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "085651968db1991536d3233d77538cfcb4c12282",
+      "sample": "Yet, Yet, Ye Downcast Hours\n\nYet, yet, ye downcast hours, I know ye also,\n  Weights of lead, how ye "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-238.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "165231ee9c7771eb0b06c1ce09f38922acb2e335",
+      "sample": "As If a Phantom Caress’d Me\n\nAs if a phantom caress’d me,\n  I thought I was not alone walking here b"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-239.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "535ae0dad9eee789cffd7dfecbfeebb26c644f06",
+      "sample": "Assurances\n\nI need no assurances, I am a man who is preoccupied of his own soul;\n  I do not doubt th"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-240.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "c1cd3ed35dadbdcb84937e610573b57251b25f04",
+      "sample": "Quicksand Years\n\nQuicksand years that whirl me I know not whither,\n  Your schemes, politics, fail, l"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-241.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "504b2a702bb47968708f10754ae02bf4051639a1",
+      "sample": "That Music Always Round Me\n\nThat music always round me, unceasing, unbeginning, yet long\n      untau"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-242.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "a7db2d8781520dfc34e9cfe727de17d59d8f0a3e",
+      "sample": "What Ship Puzzled at Sea\n\nWhat ship puzzled at sea, cons for the true reckoning?\n  Or coming in, to "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-243.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "928e3be385125388881ed6d35580b7879a6783e7",
+      "sample": "A Noiseless Patient Spider\n\nA noiseless patient spider,\n  I mark’d where on a little promontory it s"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-244.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "e4562e20dfa2d75d9e13c7bf9866f904165372d7",
+      "sample": "O Living Always, Always Dying\n\nO living always, always dying!\n  O the burials of me past and present"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-245.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "5a5c06406f968c49eeff1965322a8202f1aa3275",
+      "sample": "To One Shortly to Die\n\nFrom all the rest I single out you, having a message for you,\n  You are to di"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-246.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "82424b01334f6b9eefdddd28d83015a639e71529",
+      "sample": "Night on the Prairies\n\nNight on the prairies,\n  The supper is over, the fire on the ground burns low"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-247.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "f6576c994703106bcc5df024798f406db73fa47a",
+      "sample": "Thought\n\nAs I sit with others at a great feast, suddenly while the music is playing,\n  To my mind, ("
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-248.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "cae2cb7ec83c08de56317584c01db37e859131cb",
+      "sample": "The Last Invocation\n\nAt the last, tenderly,\n  From the walls of the powerful fortress’d house,\n  Fro"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-249.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "fc22bb67b7fc7d7f351606dc330a50634e29f25d",
+      "sample": "As I Watch the Ploughman Ploughing\n\nAs I watch’d the ploughman ploughing,\n  Or the sower sowing in t"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-250.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "16918acd2aa55a7550926e9a866c72e95bd7b532",
+      "sample": "Pensive and Faltering\n\nPensive and faltering,\n  The words the Dead I write,\n  For living are the Dea"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-251.htm.html",
+      "blockCount": 3,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 2
+      },
+      "textSha1": "414b580adaaa13e4d92b9d7b1f4a51091875c86e",
+      "sample": "BOOK XXXI\n\nThou Mother with Thy Equal Brood\n\n1\n  Thou Mother with thy equal brood,\n  Thou varied cha"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-252.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "640d7d79ffc8ced06f2986e65a77004fa280d911",
+      "sample": "A Paumanok Picture\n\nTwo boats with nets lying off the sea-beach, quite still,\n  Ten fishermen waitin"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-253.htm.html",
+      "blockCount": 3,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 2
+      },
+      "textSha1": "6e9ccd4c1c880c670fcf2a0d26ce1665d34cd6af",
+      "sample": "BOOK XXXII. FROM NOON TO STARRY NIGHT\n\nThou Orb Aloft Full-Dazzling\n\nThou orb aloft full-dazzling! t"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-254.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "f99fea525cb5ac0a6910b2ff6ab36b06b2d3d361",
+      "sample": "Faces\n\n1\n  Sauntering the pavement or riding the country by-road, faces!\n  Faces of friendship, prec"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-255.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "2da072803c0ba035b1c16cdb521a2ac34eb41d68",
+      "sample": "The Mystic Trumpeter\n\n1\n  Hark, some wild trumpeter, some strange musician,\n  Hovering unseen in air"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-256.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "2aa344fd78f538eaf1091b2b1212aa3a8d72bbce",
+      "sample": "To a Locomotive in Winter\n\nThee for my recitative,\n  Thee in the driving storm even as now, the snow"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-257.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "0fc4ab08e114fe57ce2d3a4b201afd0ee2990e3f",
+      "sample": "O Magnet-South\n\nO magnet-south! O glistening perfumed South! my South!\n  O quick mettle, rich blood,"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-258.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "80277107aa7c1215548d030cf156f66eda926820",
+      "sample": "Mannahatta\n\nI was asking for something specific and perfect for my city,\n  Whereupon lo! upsprang th"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-259.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "018e3a8481a0c335631bf5406438b0e9239d89cb",
+      "sample": "All Is Truth\n\nO me, man of slack faith so long,\n  Standing aloof, denying portions so long,\n  Only a"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-260.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "d33650bebd9af61e1e8e6b3b828d5ed359aeca9d",
+      "sample": "A Riddle Song\n\nThat which eludes this verse and any verse,\n  Unheard by sharpest ear, unform’d in cl"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-261.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "4bc9df44f1ffaae8c1263437ddca2407b2b6d4b2",
+      "sample": "Excelsior\n\nWho has gone farthest? for I would go farther,\n  And who has been just? for I would be th"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-262.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "b205704465acbd4794e582631e1d4856d45e15a1",
+      "sample": "Ah Poverties, Wincings, and Sulky Retreats\n\nAh poverties, wincings, and sulky retreats,\n  Ah you foe"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-263.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "a8643b1d9e929f453d7bc83d25a1f8d9275bc66c",
+      "sample": "Thoughts\n\nOf public opinion,\n  Of a calm and cool fiat sooner or later, (how impassive! how certain\n"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-264.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "05c21092ea9f100c67d9315b5d761614b42ddd6b",
+      "sample": "Mediums\n\nThey shall arise in the States,\n  They shall report Nature, laws, physiology, and happiness"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-265.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "605d9ca69b55c55b40ed5814cb05d3222a686b0e",
+      "sample": "Weave in, My Hardy Life\n\nWeave in, weave in, my hardy life,\n  Weave yet a soldier strong and full fo"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-266.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "2706d897dca1c28c81ccf0e20108497af3f50395",
+      "sample": "Spain, 1873-74\n\nOut of the murk of heaviest clouds,\n  Out of the feudal wrecks and heap’d-up skeleto"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-267.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "9177c2e67d69a6e29e470a04917be45004067532",
+      "sample": "By Broad Potomac’s Shore\n\nBy broad Potomac’s shore, again old tongue,\n  (Still uttering, still ejacu"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-268.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "314be9e3ef1e180c9d7f3444c1322c6e01cbbe81",
+      "sample": "From Far Dakota’s Canyons [June 25, 1876]\n\nFrom far Dakota’s canyons,\n  Lands of the wild ravine, th"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-269.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "5d6ab794d6a786b8ab79737104d1f6e64a51d5d1",
+      "sample": "Old War-Dreams\n\nIn midnight sleep of many a face of anguish,\n  Of the look at first of the mortally "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-270.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "e5412cbd5fcf25c14d858eeb7d4dfe92fd6b3793",
+      "sample": "Thick-Sprinkled Bunting\n\nThick-sprinkled bunting! flag of stars!\n  Long yet your road, fateful flag—"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-271.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "2481c6a49d782a711c6f126e141037d2fa748eec",
+      "sample": "As I Walk These Broad Majestic Days\n\nAs I walk these broad majestic days of peace,\n  (For the war, t"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-272.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "9384303352c5455c0f1af571e96e28dc038b430a",
+      "sample": "A Clear Midnight\n\nThis is thy hour O Soul, thy free flight into the wordless,\n  Away from books, awa"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-273.htm.html",
+      "blockCount": 3,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 2
+      },
+      "textSha1": "30154f29750869b70424eb8e864f5ff35dfb0eb6",
+      "sample": "BOOK XXXIII. SONGS OF PARTING\n\nAs the Time Draws Nigh\n\nAs the time draws nigh glooming a cloud,\n  A "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-274.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "6ae6150c04bd553e3a1b640539aaa3fa42d56b4e",
+      "sample": "Years of the Modern\n\nYears of the modern! years of the unperform’d!\n  Your horizon rises, I see it p"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-275.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "9680e97fdd97f27b23471231dc4eae9febec9972",
+      "sample": "Ashes of Soldiers\n\nAshes of soldiers South or North,\n  As I muse retrospective murmuring a chant in "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-276.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "8a2888fcd2943f8b4f6d025b9495c4ccac7003c0",
+      "sample": "Thoughts\n\n1\n  Of these years I sing,\n  How they pass and have pass’d through convuls’d pains, as thr"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-277.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "a1aff297f7cdd19c86e03afb7ea967222738a325",
+      "sample": "Song at Sunset\n\nSplendor of ended day floating and filling me,\n  Hour prophetic, hour resuming the p"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-278.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "128b0653490ea07de1727a820ef59db9c7777856",
+      "sample": "As at Thy Portals Also Death\n\nAs at thy portals also death,\n  Entering thy sovereign, dim, illimitab"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-279.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "0e4d826cd411bfccb1d734ce3be16d53d31c80c5",
+      "sample": "My Legacy\n\nThe business man the acquirer vast,\n  After assiduous years surveying results, preparing "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-280.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "b705f8c6a779db20e9000f3bfa09bbc1b78d42c8",
+      "sample": "Pensive on Her Dead Gazing\n\nPensive on her dead gazing I heard the Mother of All,\n  Desperate on the"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-281.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "3dd745ded734a9fc2c34b79c593250c1ec28a15b",
+      "sample": "Camps of Green\n\nNor alone those camps of white, old comrades of the wars,\n  When as order’d forward,"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-282.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "06ad60460bd4d7f986d06680763f784d9168402e",
+      "sample": "The Sobbing of the Bells [Midnight, Sept. 19-20, 1881]\n\nThe sobbing of the bells, the sudden death-n"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-283.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "45833c4d64fffc3c5cdba6b21ff58f9b49a7344b",
+      "sample": "As They Draw to a Close\n\nAs they draw to a close,\n  Of what underlies the precedent songs—of my aims"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-284.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "9d45721417cac6edc3e0b82d3f050ca343054e1e",
+      "sample": "Joy, Shipmate, Joy!\n\nJoy, shipmate, Joy!\n  (Pleas’d to my soul at death I cry,)\n  Our life is closed"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-285.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "5ea5882d48ac4041315bbe1634c8dad875767d30",
+      "sample": "The Untold Want\n\nThe untold want by life and land ne’er granted,\n  Now voyager sail thou forth to se"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-286.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "7b9f374760e6e9bdb29a8ce191a2dfccda96411f",
+      "sample": "Portals\n\nWhat are those of the known but to ascend and enter the Unknown?\n  And what are those of li"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-287.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "edd92a8362e5e0ee2c79f55dd6f882e253114525",
+      "sample": "These Carols\n\nThese carols sung to cheer my passage through the world I see,\n  For completion I dedi"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-288.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "c84ac5f51c6f5dc5fc69fa71c56fbf1ec75627e9",
+      "sample": "Now Finale to the Shore\n\nNow finale to the shore,\n  Now land and life finale and farewell,\n  Now Voy"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-289.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "35eb6a373d2147ceb4a00912a4f6e5809a7ad10c",
+      "sample": "So Long!\n\nTo conclude, I announce what comes after me.\n\n  I remember I said before my leaves sprang "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-290.htm.html",
+      "blockCount": 3,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 2
+      },
+      "textSha1": "997bb243404372e01477a6d42b3c2799b7bc2e6b",
+      "sample": "BOOK XXXIV. SANDS AT SEVENTY\n\nMannahatta\n\nMy city’s fit and noble name resumed,\n  Choice aboriginal "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-291.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "b0c16547c9c8ab2b379edef24495fedbeb4a6536",
+      "sample": "Paumanok\n\nSea-beauty! stretch’d and basking!\n  One side thy inland ocean laving, broad, with copious"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-292.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "be5ddfe04fd0dc56c9e3921423660655899b1029",
+      "sample": "From Montauk Point\n\nI stand as on some mighty eagle’s beak,\n  Eastward the sea absorbing, viewing, ("
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-293.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "4b8995ab40c82056a5d87c184a203fe95e09e94a",
+      "sample": "To Those Who’ve Fail’d\n\nTo those who’ve fail’d, in aspiration vast,\n  To unnam’d soldiers fallen in "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-294.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "9148dda7ee9f3236c83ebfde111d22908a781f70",
+      "sample": "A Carol Closing Sixty-Nine\n\nA carol closing sixty-nine—a resume—a repetition,\n  My lines in joy and "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-295.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "7e97e4a996bcfeabc090ae9fa7d43305a1a972ee",
+      "sample": "The Bravest Soldiers\n\nBrave, brave were the soldiers (high named to-day) who lived through\n      the"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-296.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "f6336fd26e9521dfc8a266f1ca63abecb918e850",
+      "sample": "A Font of Type\n\nThis latent mine—these unlaunch’d voices—passionate powers,\n  Wrath, argument, or pr"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-297.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "f64fd9d6b766dfa33e6a59e12a8023bbe7011977",
+      "sample": "As I Sit Writing Here\n\nAs I sit writing here, sick and grown old,\n  Not my least burden is that duln"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-298.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "ac3b2c2dfbf7ad6fcf061af5ead0ba3ab20a9d24",
+      "sample": "My Canary Bird\n\nDid we count great, O soul, to penetrate the themes of mighty books,\n  Absorbing dee"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-299.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "1fc91b112058a0e77d982d81fa1dd38e8dca7201",
+      "sample": "Queries to My Seventieth Year\n\nApproaching, nearing, curious,\n  Thou dim, uncertain spectre—bringest"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-300.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "f8e44b353e078c67bedebf0c1daa8bdd85933699",
+      "sample": "The Wallabout Martyrs\n\nGreater than memory of Achilles or Ulysses,\n  More, more by far to thee than "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-301.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "d1f5fbd5905a7ceb6f40ea44f9108565447989c4",
+      "sample": "The First Dandelion\n\nSimple and fresh and fair from winter’s close emerging,\n  As if no artifice of "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-302.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "0347a95d27a34c7a58709185e87143e427601d1b",
+      "sample": "America\n\nCentre of equal daughters, equal sons,\n  All, all alike endear’d, grown, ungrown, young or "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-303.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "ba50e9a8477f994e3056d4a08f3e09af7d364942",
+      "sample": "Memories\n\nHow sweet the silent backward tracings!\n  The wanderings as in dreams—the meditation of ol"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-304.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "d1bab51f6c0f1357f20bfb0dcab169d69267f928",
+      "sample": "To-Day and Thee\n\nThe appointed winners in a long-stretch’d game;\n  The course of Time and nations—Eg"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-305.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "1120a248583bcf12e6e0f775beafddb7a87e18c9",
+      "sample": "After the Dazzle of Day\n\nAfter the dazzle of day is gone,\n  Only the dark, dark night shows to my ey"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-306.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "a5012d64fac0e7ed6490261fb0beb3d7ea2e4bf6",
+      "sample": "Abraham Lincoln, Born Feb. 12, 1809\n\nTo-day, from each and all, a breath of prayer—a pulse of though"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-307.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "585482779d1e20e8d8ded78f3b9a4cbe0959d2e2",
+      "sample": "Out of May’s Shows Selected\n\nApple orchards, the trees all cover’d with blossoms;\n  Wheat fields car"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-308.htm.html",
+      "blockCount": 3,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 2
+      },
+      "textSha1": "826e7a389f65f949b11598fd17550005fcf17d0a",
+      "sample": "Halcyon Days\n\nNot from successful love alone,\n  Nor wealth, nor honor’d middle age, nor victories of"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-309.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "cdda34d8cc8027b21ed07fb617c90bce6249b8bf",
+      "sample": "Election Day, November, 1884\n\nIf I should need to name, O Western World, your powerfulest scene and "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-310.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "93240f9225b177e18a578e371e31c8e971a70af4",
+      "sample": "With Husky-Haughty Lips, O Sea!\n\nWith husky-haughty lips, O sea!\n  Where day and night I wend thy su"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-311.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "2bf048a6cb7fa0a410e5057d406291947187c125",
+      "sample": "Death of General Grant\n\nAs one by one withdraw the lofty actors,\n  From that great play on history’s"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-312.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "f98f985e3e08691265a72b97b9d80f9301b73bd4",
+      "sample": "Red Jacket (From Aloft)\n\nUpon this scene, this show,\n  Yielded to-day by fashion, learning, wealth,\n"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-313.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "77bfbddfc1beb406f51ebc0c489cddd06e5dc7ed",
+      "sample": "Washington’s Monument February, 1885\n\nAh, not this marble, dead and cold:\n  Far from its base and sh"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-314.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "575ab5a7ddd35e7251f77064e258e9dc74f72e76",
+      "sample": "Of That Blithe Throat of Thine\n\nOf that blithe throat of thine from arctic bleak and blank,\n  I’ll m"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-315.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "11a2183fdf6ac65ace1af7e5bacb1fd3716d7292",
+      "sample": "Broadway\n\nWhat hurrying human tides, or day or night!\n  What passions, winnings, losses, ardors, swi"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-316.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "8cf4b51f8fdd4da7ecde056ffe02a753e12b0661",
+      "sample": "To Get the Final Lilt of Songs\n\nTo get the final lilt of songs,\n  To penetrate the inmost lore of po"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-317.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "45ec76c91f5e2d2e7cb8ef49007abe4033b4cf4c",
+      "sample": "Old Salt Kossabone\n\nFar back, related on my mother’s side,\n  Old Salt Kossabone, I’ll tell you how h"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-318.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "066d797a008247741d1b009fbcf3b22b270fd538",
+      "sample": "The Dead Tenor\n\nAs down the stage again,\n  With Spanish hat and plumes, and gait inimitable,\n  Back "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-319.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "12144213b856344dad0e8d06982d1344e5a12491",
+      "sample": "Continuities\n\nNothing is ever really lost, or can be lost,\n  No birth, identity, form—no object of t"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-320.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "8e4bb577209d13fb0b7f35aa6cdc7731f5de9e2c",
+      "sample": "Yonnondio\n\nA song, a poem of itself—the word itself a dirge,\n  Amid the wilds, the rocks, the storm "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-321.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "576f6f5f013ffda2762a48ddf5f39a2d448685da",
+      "sample": "Life\n\nEver the undiscouraged, resolute, struggling soul of man;\n  (Have former armies fail’d? then w"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-322.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "c410b6b349dc526b697e0ba339bdfc98f3ea1746",
+      "sample": "“Going Somewhere”\n\nMy science-friend, my noblest woman-friend,\n  (Now buried in an English grave—and"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-323.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "9f91de92c07f2c7457fd36be972d5bab5fd7ffe7",
+      "sample": "Small the Theme of My Chant\n\nSmall the theme of my Chant, yet the greatest—namely, One’s-Self—\n     "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-324.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "e44eb16c6d149268110e06b579e57a811e556d1e",
+      "sample": "True Conquerors\n\nOld farmers, travelers, workmen (no matter how crippled or bent,)\n  Old sailors, ou"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-325.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "0a05632b4824abc4e31f067543a28226ee643b80",
+      "sample": "The United States to Old World Critics\n\nHere first the duties of to-day, the lessons of the concrete"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-326.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "bcda84c9adb5daa6283e9877df47413c076a4756",
+      "sample": "The Calming Thought of All\n\nThat coursing on, whate’er men’s speculations,\n  Amid the changing schoo"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-327.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "576558b943c81cac448ff23293ca86f94239164c",
+      "sample": "Thanks in Old Age\n\nThanks in old age—thanks ere I go,\n  For health, the midday sun, the impalpable a"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-328.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "39b446f058c9312a91c185a1d037628a3c627dc1",
+      "sample": "Life and Death\n\nThe two old, simple problems ever intertwined,\n  Close home, elusive, present, baffl"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-329.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "240b91c21433fb5e2a7f6088928cea7ff92c6550",
+      "sample": "The Voice of the Rain\n\nAnd who art thou? said I to the soft-falling shower,\n  Which, strange to tell"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-330.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "9072221c0a0a6e745737398d46c7b2a240940cbd",
+      "sample": "Soon Shall the Winter’s Foil Be Here\n\nSoon shall the winter’s foil be here;\n  Soon shall these icy l"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-331.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "ba14ef8351f04b99dbf3b95ffd354c571fad47aa",
+      "sample": "While Not the Past Forgetting\n\nWhile not the past forgetting,\n  To-day, at least, contention sunk en"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-332.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "521e6518f6656eb86f5c7b22d19eb0454e6cfa22",
+      "sample": "The Dying Veteran\n\nAmid these days of order, ease, prosperity,\n  Amid the current songs of beauty, p"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-333.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "ee42278e8b1b2f13ed8966961e6b327d4ad66dee",
+      "sample": "Stronger Lessons\n\nHave you learn’d lessons only of those who admired you, and were\n      tender with"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-334.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "bb11d2d85d576f5d8d8c56f8926882c6641cd7c9",
+      "sample": "A Prairie Sunset\n\nShot gold, maroon and violet, dazzling silver, emerald, fawn,\n  The earth’s whole "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-335.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "f5ab93ae025bfb3747896afd33fec3835c200d30",
+      "sample": "Twenty Years\n\nDown on the ancient wharf, the sand, I sit, with a new-comer chatting:\n  He shipp’d as"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-336.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "03c4471a886f1af3f51b35b95ba21b3c7efec104",
+      "sample": "Orange Buds by Mail from Florida\n\nA lesser proof than old Voltaire’s, yet greater,\n  Proof of this p"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-337.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "5b1654e0c387090d7ae2ed3d165d9ee756519698",
+      "sample": "Twilight\n\nThe soft voluptuous opiate shades,\n  The sun just gone, the eager light dispell’d—(I too w"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-338.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "337b35293b9464f8d425765341c81613a75fa634",
+      "sample": "You Lingering Sparse Leaves of Me\n\nYou lingering sparse leaves of me on winter-nearing boughs,\n  And"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-339.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "617586fea068b55183605e1d9b4a7eb969928f59",
+      "sample": "Not Meagre, Latent Boughs Alone\n\nNot meagre, latent boughs alone, O songs! (scaly and bare, like\n   "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-340.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "487458c6f197d3618a2383d65cbebb6af109d457",
+      "sample": "The Dead Emperor\n\nTo-day, with bending head and eyes, thou, too, Columbia,\n  Less for the mighty cro"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-341.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "243e532501c08547f452a906da57edb5d43aa113",
+      "sample": "As the Greek’s Signal Flame\n\nAs the Greek’s signal flame, by antique records told,\n  Rose from the h"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-342.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "38be6b9193c07f5bdb1cb789f58021d059f82a68",
+      "sample": "The Dismantled Ship\n\nIn some unused lagoon, some nameless bay,\n  On sluggish, lonesome waters, ancho"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-343.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "9d3911875e2d70371cdd3fbe6ab24172059b8f3d",
+      "sample": "Now Precedent Songs, Farewell\n\nNow precedent songs, farewell—by every name farewell,\n  (Trains of a "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-344.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "08caf014677e774b610199b35c12b24352af6c2f",
+      "sample": "An Evening Lull\n\nAfter a week of physical anguish,\n  Unrest and pain, and feverish heat,\n  Toward th"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-345.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "2b35a90029f60b19428e811e1d229a2987141060",
+      "sample": "Old Age’s Lambent Peaks\n\nThe touch of flame—the illuminating fire—the loftiest look at last,\n  O’er "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-346.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "995f920fcb8402406cec0a07e6c65de4576cfd98",
+      "sample": "After the Supper and Talk\n\nAfter the supper and talk—after the day is done,\n  As a friend from frien"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-347.htm.html",
+      "blockCount": 3,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 2
+      },
+      "textSha1": "bfcece6b32512e08bb79f598854a0d2cdb8211c1",
+      "sample": "BOOKXXXV. GOOD-BYE MY FANCY\n\nSail out for Good, Eidolon Yacht!\n\nHeave the anchor short!\n  Raise main"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-348.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "7f651aab47e3d37e5e6e4a78d0833c6e6fdec849",
+      "sample": "Lingering Last Drops\n\nAnd whence and why come you?\n\n  We know not whence, (was the answer,)\n  We onl"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-349.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "1bc885b39018c392a4f6a3c32912e95b22428d13",
+      "sample": "Good-Bye My Fancy\n\nGood-bye my fancy—(I had a word to say,\n  But ’tis not quite the time—The best of"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-350.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "8d90401d751f8220d86a63abd83e946c95e5e5eb",
+      "sample": "On, on the Same, Ye Jocund Twain!\n\nOn, on the same, ye jocund twain!\n  My life and recitative, conta"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-351.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "4a34d6ed1db4da35490a9807b985e19e5284ef1c",
+      "sample": "MY 71st Year\n\nAfter surmounting three-score and ten,\n  With all their chances, changes, losses, sorr"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-352.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "285a8bf1c29501449fafb248f62c891950350927",
+      "sample": "Apparitions\n\nA vague mist hanging ’round half the pages:\n  (Sometimes how strange and clear to the s"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-353.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "2ff3acc5adf0625e32083d05deaa775340c01626",
+      "sample": "The Pallid Wreath\n\nSomehow I cannot let it go yet, funeral though it is,\n  Let it remain back there "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-354.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "07d389e431a9cb56d6998c218dc168546a7db609",
+      "sample": "An Ended Day\n\nThe soothing sanity and blitheness of completion,\n  The pomp and hurried contest-glare"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-355.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "cc1038fd364c56fa277c8f6f5fbc8ef1e65030ec",
+      "sample": "Old Age’s Ship & Crafty Death’s\n\nFrom east and west across the horizon’s edge,\n  Two mighty masterfu"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-356.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "54f1bd94d3bb8eb265dcf3177281753042ed8203",
+      "sample": "To the Pending Year\n\nHave I no weapon-word for thee—some message brief and fierce?\n  (Have I fought "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-357.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "14cacada7747da77f0e6fa08bd90a9307fdda931",
+      "sample": "Shakspere-Bacon’s Cipher\n\nI doubt it not—then more, far more;\n  In each old song bequeath’d—in every"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-358.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "33f98f22efa8e31f2b9b6accccda2a27a3532ee9",
+      "sample": "Long, Long Hence\n\nAfter a long, long course, hundreds of years, denials,\n  Accumulations, rous’d lov"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-359.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "a32c3ba6e691bedcbda31e615a4cb621dc789c8e",
+      "sample": "Bravo, Paris Exposition!\n\nAdd to your show, before you close it, France,\n  With all the rest, visibl"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-360.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "e2d8cf7633a5605034583fe60dae15b5f4fda8a8",
+      "sample": "Interpolation Sounds\n\nOver and through the burial chant,\n  Organ and solemn service, sermon, bending"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-361.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "696d5c43c7d9808d16a5e33221b548946318b3f8",
+      "sample": "To the Sun-Set Breeze\n\nAh, whispering, something again, unseen,\n  Where late this heated day thou en"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-362.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "80ef96916541e427e53df2934fa77481b5955f4a",
+      "sample": "Old Chants\n\nAn ancient song, reciting, ending,\n  Once gazing toward thee, Mother of All,\n  Musing, s"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-363.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "69011c51cdafed431318c8631f3af6b84cf0c4db",
+      "sample": "A Christmas Greeting\n\nWelcome, Brazilian brother—thy ample place is ready;\n  A loving hand—a smile f"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-364.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "6518d568854ff790b958cababa99ba1c71229784",
+      "sample": "Sounds of the Winter\n\nSounds of the winter too,\n  Sunshine upon the mountains—many a distant strain\n"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-365.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "8c78419447015ddfb938a9bac04de3eeba4a97ff",
+      "sample": "A Twilight Song\n\nAs I sit in twilight late alone by the flickering oak-flame,\n  Musing on long-pass’"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-366.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "933c1bb36ff5fbdd7051b9c394c32577c2240fad",
+      "sample": "When the Full-Grown Poet Came\n\nWhen the full-grown poet came,\n  Out spake pleased Nature (the round "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-367.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "9796058fae39f244862eb4f71272ecb8d39f3168",
+      "sample": "Osceola\n\nWhen his hour for death had come,\n  He slowly rais’d himself from the bed on the floor,\n  D"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-368.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "465ac9e27213419016dbb4d5ffbd07ed16a01157",
+      "sample": "A Voice from Death\n\nA voice from Death, solemn and strange, in all his sweep and power,\n  With sudde"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-369.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "c2ec5bb93a1b4771d6e4d17aa3b9d9620aaf914f",
+      "sample": "A Persian Lesson\n\nFor his o’erarching and last lesson the greybeard sufi,\n  In the fresh scent of th"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-370.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "782f5b9b557e8e28f45c4a417abfd012a2209ab2",
+      "sample": "The Commonplace\n\nThe commonplace I sing;\n  How cheap is health! how cheap nobility!\n  Abstinence, no"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-371.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "b49581b14052b5c4baf110cb893642c448fefa35",
+      "sample": "“The Rounded Catalogue Divine Complete”\n\nThe devilish and the dark, the dying and diseas’d,\n  The co"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-372.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "b8144d31857dbf03f08b897418e11489a4b7c12d",
+      "sample": "Mirages\n\nMore experiences and sights, stranger, than you’d think for;\n  Times again, now mostly just"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-373.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "bd582fbdbeec6bb063258807b8a1a93516c8d70f",
+      "sample": "L. of G.’s Purport\n\nNot to exclude or demarcate, or pick out evils from their formidable\n      masse"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-374.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "002c731dbe8e464d745c8993bc97470acee80731",
+      "sample": "The Unexpress’d\n\nHow dare one say it?\n  After the cycles, poems, singers, plays,\n  Vaunted Ionia’s, "
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-375.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "815178d20ed5c94d115f4a9055b935f7acf4d74a",
+      "sample": "Grand Is the Seen\n\nGrand is the seen, the light, to me—grand are the sky and stars,\n  Grand is the e"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-376.htm.html",
+      "blockCount": 2,
+      "kinds": {
+        "heading": 1,
+        "paragraph": 1
+      },
+      "textSha1": "581cbbf68f5f1d9e2cec259fbdc2b56398c6d888",
+      "sample": "Unseen Buds\n\nUnseen buds, infinite, hidden well,\n  Under the snow and ice, under the darkness, in ev"
+    },
+    {
+      "href": "OEBPS/4415953213239441802_1322-h-377.htm.html",
+      "blockCount": 9,
+      "kinds": {
+        "heading": 2,
+        "paragraph": 3,
+        "list_item": 4
+      },
+      "textSha1": "3c7ff310d724dc762c2ad826d6a964d26709a996",
+      "sample": "Good-Bye My Fancy!\n\nGood-bye my Fancy!\n  Farewell dear mate, dear love!\n  I’m going away, I know not"
+    }
+  ]
+}

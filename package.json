@@ -1,8 +1,28 @@
 {
   "name": "@abfcode/spine",
   "version": "0.2.0",
-  "description": "In-browser EPUB parser — a TypeScript port of Spine.",
+  "description": "Fast, dependency-light EPUB parser for browsers and beyond: structured blocks, normalized TOC, metadata, chunking, anchors.",
   "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ABFCode/spine-ts.git"
+  },
+  "homepage": "https://github.com/ABFCode/spine-ts#readme",
+  "bugs": {
+    "url": "https://github.com/ABFCode/spine-ts/issues"
+  },
+  "keywords": [
+    "epub",
+    "epub2",
+    "epub3",
+    "ebook",
+    "parser",
+    "toc",
+    "ncx",
+    "chunking",
+    "rag",
+    "browser"
+  ],
   "type": "module",
   "main": "./dist/index.js",
   "module": "./dist/index.js",

@@ -1,0 +1,1030 @@
+{
+  "metadata": {
+    "title": "Moby Dick; Or, The Whale",
+    "authors": [
+      "Herman Melville"
+    ],
+    "language": "en"
+  },
+  "warnings": [],
+  "spineLength": 28,
+  "toc": [
+    {
+      "depth": 0,
+      "label": "MOBY-DICK; or, THE WHALE.",
+      "href": "OEBPS/8047383309311746791_2701-h-0.htm.html#pgepubid00000"
+    },
+    {
+      "depth": 0,
+      "label": "Original Transcriber’s Notes:",
+      "href": "OEBPS/8047383309311746791_2701-h-0.htm.html#pgepubid00001"
+    },
+    {
+      "depth": 0,
+      "label": "ETYMOLOGY.",
+      "href": "OEBPS/8047383309311746791_2701-h-0.htm.html#pgepubid00002"
+    },
+    {
+      "depth": 1,
+      "label": "(Supplied by a Late Consumptive Usher to a Grammar School.)",
+      "href": "OEBPS/8047383309311746791_2701-h-0.htm.html#pgepubid00003"
+    },
+    {
+      "depth": 0,
+      "label": "EXTRACTS. (Supplied by a Sub-Sub-Librarian).",
+      "href": "OEBPS/8047383309311746791_2701-h-0.htm.html#pgepubid00004"
+    },
+    {
+      "depth": 1,
+      "label": "EXTRACTS.",
+      "href": "OEBPS/8047383309311746791_2701-h-0.htm.html#pgepubid00005"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 1. Loomings.",
+      "href": "OEBPS/8047383309311746791_2701-h-1.htm.html#pgepubid00006"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 2. The Carpet-Bag.",
+      "href": "OEBPS/8047383309311746791_2701-h-1.htm.html#pgepubid00007"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 3. The Spouter-Inn.",
+      "href": "OEBPS/8047383309311746791_2701-h-1.htm.html#pgepubid00008"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 4. The Counterpane.",
+      "href": "OEBPS/8047383309311746791_2701-h-2.htm.html#pgepubid00009"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 5. Breakfast.",
+      "href": "OEBPS/8047383309311746791_2701-h-2.htm.html#pgepubid00010"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 6. The Street.",
+      "href": "OEBPS/8047383309311746791_2701-h-2.htm.html#pgepubid00011"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 7. The Chapel.",
+      "href": "OEBPS/8047383309311746791_2701-h-2.htm.html#pgepubid00012"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 8. The Pulpit.",
+      "href": "OEBPS/8047383309311746791_2701-h-2.htm.html#pgepubid00013"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 9. The Sermon.",
+      "href": "OEBPS/8047383309311746791_2701-h-2.htm.html#pgepubid00014"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 10. A Bosom Friend.",
+      "href": "OEBPS/8047383309311746791_2701-h-3.htm.html#pgepubid00015"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 11. Nightgown.",
+      "href": "OEBPS/8047383309311746791_2701-h-3.htm.html#pgepubid00016"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 12. Biographical.",
+      "href": "OEBPS/8047383309311746791_2701-h-3.htm.html#pgepubid00017"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 13. Wheelbarrow.",
+      "href": "OEBPS/8047383309311746791_2701-h-3.htm.html#pgepubid00018"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 14. Nantucket.",
+      "href": "OEBPS/8047383309311746791_2701-h-3.htm.html#pgepubid00019"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 15. Chowder.",
+      "href": "OEBPS/8047383309311746791_2701-h-3.htm.html#pgepubid00020"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 16. The Ship.",
+      "href": "OEBPS/8047383309311746791_2701-h-3.htm.html#pgepubid00021"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 17. The Ramadan.",
+      "href": "OEBPS/8047383309311746791_2701-h-4.htm.html#pgepubid00022"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 18. His Mark.",
+      "href": "OEBPS/8047383309311746791_2701-h-4.htm.html#pgepubid00023"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 19. The Prophet.",
+      "href": "OEBPS/8047383309311746791_2701-h-4.htm.html#pgepubid00024"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 20. All Astir.",
+      "href": "OEBPS/8047383309311746791_2701-h-4.htm.html#pgepubid00025"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 21. Going Aboard.",
+      "href": "OEBPS/8047383309311746791_2701-h-4.htm.html#pgepubid00026"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 22. Merry Christmas.",
+      "href": "OEBPS/8047383309311746791_2701-h-5.htm.html#pgepubid00027"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 23. The Lee Shore.",
+      "href": "OEBPS/8047383309311746791_2701-h-5.htm.html#pgepubid00028"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 24. The Advocate.",
+      "href": "OEBPS/8047383309311746791_2701-h-5.htm.html#pgepubid00029"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 25. Postscript.",
+      "href": "OEBPS/8047383309311746791_2701-h-5.htm.html#pgepubid00030"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 26. Knights and Squires.",
+      "href": "OEBPS/8047383309311746791_2701-h-5.htm.html#pgepubid00031"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 27. Knights and Squires.",
+      "href": "OEBPS/8047383309311746791_2701-h-5.htm.html#pgepubid00032"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 28. Ahab.",
+      "href": "OEBPS/8047383309311746791_2701-h-5.htm.html#pgepubid00033"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 29. Enter Ahab; to Him, Stubb.",
+      "href": "OEBPS/8047383309311746791_2701-h-6.htm.html#pgepubid00034"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 30. The Pipe.",
+      "href": "OEBPS/8047383309311746791_2701-h-6.htm.html#pgepubid00035"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 31. Queen Mab.",
+      "href": "OEBPS/8047383309311746791_2701-h-6.htm.html#pgepubid00036"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 32. Cetology.",
+      "href": "OEBPS/8047383309311746791_2701-h-6.htm.html#pgepubid00037"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 33. The Specksnyder.",
+      "href": "OEBPS/8047383309311746791_2701-h-7.htm.html#pgepubid00038"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 34. The Cabin-Table.",
+      "href": "OEBPS/8047383309311746791_2701-h-7.htm.html#pgepubid00039"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 35. The Mast-Head.",
+      "href": "OEBPS/8047383309311746791_2701-h-7.htm.html#pgepubid00040"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 36. The Quarter-Deck.",
+      "href": "OEBPS/8047383309311746791_2701-h-7.htm.html#pgepubid00041"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 37. Sunset.",
+      "href": "OEBPS/8047383309311746791_2701-h-8.htm.html#pgepubid00042"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 38. Dusk.",
+      "href": "OEBPS/8047383309311746791_2701-h-8.htm.html#pgepubid00043"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 39. First Night-Watch.",
+      "href": "OEBPS/8047383309311746791_2701-h-8.htm.html#pgepubid00044"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 40. Midnight, Forecastle.",
+      "href": "OEBPS/8047383309311746791_2701-h-8.htm.html#pgepubid00045"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 41. Moby Dick.",
+      "href": "OEBPS/8047383309311746791_2701-h-8.htm.html#pgepubid00046"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 42. The Whiteness of the Whale.",
+      "href": "OEBPS/8047383309311746791_2701-h-8.htm.html#pgepubid00047"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 43. Hark!",
+      "href": "OEBPS/8047383309311746791_2701-h-9.htm.html#pgepubid00048"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 44. The Chart.",
+      "href": "OEBPS/8047383309311746791_2701-h-9.htm.html#pgepubid00049"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 45. The Affidavit.",
+      "href": "OEBPS/8047383309311746791_2701-h-9.htm.html#pgepubid00050"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 46. Surmises.",
+      "href": "OEBPS/8047383309311746791_2701-h-9.htm.html#pgepubid00051"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 47. The Mat-Maker.",
+      "href": "OEBPS/8047383309311746791_2701-h-9.htm.html#pgepubid00052"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 48. The First Lowering.",
+      "href": "OEBPS/8047383309311746791_2701-h-10.htm.html#pgepubid00053"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 49. The Hyena.",
+      "href": "OEBPS/8047383309311746791_2701-h-10.htm.html#pgepubid00054"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 50. Ahab’s Boat and Crew. Fedallah.",
+      "href": "OEBPS/8047383309311746791_2701-h-10.htm.html#pgepubid00055"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 51. The Spirit-Spout.",
+      "href": "OEBPS/8047383309311746791_2701-h-10.htm.html#pgepubid00056"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 52. The Albatross.",
+      "href": "OEBPS/8047383309311746791_2701-h-11.htm.html#pgepubid00057"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 53. The Gam.",
+      "href": "OEBPS/8047383309311746791_2701-h-11.htm.html#pgepubid00058"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 54. The Town-Ho’s Story.",
+      "href": "OEBPS/8047383309311746791_2701-h-11.htm.html#pgepubid00059"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 55. Of the Monstrous Pictures of Whales.",
+      "href": "OEBPS/8047383309311746791_2701-h-12.htm.html#pgepubid00060"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 56. Of the Less Erroneous Pictures of Whales, and the True Pictures of Whaling Scenes.",
+      "href": "OEBPS/8047383309311746791_2701-h-12.htm.html#pgepubid00061"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 57. Of Whales in Paint; in Teeth; in Wood; in Sheet-Iron; in Stone; in Mountains; in Stars.",
+      "href": "OEBPS/8047383309311746791_2701-h-12.htm.html#pgepubid00062"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 58. Brit.",
+      "href": "OEBPS/8047383309311746791_2701-h-12.htm.html#pgepubid00063"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 59. Squid.",
+      "href": "OEBPS/8047383309311746791_2701-h-12.htm.html#pgepubid00064"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 60. The Line.",
+      "href": "OEBPS/8047383309311746791_2701-h-12.htm.html#pgepubid00065"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 61. Stubb Kills a Whale.",
+      "href": "OEBPS/8047383309311746791_2701-h-13.htm.html#pgepubid00066"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 62. The Dart.",
+      "href": "OEBPS/8047383309311746791_2701-h-13.htm.html#pgepubid00067"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 63. The Crotch.",
+      "href": "OEBPS/8047383309311746791_2701-h-13.htm.html#pgepubid00068"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 64. Stubb’s Supper.",
+      "href": "OEBPS/8047383309311746791_2701-h-13.htm.html#pgepubid00069"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 65. The Whale as a Dish.",
+      "href": "OEBPS/8047383309311746791_2701-h-13.htm.html#pgepubid00070"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 66. The Shark Massacre.",
+      "href": "OEBPS/8047383309311746791_2701-h-13.htm.html#pgepubid00071"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 67. Cutting In.",
+      "href": "OEBPS/8047383309311746791_2701-h-14.htm.html#pgepubid00072"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 68. The Blanket.",
+      "href": "OEBPS/8047383309311746791_2701-h-14.htm.html#pgepubid00073"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 69. The Funeral.",
+      "href": "OEBPS/8047383309311746791_2701-h-14.htm.html#pgepubid00074"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 70. The Sphynx.",
+      "href": "OEBPS/8047383309311746791_2701-h-14.htm.html#pgepubid00075"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 71. The Jeroboam’s Story.",
+      "href": "OEBPS/8047383309311746791_2701-h-14.htm.html#pgepubid00076"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 72. The Monkey-Rope.",
+      "href": "OEBPS/8047383309311746791_2701-h-14.htm.html#pgepubid00077"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 73. Stubb and Flask kill a Right Whale; and Then Have a Talk over Him.",
+      "href": "OEBPS/8047383309311746791_2701-h-14.htm.html#pgepubid00078"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 74. The Sperm Whale’s Head—Contrasted View.",
+      "href": "OEBPS/8047383309311746791_2701-h-15.htm.html#pgepubid00079"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 75. The Right Whale’s Head—Contrasted View.",
+      "href": "OEBPS/8047383309311746791_2701-h-15.htm.html#pgepubid00080"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 76. The Battering-Ram.",
+      "href": "OEBPS/8047383309311746791_2701-h-15.htm.html#pgepubid00081"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 77. The Great Heidelburgh Tun.",
+      "href": "OEBPS/8047383309311746791_2701-h-15.htm.html#pgepubid00082"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 78. Cistern and Buckets.",
+      "href": "OEBPS/8047383309311746791_2701-h-15.htm.html#pgepubid00083"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 79. The Prairie.",
+      "href": "OEBPS/8047383309311746791_2701-h-15.htm.html#pgepubid00084"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 80. The Nut.",
+      "href": "OEBPS/8047383309311746791_2701-h-15.htm.html#pgepubid00085"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 81. The Pequod Meets The Virgin.",
+      "href": "OEBPS/8047383309311746791_2701-h-16.htm.html#pgepubid00086"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 82. The Honor and Glory of Whaling.",
+      "href": "OEBPS/8047383309311746791_2701-h-16.htm.html#pgepubid00087"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 83. Jonah Historically Regarded.",
+      "href": "OEBPS/8047383309311746791_2701-h-16.htm.html#pgepubid00088"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 84. Pitchpoling.",
+      "href": "OEBPS/8047383309311746791_2701-h-16.htm.html#pgepubid00089"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 85. The Fountain.",
+      "href": "OEBPS/8047383309311746791_2701-h-16.htm.html#pgepubid00090"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 86. The Tail.",
+      "href": "OEBPS/8047383309311746791_2701-h-17.htm.html#pgepubid00091"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 87. The Grand Armada.",
+      "href": "OEBPS/8047383309311746791_2701-h-17.htm.html#pgepubid00092"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 88. Schools and Schoolmasters.",
+      "href": "OEBPS/8047383309311746791_2701-h-17.htm.html#pgepubid00093"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 89. Fast-Fish and Loose-Fish.",
+      "href": "OEBPS/8047383309311746791_2701-h-18.htm.html#pgepubid00094"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 90. Heads or Tails.",
+      "href": "OEBPS/8047383309311746791_2701-h-18.htm.html#pgepubid00095"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 91. The Pequod Meets The Rose-Bud.",
+      "href": "OEBPS/8047383309311746791_2701-h-18.htm.html#pgepubid00096"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 92. Ambergris.",
+      "href": "OEBPS/8047383309311746791_2701-h-18.htm.html#pgepubid00097"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 93. The Castaway.",
+      "href": "OEBPS/8047383309311746791_2701-h-18.htm.html#pgepubid00098"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 94. A Squeeze of the Hand.",
+      "href": "OEBPS/8047383309311746791_2701-h-19.htm.html#pgepubid00099"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 95. The Cassock.",
+      "href": "OEBPS/8047383309311746791_2701-h-19.htm.html#pgepubid00100"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 96. The Try-Works.",
+      "href": "OEBPS/8047383309311746791_2701-h-19.htm.html#pgepubid00101"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 97. The Lamp.",
+      "href": "OEBPS/8047383309311746791_2701-h-19.htm.html#pgepubid00102"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 98. Stowing Down and Clearing Up.",
+      "href": "OEBPS/8047383309311746791_2701-h-19.htm.html#pgepubid00103"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 99. The Doubloon.",
+      "href": "OEBPS/8047383309311746791_2701-h-19.htm.html#pgepubid00104"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 100. Leg and Arm.",
+      "href": "OEBPS/8047383309311746791_2701-h-19.htm.html#pgepubid00105"
+    },
+    {
+      "depth": 1,
+      "label": "The Pequod, of Nantucket, Meets the Samuel Enderby, of London.",
+      "href": "OEBPS/8047383309311746791_2701-h-19.htm.html#pgepubid00106"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 101. The Decanter.",
+      "href": "OEBPS/8047383309311746791_2701-h-20.htm.html#pgepubid00107"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 102. A Bower in the Arsacides.",
+      "href": "OEBPS/8047383309311746791_2701-h-20.htm.html#pgepubid00108"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 103. Measurement of The Whale’s Skeleton.",
+      "href": "OEBPS/8047383309311746791_2701-h-20.htm.html#pgepubid00109"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 104. The Fossil Whale.",
+      "href": "OEBPS/8047383309311746791_2701-h-20.htm.html#pgepubid00110"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 105. Does the Whale’s Magnitude Diminish?—Will He Perish?",
+      "href": "OEBPS/8047383309311746791_2701-h-20.htm.html#pgepubid00111"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 106. Ahab’s Leg.",
+      "href": "OEBPS/8047383309311746791_2701-h-20.htm.html#pgepubid00112"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 107. The Carpenter.",
+      "href": "OEBPS/8047383309311746791_2701-h-21.htm.html#pgepubid00113"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 108. Ahab and the Carpenter.",
+      "href": "OEBPS/8047383309311746791_2701-h-21.htm.html#pgepubid00114"
+    },
+    {
+      "depth": 1,
+      "label": "The Deck—First Night Watch.",
+      "href": "OEBPS/8047383309311746791_2701-h-21.htm.html#pgepubid00115"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 109. Ahab and Starbuck in the Cabin.",
+      "href": "OEBPS/8047383309311746791_2701-h-21.htm.html#pgepubid00116"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 110. Queequeg in His Coffin.",
+      "href": "OEBPS/8047383309311746791_2701-h-21.htm.html#pgepubid00117"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 111. The Pacific.",
+      "href": "OEBPS/8047383309311746791_2701-h-21.htm.html#pgepubid00118"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 112. The Blacksmith.",
+      "href": "OEBPS/8047383309311746791_2701-h-21.htm.html#pgepubid00119"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 113. The Forge.",
+      "href": "OEBPS/8047383309311746791_2701-h-22.htm.html#pgepubid00120"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 114. The Gilder.",
+      "href": "OEBPS/8047383309311746791_2701-h-22.htm.html#pgepubid00121"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 115. The Pequod Meets The Bachelor.",
+      "href": "OEBPS/8047383309311746791_2701-h-22.htm.html#pgepubid00122"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 116. The Dying Whale.",
+      "href": "OEBPS/8047383309311746791_2701-h-22.htm.html#pgepubid00123"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 117. The Whale Watch.",
+      "href": "OEBPS/8047383309311746791_2701-h-22.htm.html#pgepubid00124"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 118. The Quadrant.",
+      "href": "OEBPS/8047383309311746791_2701-h-22.htm.html#pgepubid00125"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 119. The Candles.",
+      "href": "OEBPS/8047383309311746791_2701-h-22.htm.html#pgepubid00126"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 120. The Deck Towards the End of the First Night Watch.",
+      "href": "OEBPS/8047383309311746791_2701-h-23.htm.html#pgepubid00127"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 121. Midnight.—The Forecastle Bulwarks.",
+      "href": "OEBPS/8047383309311746791_2701-h-23.htm.html#pgepubid00128"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 122. Midnight Aloft.—Thunder and Lightning.",
+      "href": "OEBPS/8047383309311746791_2701-h-23.htm.html#pgepubid00129"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 123. The Musket.",
+      "href": "OEBPS/8047383309311746791_2701-h-23.htm.html#pgepubid00130"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 124. The Needle.",
+      "href": "OEBPS/8047383309311746791_2701-h-23.htm.html#pgepubid00131"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 125. The Log and Line.",
+      "href": "OEBPS/8047383309311746791_2701-h-23.htm.html#pgepubid00132"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 126. The Life-Buoy.",
+      "href": "OEBPS/8047383309311746791_2701-h-23.htm.html#pgepubid00133"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 127. The Deck.",
+      "href": "OEBPS/8047383309311746791_2701-h-23.htm.html#pgepubid00134"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 128. The Pequod Meets The Rachel.",
+      "href": "OEBPS/8047383309311746791_2701-h-23.htm.html#pgepubid00135"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 129. The Cabin.",
+      "href": "OEBPS/8047383309311746791_2701-h-24.htm.html#pgepubid00136"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 130. The Hat.",
+      "href": "OEBPS/8047383309311746791_2701-h-24.htm.html#pgepubid00137"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 131. The Pequod Meets The Delight.",
+      "href": "OEBPS/8047383309311746791_2701-h-24.htm.html#pgepubid00138"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 132. The Symphony.",
+      "href": "OEBPS/8047383309311746791_2701-h-24.htm.html#pgepubid00139"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 133. The Chase—First Day.",
+      "href": "OEBPS/8047383309311746791_2701-h-24.htm.html#pgepubid00140"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 134. The Chase—Second Day.",
+      "href": "OEBPS/8047383309311746791_2701-h-25.htm.html#pgepubid00141"
+    },
+    {
+      "depth": 0,
+      "label": "CHAPTER 135. The Chase.—Third Day.",
+      "href": "OEBPS/8047383309311746791_2701-h-25.htm.html#pgepubid00142"
+    },
+    {
+      "depth": 0,
+      "label": "Epilogue",
+      "href": "OEBPS/8047383309311746791_2701-h-26.htm.html#pgepubid00143"
+    },
+    {
+      "depth": 1,
+      "label": "“AND I ONLY AM ESCAPED ALONE TO TELL THEE” Job.",
+      "href": "OEBPS/8047383309311746791_2701-h-26.htm.html#pgepubid00144"
+    },
+    {
+      "depth": 0,
+      "label": "THE FULL PROJECT GUTENBERG™ LICENSE",
+      "href": "OEBPS/8047383309311746791_2701-h-26.htm.html#pg-footer-heading"
+    }
+  ],
+  "chunkCount": 2817,
+  "fullTextSha1": "2b29d8a22aefbd0386b898327119795113ded821",
+  "sections": [
+    {
+      "href": "OEBPS/wrap0000.html",
+      "blockCount": 1,
+      "kinds": {
+        "paragraph": 1
+      },
+      "textSha1": "bcf399308732f6113aebe29311b1f286b681d073",
+      "sample": "[image]"
+    },
+    {
+      "href": "OEBPS/8047383309311746791_2701-h-0.htm.html",
+      "blockCount": 241,
+      "kinds": {
+        "heading": 8,
+        "paragraph": 89,
+        "hr": 2,
+        "blockquote": 141,
+        "table": 1
+      },
+      "textSha1": "634d8ca453d859d1745d2ce2d3ebf0c04c5dc8b9",
+      "sample": "The Project Gutenberg eBook of Moby Dick; Or, The Whale\n\nThis eBook is for the use of anyone anywher"
+    },
+    {
+      "href": "OEBPS/8047383309311746791_2701-h-1.htm.html",
+      "blockCount": 110,
+      "kinds": {
+        "paragraph": 107,
+        "heading": 3
+      },
+      "textSha1": "e2eb051f556f40b253c71d6cde7a8660f46efae3",
+      "sample": "CHAPTER 1. Loomings.\n\nCall me Ishmael. Some years ago—never mind how long precisely—having little or"
+    },
+    {
+      "href": "OEBPS/8047383309311746791_2701-h-2.htm.html",
+      "blockCount": 82,
+      "kinds": {
+        "paragraph": 76,
+        "heading": 6
+      },
+      "textSha1": "495be50f65dc85ce53c8aaf5e0f94fbf11f84495",
+      "sample": "CHAPTER 4. The Counterpane.\n\nUpon waking next morning about daylight, I found Queequeg’s arm thrown "
+    },
+    {
+      "href": "OEBPS/8047383309311746791_2701-h-3.htm.html",
+      "blockCount": 157,
+      "kinds": {
+        "paragraph": 150,
+        "heading": 7
+      },
+      "textSha1": "b00639c79b321f1a2684cd05cb8147dbff75d721",
+      "sample": "CHAPTER 10. A Bosom Friend.\n\nReturning to the Spouter-Inn from the Chapel, I found Queequeg there qu"
+    },
+    {
+      "href": "OEBPS/8047383309311746791_2701-h-4.htm.html",
+      "blockCount": 157,
+      "kinds": {
+        "paragraph": 152,
+        "heading": 5
+      },
+      "textSha1": "baeefe24b05f71ac9f9f752e26610dffa1fa1d6c",
+      "sample": "“And a very vile one. When that wicked king was slain, the dogs, did they not lick his blood?”\n\n“Com"
+    },
+    {
+      "href": "OEBPS/8047383309311746791_2701-h-5.htm.html",
+      "blockCount": 95,
+      "kinds": {
+        "paragraph": 88,
+        "heading": 7
+      },
+      "textSha1": "5ec74f2681d86c4a17634abc3f9cf361a073d566",
+      "sample": "CHAPTER 22. Merry Christmas.\n\nAt length, towards noon, upon the final dismissal of the ship’s rigger"
+    },
+    {
+      "href": "OEBPS/8047383309311746791_2701-h-6.htm.html",
+      "blockCount": 80,
+      "kinds": {
+        "paragraph": 76,
+        "heading": 4
+      },
+      "textSha1": "9efb43e14353dfb958d45abbc511f3735b05aa9d",
+      "sample": "CHAPTER 29. Enter Ahab; to Him, Stubb.\n\nSome days elapsed, and ice and icebergs all astern, the Pequ"
+    },
+    {
+      "href": "OEBPS/8047383309311746791_2701-h-7.htm.html",
+      "blockCount": 93,
+      "kinds": {
+        "paragraph": 89,
+        "heading": 4
+      },
+      "textSha1": "37c0c0597a3b8aa82d6336966eec27b1d5f3099b",
+      "sample": "CHAPTER 33. The Specksnyder.\n\nConcerning the officers of the whale-craft, this seems as good a place"
+    },
+    {
+      "href": "OEBPS/8047383309311746791_2701-h-8.htm.html",
+      "blockCount": 135,
+      "kinds": {
+        "paragraph": 129,
+        "heading": 6
+      },
+      "textSha1": "0d47820b1512aa576657288015d7fa3ddd5e6f44",
+      "sample": "CHAPTER 37. Sunset.\n\nThe cabin; by the stern windows; Ahab sitting alone, and gazing out.\n\nI leave a"
+    },
+    {
+      "href": "OEBPS/8047383309311746791_2701-h-9.htm.html",
+      "blockCount": 84,
+      "kinds": {
+        "paragraph": 79,
+        "heading": 5
+      },
+      "textSha1": "5c1c1397ce526c7f4bb7c37be8bdbb199d56a2fa",
+      "sample": "CHAPTER 43. Hark!\n\n“HIST! Did you hear that noise, Cabaco?”\n\nIt was the middle-watch: a fair moonlig"
+    },
+    {
+      "href": "OEBPS/8047383309311746791_2701-h-10.htm.html",
+      "blockCount": 92,
+      "kinds": {
+        "paragraph": 88,
+        "heading": 4
+      },
+      "textSha1": "e55f5df4f0866c06b471f8fb3e78b437713291dc",
+      "sample": "CHAPTER 48. The First Lowering.\n\nThe phantoms, for so they then seemed, were flitting on the other s"
+    },
+    {
+      "href": "OEBPS/8047383309311746791_2701-h-11.htm.html",
+      "blockCount": 138,
+      "kinds": {
+        "paragraph": 135,
+        "heading": 3
+      },
+      "textSha1": "56b235b0bc29b763b6e1a54fd13a27b616593165",
+      "sample": "CHAPTER 52. The Albatross.\n\nSouth-eastward from the Cape, off the distant Crozetts, a good cruising "
+    },
+    {
+      "href": "OEBPS/8047383309311746791_2701-h-12.htm.html",
+      "blockCount": 86,
+      "kinds": {
+        "paragraph": 80,
+        "heading": 6
+      },
+      "textSha1": "56352278185d58677688ec87264f4f148a7a2a3b",
+      "sample": "CHAPTER 55. Of the Monstrous Pictures of Whales.\n\nI shall ere long paint to you as well as one can w"
+    },
+    {
+      "href": "OEBPS/8047383309311746791_2701-h-13.htm.html",
+      "blockCount": 123,
+      "kinds": {
+        "paragraph": 117,
+        "heading": 6
+      },
+      "textSha1": "e98f11ad3803c667321d6e12ab723906bbbaffc3",
+      "sample": "CHAPTER 61. Stubb Kills a Whale.\n\nIf to Starbuck the apparition of the Squid was a thing of portents"
+    },
+    {
+      "href": "OEBPS/8047383309311746791_2701-h-14.htm.html",
+      "blockCount": 140,
+      "kinds": {
+        "paragraph": 133,
+        "heading": 7
+      },
+      "textSha1": "3b3309ff71a56d9f47a248922a5fe3e3853e66fc",
+      "sample": "CHAPTER 67. Cutting In.\n\nIt was a Saturday night, and such a Sabbath as followed! Ex officio profess"
+    },
+    {
+      "href": "OEBPS/8047383309311746791_2701-h-15.htm.html",
+      "blockCount": 86,
+      "kinds": {
+        "paragraph": 79,
+        "heading": 7
+      },
+      "textSha1": "b3cec9e87ee1f8fd652c4a379d0a3e337f561aeb",
+      "sample": "CHAPTER 74. The Sperm Whale’s Head—Contrasted View.\n\nHere, now, are two great whales, laying their h"
+    },
+    {
+      "href": "OEBPS/8047383309311746791_2701-h-16.htm.html",
+      "blockCount": 97,
+      "kinds": {
+        "paragraph": 92,
+        "heading": 5
+      },
+      "textSha1": "5bf228b828414a82ba45a313d50539a2b9b8539e",
+      "sample": "CHAPTER 81. The Pequod Meets The Virgin.\n\nThe predestinated day arrived, and we duly met the ship Ju"
+    },
+    {
+      "href": "OEBPS/8047383309311746791_2701-h-17.htm.html",
+      "blockCount": 70,
+      "kinds": {
+        "paragraph": 67,
+        "heading": 3
+      },
+      "textSha1": "5746f7555a1cb4653092fc7f6d4a0785fd0350d0",
+      "sample": "CHAPTER 86. The Tail.\n\nOther poets have warbled the praises of the soft eye of the antelope, and the"
+    },
+    {
+      "href": "OEBPS/8047383309311746791_2701-h-18.htm.html",
+      "blockCount": 124,
+      "kinds": {
+        "paragraph": 119,
+        "heading": 5
+      },
+      "textSha1": "96497ddb93d882c1579a293caaab42528f746658",
+      "sample": "CHAPTER 89. Fast-Fish and Loose-Fish.\n\nThe allusion to the waif and waif-poles in the last chapter b"
+    },
+    {
+      "href": "OEBPS/8047383309311746791_2701-h-19.htm.html",
+      "blockCount": 126,
+      "kinds": {
+        "paragraph": 118,
+        "heading": 8
+      },
+      "textSha1": "54a2971ec985ee74e60ec5580e66f97a900c9ac9",
+      "sample": "CHAPTER 94. A Squeeze of the Hand.\n\nThat whale of Stubb’s, so dearly purchased, was duly brought to "
+    },
+    {
+      "href": "OEBPS/8047383309311746791_2701-h-20.htm.html",
+      "blockCount": 88,
+      "kinds": {
+        "paragraph": 82,
+        "heading": 6
+      },
+      "textSha1": "8f7aed3e6d636e2d68c71a21661b748cbe58057d",
+      "sample": "CHAPTER 101. The Decanter.\n\nEre the English ship fades from sight, be it set down here, that she hai"
+    },
+    {
+      "href": "OEBPS/8047383309311746791_2701-h-21.htm.html",
+      "blockCount": 112,
+      "kinds": {
+        "paragraph": 105,
+        "heading": 7
+      },
+      "textSha1": "9a5437d0ab0ecaa43051e3d208d5798fa21e4389",
+      "sample": "CHAPTER 107. The Carpenter.\n\nSeat thyself sultanically among the moons of Saturn, and take high abst"
+    },
+    {
+      "href": "OEBPS/8047383309311746791_2701-h-22.htm.html",
+      "blockCount": 140,
+      "kinds": {
+        "paragraph": 133,
+        "heading": 7
+      },
+      "textSha1": "03ae1b7a986684d47f068013f81921ba43d1790a",
+      "sample": "CHAPTER 113. The Forge.\n\nWith matted beard, and swathed in a bristling shark-skin apron, about mid-d"
+    },
+    {
+      "href": "OEBPS/8047383309311746791_2701-h-23.htm.html",
+      "blockCount": 165,
+      "kinds": {
+        "paragraph": 156,
+        "heading": 9
+      },
+      "textSha1": "7b5d4cfe62c14059ecad5737f5b212d831b8db56",
+      "sample": "CHAPTER 120. The Deck Towards the End of the First Night Watch.\n\nAhab standing by the helm. Starbuck"
+    },
+    {
+      "href": "OEBPS/8047383309311746791_2701-h-24.htm.html",
+      "blockCount": 122,
+      "kinds": {
+        "paragraph": 117,
+        "heading": 5
+      },
+      "textSha1": "05e77fc738f8523050202e87252113be8a79f15e",
+      "sample": "CHAPTER 129. The Cabin.\n\n(Ahab moving to go on deck; Pip catches him by the hand to follow.)\n\n“Lad, "
+    },
+    {
+      "href": "OEBPS/8047383309311746791_2701-h-25.htm.html",
+      "blockCount": 115,
+      "kinds": {
+        "paragraph": 113,
+        "heading": 2
+      },
+      "textSha1": "4b853b1f2f832cb39833158822f07c2260f57715",
+      "sample": "CHAPTER 134. The Chase—Second Day.\n\nAt day-break, the three mast-heads were punctually manned afresh"
+    },
+    {
+      "href": "OEBPS/8047383309311746791_2701-h-26.htm.html",
+      "blockCount": 13,
+      "kinds": {
+        "paragraph": 6,
+        "heading": 3,
+        "list_item": 4
+      },
+      "textSha1": "884fb653f17069ba44568b11db4997100ff6bba5",
+      "sample": "Epilogue\n\n“AND I ONLY AM ESCAPED ALONE TO TELL THEE” Job.\n\nThe drama’s done. Why then here does any "
+    }
+  ]
+}
