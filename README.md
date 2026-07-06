@@ -44,9 +44,12 @@ npm install @abfcode/spine
 - **Typed end to end.** TypeScript-first API, typed errors with stable
   `code`s, structured warnings for everything non-fatal, and a `VERSION`
   export for cache invalidation.
-- **Verified.** 2,500+ tests: unit, html5lib conformance, deterministic
-  fuzzing, a golden corpus of real books snapshot-checked on every run, and
-  a differential test against a browser-grade reference parser.
+- **Verified six ways.** 2,600+ tests: unit, html5lib conformance,
+  deterministic fuzzing, a golden corpus of real books snapshot-checked on
+  every run, a differential test against a browser-grade reference parser,
+  and a model-based round-trip harness that generates 1,500 random valid
+  documents per run and checks the parse against the generator's own
+  prediction.
 
 ## Usage
 

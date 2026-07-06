@@ -88,6 +88,17 @@ tokenizer, is owned in-tree.
 - [x] `book.pageProgression` from page-progression-direction.
 - [x] `epub:type` passthrough on blocks and links (footnote/noteref).
 
+## Testing doctrine
+
+Six harnesses, each with a defined blind spot the others cover: unit tests
+(hand-picked cases), golden corpus (real books), html5lib conformance
+(tokenizer spec), differential vs DOMParser (event-source equivalence),
+deterministic fuzzing (termination on garbage), and the model-based
+round-trip generator (semantic correctness on machine-generated shapes —
+validated by mutation: both pre-0.5.0 review bugs are caught within the
+first ~25 generated documents). Every review finding becomes a permanent
+shape test; every recovery path asserts its warning.
+
 ## Next (unscheduled)
 
 - [ ] Benchmark tracking in CI (fail on large regressions).
