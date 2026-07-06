@@ -43,10 +43,16 @@ export function parseXhtmlBlocks(doc: Document): Block[] {
   let blockQuoteDepth = 0
   let preDepth = 0
   let codeDepth = 0
-  let tableDepth = 0
-  let currentTable: Table | null = null
-  let currentRow: TableRow | null = null
-  let currentCell: TableCell | null = null
+  // Open tables, innermost last; nested tables attach to the containing cell.
+  interface TableCtx {
+    table: Table
+    row: TableRow | null
+    cell: TableCell | null
+  }
+  const tableStack: TableCtx[] = []
+  const topTable = (): TableCtx | null =>
+    tableStack.length > 0 ? tableStack[tableStack.length - 1] : null
+  const topCell = (): TableCell | null => topTable()?.cell ?? null
   let currentFigure: Figure | null = null
   let inFigcaption = false
 
@@ -113,8 +119,9 @@ export function parseXhtmlBlocks(doc: Document): Block[] {
   }
 
   const addInline = (inline: Inline) => {
-    if (currentCell) {
-      currentCell.inlines.push(inline)
+    const cell = topCell()
+    if (cell) {
+      cell.inlines.push(inline)
       return
     }
     if (currentFigure) {
@@ -127,7 +134,8 @@ export function parseXhtmlBlocks(doc: Document): Block[] {
 
   // The inline run a text node would be appended to (mirrors addInline's routing).
   const targetInlines = (): Inline[] | null => {
-    if (currentCell) return currentCell.inlines
+    const cell = topCell()
+    if (cell) return cell.inlines
     if (currentFigure) return currentFigure.caption
     if (cur) return cur.inlines ?? null
     return null
@@ -210,10 +218,13 @@ export function parseXhtmlBlocks(doc: Document): Block[] {
         if (!cur) ensureBlock('paragraph', 0)
         addInline({ kind: 'text', text: '\n' })
         break
-      case 'img':
+      case 'img': {
         if (!cur) ensureBlock('paragraph', 0)
-        addInline({ kind: 'image', src: attrs['src'] ?? '', alt: attrs['alt'] ?? '' })
+        const img: Inline = { kind: 'image', src: attrs['src'] ?? '', alt: attrs['alt'] ?? '' }
+        if (linkStack.length > 0) img.href = linkStack[linkStack.length - 1]
+        addInline(img)
         break
+      }
       case 'a':
         if (attrs['href']) linkStack.push(attrs['href'])
         break
@@ -240,33 +251,52 @@ export function parseXhtmlBlocks(doc: Document): Block[] {
         flush()
         blocks.push({ kind: 'hr' })
         break
-      case 'table':
-        tableDepth++
-        ensureBlock('table', 0)
-        if (!cur!.table) cur!.table = { rows: [] }
-        currentTable = cur!.table
-        break
-      case 'tr':
-        if (tableDepth > 0 && currentTable) {
-          const row: TableRow = { cells: [] }
-          currentTable.rows.push(row)
-          currentRow = row
-          currentCell = null
+      case 'table': {
+        const top = topTable()
+        if (top && top.cell) {
+          // Table inside a cell: attach to the cell, keep parsing into it.
+          const nested: Table = { rows: [] }
+          ;(top.cell.tables ??= []).push(nested)
+          tableStack.push({ table: nested, row: null, cell: null })
+        } else if (top) {
+          // Table nested outside any cell (malformed): continue in the outer one.
+          tableStack.push({ table: top.table, row: null, cell: null })
+        } else {
+          ensureBlock('table', 0)
+          if (!cur!.table) cur!.table = { rows: [] }
+          tableStack.push({ table: cur!.table, row: null, cell: null })
         }
         break
+      }
+      case 'tr': {
+        const top = topTable()
+        if (top) {
+          const row: TableRow = { cells: [] }
+          top.table.rows.push(row)
+          top.row = row
+          top.cell = null
+        }
+        break
+      }
       case 'td':
-      case 'th':
-        if (tableDepth > 0 && currentTable) {
-          if (!currentRow) {
+      case 'th': {
+        const top = topTable()
+        if (top) {
+          if (!top.row) {
             const row: TableRow = { cells: [] }
-            currentTable.rows.push(row)
-            currentRow = row
+            top.table.rows.push(row)
+            top.row = row
           }
           const cell: TableCell = { inlines: [], header: tag === 'th' }
-          currentRow.cells.push(cell)
-          currentCell = cell
+          const colspan = atoiSafe(attrs['colspan'] ?? '')
+          const rowspan = atoiSafe(attrs['rowspan'] ?? '')
+          if (colspan > 1) cell.colspan = colspan
+          if (rowspan > 1) cell.rowspan = rowspan
+          top.row.cells.push(cell)
+          top.cell = cell
         }
         break
+      }
       case 'figure':
         ensureBlock('figure', 0)
         if (!cur!.figure) cur!.figure = { images: [], caption: [] }
@@ -328,20 +358,23 @@ export function parseXhtmlBlocks(doc: Document): Block[] {
         if (codeDepth > 0) codeDepth--
         break
       case 'table':
-        if (tableDepth > 0) tableDepth--
-        if (cur && cur.kind === 'table') flush()
-        currentTable = null
-        currentRow = null
-        currentCell = null
+        tableStack.pop()
+        if (tableStack.length === 0 && cur && cur.kind === 'table') flush()
         break
       case 'td':
-      case 'th':
-        if (currentCell) trimEdgeSpaces(currentCell.inlines)
-        currentCell = null
+      case 'th': {
+        const top = topTable()
+        if (top && top.cell) {
+          trimEdgeSpaces(top.cell.inlines)
+          top.cell = null
+        }
         break
-      case 'tr':
-        currentRow = null
+      }
+      case 'tr': {
+        const top = topTable()
+        if (top) top.row = null
         break
+      }
       case 'figure':
         if (currentFigure) trimEdgeSpaces(currentFigure.caption)
         if (cur && cur.kind === 'figure') flush()
@@ -360,7 +393,7 @@ export function parseXhtmlBlocks(doc: Document): Block[] {
       // Whitespace-only: meaningful only as a separator between inline runs
       // in an already-open inline context (`<em>a</em> <em>b</em>`). It never
       // opens a new block — between blocks it is formatting noise.
-      if (cur || currentCell || currentFigure) addInlineText(raw, false)
+      if (cur || topCell() || currentFigure) addInlineText(raw, false)
       return
     }
     if (!cur) {

@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.3.0 — 2026-07-05
+
+General-purpose API surface.
+
+### Added
+
+- **Chapters API**: `book.chapters(opts?)` and lazy `book.iterChapters(opts?)`.
+  Default `'toc'` granularity cuts at TOC targets — several chapters inside
+  one file and chapters spanning several files both come out right — and
+  degrades automatically to `'spine'` (one chapter per document) when the TOC
+  is unusable. Options: `granularity`, `maxDepth`, `titleSource`
+  (`auto`/`toc`/`heading`/`filename`/`none`), `titleFallback`, `text`.
+  Each chapter carries `title`, `text`, `href`, and `start`/`end` block
+  positions.
+- **Public `TextOptions`**: `preserveLineBreaks`, `includeHeadings`,
+  `headingMarkers`, `includeListMarkers`, `includeHorizontalRules` — accepted
+  via `ChunkingOptions.text` and `ChapterOptions.text`; `blockToText`,
+  `blocksToText`, `resolveTextOptions`, and `DEFAULT_TEXT_OPTIONS` are
+  exported.
+- **Table completeness**: `colspan`/`rowspan` on cells (when > 1); nested
+  tables attach to their containing cell (`cell.tables`) instead of
+  corrupting the outer table's rows.
+- Images wrapped in a link now carry the link's `href`.
+- `docs/API.md` reference and a rewritten README.
+
 ## 0.2.0 — 2026-07-05
 
 Correctness & robustness release. Breaking notes are marked.

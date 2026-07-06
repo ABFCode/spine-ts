@@ -6,6 +6,22 @@
     ],
     "language": "en"
   },
+  "chapters": {
+    "count": 33,
+    "titles": [
+      "The Project Gutenberg eBook of Frankenstein; or, the modern prometheus",
+      "Frankenstein;",
+      "or, the Modern Prometheus",
+      "CONTENTS",
+      "Letter 1",
+      "Letter 2",
+      "Letter 3",
+      "Letter 4",
+      "Chapter 1",
+      "Chapter 2"
+    ],
+    "textSha1": "4b14c1e9bbff92d7e4aa4c129fb353d1d06f3736"
+  },
   "warnings": [],
   "spineLength": 31,
   "toc": [

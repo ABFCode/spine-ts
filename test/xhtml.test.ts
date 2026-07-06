@@ -126,6 +126,51 @@ describe('block-boundary whitespace', () => {
   })
 })
 
+describe('tables', () => {
+  it('captures colspan/rowspan only when > 1', () => {
+    const blocks = blocksOf(
+      '<table><tr><td colspan="2">a</td><td rowspan="3">b</td><td colspan="1">c</td></tr></table>',
+    )
+    const cells = blocks[0].table!.rows[0].cells
+    expect(cells[0].colspan).toBe(2)
+    expect(cells[0].rowspan).toBeUndefined()
+    expect(cells[1].rowspan).toBe(3)
+    expect(cells[2].colspan).toBeUndefined()
+  })
+
+  it('attaches a nested table to its containing cell', () => {
+    const blocks = blocksOf(
+      `<table>
+         <tr><td>outer1<table><tr><td>inner</td></tr></table></td></tr>
+         <tr><td>outer2</td></tr>
+       </table>`,
+    )
+    expect(blocks).toHaveLength(1)
+    const outer = blocks[0].table!
+    expect(outer.rows).toHaveLength(2)
+    const cell = outer.rows[0].cells[0]
+    expect(joined(cell.inlines)).toBe('outer1')
+    expect(cell.tables).toHaveLength(1)
+    expect(joined(cell.tables![0].rows[0].cells[0].inlines)).toBe('inner')
+    // the row after the nested table still belongs to the outer table
+    expect(joined(outer.rows[1].cells[0].inlines)).toBe('outer2')
+  })
+})
+
+describe('links', () => {
+  it('gives an image inside a link its href', () => {
+    const blocks = blocksOf('<p><a href="ch2.xhtml"><img src="x.png" alt="x"/></a></p>')
+    const img = blocks[0].inlines![0]
+    expect(img.kind).toBe('image')
+    expect(img.href).toBe('ch2.xhtml')
+  })
+
+  it('leaves plain images without href', () => {
+    const blocks = blocksOf('<p><img src="x.png" alt="x"/></p>')
+    expect(blocks[0].inlines![0].href).toBeUndefined()
+  })
+})
+
 describe('pre blocks', () => {
   it('preserves whitespace exactly', () => {
     const blocks = blocksOf('<pre>  indented\n\ttabbed  line\n\nblank above</pre>')

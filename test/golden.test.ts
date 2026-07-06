@@ -34,11 +34,17 @@ function summarize(bytes: Uint8Array) {
       sample: text.slice(0, 100),
     }
   })
+  const chapters = book.chapters()
   return {
     metadata: {
       title: book.metadata.title,
       authors: book.metadata.authors,
       language: book.metadata.language,
+    },
+    chapters: {
+      count: chapters.length,
+      titles: chapters.slice(0, 10).map((c) => c.title),
+      textSha1: sha1(chapters.map((c) => c.text).join('\n\n')),
     },
     warnings: book.warnings.map((w) => w.code),
     spineLength: book.spine.length,

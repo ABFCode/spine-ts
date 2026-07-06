@@ -2,7 +2,14 @@
 import { Archive, parseContainer, findOpfs } from './container'
 import { parseOpf, resolveCover, emptyMetadata, type OpfData } from './opf'
 import { resolveTocPath, parseToc, assignTocIds } from './toc'
-import { chunkBlocks, resolveTocAnchors, blockToText, DEFAULT_TEXT_OPTIONS } from './chunk'
+import {
+  chunkBlocks,
+  resolveTocAnchors,
+  blockToText,
+  resolveTextOptions,
+  DEFAULT_TEXT_OPTIONS,
+} from './chunk'
+import { iterChaptersOf } from './chapters'
 import { parseXhtmlBlocks } from './xhtml'
 import { parseHtml } from './dom'
 import {
@@ -24,6 +31,8 @@ import { ENCRYPTION_PATH, nonFontEncrypted, parseEncryption } from './encryption
 import type {
   AnchorRef,
   Block,
+  Chapter,
+  ChapterOptions,
   Chunk,
   ChunkingOptions,
   Cover,
@@ -138,7 +147,16 @@ export class Book {
 
   chunks(opts?: ChunkingOptions): Chunk[] {
     const chunkOpts = opts ?? this.cfg.chunking
-    const cacheKey = `${chunkOpts.mode}:${chunkOpts.maxChars}`
+    const textOpts = resolveTextOptions(chunkOpts.text)
+    const cacheKey = [
+      chunkOpts.mode,
+      chunkOpts.maxChars,
+      textOpts.preserveLineBreaks,
+      textOpts.includeHeadings,
+      textOpts.headingMarkers,
+      textOpts.includeListMarkers,
+      textOpts.includeHorizontalRules,
+    ].join(':')
     const cached = this.chunksCache.get(cacheKey)
     if (cached) return cached
     const out: Chunk[] = []
@@ -158,7 +176,7 @@ export class Book {
         spineIndex,
         chunkIndex,
         chunkOpts,
-        DEFAULT_TEXT_OPTIONS,
+        textOpts,
         anchorMap,
         anchorById,
         (c) => out.push(c),
@@ -171,6 +189,23 @@ export class Book {
     resolveTocAnchors(this.pageList, anchorMap, anchorById)
     this.chunksCache.set(cacheKey, out)
     return out
+  }
+
+  /** All chapters, eagerly. See iterChapters for options. */
+  chapters(opts?: ChapterOptions): Chapter[] {
+    return [...this.iterChapters(opts)]
+  }
+
+  /**
+   * Lazily yield chapters. Default granularity 'toc' cuts at TOC targets
+   * (several chapters per file and file-spanning chapters both work) and
+   * degrades to one-chapter-per-spine-document when the TOC is unusable.
+   */
+  iterChapters(opts?: ChapterOptions): Generator<Chapter, void, undefined> {
+    return iterChaptersOf(
+      { spine: this.spine, toc: this.toc, blocks: (i) => this.blocks(i) },
+      opts,
+    )
   }
 
   resolveAnchor(href: string): AnchorRef | undefined {

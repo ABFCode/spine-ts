@@ -53,18 +53,16 @@ tokenizer, is owned in-tree.
 - [x] Housekeeping: LICENSE, CHANGELOG.md, package.json
       repository/keywords/bugs/homepage.
 
-## Milestone 3 — general-purpose API surface (0.3.0)
+## Milestone 3 — general-purpose API surface (0.3.0) — DONE, awaiting publish
 
-- [ ] Expose `TextOptions` publicly (`preserveLineBreaks`, `headingMarkers`,
-      `includeListMarkers`, ...) — currently hard-coded to one consumer's
-      defaults in chunk.ts.
-- [ ] Add a Chapters API (`chapters()` / `forEachChapter()` with title
-      resolution from TOC label → first heading → filename) — the natural
-      entry point for RAG/TTS/export consumers who don't want blocks.
-- [ ] Structured-content completeness: `colspan`/`rowspan` on table cells,
-      nested-table support, image inlines inside links keeping their href.
-- [ ] Docs: API reference plus recipes (browser, Node, workers, RAG
-      chunking, text export).
+- [x] Public `TextOptions` via `ChunkingOptions.text` / `ChapterOptions.text`;
+      `blockToText`/`blocksToText`/`resolveTextOptions` exported.
+- [x] Chapters API: `chapters()` + lazy `iterChapters()`, TOC-granularity
+      cutting (multi-chapter files, file-spanning chapters) with automatic
+      spine fallback; `maxDepth`, `titleSource`, `titleFallback` options.
+- [x] Structured-content completeness: `colspan`/`rowspan`, nested tables
+      attach to their cell (`cell.tables`), images in links keep the href.
+- [x] Docs: `docs/API.md` reference + rewritten README with recipes.
 
 ## Milestone 4 — performance & environment independence
 

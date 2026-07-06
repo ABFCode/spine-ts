@@ -6,6 +6,22 @@
     ],
     "language": "en"
   },
+  "chapters": {
+    "count": 379,
+    "titles": [
+      "The Project Gutenberg eBook of Leaves of Grass",
+      "LEAVES OF GRASS",
+      "Contents",
+      "BOOK I. INSCRIPTIONS",
+      "One’s-Self I Sing",
+      "As I Ponder’d in Silence",
+      "In Cabin’d Ships at Sea",
+      "To Foreign Lands",
+      "To a Historian",
+      "To Thee Old Cause"
+    ],
+    "textSha1": "8b881c9bf5e5e372e7f4dd1d89ba54068dc3d6b1"
+  },
   "warnings": [],
   "spineLength": 379,
   "toc": [

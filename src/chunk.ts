@@ -1,16 +1,16 @@
-// Port of chunk.go — chunk generation, block→text, and anchor-map building.
-// Librium always uses Spine's default text options, so those are inlined here
-// rather than plumbed through ChunkingOptions.
+// Chunk generation, block→text extraction, and anchor-map building.
 import { anchorKey, stableId } from './util'
-import type { AnchorRef, Block, ChunkingOptions, Chunk, Inline, Figure, Table, TOCItem } from './types'
-
-interface TextOptions {
-  preserveLineBreaks: boolean
-  includeHeadings: boolean
-  headingMarkers: boolean
-  includeListMarkers: boolean
-  includeHorizontalRules: boolean
-}
+import type {
+  AnchorRef,
+  Block,
+  ChunkingOptions,
+  Chunk,
+  Inline,
+  Figure,
+  Table,
+  TextOptions,
+  TOCItem,
+} from './types'
 
 export const DEFAULT_TEXT_OPTIONS: TextOptions = {
   preserveLineBreaks: true,
@@ -18,6 +18,11 @@ export const DEFAULT_TEXT_OPTIONS: TextOptions = {
   headingMarkers: false,
   includeListMarkers: true,
   includeHorizontalRules: true,
+}
+
+/** Fill unset text-option fields with the defaults. */
+export function resolveTextOptions(overrides?: Partial<TextOptions>): TextOptions {
+  return { ...DEFAULT_TEXT_OPTIONS, ...overrides }
 }
 
 const encoder = new TextEncoder()
@@ -43,8 +48,17 @@ function inlinesToText(inlines: Inline[], opts: TextOptions): string {
   return joinInlines(inlines, opts)
 }
 
+function cellToText(cell: { inlines: Inline[]; tables?: Table[] }, opts: TextOptions): string {
+  let s = inlinesToText(cell.inlines, opts)
+  for (const nested of cell.tables ?? []) {
+    const t = tableToText(nested, opts)
+    if (t) s = s === '' ? t : s + '\n' + t
+  }
+  return s
+}
+
 function tableToText(table: Table, opts: TextOptions): string {
-  const rows = table.rows.map((row) => row.cells.map((c) => inlinesToText(c.inlines, opts)).join('\t'))
+  const rows = table.rows.map((row) => row.cells.map((c) => cellToText(c, opts)).join('\t'))
   return rows.join('\n').trim()
 }
 
@@ -54,7 +68,18 @@ function figureToText(fig: Figure, opts: TextOptions): string {
   return fig.images.map((img) => inlineToText(img, opts)).join(' ').trim()
 }
 
-/** Port of blockToText (Spine's internal text extraction). */
+/** Concatenate the text of all blocks, blank-line separated. */
+export function blocksToText(blocks: Block[], opts: TextOptions = DEFAULT_TEXT_OPTIONS): string {
+  let s = ''
+  for (const block of blocks) {
+    const text = blockToText(block, opts)
+    if (text === '') continue
+    s = s === '' ? text : s + '\n\n' + text
+  }
+  return s
+}
+
+/** Extract a block's plain text. */
 export function blockToText(block: Block, opts: TextOptions = DEFAULT_TEXT_OPTIONS): string {
   if (block.table) return tableToText(block.table, opts)
   if (block.figure) return figureToText(block.figure, opts)

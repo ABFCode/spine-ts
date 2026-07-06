@@ -6,6 +6,22 @@
     ],
     "language": "en"
   },
+  "chapters": {
+    "count": 17,
+    "titles": [
+      "The Project Gutenberg eBook of Alice's Adventures in Wonderland",
+      "Alice’s Adventures in Wonderland",
+      "THE MILLENNIUM FULCRUM EDITION 3.0",
+      "Contents",
+      "CHAPTER I. Down the Rabbit-Hole",
+      "CHAPTER II. The Pool of Tears",
+      "CHAPTER III. A Caucus-Race and a Long Tale",
+      "CHAPTER IV. The Rabbit Sends in a Little Bill",
+      "CHAPTER V. Advice from a Caterpillar",
+      "CHAPTER VI. Pig and Pepper"
+    ],
+    "textSha1": "ec05996896c38084b658fb404bf0c7f313237685"
+  },
   "warnings": [],
   "spineLength": 15,
   "toc": [

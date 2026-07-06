@@ -6,6 +6,22 @@
     ],
     "language": "en"
   },
+  "chapters": {
+    "count": 147,
+    "titles": [
+      "The Project Gutenberg eBook of Moby Dick; Or, The Whale",
+      "MOBY-DICK; or, THE WHALE.",
+      "Original Transcriber’s Notes:",
+      "ETYMOLOGY.",
+      "(Supplied by a Late Consumptive Usher to a Grammar School.)",
+      "EXTRACTS. (Supplied by a Sub-Sub-Librarian).",
+      "EXTRACTS.",
+      "CHAPTER 1. Loomings.",
+      "CHAPTER 2. The Carpet-Bag.",
+      "CHAPTER 3. The Spouter-Inn."
+    ],
+    "textSha1": "2b29d8a22aefbd0386b898327119795113ded821"
+  },
   "warnings": [],
   "spineLength": 28,
   "toc": [

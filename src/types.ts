@@ -148,6 +148,11 @@ export interface TableRow {
 export interface TableCell {
   inlines: Inline[]
   header?: boolean
+  /** Set when the cell spans more than one column/row. */
+  colspan?: number
+  rowspan?: number
+  /** Tables nested inside this cell. */
+  tables?: Table[]
 }
 
 export interface Figure {
@@ -155,11 +160,64 @@ export interface Figure {
   caption: Inline[]
 }
 
+/** Knobs for block → plain-text extraction (chunks, chapters, blockToText). */
+export interface TextOptions {
+  /** Keep <br>-derived newlines ('\n') instead of converting them to spaces. */
+  preserveLineBreaks: boolean
+  /** Include heading block text. */
+  includeHeadings: boolean
+  /** Prefix headings with markdown-style '#' markers. */
+  headingMarkers: boolean
+  /** Prefix list items with '- ' / 'N. ' markers. */
+  includeListMarkers: boolean
+  /** Render <hr> blocks as '---'. */
+  includeHorizontalRules: boolean
+}
+
 export type ChunkingMode = 'paragraph' | 'size'
 
 export interface ChunkingOptions {
   mode: ChunkingMode
   maxChars: number
+  /** Overrides for text extraction; unset fields use the defaults. */
+  text?: Partial<TextOptions>
+}
+
+// ── Chapters ─────────────────────────────────────────────────────────────────
+
+export type ChapterTitleSource = 'auto' | 'toc' | 'heading' | 'filename' | 'none'
+
+export interface ChapterOptions {
+  /**
+   * 'toc' (default): cut chapters at TOC targets — multiple chapters per
+   * file and chapters spanning files both work; degrades to 'spine'
+   * automatically when the TOC is missing or unusable.
+   * 'spine': one chapter per spine document.
+   */
+  granularity?: 'toc' | 'spine'
+  /** Only TOC entries at depth < maxDepth become cut points (1 = top level only). */
+  maxDepth?: number
+  titleSource?: ChapterTitleSource
+  /** Used when title resolution comes up empty. */
+  titleFallback?: string
+  text?: Partial<TextOptions>
+}
+
+/** A block position; `end` positions are exclusive. */
+export interface ChapterPosition {
+  spineIndex: number
+  blockIndex: number
+}
+
+export interface Chapter {
+  index: number
+  title: string
+  /** Href of the chapter start (may carry a #fragment for TOC-cut chapters). */
+  href: string
+  start: ChapterPosition
+  /** Exclusive end: the first position NOT part of this chapter. */
+  end: ChapterPosition
+  text: string
 }
 
 export interface Chunk {
