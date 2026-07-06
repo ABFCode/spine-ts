@@ -1,5 +1,46 @@
 # Changelog
 
+## 0.4.0 — 2026-07-05
+
+The environment-independence & performance release: DOMParser is gone.
+
+### Changed
+
+- **All parsing now runs on an in-tree streaming tokenizer.** No DOM is
+  required anywhere: the package works zero-setup in Node, browsers, Web
+  Workers, Electron renderer/main, Bun, Deno, and edge runtimes. The
+  tokenizer passes 2460/2460 applicable html5lib tokenizer conformance
+  tests (Data state, strict token + doctype-quirks comparison), and a
+  differential test verifies block output is identical to the previous
+  DOMParser engine across the whole golden corpus.
+- **5–7.6× faster** on the full pipeline in Node vs 0.3.0+jsdom
+  (Moby-Dick: 224ms → 43ms; Leaves of Grass: 503ms → 66ms), with golden
+  output byte-identical.
+- **Lazy zip decompression**: the archive indexes entries without inflating
+  them; resources decompress on first access. Metadata-only parses run in
+  0.1–2.3ms on the corpus and images are never inflated unless read.
+- Malformed-XML handling upgraded from sanitize-and-retry to a lenient
+  parser: structurally broken OPF/NCX (unclosed/mismatched tags) now
+  recover their content with a warning instead of degrading to empty
+  results + fallback scaffolding.
+- Character references: HTML4/EPUB named set (what the XHTML 1.1 DTD
+  defines), numeric references with the spec's C1 remapping, and correct
+  legacy (semicolon-less) rules. Unknown named entities stay literal.
+
+### Removed / Breaking
+
+- `Book.documentFor(href)` removed (it returned a DOM `Document`; there is
+  no DOM anymore). Use `openResource`/`blocksByHref` instead.
+- jsdom is no longer needed by consumers (it remains a devDependency used
+  only by the differential reference test).
+
+### Added
+
+- Public low-level exports: `tokenize`/`walkHtml` (+ `TokenSink`,
+  `TokenizeOptions`), `parseXhtmlBlocks(source)`, `createBlockParser()`.
+- `pnpm bench` benchmark suite over the fixture corpus.
+- Vendored html5lib tokenizer conformance suite in CI.
+
 ## 0.3.0 — 2026-07-05
 
 General-purpose API surface.

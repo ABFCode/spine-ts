@@ -7,17 +7,15 @@ const book = parse(epubBytes) // Uint8Array
 
 ## Environment
 
-The parser runs on `fflate` plus the platform `DOMParser`. Browsers (and
-Electron renderers) have one natively; in Node, inject one before parsing:
+No DOM, no setup: parsing runs on an in-tree streaming tokenizer
+(html5lib-conformance-tested), so the package works identically in Node,
+browsers, Web Workers, Electron renderer/main, Bun, Deno, and edge runtimes.
+The only runtime dependency is `fflate`.
 
-```ts
-import { JSDOM } from 'jsdom'
-globalThis.DOMParser = new JSDOM('').window.DOMParser
-```
-
-(The DOMParser dependency is scheduled to be replaced by an in-tree streaming
-tokenizer — see ROADMAP.md — which will make the package zero-setup in Node,
-Web Workers, and edge runtimes.)
+Lower-level entry points are exported for advanced use: `tokenize(source,
+sink)` / `walkHtml(source, events)` for raw token streams, and
+`parseXhtmlBlocks(source)` to turn one (X)HTML document into blocks without
+an EPUB around it.
 
 ## parse(bytes, config?)
 
@@ -60,10 +58,11 @@ try { parse(bytes) } catch (e) {
 }
 ```
 
-Malformed XML inside an otherwise-usable EPUB does not throw: a sanitization
-pass repairs raw ampersands, HTML-only entities, and control characters
-(warning code `container`/`opf`/`toc`), and structurally broken files degrade
-to the fallback scaffolding.
+Malformed XML inside an otherwise-usable EPUB does not throw: the lenient
+parser recovers whatever is present — raw ampersands, HTML-only entities,
+control characters, unclosed or mismatched tags — and emits a warning
+(code `container`/`opf`/`toc`). Only documents with no XML structure at all
+degrade to the fallback scaffolding.
 
 ## Book
 

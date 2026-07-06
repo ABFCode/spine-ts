@@ -4,13 +4,21 @@ A fast, dependency-light EPUB parser. Structured content blocks, a normalized
 TOC, metadata, chunking, chapters, and anchor resolution — built to survive
 the full range of real-world EPUBs, from pristine EPUB3 to broken OPF soup.
 
+- **Runs anywhere, zero setup**: Node, browsers, Web Workers, Electron
+  (renderer *and* main), Bun/Deno/edge. No DOM required — parsing runs on an
+  in-tree streaming tokenizer that passes 2460/2460 applicable html5lib
+  tokenizer conformance tests.
 - **One runtime dependency** (`fflate` for zip). Everything else is in-tree.
-- **Robust by default**: malformed XML is sanitized and recovered, missing
+- **Fast**: full text extraction of Moby-Dick in ~43ms; lazy zip
+  decompression means metadata-only parses stay sub-millisecond and images
+  are never inflated unless you ask for them.
+- **Robust by default**: malformed XML is recovered (with warnings), missing
   containers/spines/TOCs fall back to archive scanning and heading derivation,
   DRM is detected and reported with a typed error instead of garbage output.
 - **Typed errors** with stable codes, structured warnings for everything
   non-fatal.
-- Validated against a golden corpus of real books on every test run.
+- Validated against a golden corpus of real books on every test run, plus a
+  differential test against a DOMParser reference.
 
 ## Usage
 
@@ -48,18 +56,18 @@ const blocks = book.blocks(spineIndex)
 // See docs/API.md for the full Block/Inline model and whitespace contract.
 ```
 
-### Node
+### Performance
 
-The parser currently uses the platform `DOMParser` (native in browsers and
-Electron renderers). In Node, inject one first:
+Full pipeline (parse + every block + fixed-size chunks), Node 24:
 
-```ts
-import { JSDOM } from 'jsdom'
-globalThis.DOMParser = new JSDOM('').window.DOMParser
-```
+| book | size | time |
+| --- | --- | --- |
+| Alice in Wonderland | 135 KB | ~8 ms |
+| Frankenstein | 349 KB | ~15 ms |
+| Moby-Dick | 711 KB | ~43 ms |
+| Leaves of Grass (379 spine files) | 680 KB | ~66 ms |
 
-An in-tree streaming tokenizer that removes this requirement entirely (Node,
-Web Workers, edge — zero setup) is on the roadmap.
+Metadata + TOC only: 0.1–2.3 ms. Run `pnpm bench` for the full suite.
 
 ## Documentation
 
@@ -69,9 +77,11 @@ Web Workers, edge — zero setup) is on the roadmap.
 
 ## Development
 
-- `pnpm test` — vitest suite (jsdom), including the golden corpus
+- `pnpm test` — vitest suite: unit, golden corpus, html5lib tokenizer
+  conformance, and a differential test against a jsdom DOMParser reference
 - `UPDATE_GOLDEN=1 pnpm test` — regenerate golden snapshots after an
   intentional parser change (review the diff!)
+- `pnpm bench` — corpus benchmarks
 - `pnpm build` — emit `dist/` (ESM + `.d.ts`)
 
 ## Status

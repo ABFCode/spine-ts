@@ -64,27 +64,29 @@ tokenizer, is owned in-tree.
       attach to their cell (`cell.tables`), images in links keep the href.
 - [x] Docs: `docs/API.md` reference + rewritten README with recipes.
 
-## Milestone 4 — performance & environment independence
+## Milestone 4 — performance & environment independence (0.4.0) — DONE
 
-- [ ] Own streaming HTML/XML tokenizer replacing `DOMParser` — decision
-      final: no adapter detour, no tokenizer dependency. Unlocks zero-setup
-      Node, Web Workers, Electron main, Bun/Deno/edge, and React Native,
-      and lets browser consumers parse off the main thread. The xhtml/toc
-      state machines already consume start/text/end events, so only the
-      event source changes.
-      Safety plan (what makes this as safe as adopting a library):
-      - Pass the html5lib-tests tokenizer conformance suite (the shared
-        corpus browsers and parser libraries test against).
-      - Differential-test against DOMParser output across the full fixture
-        corpus before the release that switches over.
-      - XML mode (namespaces, CDATA, PIs) for container/OPF/NCX.
-      - Named-entity table as a curated data module (full HTML set is
-        ~2,200 entries; ship the ebook-relevant subset, fall back to
-        numeric references).
-- [ ] Lazy zip decompression: stop eagerly inflating every entry (including
-      all images) at parse time; decompress on first access.
-- [ ] Benchmarks: parse/chunk throughput and peak memory on the fixture
-      corpus, tracked in CI, published in the README.
+- [x] Own streaming HTML/XML tokenizer replacing `DOMParser`: zero-setup
+      Node, Web Workers, Electron main, Bun/Deno/edge. Safety plan
+      executed: 2460/2460 applicable html5lib tokenizer tests pass (strict
+      comparison incl. doctype quirks), differential test vs a DOMParser
+      reference over the whole corpus, golden output byte-identical
+      through the swap. Curated HTML4/EPUB entity set + numeric refs with
+      C1 remap; lenient minidom for container/OPF/NCX/encryption.
+- [x] Lazy zip decompression: central-directory index up front, inflate on
+      first access. Metadata-only parses: 0.1–2.3ms on the corpus.
+- [x] Benchmarks: `pnpm bench` over the corpus; 5–7.6× faster than the
+      DOMParser engine in Node (Moby-Dick 224ms → 43ms full pipeline);
+      numbers published in the README.
+
+## Next (unscheduled)
+
+- [ ] Benchmark tracking in CI (fail on large regressions).
+- [ ] Grow the fixture corpus with edge-case books (RTL, vertical text,
+      image-heavy, fixed-layout).
+- [ ] Runtime smoke tests for Bun/Deno/workers in CI.
+- [ ] Optional full HTML5 entity table as a separate opt-in module.
+- [ ] Streaming/incremental parse API for very large single documents.
 
 ## Known limitations (accepted for now)
 

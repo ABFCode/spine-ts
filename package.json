@@ -1,6 +1,6 @@
 {
   "name": "@abfcode/spine",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Fast, dependency-light EPUB parser for browsers and beyond: structured blocks, normalized TOC, metadata, chunking, anchors.",
   "license": "Apache-2.0",
   "repository": {
@@ -41,6 +41,7 @@
     "build": "tsup",
     "dev": "tsup --watch",
     "test": "vitest --run",
+    "bench": "vitest bench --run",
     "prepublishOnly": "npm run build"
   },
   "dependencies": {

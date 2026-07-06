@@ -17,24 +17,37 @@ export function decodeText(b: Uint8Array): string {
   return strFromU8(b)
 }
 
-/** In-memory EPUB archive with clean-path lookup (mirrors Go's indexZipFiles). */
+/**
+ * EPUB archive with clean-path lookup and lazy decompression: the
+ * constructor only indexes the central directory; entries are inflated on
+ * first access and cached. Never-touched resources (typically images) stay
+ * compressed in the original buffer.
+ */
 export class Archive {
-  private byClean = new Map<string, Uint8Array>()
   readonly names: string[] = []
+  private data: Uint8Array
+  /** clean path -> original zip entry name */
+  private entryByClean = new Map<string, string>()
+  /** clean path -> decompressed bytes */
+  private cache = new Map<string, Uint8Array>()
 
   constructor(bytes: Uint8Array) {
     if (!bytes || bytes.byteLength === 0) throw ErrEmptyInput
-    let raw: Record<string, Uint8Array>
+    this.data = bytes
     try {
-      raw = unzipSync(bytes)
+      unzipSync(bytes, {
+        filter: (f) => {
+          if (!f.name.endsWith('/')) this.names.push(f.name)
+          return false // index only — nothing is inflated here
+        },
+      })
     } catch (e) {
       const detail = e instanceof Error ? e.message : String(e)
       throw new SpineError('invalid_zip', `invalid zip: ${detail}`, { cause: e })
     }
-    for (const name of Object.keys(raw)) {
-      if (name.endsWith('/')) continue // directory entries
-      this.names.push(name)
-      this.byClean.set(this.key(name), raw[name])
+    for (const name of this.names) {
+      const key = this.key(name)
+      if (!this.entryByClean.has(key)) this.entryByClean.set(key, name)
     }
   }
 
@@ -43,11 +56,23 @@ export class Archive {
   }
 
   has(p: string): boolean {
-    return this.byClean.has(this.key(p))
+    return this.entryByClean.has(this.key(p))
   }
 
   bytes(p: string): Uint8Array | undefined {
-    return this.byClean.get(this.key(p))
+    const key = this.key(p)
+    const cached = this.cache.get(key)
+    if (cached) return cached
+    const entry = this.entryByClean.get(key)
+    if (entry === undefined) return undefined
+    let out: Uint8Array | undefined
+    try {
+      out = unzipSync(this.data, { filter: (f) => f.name === entry })[entry]
+    } catch {
+      return undefined
+    }
+    if (out) this.cache.set(key, out)
+    return out
   }
 
   text(p: string): string | undefined {
