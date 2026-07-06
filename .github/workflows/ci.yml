@@ -47,7 +47,7 @@ jobs:
           deno-version: v2.x
       - name: Deno smoke
         run: deno run --allow-read scripts/smoke.mjs
-epubcheck:
+  epubcheck:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
