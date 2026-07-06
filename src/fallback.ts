@@ -2,6 +2,7 @@
 // (deriveTocFromHeadings, fillMissingMetadata) live as methods on Book.
 import { Archive } from './container'
 import { parseOpf, type OpfData } from './opf'
+import { walkHtml } from './tokenizer'
 import { collapseWhitespace } from './xhtml'
 import { posixClean } from './util'
 import { stableId } from './util'
@@ -77,14 +78,40 @@ export function fallbackSpineFromManifest(manifest: Map<string, ManifestItem>): 
   return items.map((item) => ({ idRef: item.id, href: item.path, linear: true, properties: [] }))
 }
 
-/** Port of scanXHTMLForFallbacks — first <title>, first heading, first <img src>. */
-export function scanXhtmlForFallbacks(doc: Document): { title: string; heading: string; img: string } {
-  const titleEl = doc.querySelector('title')
-  const headingEl = doc.querySelector('h1,h2,h3,h4,h5,h6')
-  const imgEl = doc.querySelector('img')
-  return {
-    title: collapseWhitespace(titleEl?.textContent ?? ''),
-    heading: collapseWhitespace(headingEl?.textContent ?? ''),
-    img: (imgEl?.getAttribute('src') ?? '').trim(),
-  }
+/** Streaming scan for the first <title>, first heading, and first <img src>. */
+export function scanXhtmlForFallbacks(source: string): { title: string; heading: string; img: string } {
+  let title = ''
+  let heading = ''
+  let img = ''
+  let inTitle = false
+  let headingDepth = 0
+  let titleBuf = ''
+  let headingBuf = ''
+  const isHeading = (tag: string) => tag.length === 2 && tag[0] === 'h' && tag[1] >= '1' && tag[1] <= '6'
+  walkHtml(source, {
+    onStart(tag, attrs) {
+      if (tag === 'title' && title === '') {
+        inTitle = true
+        titleBuf = ''
+      } else if (isHeading(tag) && heading === '') {
+        headingDepth++
+      } else if (tag === 'img' && img === '') {
+        img = (attrs['src'] ?? '').trim()
+      }
+    },
+    onEnd(tag) {
+      if (tag === 'title' && inTitle) {
+        inTitle = false
+        if (title === '') title = collapseWhitespace(titleBuf)
+      } else if (isHeading(tag) && headingDepth > 0) {
+        headingDepth--
+        if (headingDepth === 0 && heading === '') heading = collapseWhitespace(headingBuf)
+      }
+    },
+    onText(raw) {
+      if (inTitle) titleBuf += raw
+      if (headingDepth > 0) headingBuf += raw
+    },
+  })
+  return { title, heading, img }
 }

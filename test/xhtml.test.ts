@@ -1,10 +1,9 @@
 import { describe, it, expect } from 'vitest'
-import { parseHtml } from '../src/dom'
 import { parseXhtmlBlocks } from '../src/xhtml'
 import type { Inline } from '../src/types'
 
 function blocksOf(bodyHtml: string) {
-  return parseXhtmlBlocks(parseHtml(`<html><body>${bodyHtml}</body></html>`))
+  return parseXhtmlBlocks(`<html><body>${bodyHtml}</body></html>`)
 }
 
 function golden(inlines: Inline[] | undefined) {

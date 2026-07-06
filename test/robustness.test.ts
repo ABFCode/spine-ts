@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { parse, isSpineError, SpineError } from '../src/index'
-import { sanitizeXml } from '../src/dom'
+import { decodeEntities } from '../src/entities'
+import { parseXmlLenient, textOf, elementsByLocal } from '../src/minidom'
 import {
   simpleEpub,
   simpleOpf,
@@ -50,14 +51,14 @@ describe('malformed XML recovery', () => {
     expect(book.metadata.title).toBe('War — Peace')
   })
 
-  it('falls back to archive scan when the OPF is structurally broken', () => {
+  it('recovers a structurally broken OPF (unclosed tags) and warns', () => {
     const book = parse(simpleEpub({ 'OEBPS/content.opf': '<package><metadata><dc:title>Broken' }))
-    expect(book.warnings.some((w) => w.code === 'opf')).toBe(true)
-    // fallback manifest/spine still finds the chapter
+    expect(book.warnings.some((w) => w.code === 'opf' && w.message.includes('recovered'))).toBe(true)
+    // the lenient parser still extracts what is there
+    expect(book.metadata.title).toBe('Broken')
+    // empty manifest/spine fall back to the archive scan
     expect(book.spine.length).toBe(1)
     expect(book.blocks(0).length).toBeGreaterThan(0)
-    // fillMissingMetadata pulls the title from the first document
-    expect(book.metadata.title).toBe('Ch1')
   })
 
   it('falls back to heading-derived TOC when the NCX is malformed', () => {
@@ -71,13 +72,24 @@ describe('malformed XML recovery', () => {
     expect(book.toc[0].label).toBe('Chapter One')
   })
 
-  it('sanitizeXml fixes ampersands and entities but keeps valid references', () => {
-    expect(sanitizeXml('a & b')).toBe('a &amp; b')
-    expect(sanitizeXml('a &amp; b')).toBe('a &amp; b')
-    expect(sanitizeXml('a &#169; b')).toBe('a &#169; b')
-    expect(sanitizeXml('a &#x2014; b')).toBe('a &#x2014; b')
-    expect(sanitizeXml('a &mdash; b')).toBe('a &#8212; b')
-    expect(sanitizeXml('a &bogusref; b')).toBe('a &amp;bogusref; b')
+  it('decodeEntities handles the malformations XML forbids', () => {
+    expect(decodeEntities('a & b', false, true)).toBe('a & b') // raw & stays literal
+    expect(decodeEntities('a &amp; b', false, true)).toBe('a & b')
+    expect(decodeEntities('a &#169; b', false, true)).toBe('a © b')
+    expect(decodeEntities('a &#x2014; b', false, true)).toBe('a — b')
+    expect(decodeEntities('a &mdash; b', false, true)).toBe('a — b')
+    expect(decodeEntities('a &bogusref; b', false, true)).toBe('a &bogusref; b')
+  })
+
+  it('parseXmlLenient reports what it recovered from', () => {
+    const clean = parseXmlLenient('<a><b>x</b></a>')
+    expect(clean.errors).toEqual([])
+    expect(textOf(elementsByLocal(clean.root!, 'b')[0])).toBe('x')
+    expect(parseXmlLenient('<a><b>x</a>').errors.some((e) => e.includes('mismatched'))).toBe(true)
+    expect(parseXmlLenient('<a><b>x').errors.some((e) => e.includes('unclosed'))).toBe(true)
+    expect(parseXmlLenient('<a>x & y</a>').errors).toContain('raw ampersand')
+    expect(parseXmlLenient('<a>x &mdash; y</a>').errors).toContain('non-XML named entity')
+    expect(parseXmlLenient('').root).toBeNull()
   })
 })
 

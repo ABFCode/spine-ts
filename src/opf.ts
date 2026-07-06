@@ -1,7 +1,6 @@
-// Port of opf.go — OPF (package document) parsing: metadata, manifest, spine,
-// cover, EPUB3 refinements/collections. Go used a streaming token decoder; here
-// we traverse the DOM, preserving the same semantics.
-import { parseXmlSafe } from './dom'
+// OPF (package document) parsing: metadata, manifest, spine, cover, EPUB3
+// refinements/collections. Traverses the lenient in-tree XML model.
+import { parseXmlLenient, attr as xattr, childByLocal, textOf, type XElement } from './minidom'
 import type {
   Collection,
   Identifier,
@@ -45,12 +44,7 @@ export function emptyMetadata(): Metadata {
   }
 }
 
-function attr(el: Element, local: string): string {
-  for (const a of Array.from(el.attributes)) {
-    if (a.localName === local) return a.value
-  }
-  return ''
-}
+const attr = xattr
 
 function splitProps(s: string): string[] {
   const fields = s.split(/\s+/).filter(Boolean)
@@ -66,11 +60,6 @@ function atoiSafe(v: string): number {
   return n
 }
 
-function childByLocal(parent: Element, local: string): Element | undefined {
-  for (const c of Array.from(parent.children)) if (c.localName === local) return c
-  return undefined
-}
-
 function mkMeta(id: string, value: string, lang = '', fileAs = '', role = ''): MetaValue {
   return { id, value, language: lang, scheme: '', fileAs, role, displaySeq: 0, refinements: {} }
 }
@@ -83,10 +72,10 @@ export function parseOpf(
   xmlText: string,
   warn?: (code: string, message: string) => void,
 ): OpfData | null {
-  const { doc, recovered, error } = parseXmlSafe(xmlText)
-  if (error) return null
-  if (recovered) warn?.('opf', 'malformed XML in OPF recovered via sanitization')
-  const pkg = doc.documentElement
+  const { root, errors } = parseXmlLenient(xmlText)
+  if (!root) return null
+  if (errors.length > 0) warn?.('opf', `malformed XML in OPF recovered: ${errors[0]}`)
+  const pkg = root
   const meta = emptyMetadata()
   const manifest = new Map<string, ManifestItem>()
   const spine: SpineItem[] = []
@@ -108,13 +97,13 @@ export function parseOpf(
   // ---- metadata ----
   const metadataEl = childByLocal(pkg, 'metadata')
   if (metadataEl) {
-    for (const el of Array.from(metadataEl.children)) {
-      const name = el.localName
+    for (const el of metadataEl.children) {
+      const name = el.local
       const id = attr(el, 'id')
       const lang = attr(el, 'lang')
       const fileAs = attr(el, 'file-as')
       const role = attr(el, 'role')
-      const text = (el.textContent ?? '').trim()
+      const text = textOf(el).trim()
       switch (name) {
         case 'title':
           if (text) {
@@ -225,8 +214,8 @@ export function parseOpf(
   // ---- manifest ----
   const manifestEl = childByLocal(pkg, 'manifest')
   if (manifestEl) {
-    for (const el of Array.from(manifestEl.children)) {
-      if (el.localName !== 'item') continue
+    for (const el of manifestEl.children) {
+      if (el.local !== 'item') continue
       const item: ManifestItem = {
         id: attr(el, 'id'),
         href: attr(el, 'href'),
@@ -242,8 +231,8 @@ export function parseOpf(
   const spineEl = childByLocal(pkg, 'spine')
   if (spineEl) {
     data.spineToc = attr(spineEl, 'toc')
-    for (const el of Array.from(spineEl.children)) {
-      if (el.localName !== 'itemref') continue
+    for (const el of spineEl.children) {
+      if (el.local !== 'itemref') continue
       const item: SpineItem = {
         idRef: attr(el, 'idref'),
         href: '',

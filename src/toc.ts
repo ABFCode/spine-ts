@@ -1,6 +1,7 @@
-// Port of toc.go — TOC path resolution, NCX (EPUB2) + nav (EPUB3) parsing,
-// TOC id assignment, href resolution, and FlattenTOC.
-import { parseXmlSafe, parseHtml } from './dom'
+// TOC path resolution, NCX (EPUB2) + nav (EPUB3) parsing, TOC id
+// assignment, href resolution, and flattenToc.
+import { walkHtml } from './tokenizer'
+import { parseXmlLenient, childByLocal, childrenByLocal, elementsByLocal, textOf, type XElement } from './minidom'
 import { SpineError } from './errors'
 import { posixDir, resolvePath, stableId } from './util'
 import type { FlatTOCItem, ManifestItem, TOCItem } from './types'
@@ -32,13 +33,17 @@ export function resolveTocPath(manifest: Map<string, ManifestItem>, spineToc: st
   return ''
 }
 
-/** Port of Book.parseTOC. */
-export function parseToc(archive: Archive, tocPath: string): NavData {
+/** Parse the TOC document (NCX or EPUB3 nav). */
+export function parseToc(
+  archive: Archive,
+  tocPath: string,
+  warn?: (code: string, message: string, path: string) => void,
+): NavData {
   const data = archive.text(tocPath)
   if (data === undefined) throw new Error('toc not found in archive: ' + tocPath)
   const lower = data.toLowerCase()
   if (lower.includes('<ncx') || tocPath.toLowerCase().endsWith('.ncx')) {
-    const items = parseNcx(data)
+    const items = parseNcx(data, (m) => warn?.('toc', m, tocPath))
     assignTocIds(items, [])
     resolveTocHrefs(items, tocPath)
     return { toc: items, landmarks: [], pageList: [] }
@@ -53,39 +58,29 @@ export function parseToc(archive: Archive, tocPath: string): NavData {
   return nav
 }
 
-function childByLocal(parent: Element, local: string): Element | undefined {
-  for (const c of Array.from(parent.children)) if (c.localName === local) return c
-  return undefined
-}
-function childrenByLocal(parent: Element, local: string): Element[] {
-  return Array.from(parent.children).filter((c) => c.localName === local)
-}
-
-function parseNcx(xmlText: string): TOCItem[] {
-  const { doc, error } = parseXmlSafe(xmlText)
-  if (error) throw new SpineError('malformed_toc', `malformed NCX: ${error}`)
-  let navMap: Element | undefined
-  for (const el of Array.from(doc.getElementsByTagName('*'))) {
-    if (el.localName === 'navMap') {
-      navMap = el
-      break
-    }
-  }
+function parseNcx(xmlText: string, warn?: (message: string) => void): TOCItem[] {
+  const { root, errors } = parseXmlLenient(xmlText)
+  if (!root) throw new SpineError('malformed_toc', `malformed NCX: ${errors[0] ?? 'no root'}`)
+  if (errors.length > 0) warn?.(`malformed NCX recovered: ${errors[0]}`)
+  const navMap = elementsByLocal(root, 'navMap')[0]
   if (!navMap) return []
-  const convert = (points: Element[]): TOCItem[] =>
-    points.map((p) => {
-      const labelEl = childByLocal(p, 'navLabel')
-      const textEl = labelEl ? childByLocal(labelEl, 'text') : undefined
-      const label = (textEl?.textContent ?? '').trim()
-      const contentEl = childByLocal(p, 'content')
-      const src = (contentEl?.getAttribute('src') ?? '').trim()
-      return {
-        id: (p.getAttribute('id') ?? '').trim(),
-        label,
-        href: src,
-        children: convert(childrenByLocal(p, 'navPoint')),
-      }
-    })
+  const convert = (points: XElement[]): TOCItem[] =>
+    points
+      .map((p) => {
+        const labelEl = childByLocal(p, 'navLabel')
+        const textEl = labelEl ? childByLocal(labelEl, 'text') : undefined
+        const label = (textEl ? textOf(textEl) : '').trim()
+        const contentEl = childByLocal(p, 'content')
+        const src = (contentEl?.attrs['src'] ?? '').trim()
+        return {
+          id: (p.attrs['id'] ?? '').trim(),
+          label,
+          href: src,
+          children: convert(childrenByLocal(p, 'navPoint')),
+        }
+      })
+      // recovery can leave husk entries with nothing in them
+      .filter((item) => item.label !== '' || item.href !== '' || item.children.length > 0)
   return convert(childrenByLocal(navMap, 'navPoint'))
 }
 
@@ -104,9 +99,8 @@ function navTypeFromAttrs(attrs: Record<string, string>): NavKind {
   return 'unknown'
 }
 
-/** Faithful port of parseNav (state machine driven by a DOM pre-order walk). */
+/** EPUB3 nav parsing: a state machine over tokenizer events. */
 function parseNav(htmlText: string): NavData {
-  const doc = parseHtml(htmlText)
   const toc: TOCItem[] = []
   const landmarks: TOCItem[] = []
   const pageList: TOCItem[] = []
@@ -184,22 +178,7 @@ function parseNav(htmlText: string): NavData {
     if (inLink) linkBuf += t
   }
 
-  const walk = (node: Node) => {
-    for (const child of Array.from(node.childNodes)) {
-      if (child.nodeType === 3) {
-        onText((child as Text).data)
-      } else if (child.nodeType === 1) {
-        const el = child as Element
-        const tag = el.tagName.toLowerCase()
-        const attrs: Record<string, string> = {}
-        for (const a of Array.from(el.attributes)) attrs[a.name.toLowerCase()] = a.value
-        onStart(tag, attrs)
-        walk(el)
-        onEnd(tag)
-      }
-    }
-  }
-  walk(doc.documentElement)
+  walkHtml(htmlText, { onStart, onEnd, onText })
   return { toc, landmarks, pageList }
 }
 

@@ -1,6 +1,6 @@
-// Faithful port of xhtml.go's parseXHTMLBlocks. Spine drives a state machine off
-// a streaming HTML tokenizer; we drive the SAME state machine off a DOM pre-order
-// walk that emits start/text/end events in document order (token-equivalent).
+// Block extraction: a state machine over start/text/end events, driven by
+// the in-tree streaming tokenizer.
+import { walkHtml } from './tokenizer'
 import type { Block, Inline, Table, TableRow, TableCell, Figure, BlockKind } from './types'
 
 /** Collapse the 5 ASCII whitespace chars to single spaces + trim (matches Go collapseWhitespace). */
@@ -30,7 +30,19 @@ interface ListState {
   index: number
 }
 
-export function parseXhtmlBlocks(doc: Document): Block[] {
+export interface BlockParser {
+  onStart(tag: string, attrs: Record<string, string>): void
+  onEnd(tag: string): void
+  onText(raw: string): void
+  finish(): Block[]
+}
+
+/**
+ * The event-driven block state machine. Exposed separately from
+ * parseXhtmlBlocks so alternative event sources (e.g. the DOM-walk
+ * reference used in differential tests) can drive the same machine.
+ */
+export function createBlockParser(): BlockParser {
   const blocks: Block[] = []
   let cur: Block | null = null
   let pendingAnchors: string[] = []
@@ -403,24 +415,20 @@ export function parseXhtmlBlocks(doc: Document): Block[] {
     addInlineText(raw, preDepth > 0)
   }
 
-  // Pre-order DOM walk emitting token-equivalent events.
-  const walk = (node: Node) => {
-    for (const child of Array.from(node.childNodes)) {
-      if (child.nodeType === 3) {
-        onText((child as Text).data)
-      } else if (child.nodeType === 1) {
-        const el = child as Element
-        const tag = el.tagName.toLowerCase()
-        const attrs: Record<string, string> = {}
-        for (const a of Array.from(el.attributes)) attrs[a.name.toLowerCase()] = a.value
-        onStart(tag, attrs)
-        walk(el)
-        onEnd(tag)
-      }
-    }
+  return {
+    onStart,
+    onEnd,
+    onText,
+    finish: () => {
+      flush()
+      return blocks
+    },
   }
+}
 
-  walk(doc.documentElement)
-  flush()
-  return blocks
+/** Parse an (X)HTML content document into structured blocks. */
+export function parseXhtmlBlocks(source: string): Block[] {
+  const parser = createBlockParser()
+  walkHtml(source, parser)
+  return parser.finish()
 }

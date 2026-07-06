@@ -116,8 +116,19 @@ describe('parseOpf (EPUB2)', () => {
 })
 
 describe('parseOpf failure modes', () => {
-  it('returns null for structurally broken XML', () => {
-    expect(parseOpf('<package><metadata>')).toBeNull()
+  it('recovers structurally broken XML with a warning', () => {
+    let warned = ''
+    const data = parseOpf('<package><metadata><dc:title>Broken', (_c, m) => {
+      warned = m
+    })
+    expect(data).not.toBeNull()
+    expect(data!.metadata.title).toBe('Broken')
+    expect(warned).toContain('recovered')
+  })
+
+  it('returns null when there is no XML at all', () => {
+    expect(parseOpf('')).toBeNull()
+    expect(parseOpf('just some text')).toBeNull()
   })
 
   it('recovers from raw ampersands and reports it', () => {

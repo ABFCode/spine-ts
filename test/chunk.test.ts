@@ -1,5 +1,4 @@
 import { describe, it, expect } from 'vitest'
-import { parseHtml } from '../src/dom'
 import { parseXhtmlBlocks } from '../src/xhtml'
 import { blockToText } from '../src/chunk'
 import { stableId } from '../src/util'
@@ -7,7 +6,7 @@ import { parse } from '../src/index'
 import { simpleEpub, simpleOpf } from './helpers'
 
 function textOf(bodyHtml: string): string[] {
-  const blocks = parseXhtmlBlocks(parseHtml(`<html><body>${bodyHtml}</body></html>`))
+  const blocks = parseXhtmlBlocks(`<html><body>${bodyHtml}</body></html>`)
   return blocks.map((b) => blockToText(b))
 }
 
@@ -30,7 +29,7 @@ describe('blockToText concatenation', () => {
   })
 
   it('converts <br> to a space when line breaks are disabled', () => {
-    const blocks = parseXhtmlBlocks(parseHtml('<html><body><p>a<br/>b</p></body></html>'))
+    const blocks = parseXhtmlBlocks('<html><body><p>a<br/>b</p></body></html>')
     const opts = {
       preserveLineBreaks: false,
       includeHeadings: true,
@@ -47,7 +46,7 @@ describe('blockToText concatenation', () => {
   })
 
   it('keeps heading markers when enabled', () => {
-    const blocks = parseXhtmlBlocks(parseHtml('<html><body><h2>Title (<i>sic</i>)</h2></body></html>'))
+    const blocks = parseXhtmlBlocks('<html><body><h2>Title (<i>sic</i>)</h2></body></html>')
     const opts = {
       preserveLineBreaks: true,
       includeHeadings: true,

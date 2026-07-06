@@ -11,7 +11,6 @@ import {
 } from './chunk'
 import { iterChaptersOf } from './chapters'
 import { parseXhtmlBlocks } from './xhtml'
-import { parseHtml } from './dom'
 import {
   posixClean,
   posixDir,
@@ -103,11 +102,6 @@ export class Book {
     return this.archive.bytes(this.cleanHref(href))
   }
 
-  documentFor(href: string): Document | undefined {
-    const text = this.archive.text(this.cleanHref(href))
-    return text === undefined ? undefined : parseHtml(text)
-  }
-
   blocks(spineIndex: number): Block[] {
     if (spineIndex < 0 || spineIndex >= this.spine.length) return []
     return this.blocksByHref(this.spine[spineIndex].href)
@@ -123,7 +117,7 @@ export class Book {
       this.warn('content', 'spine document not found', clean)
       return []
     }
-    const blocks = parseXhtmlBlocks(parseHtml(text))
+    const blocks = parseXhtmlBlocks(text)
     this.blockCache.set(clean, blocks)
     return blocks
   }
@@ -249,9 +243,9 @@ export class Book {
   fillMissingMetadata(): void {
     if (this.metadata.title && this.metadata.coverHref) return
     if (this.spine.length === 0 || !this.spine[0].href) return
-    const doc = this.documentFor(this.spine[0].href)
-    if (!doc) return
-    const { title, heading, img } = scanXhtmlForFallbacks(doc)
+    const text = this.archive.text(this.cleanHref(this.spine[0].href))
+    if (text === undefined) return
+    const { title, heading, img } = scanXhtmlForFallbacks(text)
     if (!this.metadata.title) {
       if (title) this.metadata.title = title
       else if (heading) this.metadata.title = heading
@@ -385,7 +379,7 @@ export function parse(bytes: Uint8Array, opts?: Partial<Config>): Book {
   const tocPath = resolveTocPath(book.manifest, opf.spineToc)
   if (tocPath) {
     try {
-      const nav = parseToc(archive, tocPath)
+      const nav = parseToc(archive, tocPath, (c, m, p) => book.warn(c, m, p))
       book.toc = nav.toc
       book.landmarks = nav.landmarks
       book.pageList = nav.pageList

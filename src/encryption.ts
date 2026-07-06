@@ -2,7 +2,7 @@
 // mean DRM: many EPUBs use it solely for font obfuscation, which does not
 // affect content parsing. Real DRM encrypts spine documents, which makes the
 // book unreadable — that case must fail loudly, not produce garbage.
-import { parseXmlSafe } from './dom'
+import { parseXmlLenient, elementsByLocal, attr } from './minidom'
 import { posixClean } from './util'
 import type { Archive } from './container'
 
@@ -25,21 +25,16 @@ export interface EncryptedEntry {
 export function parseEncryption(archive: Archive): EncryptedEntry[] {
   const xml = archive.text(ENCRYPTION_PATH)
   if (xml === undefined) return []
-  const { doc, error } = parseXmlSafe(xml)
-  if (error) return []
+  const { root } = parseXmlLenient(xml)
+  if (!root) return []
   const out: EncryptedEntry[] = []
-  for (const ed of Array.from(doc.getElementsByTagName('*'))) {
-    if (ed.localName !== 'EncryptedData') continue
-    let algorithm = ''
-    let uri = ''
-    for (const el of Array.from(ed.getElementsByTagName('*'))) {
-      if (el.localName === 'EncryptionMethod' && !algorithm) {
-        algorithm = el.getAttribute('Algorithm') ?? ''
-      }
-      if (el.localName === 'CipherReference' && !uri) {
-        uri = el.getAttribute('URI') ?? ''
-      }
-    }
+  for (const ed of elementsByLocal(root, 'EncryptedData')) {
+    const algorithm = elementsByLocal(ed, 'EncryptionMethod')
+      .map((el) => attr(el, 'Algorithm'))
+      .find((v) => v !== '') ?? ''
+    const uri = elementsByLocal(ed, 'CipherReference')
+      .map((el) => attr(el, 'URI'))
+      .find((v) => v !== '') ?? ''
     if (uri) {
       let decoded = uri
       try {

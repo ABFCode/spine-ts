@@ -2,7 +2,7 @@
 // backed by fflate.
 import { unzipSync, strFromU8 } from 'fflate'
 import { posixClean } from './util'
-import { parseXmlSafe } from './dom'
+import { parseXmlLenient, elementsByLocal, attr } from './minidom'
 import { ErrEmptyInput, ErrMissingContainer, ErrNoRootfile, SpineError } from './errors'
 
 /** Decode file bytes to text, honoring UTF-16/UTF-8 BOMs (default UTF-8). */
@@ -65,13 +65,16 @@ export function parseContainer(
 ): string[] {
   const xml = archive.text(CONTAINER_PATH)
   if (xml === undefined) throw ErrMissingContainer
-  const { doc, recovered, error } = parseXmlSafe(xml)
-  if (error) throw new SpineError('malformed_container', `malformed container.xml: ${error}`)
-  if (recovered) warn?.('container', 'malformed XML recovered via sanitization', CONTAINER_PATH)
-  const rootfiles = [...doc.getElementsByTagName('rootfile')]
+  const { root, errors } = parseXmlLenient(xml)
+  if (!root) {
+    throw new SpineError('malformed_container', `malformed container.xml: ${errors[0] ?? 'no root'}`)
+  }
+  if (errors.length > 0) {
+    warn?.('container', `malformed XML recovered: ${errors[0]}`, CONTAINER_PATH)
+  }
   const paths: string[] = []
-  for (const rf of rootfiles) {
-    const full = rf.getAttribute('full-path')
+  for (const rf of elementsByLocal(root, 'rootfile')) {
+    const full = attr(rf, 'full-path')
     if (!full) continue
     paths.push(posixClean(full.replace(/^\//, '')))
   }
