@@ -16,25 +16,28 @@ export function scoreOpf(data: OpfData | null): number {
   return score
 }
 
-/** Port of selectRootfile — pick the OPF with the best score. */
+/** Pick the OPF with the best score; returns the winner's recovery warnings. */
 export function selectRootfile(
   archive: Archive,
   rootfiles: string[],
-): { path: string; opf: OpfData | null } {
+): { path: string; opf: OpfData | null; warnings: string[] } {
   let bestPath = ''
   let bestData: OpfData | null = null
+  let bestWarnings: string[] = []
   let bestScore = -1
   for (const rf of rootfiles) {
     const text = archive.text(rf)
-    const data = text === undefined ? null : parseOpf(text)
+    const warnings: string[] = []
+    const data = text === undefined ? null : parseOpf(text, (_c, m) => warnings.push(m))
     const score = scoreOpf(data)
     if (score > bestScore) {
       bestScore = score
       bestPath = rf
       bestData = data
+      bestWarnings = warnings
     }
   }
-  return { path: bestPath, opf: bestData }
+  return { path: bestPath, opf: bestData, warnings: bestWarnings }
 }
 
 function baseName(p: string): string {

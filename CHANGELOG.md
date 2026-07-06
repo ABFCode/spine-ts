@@ -31,6 +31,20 @@ Reader-grade polish.
 - Publish workflow also skips gracefully when no NPM_TOKEN secret is
   configured.
 
+### Fixed (pre-publish review)
+
+- `epub:type` context no longer pops early when a same-named child element
+  without its own `epub:type` closes (multi-part footnotes kept their tag
+  only up to the first nested `</div>`).
+- Anchor-only `<a name=...>` elements no longer unbalance the link stack
+  (present since 0.1.0: a nested anchor inside a real link de-linked the
+  text after it).
+- Multi-rootfile books now surface the selected OPF's recovery warnings
+  (silently dropped since 0.2.0).
+- Generated TOC ids no longer collide for identical siblings at indexes
+  ≥26 (index letters wrapped mod 26 since 0.1.0; ids for items without
+  their own id change as a result).
+
 ## 0.4.0 — 2026-07-05
 
 The environment-independence & performance release: DOMParser is gone.

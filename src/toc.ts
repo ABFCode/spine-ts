@@ -183,7 +183,9 @@ function parseNav(htmlText: string): NavData {
 }
 
 function pathToStrings(path: number[]): string[] {
-  return path.map((v) => String.fromCharCode(97 + (v % 26)))
+  // String(v), not letters mod 26: siblings 0 and 26 with identical
+  // href+label (e.g. repeated '* * *' separator entries) must not collide.
+  return path.map((v) => String(v))
 }
 
 export function assignTocIds(items: TOCItem[], path: number[]): void {

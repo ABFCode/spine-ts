@@ -334,6 +334,7 @@ export function parse(bytes: Uint8Array, opts?: Partial<Config>): Book {
       const sel = selectRootfile(archive, rootfiles)
       rootfilePath = sel.path || rootfiles[0]
       opf = sel.opf
+      for (const w of sel.warnings) book.warn('opf', w, rootfilePath)
     } else {
       rootfilePath = rootfiles[0]
     }

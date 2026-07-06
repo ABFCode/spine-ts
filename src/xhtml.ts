@@ -67,9 +67,14 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
   let listDepth = 0
   let emphDepth = 0
   let strongDepth = 0
+  // One entry per open <a>; href '' for anchor-only <a name> so pops balance.
   const linkStack: { href: string; epubType?: string }[] = []
-  // epub:type context (footnote/endnote/noteref...): nearest enclosing value
-  const epubTypeStack: { tag: string; value: string }[] = []
+  const topLink = (): { href: string; epubType?: string } | null =>
+    linkStack.length > 0 ? linkStack[linkStack.length - 1] : null
+  // epub:type context (footnote/endnote/noteref...): nearest enclosing value.
+  // sameTagDepth counts nested same-name elements WITHOUT their own
+  // epub:type, so their end tags don't pop this entry early.
+  const epubTypeStack: { tag: string; value: string; sameTagDepth: number }[] = []
   let skipDepth = 0
   let blockQuoteDepth = 0
   let preDepth = 0
@@ -198,8 +203,8 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
     if (strongDepth > 0) kind = 'strong'
     if (codeDepth > 0) kind = 'code'
     const inline: Inline = { kind, text: clean, emph: emphDepth > 0, strong: strongDepth > 0 }
-    if (linkStack.length > 0) {
-      const link = linkStack[linkStack.length - 1]
+    const link = topLink()
+    if (link && link.href !== '') {
       inline.kind = 'link'
       inline.href = link.href
       if (link.epubType) inline.epubType = link.epubType
@@ -216,7 +221,12 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
 
     if (attrs['id']) addAnchor(attrs['id'])
     if (attrs['name']) addAnchor(attrs['name'])
-    if (attrs['epub:type']) epubTypeStack.push({ tag, value: attrs['epub:type'] })
+    if (attrs['epub:type']) {
+      epubTypeStack.push({ tag, value: attrs['epub:type'], sameTagDepth: 0 })
+    } else {
+      const top = epubTypeStack[epubTypeStack.length - 1]
+      if (top && top.tag === tag) top.sameTagDepth++
+    }
 
     switch (tag) {
       case 'p':
@@ -258,14 +268,16 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
       case 'img': {
         if (!cur) ensureBlock('paragraph', 0)
         const img: Inline = { kind: 'image', src: resolveRef(attrs['src'] ?? ''), alt: attrs['alt'] ?? '' }
-        if (linkStack.length > 0) img.href = linkStack[linkStack.length - 1].href
+        const imgLink = topLink()
+        if (imgLink && imgLink.href !== '') img.href = imgLink.href
         addInline(img)
         break
       }
       case 'a':
-        if (attrs['href']) {
-          linkStack.push({ href: resolveRef(attrs['href']), epubType: attrs['epub:type'] })
-        }
+        linkStack.push({
+          href: attrs['href'] ? resolveRef(attrs['href']) : '',
+          epubType: attrs['epub:type'],
+        })
         break
       case 'em':
       case 'i':
@@ -358,11 +370,10 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
       return
     }
     if (skipDepth > 0) return
-    if (
-      epubTypeStack.length > 0 &&
-      epubTypeStack[epubTypeStack.length - 1].tag === tag
-    ) {
-      epubTypeStack.pop()
+    const topEt = epubTypeStack[epubTypeStack.length - 1]
+    if (topEt && topEt.tag === tag) {
+      if (topEt.sameTagDepth > 0) topEt.sameTagDepth--
+      else epubTypeStack.pop()
     }
     switch (tag) {
       case 'p':
