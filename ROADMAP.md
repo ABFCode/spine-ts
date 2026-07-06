@@ -16,49 +16,42 @@ extremely complex and difficult to replicate — `fflate` (DEFLATE) qualifies;
 nothing else currently does. Everything else, including the HTML/XML
 tokenizer, is owned in-tree.
 
-## Milestone 0 — fold into 0.1.1 (unpublished)
+## Milestone 0 — DONE (landed in 0.2.0; 0.1.1 shipped without it)
 
-- [ ] Fix text-extraction space injection: `blockToText`/`inlinesToText`
+- [x] Fix text-extraction space injection: `blockToText`/`inlinesToText`
       concatenate inline texts directly instead of appending a space after
       every inline (`(<i>sic</i>)` must extract as `(sic)`, not `( sic )`).
-      Inline texts have carried their own separator spaces since the 0.1.1
-      whitespace fix; the space injection is now both wrong and redundant.
       Affects chunk text, table cells, figure captions, and heading-derived
       TOC labels. Golden tests alongside.
-- [ ] Publish 0.1.1 (requires interactive `npm login`).
+- [x] Publish 0.1.1.
 
-## Milestone 1 — correctness & robustness (0.2.0)
+## Milestone 1 — correctness & robustness (0.2.0) — DONE, awaiting publish
 
-- [ ] Detect `parsererror` documents in `parseXml` — DOMParser never throws,
-      so malformed OPF/NCX currently yields silently-empty results with no
-      warning. Detect, warn, retry leniently via HTML parsing, and make
-      `ErrMalformedOPF` reachable.
-- [ ] Wrap zip-layer errors: garbage input throws `ErrInvalidZip` /
-      `ErrEmptyInput` instead of a raw fflate exception. Consider typed
-      error subclasses (`instanceof SpineError`).
-- [ ] Replace the 32-bit `stableId` FNV hash with a 53-bit+ hash (e.g.
-      cyrb53). Collisions are a ~1%-per-large-book event today and silently
-      break anchor/chunk identity. Breaking for persisted ids.
-- [ ] Fix `chunks(opts)` returning the cached result regardless of options —
-      key the cache on options or split the API.
-- [ ] UTF-16/BOM detection in `Archive.text` (currently UTF-8 only).
-- [ ] DRM detection: spot `META-INF/encryption.xml` and fail with a clear
-      typed error/warning instead of producing garbage.
+- [x] Detect `parsererror` documents — sanitization retry (raw ampersands,
+      HTML-only entities, control chars) for container/OPF/NCX with
+      warnings; structurally broken files degrade to fallbacks.
+- [x] Wrap zip-layer errors: `empty_input` / `invalid_zip` via typed
+      `SpineError` with stable `code` + `isSpineError`.
+- [x] Replace the 32-bit `stableId` FNV hash with 53-bit cyrb53.
+      Breaking for persisted ids.
+- [x] Fix `chunks(opts)` stale cache — cached per options.
+- [x] UTF-16 LE/BE + UTF-8 BOM detection in `Archive.text`.
+- [x] DRM detection: `drm_encrypted` for encrypted spine docs, warning for
+      non-spine resources, font obfuscation recognized and ignored.
 
-## Milestone 2 — test & release infrastructure
+## Milestone 2 — test & release infrastructure — DONE
 
-- [ ] Build our own golden fixture corpus: diverse real books (EPUB2/NCX,
-      EPUB3/nav, image-heavy, pre/poetry, malformed OPF, no-container,
-      multi-rootfile) with expected-output snapshots checked into the repo
-      and diffed in CI.
-- [ ] Unit tests for the untested surface: OPF refinements/collections/
-      series, NCX parsing, nav landmarks/page-list, all four fallback paths,
-      path utilities, both chunking modes, anchor resolution.
-- [ ] CI (GitHub Actions): build + test on push/PR; publish-on-tag with
-      `--provenance`.
-- [ ] Housekeeping: LICENSE file (Apache-2.0 requires shipping the text),
-      CHANGELOG.md, `repository`/`keywords`/`bugs`/`homepage` in
-      package.json.
+- [x] Golden fixture corpus: alice, frankenstein, leaves-of-grass,
+      moby-dick with structural/text-hash snapshots diffed in CI
+      (`UPDATE_GOLDEN=1 pnpm test` to regenerate). Grow with edge-case
+      books over time.
+- [x] Unit tests: OPF refinements/collections/series, NCX + EPUB3 nav
+      (landmarks/page-list), fallback paths, path utilities, chunking
+      modes, anchor resolution — 102 tests total.
+- [x] CI (GitHub Actions): build + test on push/PR; publish-on-tag with
+      `--provenance` (requires NPM_TOKEN repo secret).
+- [x] Housekeeping: LICENSE, CHANGELOG.md, package.json
+      repository/keywords/bugs/homepage.
 
 ## Milestone 3 — general-purpose API surface (0.3.0)
 
