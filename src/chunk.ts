@@ -29,13 +29,18 @@ function inlineToText(inline: Inline, opts: TextOptions): string {
   return inline.text ?? ''
 }
 
-function inlinesToText(inlines: Inline[], opts: TextOptions): string {
-  let s = ''
-  for (const inline of inlines) {
-    s += inlineToText(inline, opts)
-    if (!s.endsWith(' ')) s += ' '
-  }
+// Inline texts carry their own separator spaces (since 0.1.1), so runs are
+// concatenated directly — injecting spaces would corrupt fused runs like
+// `(<i>sic</i>)`. Only the '\n'→' ' conversion for <br> can double a space.
+function joinInlines(inlines: Inline[], opts: TextOptions, prefix = ''): string {
+  let s = prefix
+  for (const inline of inlines) s += inlineToText(inline, opts)
+  s = opts.preserveLineBreaks ? s.replace(/ *\n */g, '\n') : s.replace(/ {2,}/g, ' ')
   return s.trim()
+}
+
+function inlinesToText(inlines: Inline[], opts: TextOptions): string {
+  return joinInlines(inlines, opts)
 }
 
 function tableToText(table: Table, opts: TextOptions): string {
@@ -70,12 +75,7 @@ export function blockToText(block: Block, opts: TextOptions = DEFAULT_TEXT_OPTIO
     level = level <= 0 ? 1 : level > 6 ? 6 : level
     prefix = '#'.repeat(level) + ' '
   }
-  let s = prefix
-  for (const inline of inlines) {
-    s += inlineToText(inline, opts)
-    if (!s.endsWith(' ') && !s.endsWith('\n')) s += ' '
-  }
-  return s.trim()
+  return joinInlines(inlines, opts, prefix)
 }
 
 /** Port of chunkBlocks. Emits chunks; returns the next chunkIndex. */

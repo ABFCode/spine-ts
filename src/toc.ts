@@ -1,6 +1,7 @@
 // Port of toc.go — TOC path resolution, NCX (EPUB2) + nav (EPUB3) parsing,
 // TOC id assignment, href resolution, and FlattenTOC.
-import { parseXml, parseHtml } from './dom'
+import { parseXmlSafe, parseHtml } from './dom'
+import { SpineError } from './errors'
 import { posixDir, resolvePath, stableId } from './util'
 import type { FlatTOCItem, ManifestItem, TOCItem } from './types'
 import type { Archive } from './container'
@@ -61,7 +62,8 @@ function childrenByLocal(parent: Element, local: string): Element[] {
 }
 
 function parseNcx(xmlText: string): TOCItem[] {
-  const doc = parseXml(xmlText)
+  const { doc, error } = parseXmlSafe(xmlText)
+  if (error) throw new SpineError('malformed_toc', `malformed NCX: ${error}`)
   let navMap: Element | undefined
   for (const el of Array.from(doc.getElementsByTagName('*'))) {
     if (el.localName === 'navMap') {

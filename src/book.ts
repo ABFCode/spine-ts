@@ -6,6 +6,7 @@ import { chunkBlocks, resolveTocAnchors, blockToText, DEFAULT_TEXT_OPTIONS } fro
 import { parseXhtmlBlocks } from './xhtml'
 import { parseHtml } from './dom'
 import {
+  posixClean,
   posixDir,
   resolvePath,
   contentTypeFromHref,
@@ -18,7 +19,8 @@ import {
   fallbackSpineFromManifest,
   scanXhtmlForFallbacks,
 } from './fallback'
-import { ErrNoRootfile, ErrNoSpine } from './errors'
+import { ErrMalformedOPF, ErrNoRootfile, ErrNoSpine, SpineError } from './errors'
+import { ENCRYPTION_PATH, nonFontEncrypted, parseEncryption } from './encryption'
 import type {
   AnchorRef,
   Block,
@@ -71,7 +73,7 @@ export class Book {
   private anchorsById = new Map<string, AnchorRef>()
   private archive: Archive
   private cfg: Config
-  private chunksCache: Chunk[] | null = null
+  private chunksCache = new Map<string, Chunk[]>()
   private blockCache = new Map<string, Block[]>()
 
   constructor(archive: Archive, cfg: Config) {
@@ -135,8 +137,10 @@ export class Book {
   }
 
   chunks(opts?: ChunkingOptions): Chunk[] {
-    if (this.chunksCache) return this.chunksCache
     const chunkOpts = opts ?? this.cfg.chunking
+    const cacheKey = `${chunkOpts.mode}:${chunkOpts.maxChars}`
+    const cached = this.chunksCache.get(cacheKey)
+    if (cached) return cached
     const out: Chunk[] = []
     const anchorMap = new Map<string, AnchorRef>()
     const anchorById = new Map<string, AnchorRef>()
@@ -165,7 +169,7 @@ export class Book {
     resolveTocAnchors(this.toc, anchorMap, anchorById)
     resolveTocAnchors(this.landmarks, anchorMap, anchorById)
     resolveTocAnchors(this.pageList, anchorMap, anchorById)
-    this.chunksCache = out
+    this.chunksCache.set(cacheKey, out)
     return out
   }
 
@@ -239,6 +243,26 @@ export class Book {
   }
 }
 
+/**
+ * DRM check: encrypted spine documents make a book unreadable — fail loudly
+ * instead of producing garbage. Non-spine encrypted resources (typically
+ * images) degrade to a warning; font obfuscation is ignored entirely.
+ */
+function checkEncryption(archive: Archive, book: Book): void {
+  const encrypted = nonFontEncrypted(parseEncryption(archive))
+  if (encrypted.length === 0) return
+  const paths = new Set(encrypted.map((e) => e.uri))
+  const spineEncrypted = book.spine.some((s) => s.href && paths.has(posixClean(s.href)))
+  if (spineEncrypted) {
+    throw new SpineError('drm_encrypted', 'EPUB content documents are DRM-protected')
+  }
+  book.warn(
+    'drm',
+    `${encrypted.length} encrypted resource(s) will be unreadable`,
+    ENCRYPTION_PATH,
+  )
+}
+
 function mergeConfig(opts?: Partial<Config>): Config {
   return {
     chunking: opts?.chunking ?? DEFAULT_CONFIG.chunking,
@@ -255,7 +279,7 @@ export function parse(bytes: Uint8Array, opts?: Partial<Config>): Book {
 
   let rootfiles: string[] = []
   try {
-    rootfiles = parseContainer(archive)
+    rootfiles = parseContainer(archive, (c, m, p) => book.warn(c, m, p))
   } catch (e) {
     book.warn('container', String(e), 'META-INF/container.xml')
     if (cfg.fallbacks.scanArchive) rootfiles = findOpfs(archive)
@@ -275,7 +299,8 @@ export function parse(bytes: Uint8Array, opts?: Partial<Config>): Book {
   }
   if (rootfilePath && !opf) {
     const text = archive.text(rootfilePath)
-    opf = text === undefined ? null : parseOpf(text)
+    opf = text === undefined ? null : parseOpf(text, (c, m) => book.warn(c, m, rootfilePath))
+    if (text !== undefined && !opf) book.warn('opf', ErrMalformedOPF.message, rootfilePath)
   }
 
   // No rootfile at all: scan-archive fallback.
@@ -285,6 +310,7 @@ export function parse(bytes: Uint8Array, opts?: Partial<Config>): Book {
     book.manifest = fallbackManifestFromArchive(archive)
     if (cfg.fallbacks.inferSpine) book.spine = fallbackSpineFromManifest(book.manifest)
     if (book.spine.length === 0) throw ErrNoSpine
+    checkEncryption(archive, book)
     if (cfg.fallbacks.generateMetadata) book.fillMissingMetadata()
     if (cfg.fallbacks.generateTOC) book.toc = book.deriveTocFromHeadings()
     return book
@@ -314,6 +340,8 @@ export function parse(bytes: Uint8Array, opts?: Partial<Config>): Book {
   if (book.spine.length === 0 && cfg.fallbacks.inferSpine) {
     book.spine = fallbackSpineFromManifest(book.manifest)
   }
+
+  checkEncryption(archive, book)
 
   const cover = resolveCover(book.manifest, opf.coverId)
   if (cover) book.metadata.coverHref = cover

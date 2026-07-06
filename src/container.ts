@@ -2,8 +2,20 @@
 // backed by fflate.
 import { unzipSync, strFromU8 } from 'fflate'
 import { posixClean } from './util'
-import { parseXml } from './dom'
-import { ErrMissingContainer, ErrNoRootfile } from './errors'
+import { parseXmlSafe } from './dom'
+import { ErrEmptyInput, ErrMissingContainer, ErrNoRootfile, SpineError } from './errors'
+
+/** Decode file bytes to text, honoring UTF-16/UTF-8 BOMs (default UTF-8). */
+export function decodeText(b: Uint8Array): string {
+  if (b.length >= 2) {
+    if (b[0] === 0xff && b[1] === 0xfe) return new TextDecoder('utf-16le').decode(b)
+    if (b[0] === 0xfe && b[1] === 0xff) return new TextDecoder('utf-16be').decode(b)
+  }
+  if (b.length >= 3 && b[0] === 0xef && b[1] === 0xbb && b[2] === 0xbf) {
+    return strFromU8(b.subarray(3))
+  }
+  return strFromU8(b)
+}
 
 /** In-memory EPUB archive with clean-path lookup (mirrors Go's indexZipFiles). */
 export class Archive {
@@ -11,7 +23,14 @@ export class Archive {
   readonly names: string[] = []
 
   constructor(bytes: Uint8Array) {
-    const raw = unzipSync(bytes)
+    if (!bytes || bytes.byteLength === 0) throw ErrEmptyInput
+    let raw: Record<string, Uint8Array>
+    try {
+      raw = unzipSync(bytes)
+    } catch (e) {
+      const detail = e instanceof Error ? e.message : String(e)
+      throw new SpineError('invalid_zip', `invalid zip: ${detail}`, { cause: e })
+    }
     for (const name of Object.keys(raw)) {
       if (name.endsWith('/')) continue // directory entries
       this.names.push(name)
@@ -33,17 +52,22 @@ export class Archive {
 
   text(p: string): string | undefined {
     const b = this.bytes(p)
-    return b ? strFromU8(b) : undefined
+    return b === undefined ? undefined : decodeText(b)
   }
 }
 
 const CONTAINER_PATH = 'META-INF/container.xml'
 
 /** Port of parseContainer — returns cleaned OPF rootfile paths. */
-export function parseContainer(archive: Archive): string[] {
+export function parseContainer(
+  archive: Archive,
+  warn?: (code: string, message: string, path: string) => void,
+): string[] {
   const xml = archive.text(CONTAINER_PATH)
   if (xml === undefined) throw ErrMissingContainer
-  const doc = parseXml(xml)
+  const { doc, recovered, error } = parseXmlSafe(xml)
+  if (error) throw new SpineError('malformed_container', `malformed container.xml: ${error}`)
+  if (recovered) warn?.('container', 'malformed XML recovered via sanitization', CONTAINER_PATH)
   const rootfiles = [...doc.getElementsByTagName('rootfile')]
   const paths: string[] = []
   for (const rf of rootfiles) {

@@ -63,19 +63,25 @@ export function anchorKey(href: string, id: string): string {
   return href === '' ? '#' + id : href + '#' + id
 }
 
-// Non-crypto stable id. Spine uses sha1; chunk IDs are opaque and not part of
-// Librium's output contract, so a deterministic sync hash is sufficient here.
+// Non-crypto stable id (cyrb53). Chunk/TOC ids are opaque but must not
+// collide within a book: at 32 bits a ~10k-chunk book had a ~1% collision
+// chance; at 53 bits it is negligible. Parts are NUL-joined so ('ab','c')
+// and ('a','bc') hash differently.
 export function stableId(...parts: string[]): string {
-  let h = 0x811c9dc5
-  for (const p of parts) {
-    for (let i = 0; i < p.length; i++) {
-      h ^= p.charCodeAt(i)
-      h = Math.imul(h, 0x01000193)
-    }
-    h ^= 0
-    h = Math.imul(h, 0x01000193)
+  const str = parts.join(String.fromCharCode(0))
+  let h1 = 0xdeadbeef
+  let h2 = 0x41c6ce57
+  for (let i = 0; i < str.length; i++) {
+    const ch = str.charCodeAt(i)
+    h1 = Math.imul(h1 ^ ch, 2654435761)
+    h2 = Math.imul(h2 ^ ch, 1597334677)
   }
-  return 'id_' + (h >>> 0).toString(16).padStart(8, '0')
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507)
+  h1 ^= Math.imul(h2 ^ (h2 >>> 13), 3266489909)
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507)
+  h2 ^= Math.imul(h1 ^ (h1 >>> 13), 3266489909)
+  const n = 4294967296 * (2097151 & h2) + (h1 >>> 0)
+  return 'id_' + n.toString(16).padStart(14, '0')
 }
 
 const EXT_TYPES: Record<string, string> = {

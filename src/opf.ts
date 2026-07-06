@@ -1,7 +1,7 @@
 // Port of opf.go — OPF (package document) parsing: metadata, manifest, spine,
 // cover, EPUB3 refinements/collections. Go used a streaming token decoder; here
 // we traverse the DOM, preserving the same semantics.
-import { parseXml } from './dom'
+import { parseXmlSafe } from './dom'
 import type {
   Collection,
   Identifier,
@@ -75,9 +75,17 @@ function mkMeta(id: string, value: string, lang = '', fileAs = '', role = ''): M
   return { id, value, language: lang, scheme: '', fileAs, role, displaySeq: 0, refinements: {} }
 }
 
-/** Port of parseOPF. */
-export function parseOpf(xmlText: string): OpfData {
-  const doc = parseXml(xmlText)
+/**
+ * Port of parseOPF. Returns null when the package document is unparseable
+ * even after sanitization (caller decides how to degrade).
+ */
+export function parseOpf(
+  xmlText: string,
+  warn?: (code: string, message: string) => void,
+): OpfData | null {
+  const { doc, recovered, error } = parseXmlSafe(xmlText)
+  if (error) return null
+  if (recovered) warn?.('opf', 'malformed XML in OPF recovered via sanitization')
   const pkg = doc.documentElement
   const meta = emptyMetadata()
   const manifest = new Map<string, ManifestItem>()
