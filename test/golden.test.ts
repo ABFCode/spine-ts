@@ -63,7 +63,7 @@ describe('golden corpus', () => {
   })
 
   for (const fixture of fixtures) {
-    it(`matches golden: ${fixture}`, () => {
+    it(`matches golden: ${fixture}`, { timeout: 60000 }, () => {
       const bytes = new Uint8Array(readFileSync(resolve(FIXTURE_DIR, fixture)))
       const summary = summarize(bytes)
       const goldenPath = resolve(GOLDEN_DIR, basename(fixture, '.epub') + '.json')

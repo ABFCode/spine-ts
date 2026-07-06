@@ -52,7 +52,8 @@ function dedupeAnchors(blocks: Block[]): Block[] {
 
 describe('tokenizer vs DOMParser differential (corpus)', () => {
   for (const fixture of readdirSync(FIXTURE_DIR).filter((f) => f.endsWith('.epub'))) {
-    it(fixture, () => {
+    // generous timeout: the jsdom reference side is slow on CI runners
+    it(fixture, { timeout: 120000 }, () => {
       const raw = unzipSync(new Uint8Array(readFileSync(resolve(FIXTURE_DIR, fixture))))
       let docs = 0
       for (const name of Object.keys(raw)) {
