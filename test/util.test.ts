@@ -1,0 +1,88 @@
+import { describe, it, expect } from 'vitest'
+import {
+  posixClean,
+  posixJoin,
+  posixDir,
+  posixExt,
+  resolvePath,
+  splitHrefAnchor,
+  anchorKey,
+  contentTypeFromHref,
+} from '../src/util'
+
+describe('posixClean', () => {
+  it.each([
+    ['', '.'],
+    ['.', '.'],
+    ['a/b/c', 'a/b/c'],
+    ['a//b', 'a/b'],
+    ['a/./b', 'a/b'],
+    ['a/b/../c', 'a/c'],
+    ['../a', '../a'],
+    ['a/../../b', '../b'],
+    ['/a/../../b', '/b'],
+    ['/a/b/', '/a/b'],
+    ['./a', 'a'],
+  ])('%s -> %s', (input, want) => {
+    expect(posixClean(input)).toBe(want)
+  })
+})
+
+describe('posixJoin / posixDir / posixExt', () => {
+  it('joins and cleans', () => {
+    expect(posixJoin('a', 'b', 'c')).toBe('a/b/c')
+    expect(posixJoin('a', '', 'c')).toBe('a/c')
+    expect(posixJoin('a/b', '../c')).toBe('a/c')
+    expect(posixJoin()).toBe('')
+  })
+
+  it('dirname', () => {
+    expect(posixDir('a/b/c.xhtml')).toBe('a/b')
+    expect(posixDir('c.xhtml')).toBe('.')
+    expect(posixDir('/a')).toBe('/')
+  })
+
+  it('extension', () => {
+    expect(posixExt('a/b.xhtml')).toBe('.xhtml')
+    expect(posixExt('a.b/c')).toBe('')
+    expect(posixExt('noext')).toBe('')
+  })
+})
+
+describe('resolvePath', () => {
+  it.each([
+    ['OEBPS', 'ch1.xhtml', 'OEBPS/ch1.xhtml'],
+    ['OEBPS', '../images/x.png', 'images/x.png'],
+    ['OEBPS', 'ch1.xhtml#frag', 'OEBPS/ch1.xhtml#frag'],
+    ['', 'ch1.xhtml', 'ch1.xhtml'],
+    ['.', 'ch1.xhtml', 'ch1.xhtml'],
+    ['OEBPS', '#frag', 'OEBPS#frag'],
+    ['OEBPS', '/abs.xhtml', 'OEBPS/abs.xhtml'],
+    ['OEBPS', 'http://x.test/a', 'http://x.test/a'],
+    ['OEBPS', 'data:image/png;base64,xx', 'data:image/png;base64,xx'],
+    ['OEBPS', 'mailto:a@b.c', 'mailto:a@b.c'],
+    ['OEBPS', '', ''],
+  ])('base=%s href=%s -> %s', (base, href, want) => {
+    expect(resolvePath(base, href)).toBe(want)
+  })
+})
+
+describe('href helpers', () => {
+  it('splits anchors', () => {
+    expect(splitHrefAnchor('a.xhtml#x')).toEqual(['a.xhtml', 'x'])
+    expect(splitHrefAnchor('a.xhtml')).toEqual(['a.xhtml', ''])
+    expect(splitHrefAnchor('#x')).toEqual(['', 'x'])
+  })
+
+  it('builds anchor keys', () => {
+    expect(anchorKey('a.xhtml', 'x')).toBe('a.xhtml#x')
+    expect(anchorKey('', 'x')).toBe('#x')
+  })
+
+  it('maps content types', () => {
+    expect(contentTypeFromHref('img/cover.JPG')).toBe('image/jpeg')
+    expect(contentTypeFromHref('ch1.xhtml')).toBe('application/xhtml+xml')
+    expect(contentTypeFromHref('style.css')).toBe('text/css')
+    expect(contentTypeFromHref('unknown.bin')).toBe('')
+  })
+})
