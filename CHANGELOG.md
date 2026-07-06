@@ -48,6 +48,11 @@ The environment-independence & performance release: DOMParser is gone.
 - Corpus grown with War and Peace and the Complete Works of Shakespeare,
   plus a deterministic synthetic web-novel generator (thousands of
   chapters) with a scale regression test.
+- `entity` warning when a content document uses a named entity outside the
+  shipped HTML4/EPUB set (it renders literally; the warning makes it
+  visible instead of silent).
+- Deterministic fuzz suite: 4,000 mutated-document/tag-soup inputs and 300
+  corrupted zips — everything terminates, failures are typed SpineErrors.
 
 ## 0.3.0 — 2026-07-05
 

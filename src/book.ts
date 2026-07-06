@@ -11,6 +11,7 @@ import {
 } from './chunk'
 import { iterChaptersOf } from './chapters'
 import { parseXhtmlBlocks } from './xhtml'
+import { findUnknownEntities } from './entities'
 import {
   posixClean,
   posixDir,
@@ -116,6 +117,15 @@ export class Book {
     if (text === undefined) {
       this.warn('content', 'spine document not found', clean)
       return []
+    }
+    const unknown = findUnknownEntities(text)
+    if (unknown.length > 0) {
+      this.warn(
+        'entity',
+        `unknown named entities left literal: ${unknown.slice(0, 5).map((n) => '&' + n + ';').join(' ')}` +
+          (unknown.length > 5 ? ` (+${unknown.length - 5} more)` : ''),
+        clean,
+      )
     }
     const blocks = parseXhtmlBlocks(text)
     this.blockCache.set(clean, blocks)

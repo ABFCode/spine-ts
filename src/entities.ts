@@ -214,3 +214,26 @@ function isDigitOf(c: number, hex: boolean): boolean {
   if (!hex) return false
   return (c >= 65 && c <= 70) || (c >= 97 && c <= 102)
 }
+
+const NAMED_REF = /&([a-zA-Z][a-zA-Z0-9]*);/g
+
+/**
+ * Names used as `&name;` in `source` that are not in the shipped table
+ * (they will render literally). Deduplicated, in order of first appearance.
+ * Used to surface a warning — not part of the decode hot path.
+ */
+export function findUnknownEntities(source: string): string[] {
+  if (!source.includes('&')) return []
+  const out: string[] = []
+  const seen = new Set<string>()
+  let m: RegExpExecArray | null
+  NAMED_REF.lastIndex = 0
+  while ((m = NAMED_REF.exec(source)) !== null) {
+    const name = m[1]
+    if (NAMED_ENTITIES[name] === undefined && !seen.has(name)) {
+      seen.add(name)
+      out.push(name)
+    }
+  }
+  return out
+}

@@ -118,6 +118,30 @@ describe('text encodings', () => {
   })
 })
 
+describe('unknown named entities', () => {
+  it('leaves them literal and surfaces an entity warning', () => {
+    const chapter = CHAPTER1.replace('Hello world', 'Hello &mopf;orld &ThickSpace; here')
+    const book = parse(simpleEpub({ 'OEBPS/chapter1.xhtml': chapter }))
+    const text = book
+      .blocks(0)
+      .flatMap((b) => b.inlines ?? [])
+      .map((i) => i.text ?? '')
+      .join('')
+    expect(text).toContain('&mopf;orld')
+    const warning = book.warnings.find((w) => w.code === 'entity')
+    expect(warning).toBeDefined()
+    expect(warning!.message).toContain('&mopf;')
+    expect(warning!.message).toContain('&ThickSpace;')
+  })
+
+  it('does not warn for supported or numeric references', () => {
+    const chapter = CHAPTER1.replace('Hello world', 'A &mdash; B &#8212; C &amp; D')
+    const book = parse(simpleEpub({ 'OEBPS/chapter1.xhtml': chapter }))
+    book.blocks(0)
+    expect(book.warnings.some((w) => w.code === 'entity')).toBe(false)
+  })
+})
+
 describe('DRM detection', () => {
   const AES = 'http://www.w3.org/2001/04/xmlenc#aes128-cbc'
 
