@@ -120,6 +120,14 @@ Remaining 1.0 gates (not code): Librium living on the current API, a
 settling period with outside users, and one release cycle where no
 breaking change is wanted.
 
+## Milestone 8 — write/serialize module (`@abfcode/spine/write`) — PLANNED
+
+Full plan with all context needed to execute it:
+[docs/PLAN-write-module.md](docs/PLAN-write-module.md). Seven phases:
+blocksToXhtml serializer → core writeEpub → NCX/compat → full metadata →
+bookToSpec (parse-modify-write normalizer) → epubcheck conformance CI →
+dogfood/docs/0.8.0 release.
+
 ## Next (unscheduled, demand-driven)
 
 - [ ] Benchmark tracking in CI (fail on large regressions).
