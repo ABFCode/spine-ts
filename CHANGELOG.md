@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.6.0 — 2026-07-06
+
+Metadata completeness + verified runtimes.
+
+### Added
+
+- `metadata.properties`: every OPF `<meta property>` not mapped to a
+  dedicated field, keyed by property with repeating values — surfaces
+  fixed-layout metadata (`rendition:layout`/`orientation`/`spread`) and
+  accessibility metadata (`schema:accessibility*`) that was previously
+  dropped.
+- calibre series fallback: `<meta name="calibre:series">` /
+  `calibre:series_index` populate `metadata.series`/`seriesIndex` when
+  EPUB3 `belongs-to-collection` metadata is absent (extremely common in
+  real-world libraries).
+- `blockAttributes` config (off by default): blocks carry `attrs`
+  (`class`, `lang`/`xml:lang`, `dir`) from their element — publisher
+  styling heuristics, per-element TTS language, RTL runs.
+- CI now executes the dist smoke test on **Node, Bun, and Deno** — "runs
+  anywhere" is a tested claim, not an aspiration.
+
 ## 0.5.0 — 2026-07-06
 
 Reader-grade polish.

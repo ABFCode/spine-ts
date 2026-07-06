@@ -11,6 +11,12 @@ export interface BlockParserOptions {
    * URLs pass through), so `book.openResource(inline.src)` just works.
    */
   baseHref?: string
+  /**
+   * Populate `block.attrs` (class/lang/dir) from each block's element —
+   * for publisher-styling heuristics, per-element TTS language, and RTL
+   * runs. Off by default to keep block payloads lean.
+   */
+  blockAttributes?: boolean
 }
 
 /** Collapse the 5 ASCII whitespace chars to single spaces + trim (matches Go collapseWhitespace). */
@@ -157,6 +163,17 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
     else pendingAnchors.push(id)
   }
 
+  const keepAttrs = opts?.blockAttributes === true
+  const applyBlockAttrs = (attrs: Record<string, string>) => {
+    if (!keepAttrs || !cur) return
+    const a: { class?: string; lang?: string; dir?: string } = {}
+    if (attrs['class']) a.class = attrs['class']
+    const lang = attrs['lang'] ?? attrs['xml:lang']
+    if (lang) a.lang = lang
+    if (attrs['dir']) a.dir = attrs['dir']
+    if (a.class !== undefined || a.lang !== undefined || a.dir !== undefined) cur.attrs = a
+  }
+
   const addInline = (inline: Inline) => {
     const cell = topCell()
     if (cell) {
@@ -232,6 +249,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
       case 'p':
         if (blockQuoteDepth > 0) ensureBlock('blockquote', blockQuoteDepth)
         else ensureBlock('paragraph', 0)
+        applyBlockAttrs(attrs)
         break
       case 'h1':
       case 'h2':
@@ -240,10 +258,12 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
       case 'h5':
       case 'h6':
         ensureBlock('heading', Number(tag[1]))
+        applyBlockAttrs(attrs)
         break
       case 'li':
         if (listStack.length > 0) listStack[listStack.length - 1].index++
         ensureBlock('list_item', listDepth)
+        applyBlockAttrs(attrs)
         if (cur && listStack.length > 0) {
           cur.ordered = listStack[listStack.length - 1].ordered
           cur.listIndex = listStack[listStack.length - 1].index
@@ -293,6 +313,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
       case 'pre':
         preDepth++
         ensureBlock('pre', 0)
+        applyBlockAttrs(attrs)
         break
       case 'code':
         codeDepth++
@@ -314,6 +335,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
           tableStack.push({ table: top.table, row: null, cell: null })
         } else {
           ensureBlock('table', 0)
+          applyBlockAttrs(attrs)
           if (!cur!.table) cur!.table = { rows: [] }
           tableStack.push({ table: cur!.table, row: null, cell: null })
         }
@@ -350,6 +372,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
       }
       case 'figure':
         ensureBlock('figure', 0)
+        applyBlockAttrs(attrs)
         if (!cur!.figure) cur!.figure = { images: [], caption: [] }
         currentFigure = cur!.figure
         break

@@ -20,3 +20,29 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - run: pnpm test
+      - name: Node smoke (dist)
+        run: node scripts/smoke.mjs
+
+  # "Runs anywhere" is a tested claim: the same smoke script must pass on
+  # every runtime, importing the built dist with zero setup.
+  runtimes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - uses: oven-sh/setup-bun@v2
+      - name: Bun smoke
+        run: bun scripts/smoke.mjs
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Deno smoke
+        run: deno run --allow-read scripts/smoke.mjs

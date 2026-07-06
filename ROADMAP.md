@@ -99,14 +99,23 @@ validated by mutation: both pre-0.5.0 review bugs are caught within the
 first ~25 generated documents). Every review finding becomes a permanent
 shape test; every recovery path asserts its warning.
 
-## Next (unscheduled)
+## Milestone 6 — metadata completeness + verified runtimes (0.6.0) — DONE
+
+- [x] `metadata.properties` bag (rendition:* fixed-layout,
+      schema:accessibility*, everything unmapped).
+- [x] calibre:series / calibre:series_index fallback.
+- [x] `blockAttributes` opt-in (class/lang/dir on blocks).
+- [x] Bun + Deno + Node dist smoke tests in CI.
+
+## Next (unscheduled, demand-driven)
 
 - [ ] Benchmark tracking in CI (fail on large regressions).
 - [ ] Grow the fixture corpus with edge-case books (RTL, vertical text,
       image-heavy, fixed-layout).
-- [ ] Runtime smoke tests for Bun/Deno/workers in CI.
 - [ ] Optional full HTML5 entity table as a separate opt-in module.
 - [ ] Streaming/incremental parse API for very large single documents.
+- [ ] Font deobfuscation (IDPF/Adobe), CFI locators, media overlays —
+      when a consumer needs them.
 
 ## Known limitations (accepted for now)
 

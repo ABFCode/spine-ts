@@ -43,6 +43,7 @@ export function emptyMetadata(): Metadata {
     modified: '',
     collections: [],
     coverHref: '',
+    properties: {},
   }
 }
 
@@ -93,6 +94,8 @@ export function parseOpf(
 
   data.version = (attr(pkg, 'version') || '').trim()
 
+  let calibreSeries = ''
+  let calibreSeriesIndex = ''
   const refinements = new Map<string, Record<string, string>>()
   const metaTargets = new Map<string, MetaValue[]>()
   const identifierTargets = new Map<string, Identifier>()
@@ -195,6 +198,9 @@ export function parseOpf(
           const refines = attr(el, 'refines').replace(/^#/, '')
           const idAttr = attr(el, 'id')
           if (nameAttr.toLowerCase() === 'cover' && content) data.coverId = content
+          // calibre's EPUB2-era series metadata (extremely common in the wild)
+          if (nameAttr === 'calibre:series' && content) calibreSeries = content
+          if (nameAttr === 'calibre:series_index' && content) calibreSeriesIndex = content
           if (property.endsWith('belongs-to-collection')) {
             if (text) {
               const col: Collection = { id: idAttr, name: text, type: '', position: '' }
@@ -214,6 +220,11 @@ export function parseOpf(
               r[property] = text
               refinements.set(refines, r)
             }
+            break
+          }
+          // any other package-level property (rendition:*, schema:*, ...)
+          if (property && text) {
+            ;(meta.properties[property] ??= []).push(text)
           }
           break
         }
@@ -256,6 +267,9 @@ export function parseOpf(
   }
 
   applyRefinements(metaTargets, identifierTargets, collectionTargets, refinements, meta)
+  // calibre series only when EPUB3 belongs-to-collection didn't provide one
+  if (!meta.series && calibreSeries) meta.series = calibreSeries
+  if (!meta.seriesIndex && calibreSeriesIndex) meta.seriesIndex = calibreSeriesIndex
   return data
 }
 

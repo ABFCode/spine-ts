@@ -54,6 +54,8 @@ export interface Config {
   chunking: ChunkingOptions
   rootfilePath?: string
   fallbacks: FallbackPolicy
+  /** Populate `block.attrs` (class/lang/dir) from content elements. */
+  blockAttributes?: boolean
 }
 
 const DEFAULT_FALLBACKS: FallbackPolicy = {
@@ -129,7 +131,10 @@ export class Book {
         clean,
       )
     }
-    const blocks = parseXhtmlBlocks(text, { baseHref: clean })
+    const blocks = parseXhtmlBlocks(text, {
+      baseHref: clean,
+      blockAttributes: this.cfg.blockAttributes,
+    })
     this.blockCache.set(clean, blocks)
     return blocks
   }
@@ -309,6 +314,7 @@ function mergeConfig(opts?: Partial<Config>): Config {
     chunking: opts?.chunking ?? DEFAULT_CONFIG.chunking,
     rootfilePath: opts?.rootfilePath,
     fallbacks: { ...DEFAULT_FALLBACKS, ...opts?.fallbacks },
+    blockAttributes: opts?.blockAttributes === true,
   }
 }
 

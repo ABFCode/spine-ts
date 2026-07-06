@@ -22,6 +22,12 @@ export interface Metadata {
   modified: string
   collections: Collection[]
   coverHref: string
+  /**
+   * All OPF `<meta property="...">` values not mapped to a dedicated field,
+   * keyed by property (values repeat, e.g. schema:accessibilityFeature).
+   * Includes rendition:* (fixed-layout) and schema:accessibility* metadata.
+   */
+  properties: Record<string, string[]>
 }
 
 export interface CoverInfo {
@@ -127,6 +133,8 @@ export interface Block {
   anchors?: string[]
   /** Nearest enclosing epub:type value (e.g. 'footnote', 'endnote'). */
   epubType?: string
+  /** class/lang/dir of the block's element — only with `blockAttributes: true`. */
+  attrs?: { class?: string; lang?: string; dir?: string }
 }
 
 export interface Inline {

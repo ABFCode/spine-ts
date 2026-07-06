@@ -27,6 +27,7 @@ interface Config {
   chunking: ChunkingOptions          // default { mode: 'paragraph', maxChars: 4000 }
   rootfilePath?: string              // force a specific OPF
   fallbacks: FallbackPolicy          // all true by default
+  blockAttributes?: boolean          // populate block.attrs (class/lang/dir); default false
 }
 
 interface FallbackPolicy {
@@ -68,7 +69,7 @@ degrade to the fallback scaffolding.
 
 | member | description |
 | --- | --- |
-| `metadata` | title/titles, authors/creators, identifiers, language(s), publisher(s), dates, series (+ index), subjects, rights, descriptions, collections, `coverHref` |
+| `metadata` | title/titles, authors/creators, identifiers, language(s), publisher(s), dates, series (+ index, incl. calibre:series fallback), subjects, rights, descriptions, collections, `coverHref`, and `properties` — every unmapped OPF `<meta property>` (rendition:* fixed-layout, schema:accessibility*, ...) keyed by property |
 | `spine` | reading order: `{ idRef, href, linear, properties }` |
 | `manifest` | `Map<id, ManifestItem>` with archive-resolved `path` |
 | `toc` / `landmarks` / `pageList` | normalized `TOCItem` trees |
@@ -136,6 +137,11 @@ parsed output and re-parse when it changes.
 
 Nested tables attach to the containing cell (`cell.tables`). `colspan` /
 `rowspan` are set only when > 1.
+
+**Element attributes (opt-in)**: with `parse(bytes, { blockAttributes: true })`,
+each block carries `attrs` (`class`, `lang`/`xml:lang`, `dir`) from its
+element — for publisher-styling heuristics, per-element TTS language, and
+RTL runs. Off by default to keep payloads lean.
 
 ## Text extraction
 
