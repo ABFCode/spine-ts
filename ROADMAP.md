@@ -107,6 +107,19 @@ shape test; every recovery path asserts its warning.
 - [x] `blockAttributes` opt-in (class/lang/dir on blocks).
 - [x] Bun + Deno + Node dist smoke tests in CI.
 
+## Milestone 7 — pre-1.0 API regrets pass (0.7.0) — DONE
+
+- [x] Inline model: structural `kind` + orthogonal styling flags
+      (emph/strong/code) — nested styling composes.
+- [x] resolveAnchor computes chunks on demand; anchors/TOC targets bind to
+      the first computation (deterministic).
+- [x] maxChars optional; createBlockParser unexported; dead error
+      sentinels removed.
+
+Remaining 1.0 gates (not code): Librium living on the current API, a
+settling period with outside users, and one release cycle where no
+breaking change is wanted.
+
 ## Next (unscheduled, demand-driven)
 
 - [ ] Benchmark tracking in CI (fail on large regressions).

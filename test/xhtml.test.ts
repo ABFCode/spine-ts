@@ -7,7 +7,7 @@ function blocksOf(bodyHtml: string) {
 }
 
 function golden(inlines: Inline[] | undefined) {
-  return (inlines ?? []).map((i) => ({ kind: i.kind, text: i.text }))
+  return (inlines ?? []).map((i) => ({ kind: i.kind, text: i.text, ...(i.emph ? { emph: true } : {}) }))
 }
 
 function joined(inlines: Inline[] | undefined) {
@@ -20,7 +20,7 @@ describe('inline whitespace boundaries', () => {
     expect(blocks).toHaveLength(1)
     expect(golden(blocks[0].inlines)).toEqual([
       { kind: 'text', text: 'a ' },
-      { kind: 'emphasis', text: 'b' },
+      { kind: 'text', text: 'b', emph: true },
       { kind: 'text', text: ' c' },
     ])
     expect(joined(blocks[0].inlines)).toBe('a b c')
@@ -30,7 +30,7 @@ describe('inline whitespace boundaries', () => {
     const blocks = blocksOf('<p>a<em>b</em>c</p>')
     expect(golden(blocks[0].inlines)).toEqual([
       { kind: 'text', text: 'a' },
-      { kind: 'emphasis', text: 'b' },
+      { kind: 'text', text: 'b', emph: true },
       { kind: 'text', text: 'c' },
     ])
     expect(joined(blocks[0].inlines)).toBe('abc')
@@ -40,7 +40,7 @@ describe('inline whitespace boundaries', () => {
     const blocks = blocksOf('<p>(<i>sic</i>)</p>')
     expect(golden(blocks[0].inlines)).toEqual([
       { kind: 'text', text: '(' },
-      { kind: 'emphasis', text: 'sic' },
+      { kind: 'text', text: 'sic', emph: true },
       { kind: 'text', text: ')' },
     ])
     expect(joined(blocks[0].inlines)).toBe('(sic)')
@@ -54,9 +54,9 @@ describe('inline whitespace boundaries', () => {
   it('keeps a whitespace-only text node between two inline elements', () => {
     const blocks = blocksOf('<p><em>a</em>\n<em>b</em></p>')
     expect(golden(blocks[0].inlines)).toEqual([
-      { kind: 'emphasis', text: 'a' },
+      { kind: 'text', text: 'a', emph: true },
       { kind: 'text', text: ' ' },
-      { kind: 'emphasis', text: 'b' },
+      { kind: 'text', text: 'b', emph: true },
     ])
     expect(joined(blocks[0].inlines)).toBe('a b')
   })
@@ -87,7 +87,7 @@ describe('block-boundary whitespace', () => {
     const blocks = blocksOf('<p>a <em>b</em> </p>')
     expect(golden(blocks[0].inlines)).toEqual([
       { kind: 'text', text: 'a ' },
-      { kind: 'emphasis', text: 'b' },
+      { kind: 'text', text: 'b', emph: true },
     ])
   })
 
@@ -103,7 +103,7 @@ describe('block-boundary whitespace', () => {
     const cell = blocks[0].table!.rows[0].cells[0]
     expect(golden(cell.inlines)).toEqual([
       { kind: 'text', text: 'a ' },
-      { kind: 'emphasis', text: 'b' },
+      { kind: 'text', text: 'b', emph: true },
     ])
   })
 
@@ -153,6 +153,34 @@ describe('tables', () => {
     expect(joined(cell.tables![0].rows[0].cells[0].inlines)).toBe('inner')
     // the row after the nested table still belongs to the outer table
     expect(joined(outer.rows[1].cells[0].inlines)).toBe('outer2')
+  })
+})
+
+describe('styling flags (0.7.0 inline model)', () => {
+  it('nested strong+em sets both flags on a text inline', () => {
+    const blocks = blocksOf('<p><strong><em>both</em></strong></p>')
+    const inline = blocks[0].inlines![0]
+    expect(inline.kind).toBe('text')
+    expect(inline.emph).toBe(true)
+    expect(inline.strong).toBe(true)
+  })
+
+  it('code is a flag, combinable with styling and links', () => {
+    const blocks = blocksOf('<p><code>plain</code> <a href="x"><code><em>fancy</em></code></a></p>')
+    const inlines = blocks[0].inlines!
+    expect(inlines[0].kind).toBe('text')
+    expect(inlines[0].code).toBe(true)
+    const linked = inlines.find((i) => i.kind === 'link')!
+    expect(linked.code).toBe(true)
+    expect(linked.emph).toBe(true)
+    expect(linked.href).toBe('x')
+  })
+
+  it('flags are absent (not false) on plain text', () => {
+    const inline = blocksOf('<p>plain</p>')[0].inlines![0]
+    expect('emph' in inline).toBe(false)
+    expect('strong' in inline).toBe(false)
+    expect('code' in inline).toBe(false)
   })
 })
 

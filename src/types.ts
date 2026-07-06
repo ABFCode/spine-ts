@@ -120,7 +120,12 @@ export type BlockKind =
   | 'table'
   | 'figure'
 
-export type InlineKind = 'text' | 'emphasis' | 'strong' | 'link' | 'image' | 'code'
+/**
+ * Structural inline kinds. Styling (emphasis/strong/code) is orthogonal and
+ * carried by the `emph`/`strong`/`code` booleans so nested styling composes
+ * (`<strong><em>x</em></strong>` sets both flags).
+ */
+export type InlineKind = 'text' | 'link' | 'image'
 
 export interface Block {
   kind: BlockKind
@@ -143,8 +148,10 @@ export interface Inline {
   href?: string
   src?: string
   alt?: string
+  /** Styling flags — set only when true, and freely combinable. */
   emph?: boolean
   strong?: boolean
+  code?: boolean
   /** epub:type of the enclosing link (e.g. 'noteref'). */
   epubType?: string
 }
@@ -190,7 +197,8 @@ export type ChunkingMode = 'paragraph' | 'size'
 
 export interface ChunkingOptions {
   mode: ChunkingMode
-  maxChars: number
+  /** Byte budget per chunk in 'size' mode (default 4000); unused by 'paragraph'. */
+  maxChars?: number
   /** Overrides for text extraction; unset fields use the defaults. */
   text?: Partial<TextOptions>
 }

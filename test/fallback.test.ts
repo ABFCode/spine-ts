@@ -71,7 +71,7 @@ describe('anchor resolution end-to-end', () => {
   <spine><itemref idref="c1"/></spine>
 </package>`
 
-  it('resolveAnchor finds anchors by href and bare id after chunking', () => {
+  it('resolveAnchor works without a prior chunks() call (auto-computes)', () => {
     const book = parse(
       makeZip({
         'META-INF/container.xml': `<?xml version="1.0"?>
@@ -82,7 +82,6 @@ describe('anchor resolution end-to-end', () => {
         'ch1.xhtml': chapterWithAnchor,
       }),
     )
-    book.chunks()
     const byHref = book.resolveAnchor('ch1.xhtml#mark')
     expect(byHref).toBeDefined()
     expect(byHref!.spineIndex).toBe(0)

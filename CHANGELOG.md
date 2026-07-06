@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.7.0 — 2026-07-06
+
+The pre-1.0 "API regrets" pass: breaking cleanups made now, while they are
+cheap. This is intended to be the shape we eventually stamp 1.0 on.
+
+### Changed / Breaking
+
+- **Inline model**: `kind` is structural only (`'text' | 'link' | 'image'`).
+  Styling moved entirely to combinable booleans — `emph`, `strong`, and new
+  `code` — set only when true. The old `'emphasis'`/`'strong'`/`'code'`
+  kinds collapsed nested styling (`<strong><em>x</em></strong>` lost one)
+  and duplicated the flags. Renderers: wrap by flags, switch on kind only
+  for links/images.
+- **`resolveAnchor` no longer requires a prior `chunks()` call** — it
+  computes the default chunking on first use. Anchor maps and TOC targets
+  now bind to the FIRST chunk computation (deterministic) instead of being
+  re-bound by every later `chunks()` call with different options.
+- `ChunkingOptions.maxChars` is optional (default 4000; unused by
+  'paragraph' mode).
+- Removed: `createBlockParser` from the package root (internal);
+  `ErrMissingManifest`/`ErrNoCover` sentinels and their never-thrown codes.
+- Documented: `book.warnings` accumulates lazily as content parses; consume
+  it after `chunks()`/`chapters()` (or after reading the blocks you care
+  about) for a complete picture.
+
 ## 0.6.0 — 2026-07-06
 
 Metadata completeness + verified runtimes.

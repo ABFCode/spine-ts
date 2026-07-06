@@ -78,7 +78,7 @@ degrade to the fallback scaffolding.
 | `blocksByHref(href)` | same, by archive path |
 | `chunks(opts?)` | flat `Chunk[]` across the book (cached per options) |
 | `chapters(opts?)` / `iterChapters(opts?)` | chapter objects (see below) |
-| `resolveAnchor(href)` | `AnchorRef` for `path#id`, `#id`, or `id` (requires a prior `chunks()` call) |
+| `resolveAnchor(href)` | `AnchorRef` for `path#id`, `#id`, or `id` (computes default chunking on first use) |
 | `cover()` | `{ href, contentType, bytes }` or undefined |
 | `openResource(href)` | raw bytes for any archive path |
 | `flattenToc(items)` (free function) | depth-first `FlatTOCItem[]` with `depth`/`parent` |
@@ -103,11 +103,12 @@ interface Block {
 }
 
 interface Inline {
-  kind: 'text' | 'emphasis' | 'strong' | 'link' | 'image' | 'code'
+  kind: 'text' | 'link' | 'image'  // structural only
   text?: string
   href?: string           // links; also set on images wrapped in a link
   src?: string; alt?: string // images
-  emph?: boolean; strong?: boolean // set independently for nested styling
+  emph?: boolean; strong?: boolean; code?: boolean // styling flags, combinable,
+                                                   // set only when true
 }
 ```
 

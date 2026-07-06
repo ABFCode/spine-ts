@@ -181,7 +181,7 @@ export function chunkBlocks(
     const text = blockToText(block, textOpts)
     const blockLen = byteLen(text)
     if (opts.mode === 'size') {
-      if (textLen > 0 && textLen + blockLen > opts.maxChars) flush()
+      if (textLen > 0 && textLen + blockLen > (opts.maxChars ?? 4000)) flush()
       appendBlock(block, i, text)
     } else if (opts.mode === 'paragraph') {
       appendBlock(block, i, text)

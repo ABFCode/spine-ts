@@ -215,11 +215,10 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
       }
     }
     if (clean === '') return
-    let kind: Inline['kind'] = 'text'
-    if (emphDepth > 0) kind = 'emphasis'
-    if (strongDepth > 0) kind = 'strong'
-    if (codeDepth > 0) kind = 'code'
-    const inline: Inline = { kind, text: clean, emph: emphDepth > 0, strong: strongDepth > 0 }
+    const inline: Inline = { kind: 'text', text: clean }
+    if (emphDepth > 0) inline.emph = true
+    if (strongDepth > 0) inline.strong = true
+    if (codeDepth > 0) inline.code = true
     const link = topLink()
     if (link && link.href !== '') {
       inline.kind = 'link'

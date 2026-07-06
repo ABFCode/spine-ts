@@ -84,6 +84,7 @@ export class Book {
   rootfilePath = ''
   basePath = ''
   private anchorsById = new Map<string, AnchorRef>()
+  private anchorsResolved = false
   private archive: Archive
   private cfg: Config
   private chunksCache = new Map<string, Chunk[]>()
@@ -161,7 +162,7 @@ export class Book {
     const textOpts = resolveTextOptions(chunkOpts.text)
     const cacheKey = [
       chunkOpts.mode,
-      chunkOpts.maxChars,
+      chunkOpts.maxChars ?? 4000,
       textOpts.preserveLineBreaks,
       textOpts.includeHeadings,
       textOpts.headingMarkers,
@@ -193,11 +194,16 @@ export class Book {
         (c) => out.push(c),
       )
     }
-    this.anchors = anchorMap
-    this.anchorsById = anchorById
-    resolveTocAnchors(this.toc, anchorMap, anchorById)
-    resolveTocAnchors(this.landmarks, anchorMap, anchorById)
-    resolveTocAnchors(this.pageList, anchorMap, anchorById)
+    // Anchor maps and TOC targets bind to the FIRST chunk computation
+    // (deterministic), not the most recent one.
+    if (!this.anchorsResolved) {
+      this.anchors = anchorMap
+      this.anchorsById = anchorById
+      resolveTocAnchors(this.toc, anchorMap, anchorById)
+      resolveTocAnchors(this.landmarks, anchorMap, anchorById)
+      resolveTocAnchors(this.pageList, anchorMap, anchorById)
+      this.anchorsResolved = true
+    }
     this.chunksCache.set(cacheKey, out)
     return out
   }
@@ -219,7 +225,12 @@ export class Book {
     )
   }
 
+  /**
+   * Resolve `path#id`, `#id`, or a bare `id` to its location. Computes the
+   * default chunking on first use if chunks() has not been called yet.
+   */
   resolveAnchor(href: string): AnchorRef | undefined {
+    if (!this.anchorsResolved) this.chunks()
     if (href.includes('#')) {
       const direct = this.anchors.get(href)
       if (direct) return direct
