@@ -24,6 +24,14 @@ describe('parse(alice.epub)', () => {
     expect(all.some((b) => b.kind === 'paragraph')).toBe(true)
   })
 
+  it('keeps separating spaces around inline elements (what <em>are</em> you)', () => {
+    const book = parse(alice)
+    const all = book.spine.flatMap((_, i) => book.blocks(i))
+    const texts = all.map((b) => (b.inlines ?? []).map((i) => i.text ?? '').join(''))
+    expect(texts.some((t) => t.includes('what are you doing out here?'))).toBe(true)
+    expect(texts.some((t) => t.includes('whatare'))).toBe(false)
+  })
+
   it('builds chunks + resolves anchors', () => {
     const book = parse(alice)
     const chunks = book.chunks({ mode: 'size', maxChars: 2000 })

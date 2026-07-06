@@ -8,6 +8,14 @@ export function collapseWhitespace(s: string): string {
   return s.replace(/[\t\n\r\f ]+/g, ' ').trim()
 }
 
+// Collapse without trimming: a text run's leading/trailing whitespace is the
+// separator between it and an adjacent inline element (`what <em>are</em> you`),
+// so it must survive collapsing. Boundary spaces are dropped later — at block
+// start (addInlineText) and block end (flush).
+function collapseWhitespaceNoTrim(s: string): string {
+  return s.replace(/[\t\n\r\f ]+/g, ' ')
+}
+
 function atoiSafe(v: string): number {
   let n = 0
   for (const ch of v.trim()) {
@@ -42,8 +50,37 @@ export function parseXhtmlBlocks(doc: Document): Block[] {
   let currentFigure: Figure | null = null
   let inFigcaption = false
 
+  // Drop boundary spaces at the edges of an inline run. Only plain ' ' is
+  // trimmed (never '\n' from <br> or preserved pre whitespace), so this only
+  // removes separators introduced by collapseWhitespaceNoTrim.
+  const trimEdgeSpaces = (inlines: Inline[]) => {
+    while (inlines.length > 0) {
+      const first = inlines[0]
+      if (first.kind === 'image') break
+      const t = (first.text ?? '').replace(/^ +/, '')
+      if (t === '') {
+        inlines.shift()
+        continue
+      }
+      first.text = t
+      break
+    }
+    while (inlines.length > 0) {
+      const last = inlines[inlines.length - 1]
+      if (last.kind === 'image') break
+      const t = (last.text ?? '').replace(/ +$/, '')
+      if (t === '') {
+        inlines.pop()
+        continue
+      }
+      last.text = t
+      break
+    }
+  }
+
   const flush = () => {
     if (!cur) return
+    if (cur.kind !== 'pre' && cur.inlines) trimEdgeSpaces(cur.inlines)
     const empty =
       (!cur.inlines || cur.inlines.length === 0) &&
       (!cur.anchors || cur.anchors.length === 0) &&
@@ -88,9 +125,32 @@ export function parseXhtmlBlocks(doc: Document): Block[] {
     if (cur) cur.inlines!.push(inline)
   }
 
+  // The inline run a text node would be appended to (mirrors addInline's routing).
+  const targetInlines = (): Inline[] | null => {
+    if (currentCell) return currentCell.inlines
+    if (currentFigure) return currentFigure.caption
+    if (cur) return cur.inlines ?? null
+    return null
+  }
+
   const addInlineText = (text: string, preserve: boolean) => {
-    const clean = preserve ? text : collapseWhitespace(text)
-    if (clean.trim() === '') return
+    let clean = text
+    if (!preserve) {
+      clean = collapseWhitespaceNoTrim(text)
+      if (clean.startsWith(' ')) {
+        // A leading space only separates this run from a previous inline: drop
+        // it at the start of a run, or when the previous inline already ends
+        // with whitespace (including the '\n' emitted for <br>).
+        const target = targetInlines()
+        const prev = target && target.length > 0 ? target[target.length - 1] : undefined
+        if (!prev) {
+          clean = clean.slice(1)
+        } else if (prev.kind !== 'image' && /\s$/.test(prev.text ?? '')) {
+          clean = clean.slice(1)
+        }
+      }
+    }
+    if (clean === '') return
     let kind: Inline['kind'] = 'text'
     if (emphDepth > 0) kind = 'emphasis'
     if (strongDepth > 0) kind = 'strong'
@@ -276,12 +336,14 @@ export function parseXhtmlBlocks(doc: Document): Block[] {
         break
       case 'td':
       case 'th':
+        if (currentCell) trimEdgeSpaces(currentCell.inlines)
         currentCell = null
         break
       case 'tr':
         currentRow = null
         break
       case 'figure':
+        if (currentFigure) trimEdgeSpaces(currentFigure.caption)
         if (cur && cur.kind === 'figure') flush()
         currentFigure = null
         inFigcaption = false
@@ -294,7 +356,13 @@ export function parseXhtmlBlocks(doc: Document): Block[] {
 
   const onText = (raw: string) => {
     if (skipDepth > 0) return
-    if (preDepth === 0 && collapseWhitespace(raw) === '') return
+    if (preDepth === 0 && collapseWhitespace(raw) === '') {
+      // Whitespace-only: meaningful only as a separator between inline runs
+      // in an already-open inline context (`<em>a</em> <em>b</em>`). It never
+      // opens a new block — between blocks it is formatting noise.
+      if (cur || currentCell || currentFigure) addInlineText(raw, false)
+      return
+    }
     if (!cur) {
       if (blockQuoteDepth > 0) ensureBlock('blockquote', blockQuoteDepth)
       else ensureBlock('paragraph', 0)
