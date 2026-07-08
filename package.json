@@ -35,10 +35,16 @@
     "./write": {
       "types": "./dist/write.d.ts",
       "import": "./dist/write.js"
-    }
+    },
+    "./text": {
+      "types": "./dist/text.d.ts",
+      "import": "./dist/text.js"
+    },
+    "./package.json": "./package.json"
   },
   "files": [
-    "dist"
+    "dist",
+    "!dist/metafile-esm.json"
   ],
   "sideEffects": false,
   "scripts": {

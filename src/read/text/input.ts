@@ -1,0 +1,142 @@
+// Input normalization for text ingestion: bytes → string (BOM + UTF-8/UTF-16
+// in-tree via decodeText/decodeUtf16; named legacy encodings via the platform
+// TextDecoder; caller-supplied decode as the escape valve), then line-ending
+// and BOM cleanup. See docs/PLAN-text-ingestion.md §3.5.
+import { decodeText, decodeUtf16 } from '../../container'
+import { SpineError, ErrEmptyInput } from '../../errors'
+
+/** One document, or an ordered list of named parts (the multi-file case). */
+export type TextInput = string | Uint8Array | TextPart[]
+
+export interface TextPart {
+  /** Part name (typically a filename); used for per-part titles and warning paths. */
+  name: string
+  text?: string
+  bytes?: Uint8Array
+}
+
+export interface DecodeOptions {
+  /** Decode label for Uint8Array input (e.g. 'gb18030', 'shift-jis',
+   *  'windows-1251'), resolved via the platform TextDecoder. BOM + UTF-8 and
+   *  UTF-16 LE/BE are handled in-tree with no option needed. */
+  encoding?: string
+  /** Caller-supplied decoder for platforms whose TextDecoder lacks the
+   *  encoding (Hermes, some edge runtimes) or for exotic charsets. Takes
+   *  precedence over `encoding` resolution when provided. */
+  decode?: (bytes: Uint8Array, encoding?: string) => string
+}
+
+/** A normalized part: decoded, newline-normalized, BOM-stripped. */
+export interface NormalizedPart {
+  name: string
+  text: string
+}
+
+export type Warn = (code: string, message: string, path?: string) => void
+
+// Labels decoded in-tree, TextDecoder never required. WHATWG maps bare
+// 'utf-16'/'unicode' to LE.
+const UTF8_LABELS = new Set(['utf-8', 'utf8', 'unicode-1-1-utf-8'])
+const UTF16LE_LABELS = new Set(['utf-16le', 'utf16le', 'utf-16', 'utf16', 'unicode'])
+const UTF16BE_LABELS = new Set(['utf-16be', 'utf16be'])
+
+/** Cross-realm-safe Uint8Array check (instanceof fails across realms, e.g.
+ *  buffers created in another worker/iframe/vm context). */
+function isBytes(v: unknown): v is Uint8Array {
+  return Object.prototype.toString.call(v) === '[object Uint8Array]'
+}
+
+function hasUtf16Bom(b: Uint8Array): boolean {
+  return b.length >= 2 && ((b[0] === 0xff && b[1] === 0xfe) || (b[0] === 0xfe && b[1] === 0xff))
+}
+
+function decodeBytes(bytes: Uint8Array, opts: DecodeOptions, path: string, warn: Warn): string {
+  if (opts.decode) return opts.decode(bytes, opts.encoding)
+  const label = opts.encoding?.trim().toLowerCase() ?? ''
+  const isUtf16Label = UTF16LE_LABELS.has(label) || UTF16BE_LABELS.has(label)
+  // A half code unit at the end of UTF-16 input is silently unrepresentable;
+  // surface it instead of quietly shortening the text.
+  if ((isUtf16Label || hasUtf16Bom(bytes)) && bytes.length % 2 !== 0) {
+    warn('truncated_utf16', 'odd byte length; the trailing byte was dropped', path)
+  }
+  if (isUtf16Label) {
+    // In-tree, TextDecoder-free: a BOM (either endianness) wins, else the label decides.
+    if (hasUtf16Bom(bytes)) return decodeText(bytes)
+    return decodeUtf16(bytes, UTF16LE_LABELS.has(label), 0)
+  }
+  if (label === '' || UTF8_LABELS.has(label)) return decodeText(bytes)
+  if (typeof TextDecoder !== 'function') {
+    throw new SpineError(
+      'unsupported_encoding',
+      `encoding "${opts.encoding}" requested but this runtime has no TextDecoder; supply opts.decode (${path})`,
+    )
+  }
+  let decoder: TextDecoder
+  try {
+    decoder = new TextDecoder(label)
+  } catch (cause) {
+    throw new SpineError(
+      'unsupported_encoding',
+      `encoding "${opts.encoding}" is not supported by this runtime's TextDecoder; supply opts.decode (${path})`,
+      { cause },
+    )
+  }
+  return decoder.decode(bytes)
+}
+
+/** Strip a leading BOM (survives fs reads of UTF-8 strings and caller-supplied
+ *  decoders) and normalize \r\n / lone \r to \n. LF-only input (the common
+ *  case) returns the same string — no scan-and-copy for nothing. */
+export function normalizeText(text: string): string {
+  if (text.charCodeAt(0) === 0xfeff) text = text.slice(1)
+  if (text.indexOf('\r') === -1) return text
+  return text.replace(/\r\n?/g, '\n')
+}
+
+const hasContent = (text: string): boolean => /\S/.test(text)
+
+/** Resolve any TextInput shape into decoded, normalized parts. Throws
+ *  `empty_input` when there is no content at all and `invalid_input` for
+ *  malformed part entries. */
+export function normalizeInput(input: TextInput, opts: DecodeOptions, warn: Warn): NormalizedPart[] {
+  if (typeof input === 'string') {
+    const text = normalizeText(input)
+    if (!hasContent(text)) throw ErrEmptyInput
+    return [{ name: '', text }]
+  }
+  if (isBytes(input)) {
+    if (input.byteLength === 0) throw ErrEmptyInput
+    const text = normalizeText(decodeBytes(input, opts, 'input', warn))
+    if (!hasContent(text)) throw ErrEmptyInput
+    return [{ name: '', text }]
+  }
+  if (!Array.isArray(input)) {
+    throw new SpineError('invalid_input', 'input must be a string, Uint8Array, or array of parts')
+  }
+  if (input.length === 0) throw ErrEmptyInput
+  const parts: NormalizedPart[] = []
+  for (let i = 0; i < input.length; i++) {
+    const part = input[i]
+    const path = part?.name || `parts[${i}]`
+    if (!part || typeof part !== 'object') {
+      throw new SpineError('invalid_input', `part ${path} must be an object`)
+    }
+    if (typeof part.name !== 'string' || part.name === '') {
+      throw new SpineError('invalid_input', `part ${path} needs a non-empty name`)
+    }
+    if (part.text !== undefined && part.bytes !== undefined) {
+      throw new SpineError('invalid_input', `part ${path} has both text and bytes; supply one`)
+    }
+    let text: string
+    if (typeof part.text === 'string') {
+      text = part.text
+    } else if (isBytes(part.bytes)) {
+      text = decodeBytes(part.bytes, opts, path, warn)
+    } else {
+      throw new SpineError('invalid_input', `part ${path} needs text or bytes`)
+    }
+    parts.push({ name: part.name, text: normalizeText(text) })
+  }
+  if (!parts.some((p) => hasContent(p.text))) throw ErrEmptyInput
+  return parts
+}

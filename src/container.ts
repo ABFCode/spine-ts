@@ -7,8 +7,10 @@ import { readCentralDirectory, readEntry, type ZipEntry } from './zip'
 import { ErrEmptyInput, ErrMissingContainer, ErrNoRootfile, SpineError } from './errors'
 
 // Manual UTF-16 decode (surrogate pairs survive as code units) — no
-// TextDecoder, which minimal runtimes like Hermes lack.
-function decodeUtf16(b: Uint8Array, littleEndian: boolean, start: number): string {
+// TextDecoder, which minimal runtimes like Hermes lack. Odd-length input
+// drops the trailing half code unit (lenient; callers with a warning channel
+// should check parity themselves).
+export function decodeUtf16(b: Uint8Array, littleEndian: boolean, start: number): string {
   const units: number[] = []
   let s = ''
   for (let i = start; i + 1 < b.length; i += 2) {

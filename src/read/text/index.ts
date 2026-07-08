@@ -1,0 +1,26 @@
+// @abfcode/spine/text — plain-text ingestion: txt/md rips → EpubSpec → EPUB → Book.
+// Reconstructive input spoke (docs/PLAN-text-ingestion.md): textToSpec is the
+// primary artifact; textToEpub/textToBook are derivations through the writer
+// round-trip so the displayed Book and the written file can never disagree.
+import { parse, type Book } from '../../book'
+import { writeEpub } from '../../write/writeEpub'
+import { textToSpec, type TextIngestOptions } from './textToSpec'
+import type { TextInput } from './input'
+
+export { textToSpec }
+export type { TextIngestOptions, ChapterMode, HeadingRule, Segment } from './textToSpec'
+export type { TextInput, TextPart } from './input'
+
+/** Ingest text and write it straight to EPUB bytes. */
+export function textToEpub(input: TextInput, opts?: TextIngestOptions): Uint8Array {
+  return writeEpub(textToSpec(input, opts))
+}
+
+/** Ingest text into a parsed Book (via the writeEpub → parse round-trip).
+ *  The intermediate zip never leaves memory, so it defaults to stored
+ *  (level 0) instead of the writer's DEFLATE level 6 — compressing bytes
+ *  that are inflated microseconds later is pure waste on large novels. An
+ *  explicit opts.write.compressionLevel still wins. */
+export function textToBook(input: TextInput, opts?: TextIngestOptions): Book {
+  return parse(textToEpub(input, { ...opts, write: { compressionLevel: 0, ...opts?.write } }))
+}

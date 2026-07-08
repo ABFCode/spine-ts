@@ -16,6 +16,9 @@ export type SpineErrorCode =
   | 'invalid_spec'
   | 'duplicate_href'
   | 'unresolved_reference'
+  // text ingestion (@abfcode/spine/text)
+  | 'invalid_input'
+  | 'unsupported_encoding'
 
 export class SpineError extends Error {
   readonly code: SpineErrorCode
