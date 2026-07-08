@@ -4,11 +4,11 @@
 [![CI](https://github.com/ABFCode/spine-ts/actions/workflows/ci.yml/badge.svg)](https://github.com/ABFCode/spine-ts/actions/workflows/ci.yml)
 [![license](https://img.shields.io/npm/l/%40abfcode%2Fspine)](LICENSE)
 
-A fast EPUB toolkit for everything: parsing, writing, normalization, readers,
-RAG pipelines, TTS, search indexing, and text export. One `parse()` call turns EPUB bytes into structured
-content blocks, real chapters, a normalized TOC, metadata, text chunks, and
-resolved anchors — and it's built to survive the full range of real-world
-files, from pristine EPUB3 to broken OPF soup.
+A fast EPUB toolkit: parse, write, normalize, and ingest ebooks anywhere.
+One `parse()` call turns EPUB bytes into structured content blocks, real
+chapters, a normalized TOC, metadata, text chunks, and resolved anchors —
+built for readers, RAG pipelines, TTS, and search indexing, and built to
+survive everything from pristine EPUB3 to broken OPF soup.
 
 ```sh
 npm install @abfcode/spine
@@ -16,43 +16,31 @@ npm install @abfcode/spine
 
 ## Why this one
 
-- **Runs anywhere, zero setup.** Node, browsers, Web Workers, Electron
-  (renderer *and* main), Bun, Deno, edge runtimes. No DOM required — parsing
-  runs on an in-tree streaming tokenizer that passes **2460/2460** applicable
-  html5lib tokenizer conformance tests.
-- **Fast, and it stays fast at scale.** Moby-Dick fully extracted in ~43ms;
-  a 3,000-chapter / 14MB web novel in ~450ms, scaling linearly. Lazy zip
-  decompression keeps metadata-only parses in the 0.1–4ms range and never
-  inflates images you don't ask for. The numbers hold in the primary
-  deployment environment, not just Node: `pnpm bench:browser` runs the same
-  protocol in a module Worker in real headless Chromium, where heavy
-  extraction lands at parity with Node (~0.85–1.3×, and chapter extraction
-  is often *faster* in the browser — same V8, no DOM in the pipeline).
-  Moby-Dick chapters: ~43ms in both.
-- **One runtime dependency** (`fflate`, for DEFLATE). Everything else —
-  tokenizer, entity decoding, zip directory, XML handling — is in-tree and
-  purpose-built for ebooks.
-- **Hard to break.** Malformed XML is recovered (with warnings), missing
-  containers/spines/TOCs fall back to archive scanning and heading
-  derivation, DRM is detected and reported as a typed error instead of
-  garbage output, and a fuzz suite guarantees any input terminates cleanly.
-- **Real chapters, not just files.** Chapter extraction cuts at TOC targets,
-  so several chapters packed into one file and one chapter spanning several
-  files both come out right — with resolved titles.
-- **Reader-grade details.** Chapter/footnote semantics via `epub:type`
-  (`noteref` links, `footnote` blocks for popup notes), `rtl` reading
-  direction surfaced, image srcs and internal links pre-resolved to archive
-  paths so `openResource()` just works.
-- **Safe to render by construction.** The block model cannot smuggle
-  `<script>`, `<style>`, or `<iframe>` into your renderer — there is no
-  innerHTML anywhere in the pipeline.
-- **Typed end to end.** TypeScript-first API, typed errors with stable
-  `code`s, structured warnings for everything non-fatal, and a `VERSION`
-  export for cache invalidation.
-- **Verified eight ways.** 2,600+ tests: unit, html5lib conformance,
-  deterministic fuzzing, a golden corpus of real books, differential testing
-  against a browser-grade parser, 1,500 generated model round-trips, a
-  3,000-chapter scale harness, and warning-free external epubcheck validation.
+- **Runs anywhere — including where DOM parsers can't.** Node, browsers,
+  Web Workers, Electron (renderer *and* main), Bun, Deno, edge runtimes. Parsing
+  runs on an in-tree streaming tokenizer (2460/2460 html5lib conformance),
+  so there's no DOM anywhere. That's not a portability nicety: DOM-backed
+  parsing needs jsdom in Node (**5–7× slower** — measured against spine's
+  own earlier jsdom pipeline) and can't run in a Web Worker at all, because
+  `DOMParser` doesn't exist there.
+- **Fast at every scale.** Metadata in 0.1–4ms (lazy zip — images you don't
+  ask for are never inflated); Moby-Dick fully extracted in ~43ms; a
+  3,000-chapter web novel in ~450ms, scaling linearly. Verified in-browser,
+  not just in Node — see [Performance](#performance).
+- **One runtime dependency** (`fflate`). Tokenizer, entities, zip directory,
+  XML handling: all in-tree, purpose-built for ebooks.
+- **Hard to break.** Malformed XML recovers with warnings, missing
+  containers/spines/TOCs fall back to archive scanning, DRM surfaces as a
+  typed error instead of garbage, and a fuzz suite guarantees termination.
+- **Built for real readers.** Chapters cut at TOC targets (multi-chapter
+  files and file-spanning chapters both come out right), footnote/`epub:type`
+  semantics, RTL direction, pre-resolved links and image paths — and the
+  block model is safe to render by construction: no innerHTML anywhere, so
+  a hostile EPUB can't smuggle `<script>` into your UI.
+- **Typed and verified.** TypeScript-first, stable error `code`s, structured
+  warnings. 2,700+ tests across eight harnesses: unit, html5lib conformance,
+  fuzzing, golden corpora, differential-vs-jsdom, generated round-trips, a
+  3,000-chapter scale harness, and warning-free epubcheck validation.
 
 ## Usage
 
@@ -104,17 +92,13 @@ const epub = textToEpub(txtBytes, { metadata: { title: 'My Rip' } })
 const book = textToBook(txtBytes) // or parse it in one step
 ```
 
-Chapters are detected by an ordered heuristic ruleset — `Chapter 1`,
-`CHAPTER IV`, `Ch. 3`, `Chapter Twenty-Two`, markdown headings, CJK
-`第一章`/`第十二回`, `Part`/`Prologue`/`Epilogue`, isolated numbers,
-consistent ALL-CAPS lines — with isolation and consistency guards biased
-toward under-splitting: a marker-less wall stays one chapter. Every cut is
-observable through `onWarning` (rule name + line index), and an adversarial
-golden corpus pins the decisions. BOM'd UTF-8/UTF-16 decodes in-tree; legacy
-charsets (`gb18030`, `shift-jis`, ...) via `options.encoding`. Opt-in
-Project Gutenberg boilerplate stripping, hard-break preservation for poetry,
-multi-file rips as ordered parts. Ingested books pass epubcheck warning-free.
-See [the API reference](docs/API.md#text-ingestion-experimental-until-10).
+Chapters come from an ordered heuristic ruleset (`Chapter 1` / `CHAPTER IV` /
+`Ch. 3` / markdown headings / CJK `第一章` / ALL-CAPS conventions...) with
+guards biased toward under-splitting — a marker-less wall stays one chapter,
+and every cut is observable through `onWarning`. Handles legacy encodings
+(`gb18030`, `shift-jis`, ...), multi-file rips, Gutenberg boilerplate, and
+poetry; output passes epubcheck warning-free. Full options in
+[the API reference](docs/API.md#text-ingestion-experimental-until-10).
 
 ### Chapters (RAG / TTS / export)
 
@@ -187,6 +171,12 @@ Full pipeline (parse + every block + fixed-size chunks), Node 24:
 Metadata + TOC only: 0.1–4 ms even on the largest books. Scaling is linear
 in book size — a 6,000-chapter novel takes ~2× the 3,000-chapter one. Run
 `pnpm bench` to reproduce.
+
+The numbers hold in the primary deployment environment, not just Node:
+`pnpm bench:browser` runs the same protocol in a module Worker inside real
+headless Chromium. Heavy extraction lands at parity (~0.85–1.3× of Node,
+chapter extraction often *faster* in the browser — same V8, no DOM in the
+pipeline); Moby-Dick chapters take ~43ms in both.
 
 ## Documentation
 
