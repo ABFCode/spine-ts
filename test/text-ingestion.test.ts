@@ -7,11 +7,7 @@ import { textToSpec, textToEpub, textToBook } from '../src/read/text/index'
 import { normalizeText } from '../src/read/text/input'
 import { isSpineError } from '../src/errors'
 import type { Warning } from '../src/types'
-
-const collect = () => {
-  const warnings: Warning[] = []
-  return { warnings, onWarning: (w: Warning) => warnings.push(w) }
-}
+import { collectWarnings as collect } from './helpers'
 
 describe('textToSpec — input shapes', () => {
   it('string input → single chapter, defaulted title, warnings observable', () => {
@@ -20,7 +16,12 @@ describe('textToSpec — input shapes', () => {
     expect(spec.metadata.title).toBe('Untitled')
     expect(spec.chapters).toHaveLength(1)
     expect(spec.chapters[0].content).toEqual({ text: 'First paragraph.\n\nSecond paragraph.' })
-    expect(warnings.map((w) => w.code)).toEqual(['title_defaulted', 'no_chapter_breaks'])
+    // order matters (title resolution precedes splitting) but new codes may
+    // join the stream as rules evolve — assert membership + relative order
+    const codes = warnings.map((w) => w.code)
+    expect(codes).toContain('title_defaulted')
+    expect(codes).toContain('no_chapter_breaks')
+    expect(codes.indexOf('title_defaulted')).toBeLessThan(codes.indexOf('no_chapter_breaks'))
   })
 
   it('explicit metadata.title wins and is not warned', () => {
@@ -86,17 +87,6 @@ describe('textToSpec — invalid input', () => {
       expect.unreachable('should have thrown')
     } catch (e) {
       expect(isSpineError(e, 'invalid_input')).toBe(true)
-    }
-  })
-
-  it('unimplemented chapter modes throw invalid_input (Phase 2 pending)', () => {
-    for (const mode of ['headings', 'blank-runs', { match: /^Chapter/ }] as const) {
-      try {
-        textToSpec('Body.', { chapters: mode as never })
-        expect.unreachable('should have thrown')
-      } catch (e) {
-        expect(isSpineError(e, 'invalid_input')).toBe(true)
-      }
     }
   })
 
@@ -188,7 +178,7 @@ describe('decoding (§3.5)', () => {
 
   it("legacy encoding via opts.encoding (GBK '第一章')", () => {
     const gbk = new Uint8Array([0xb5, 0xda, 0xd2, 0xbb, 0xd5, 0xc2])
-    const spec = textToSpec(gbk, { encoding: 'gb18030', metadata: { title: 'T' } })
+    const spec = textToSpec(gbk, { encoding: 'gb18030', chapters: 'none', metadata: { title: 'T' } })
     expect(spec.chapters[0].content).toEqual({ text: '第一章' })
   })
 
@@ -209,11 +199,11 @@ describe('decoding (§3.5)', () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     ;(globalThis as any).TextDecoder = undefined
     try {
-      expect(textToSpec(le, { encoding: 'utf-16le', metadata: { title: 'T' } }).chapters[0].content).toEqual({ text: s })
-      expect(textToSpec(be, { encoding: 'utf-16be', metadata: { title: 'T' } }).chapters[0].content).toEqual({ text: s })
+      expect(textToSpec(le, { encoding: 'utf-16le', chapters: 'none', metadata: { title: 'T' } }).chapters[0].content).toEqual({ text: s })
+      expect(textToSpec(be, { encoding: 'utf-16be', chapters: 'none', metadata: { title: 'T' } }).chapters[0].content).toEqual({ text: s })
       // a BOM wins over the label, still in-tree
       const bomLe = new Uint8Array([0xff, 0xfe, ...le])
-      expect(textToSpec(bomLe, { encoding: 'utf-16be', metadata: { title: 'T' } }).chapters[0].content).toEqual({ text: s })
+      expect(textToSpec(bomLe, { encoding: 'utf-16be', chapters: 'none', metadata: { title: 'T' } }).chapters[0].content).toEqual({ text: s })
     } finally {
       ;(globalThis as any).TextDecoder = TD
     }

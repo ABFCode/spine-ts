@@ -1,6 +1,6 @@
 // Orchestration: EpubSpec -> Uint8Array (a valid EPUB3 archive).
 import { zipSync, strToU8, type Zippable, type ZipOptions } from 'fflate'
-import { blocksToXhtml } from './xhtmlWriter'
+import { blocksToXhtml, textToParagraphBlocks } from './xhtmlWriter'
 import { buildOpf, OPF_PATH, NAV_HREF, NCX_HREF } from './opfWriter'
 import { buildTocEntries, buildNavDoc, buildNcx } from './navWriter'
 import { resolveSpec, type EpubSpec, type ResolvedChapter } from './model'
@@ -21,14 +21,8 @@ const FIXED_MTIME = new Date(2000, 0, 1, 0, 0, 0)
 
 function chapterBlocks(chapter: ResolvedChapter): Block[] | null {
   if (Array.isArray(chapter.content)) return chapter.content
-  if ('text' in chapter.content) {
-    // plain text: blank-line separated paragraphs
-    return chapter.content.text
-      .split(/\r?\n\s*\r?\n/)
-      .map((para) => para.replace(/\s+/g, ' ').trim())
-      .filter((para) => para !== '')
-      .map((para) => ({ kind: 'paragraph' as const, inlines: [{ kind: 'text' as const, text: para }], anchors: [] }))
-  }
+  // plain text: blank-line separated paragraphs
+  if ('text' in chapter.content) return textToParagraphBlocks(chapter.content.text)
   return null // raw xhtml
 }
 

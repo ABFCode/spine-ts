@@ -86,3 +86,10 @@ export function encryptionXml(entries: { uri: string; algorithm: string }[]): st
 ${data}
 </encryption>`
 }
+
+// Shared warning sink for ingestion/writer suites: collect Warning objects
+// from an onWarning callback so tests can assert on the decision stream.
+export function collectWarnings() {
+  const warnings: import('../src/types').Warning[] = []
+  return { warnings, onWarning: (w: import('../src/types').Warning) => warnings.push(w) }
+}

@@ -8,7 +8,10 @@ import { textToSpec, type TextIngestOptions } from './textToSpec'
 import type { TextInput } from './input'
 
 export { textToSpec }
-export type { TextIngestOptions, ChapterMode, HeadingRule, Segment } from './textToSpec'
+export type { TextIngestOptions, ChapterMode } from './textToSpec'
+export { BUILTIN_RULES, MD_HEADING_RULE } from './rules'
+export type { HeadingRule } from './rules'
+export type { Segment } from './split'
 export type { TextInput, TextPart } from './input'
 
 /** Ingest text and write it straight to EPUB bytes. */

@@ -1,20 +1,14 @@
-// Orchestration: TextInput → EpubSpec. The splitting engine (docs/PLAN §3)
-// plugs in via splitPart; Phase 1 ships the trivial modes ('none',
-// 'per-part') and the documented zero-breaks fallback for 'heuristic'.
+// Orchestration: TextInput → EpubSpec. Chapter cutting is delegated to the
+// splitting engine (split.ts + rules.ts, docs/PLAN §3); this file owns mode
+// dispatch, title derivation, and assembling the writer spec.
 import { SpineError } from '../../errors'
 import { titleFromFilename } from '../../chapters'
-import type { Warning } from '../../types'
-import type { ChapterSpec, EpubSpec, WriteMetadata, WriteOptions } from '../../write/model'
+import { textToParagraphBlocks } from '../../write/xhtmlWriter'
+import type { Warning, Block } from '../../types'
+import type { ChapterContent, ChapterSpec, EpubSpec, WriteMetadata, WriteOptions } from '../../write/model'
 import { normalizeInput, type NormalizedPart, type TextInput, type Warn } from './input'
-
-export interface HeadingRule {
-  /** Appears in warnings (e.g. 'chapter-word', 'cjk-chapter'). */
-  name: string
-  /** Tested against a trimmed single line. */
-  match: RegExp
-  /** Extract the chapter title from the matched line. Default: the whole line. */
-  title?: (line: string, m: RegExpMatchArray) => string
-}
+import { splitByRules, splitByBlankRuns, type Segment } from './split'
+import { BUILTIN_RULES, MD_HEADING_RULE, type HeadingRule } from './rules'
 
 export type ChapterMode =
   | 'heuristic'
@@ -32,7 +26,9 @@ export interface TextIngestOptions {
   chapters?: ChapterMode
   /** For 'blank-runs'. Default 4. */
   blankRunSize?: number
-  /** Override/extend the built-in heading ruleset. */
+  /** Extra heading rules. In 'heuristic' mode they run BEFORE the built-ins
+   *  (see BUILTIN_RULES); in 'headings' mode they run after md-heading and
+   *  are the only other rules. */
   rules?: HeadingRule[]
   /** Strip Project Gutenberg / common boilerplate. Default false. */
   stripBoilerplate?: boolean
@@ -47,12 +43,6 @@ export interface TextIngestOptions {
   onWarning?: (warning: Warning) => void
   /** Forwarded to writeEpub. */
   write?: WriteOptions
-}
-
-/** A chapter segment produced by splitting one part. */
-export interface Segment {
-  title: string
-  text: string
 }
 
 const KNOWN_MODES = new Set<string>(['heuristic', 'headings', 'blank-runs', 'per-part', 'none'])
@@ -71,24 +61,52 @@ function resolveMode(mode: ChapterMode | undefined): ChapterMode {
   throw new SpineError('invalid_input', 'chapters mode must be a known string or { match: RegExp }')
 }
 
-/**
- * Split one normalized part into chapter segments.
- * Phase 1: 'heuristic' has no ruleset yet, so it always takes the documented
- * zero-breaks fallback (whole part = one segment). Phase 2 replaces the body
- * with the ordered-ruleset engine; the signature is the stable seam.
- */
+/** Split one normalized part into chapter segments per the resolved mode. */
 function splitPart(part: NormalizedPart, mode: ChapterMode, opts: TextIngestOptions, warn: Warn): Segment[] {
-  if (typeof mode === 'object' || mode === 'headings' || mode === 'blank-runs') {
-    throw new SpineError(
-      'invalid_input',
-      `chapters mode ${typeof mode === 'object' ? '{ match }' : `'${mode}'`} is not implemented yet`,
-    )
+  if (typeof mode === 'object') {
+    return splitByRules(part.text, [{ name: 'custom', match: mode.match }], warn, part.name)
   }
-  // 'heuristic' (stub) and 'per-part': one segment per part.
-  if (mode === 'heuristic') {
-    warn('no_chapter_breaks', 'no chapter breaks found; whole input is one chapter', part.name)
+  switch (mode) {
+    case 'heuristic':
+      return splitByRules(part.text, opts.rules ? [...opts.rules, ...BUILTIN_RULES] : BUILTIN_RULES, warn, part.name)
+    case 'headings':
+      return splitByRules(part.text, [MD_HEADING_RULE, ...(opts.rules ?? [])], warn, part.name)
+    case 'blank-runs':
+      return splitByBlankRuns(part.text, opts.blankRunSize ?? 4, warn, part.name)
+    default: // 'per-part' and 'none': one segment, whole part
+      return [{ title: '', text: part.text }]
   }
-  return [{ title: '', text: part.text }]
+}
+
+/** Titled segments carry their break line as a real heading block (the
+ *  splitter removed it from the body); untitled segments stay `{ text }`. */
+function segmentContent(seg: Segment): ChapterContent {
+  if (!seg.title) return { text: seg.text }
+  const level = Math.min(6, Math.max(1, seg.level ?? 1))
+  const heading: Block = { kind: 'heading', level, inlines: [{ kind: 'text', text: seg.title }], anchors: [] }
+  return [heading, ...textToParagraphBlocks(seg.text)]
+}
+
+/** Fallback title for an untitled segment. Numbering counts emitted
+ *  chapters, never source indexes, so skips leave no gaps. */
+function fallbackTitle(
+  seg: Segment,
+  segmentCount: number,
+  partTitle: string,
+  bookTitle: string,
+  emitted: number,
+  soleParts: boolean,
+): string {
+  if (segmentCount > 1) {
+    // Leading front matter never takes 'Chapter N' — that number may collide
+    // with a real 'Chapter N' break later in the book. Its part filename is
+    // the natural label; the book title reads as a title page when it opens
+    // the whole book.
+    if (seg.leading) return partTitle || (emitted === 0 ? bookTitle : `Part ${emitted + 1}`)
+    return `Chapter ${emitted + 1}`
+  }
+  // The part stayed whole: its filename, else the book title / Part N.
+  return partTitle || (soleParts ? bookTitle : `Part ${emitted + 1}`)
 }
 
 export function textToSpec(input: TextInput, opts: TextIngestOptions = {}): EpubSpec {
@@ -126,13 +144,11 @@ export function textToSpec(input: TextInput, opts: TextIngestOptions = {}): Epub
         continue
       }
       const partTitle = part.name ? titleFromFilename(part.name) : ''
-      for (const seg of splitPart(part, mode, opts, warn)) {
-        chapters.push({
-          // Fallback numbering counts emitted chapters, not source parts, so
-          // skipped parts never leave gaps.
-          title: seg.title || partTitle || (parts.length === 1 ? title : `Part ${chapters.length + 1}`),
-          content: { text: seg.text },
-        })
+      const segments = splitPart(part, mode, opts, warn)
+      for (const seg of segments) {
+        const chapterTitle =
+          seg.title || fallbackTitle(seg, segments.length, partTitle, title, chapters.length, parts.length === 1)
+        chapters.push({ title: chapterTitle, content: segmentContent(seg) })
       }
     }
   }

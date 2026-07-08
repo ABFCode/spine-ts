@@ -33,6 +33,18 @@ export interface XhtmlWriterOptions {
   viewport?: { width: number; height: number }
 }
 
+/** Plain text → paragraph blocks: blank-line separated, whitespace collapsed.
+ *  The canonical `{ text }` chapter-content interpretation — used by
+ *  writeEpub's chapter builder and by text ingestion (@abfcode/spine/text),
+ *  so both spokes agree on what a text chapter means. */
+export function textToParagraphBlocks(text: string): Block[] {
+  return text
+    .split(/\r?\n\s*\r?\n/)
+    .map((para) => para.replace(/\s+/g, ' ').trim())
+    .filter((para) => para !== '')
+    .map((para) => ({ kind: 'paragraph' as const, inlines: [{ kind: 'text' as const, text: para }], anchors: [] }))
+}
+
 /** 'text/ch1.xhtml' viewing 'images/x.png' -> '../images/x.png'. */
 export function relativizeHref(target: string, baseHref: string): string {
   if (target === '' || /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(target) || target.startsWith('//')) {
