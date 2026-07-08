@@ -1,5 +1,52 @@
 # Changelog
 
+## 0.9.0 - 2026-07-08
+
+Plain-text ingestion is a first-class input: `.txt`/`.md` webnovel rips in,
+shelf-ready EPUBs (or parsed `Book`s) out. Experimental until 1.0, like the
+writer.
+
+### Added
+
+- New `@abfcode/spine/text` subpath: `textToSpec` (produces the writer's
+  `EpubSpec` — merge metadata before writing), plus `textToEpub` and
+  `textToBook` derivations.
+- Chapter detection: ordered heuristic ruleset (markdown headings with
+  preserved levels, arabic/roman/worded `Chapter`, `Part`/`Book`/`Volume`,
+  front/back matter, CJK `第N章/回/卷`, isolated bare numbers, consistent
+  ALL-CAPS) with isolation + document-consistency guards biased toward
+  under-splitting; `'headings'`, `'blank-runs'`, `'per-part'`, `'none'`, and
+  `{ match }` modes; caller rules via `rules` run ahead of the exported
+  frozen `BUILTIN_RULES`.
+- Fully auditable ingestion: every cut, filter, fallback, boilerplate
+  removal, and title decision emits a structured warning (rule name + line
+  index) through `onWarning`.
+- Input as string, `Uint8Array`, or ordered named parts. BOM'd UTF-8/UTF-16
+  and explicit `utf-16le`/`utf-16be` decode in-tree (no `TextDecoder`);
+  legacy charsets via `options.encoding` (platform `TextDecoder`) with an
+  `options.decode` escape valve; truncated UTF-16 warns instead of silently
+  shortening. No charset guessing, by design.
+- Book title resolution: explicit > authored markdown H1 (consumed, never
+  duplicated as a chapter heading) > sole part filename > `'Untitled'`.
+- `lineBreaks: 'preserve'` keeps hard breaks as `<br/>` (poetry/verse);
+  opt-in Project Gutenberg START/END boilerplate stripping with per-span
+  warnings and a data-loss guard.
+- Two-layer text golden corpus (spec decisions + end-to-end book) over
+  twelve adversarial fixtures; five text-ingested books in the epubcheck matrix
+  (all warning-free); Node/Bun/Deno smoke coverage for `/text`.
+- `blocksToXhtml` gains a shared `textToParagraphBlocks`; writer and
+  ingestion share one definition of plain-text chapter content.
+- Exports map now exposes `./package.json` (tooling compatibility).
+- New error codes: `invalid_input`, `unsupported_encoding`.
+
+### Changed
+
+- `textToBook` stores the in-memory intermediate zip (level 0) instead of
+  DEFLATE-compressing bytes that are inflated immediately.
+- The parser bundle-boundary CI guard now reads the esbuild metafile and
+  walks the parser entry's real output graph (the previous entry-file byte
+  cap had been near-vacuous since 0.8.0 split the shared chunk out).
+
 ## 0.8.0 - 2026-07-06
 
 The package is now a complete EPUB toolkit: parse, transform, normalize, and

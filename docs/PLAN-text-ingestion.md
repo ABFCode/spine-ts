@@ -1,12 +1,12 @@
 # Plan: text ingestion (`@abfcode/spine/text`) — and the input-format architecture behind it
 
-Status: IN PROGRESS (targets 0.9.0). Architecture decisions (round-trip for
-reconstructive inputs; `Source`/`ArchiveLike` seam deferred to AZW3) were
-confirmed by the owner 2026-07-07. This document specifies the first *input*
-format beyond EPUB, and establishes the hub-and-spoke architecture that AZW3,
-MOBI, and FB2 will later slot into. Execute phases in order; each phase ends
-green (tests + CI) and is independently committable, with a review workflow
-(/code-review) run at the end of every phase before commit.
+Status: IMPLEMENTED for 0.9.0 (phases 1-5 executed 2026-07-07/08, each with
+a multi-angle review workflow before its commit; findings and their
+regression tests are recorded in the phase commit messages). Architecture
+decisions (round-trip for reconstructive inputs; `Source`/`ArchiveLike` seam
+deferred to AZW3) were confirmed by the owner 2026-07-07. Retained as the
+execution record and as the architecture the later input formats (§7) must
+honor. The browser benchmark (§8) remains an open parallel track.
 
 ---
 

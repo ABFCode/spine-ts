@@ -140,6 +140,16 @@ describe('modes', () => {
     expect(spec.chapters).toHaveLength(1)
   })
 
+  it("caller rules run first in 'headings' mode too (uniform contract)", () => {
+    // review finding: md-heading used to shadow caller rules in this mode
+    const spec = textToSpec('# raw line\n\nBody.', {
+      chapters: 'headings',
+      metadata: { title: 'T' },
+      rules: [{ name: 'hash', match: /^# .+$/, title: () => 'CUSTOM WON' }],
+    })
+    expect(spec.chapters[0].title).toBe('CUSTOM WON')
+  })
+
   it('caller rules run before built-ins in heuristic mode', () => {
     const text = 'intro\n\n~ONE~\n\nBody.\n\nChapter 2\n\nMore.'
     const spec = textToSpec(text, {

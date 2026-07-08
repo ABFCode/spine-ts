@@ -32,9 +32,13 @@ describe('textToSpec — input shapes', () => {
     expect(warnings.some((w) => w.code === 'title_defaulted')).toBe(false)
   })
 
-  it('sole named part derives the book title from the filename', () => {
-    const spec = textToSpec([{ name: 'my_great-novel.txt', text: 'Body.' }])
+  it('sole named part derives the book title from the filename — observably', () => {
+    const { warnings, onWarning } = collect()
+    const spec = textToSpec([{ name: 'my_great-novel.txt', text: 'Body.' }], { onWarning })
     expect(spec.metadata.title).toBe('my great novel')
+    // review finding: the filename branch used to be the one silent title decision
+    const derived = warnings.find((w) => w.code === 'title_derived')
+    expect(derived?.message).toContain('filename')
   })
 
   it('per-part mode: one chapter per part, titles cleaned from filenames', () => {

@@ -132,6 +132,28 @@ breaking change is wanted.
 
 Full execution record: [docs/PLAN-write-module.md](docs/PLAN-write-module.md).
 
+## Milestone 9 — text ingestion (`@abfcode/spine/text`) — 0.9.0
+
+- [x] `textToSpec`/`textToEpub`/`textToBook` subpath; parser bundle unchanged
+      (metafile-backed CI boundary guard).
+- [x] Input normalization: string/bytes/named parts; in-tree BOM + UTF-8 and
+      UTF-16 (incl. explicit labels, no TextDecoder); legacy charsets via
+      platform TextDecoder behind `encoding`, `decode` escape valve.
+- [x] Ordered, frozen, caller-extensible heading ruleset with isolation and
+      document-consistency guards; heuristic/headings/blank-runs/per-part/
+      none/{match} modes; every decision observable via `onWarning`.
+- [x] Break lines re-emitted as real heading blocks (md levels preserved)
+      through a `textToParagraphBlocks` shared with the writer.
+- [x] `lineBreaks: 'preserve'` (poetry), opt-in Project Gutenberg stripping,
+      authored-H1 book-title derivation.
+- [x] Two-layer golden corpus (spec decisions + end-to-end book) over an
+      adversarial fixture set; text-ingested books in the epubcheck matrix;
+      Node/Bun/Deno smoke.
+
+Full execution record: [docs/PLAN-text-ingestion.md](docs/PLAN-text-ingestion.md).
+Later input formats (AZW3/KF8 via the `Source` seam, MOBI as its byproduct,
+FB2) stay pull-driven — see the plan's §7 for the architecture they must honor.
+
 ## Next (unscheduled, demand-driven)
 
 - [ ] Benchmark tracking in CI (fail on large regressions).

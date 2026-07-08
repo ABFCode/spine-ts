@@ -71,7 +71,8 @@ function splitPart(part: NormalizedPart, mode: ChapterMode, opts: TextIngestOpti
     case 'heuristic':
       return splitByRules(part.text, opts.rules ? [...opts.rules, ...BUILTIN_RULES] : BUILTIN_RULES, warn, part.name)
     case 'headings':
-      return splitByRules(part.text, [MD_HEADING_RULE, ...(opts.rules ?? [])], warn, part.name)
+      // caller rules run first in every mode — one contract, no per-mode quirk
+      return splitByRules(part.text, [...(opts.rules ?? []), MD_HEADING_RULE], warn, part.name)
     case 'blank-runs':
       return splitByBlankRuns(part.text, opts.blankRunSize ?? 4, warn, part.name)
     default: // 'per-part' and 'none': one segment, whole part
@@ -167,6 +168,8 @@ export function textToSpec(input: TextInput, opts: TextIngestOptions = {}): Epub
   }
   if (!title) {
     title = cleaned.length === 1 && cleaned[0].name ? titleFromFilename(cleaned[0].name) : ''
+    // every title decision is observable, the filename path included
+    if (title) warn('title_derived', `book title taken from the filename: "${title}"`, cleaned[0].name)
   }
   if (!title) {
     title = 'Untitled'

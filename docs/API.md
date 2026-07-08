@@ -292,3 +292,70 @@ For a complete file-based example, see
 `scripts/text-dir-to-epub.mjs`. Generated releases are checked with
 epubcheck; the manual reader procedure is in
 `docs/write-release-checklist.md`.
+
+## Text ingestion (experimental until 1.0)
+
+Plain-text ingestion is its own subpath: `.txt`/`.md` webnovel rips in,
+shelf-ready EPUBs (or parsed `Book`s) out. `textToSpec` is the primary
+artifact — it produces the same `EpubSpec` the writer consumes, so metadata
+can be merged before writing; `textToEpub` and `textToBook` are one-line
+derivations.
+
+```ts
+import { textToSpec, textToEpub, textToBook } from '@abfcode/spine/text'
+
+const book = textToBook(txtBytes)             // parse-ready Book
+const bytes = textToEpub(txtBytes, {          // or the EPUB itself
+  metadata: { title: 'My Rip', authors: ['Unknown'] },
+})
+```
+
+Input is a string, a `Uint8Array`, or an ordered array of named parts
+(`{ name, text | bytes }`) for multi-file rips. Bytes decode in-tree for
+BOM'd UTF-8/UTF-16 and explicit `utf-16le`/`utf-16be` labels — no
+`TextDecoder` required; named legacy charsets (`gb18030`, `shift-jis`,
+`windows-1251`, ...) go through the platform `TextDecoder` via
+`options.encoding`, with `options.decode` as the escape valve for runtimes
+without one. There is deliberately no charset guessing.
+
+### Chapter detection
+
+`options.chapters` selects the splitting mode:
+
+- `'heuristic'` (default) — an ordered, named ruleset over heading-like
+  lines: markdown `#`/`##`/`###`, `Chapter 1` / `CHAPTER IV` / `Ch. 3` /
+  `Chapter Twenty-Two`, `Part`/`Book`/`Volume`, `Prologue`/`Epilogue`-style
+  front/back matter, CJK `第一章`/`第十二回`/`第三卷`, isolated bare numbers,
+  and consistent ALL-CAPS lines. Weak patterns carry isolation and
+  document-consistency guards; the bias is under-splitting — a marker-less
+  wall stays one chapter, never invented structure.
+- `'headings'` — markdown headings (plus your `rules`) only.
+- `'blank-runs'` — split on runs of `blankRunSize`+ blank lines.
+- `'per-part'` — one chapter per input part.
+- `'none'` — a single chapter spanning the whole input.
+- `{ match: RegExp }` — your own break detector.
+
+Every decision — each cut (with rule name and line index), consistency
+filtering, fallbacks, boilerplate removal, title defaulting — emits a
+structured warning through `options.onWarning`, so ingestion is fully
+auditable. The break line becomes the chapter title and a real heading
+block (markdown `##` keeps its level); custom rules are supplied via
+`options.rules` and run ahead of the built-ins (exported as
+`BUILTIN_RULES`).
+
+### Titles, paragraphs, boilerplate
+
+The book title resolves explicit `metadata.title` → an authored markdown
+`#` H1 opening the book (which then never re-surfaces as a duplicate
+chapter heading) → the sole part's filename → `'Untitled'`, warning on
+derivation or defaulting.
+
+`options.lineBreaks` controls paragraphs: `'space'` (default) rejoins
+hard-wrapped lines; `'preserve'` keeps line breaks as `<br/>` — for poetry
+and verse. `options.stripBoilerplate` removes Project Gutenberg
+START/END sentinel boilerplate (opt-in, warned per removed span, and it
+refuses to classify a whole body as license text).
+
+Ingested books pass epubcheck warning-free and are covered by a dedicated
+two-layer golden corpus (`test/fixtures-text/`). For a complete file-based
+example, see `scripts/text-dir-to-epub.mjs`.

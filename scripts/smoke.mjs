@@ -43,6 +43,23 @@ if (reparsed.blocks(0)[0]?.inlines?.[0]?.text !== 'Written and parsed everywhere
   fail('writer block round-trip')
 }
 
+// text ingestion: heuristic splitting + in-tree UTF-16 decode (no TextDecoder)
+const { textToBook } = await import('../dist/text.js')
+const ingestSource = 'Chapter 1\n\nIngested everywhere.\n\nChapter 2\n\nStill ingested.'
+const utf16 = new Uint8Array(2 + ingestSource.length * 2)
+utf16[0] = 0xff
+utf16[1] = 0xfe
+for (let i = 0; i < ingestSource.length; i++) {
+  const u = ingestSource.charCodeAt(i)
+  utf16[2 + i * 2] = u & 0xff
+  utf16[3 + i * 2] = u >> 8
+}
+const ingested = textToBook(utf16, { metadata: { title: 'Runtime Text Smoke' } })
+if (ingested.metadata.title !== 'Runtime Text Smoke') fail('text title')
+if (ingested.chapters().length !== 2) fail('text chapters: ' + ingested.chapters().length)
+if (ingested.chapters()[1].title !== 'Chapter 2') fail('text chapter title')
+if (!ingested.chapters()[1].text.includes('Still ingested.')) fail('text chapter body')
+
 console.log(
-  `smoke OK (spine ${VERSION}): "${book.metadata.title}", ${chapters.length} chapters; writer round-trip OK`,
+  `smoke OK (spine ${VERSION}): "${book.metadata.title}", ${chapters.length} chapters; writer round-trip OK; text ingestion OK`,
 )

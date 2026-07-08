@@ -86,6 +86,31 @@ supported; the generated conformance matrix passes epubcheck with warnings
 treated as failures. The writer API remains experimental until 1.0. See
 [the API reference](docs/API.md#writing-epubs-experimental-until-10).
 
+### Text ingestion (.txt / .md → EPUB)
+
+Huge amounts of webnovel content circulate as giant `.txt` rips. The `/text`
+subpath turns them into shelf-ready books — for a library app's import flow,
+that means raw rips go straight onto the shelf:
+
+```ts
+import { textToEpub, textToBook } from '@abfcode/spine/text'
+
+const epub = textToEpub(txtBytes, { metadata: { title: 'My Rip' } })
+const book = textToBook(txtBytes) // or parse it in one step
+```
+
+Chapters are detected by an ordered heuristic ruleset — `Chapter 1`,
+`CHAPTER IV`, `Ch. 3`, `Chapter Twenty-Two`, markdown headings, CJK
+`第一章`/`第十二回`, `Part`/`Prologue`/`Epilogue`, isolated numbers,
+consistent ALL-CAPS lines — with isolation and consistency guards biased
+toward under-splitting: a marker-less wall stays one chapter. Every cut is
+observable through `onWarning` (rule name + line index), and an adversarial
+golden corpus pins the decisions. BOM'd UTF-8/UTF-16 decodes in-tree; legacy
+charsets (`gb18030`, `shift-jis`, ...) via `options.encoding`. Opt-in
+Project Gutenberg boilerplate stripping, hard-break preservation for poetry,
+multi-file rips as ordered parts. Ingested books pass epubcheck warning-free.
+See [the API reference](docs/API.md#text-ingestion-experimental-until-10).
+
 ### Chapters (RAG / TTS / export)
 
 ```ts
