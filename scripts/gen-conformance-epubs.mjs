@@ -185,4 +185,28 @@ const alice = parse(new Uint8Array(readFileSync(resolve(root, 'test/fixtures/ali
 writeFileSync(join(outDir, 'normalized-alice.epub'), writeEpub(bookToSpec(alice)))
 console.log('generated normalized-alice.epub')
 
+// text-ingested books (@abfcode/spine/text) must also be conformant EPUBs —
+// heuristic splitting with heading blocks, boilerplate stripping, preserve
+// mode with <br/>, and CJK content all exercised against epubcheck via the
+// adversarial fixture corpus.
+const { textToEpub } = await import('../dist/text.js')
+const textFixtureDir = resolve(root, 'test/fixtures-text')
+const textCases = [
+  ['text-chapter-variants.epub', 'chapter-variants.txt', {}],
+  ['text-gutenberg.epub', 'gutenberg.txt', { stripBoilerplate: true }],
+  ['text-poetry.epub', 'poetry.txt', { lineBreaks: 'preserve' }],
+  ['text-cjk.epub', 'cjk.txt', { metadata: { title: '中文测试', language: 'zh' } }],
+  ['text-markdown.epub', 'markdown.md', {}],
+]
+for (const [name, fixture, opts] of textCases) {
+  try {
+    const bytes = new Uint8Array(readFileSync(join(textFixtureDir, fixture)))
+    writeFileSync(join(outDir, name), textToEpub(bytes, opts))
+    console.log('generated', name)
+  } catch (e) {
+    failed = true
+    console.error('FAILED to generate', name, e)
+  }
+}
+
 if (failed) process.exit(1)

@@ -1,0 +1,168 @@
+{
+  "spec": {
+    "title": "Untitled",
+    "warnings": [
+      {
+        "code": "chapter_break",
+        "message": "rule part-word at line 1: \"Part One\"",
+        "path": ""
+      },
+      {
+        "code": "chapter_break",
+        "message": "rule chapter-word at line 3: \"Chapter 1\"",
+        "path": ""
+      },
+      {
+        "code": "chapter_break",
+        "message": "rule chapter-word at line 8: \"Chapter 2\"",
+        "path": ""
+      },
+      {
+        "code": "chapter_break",
+        "message": "rule part-word at line 12: \"Part Two\"",
+        "path": ""
+      },
+      {
+        "code": "chapter_break",
+        "message": "rule chapter-word at line 14: \"Chapter 3\"",
+        "path": ""
+      },
+      {
+        "code": "title_defaulted",
+        "message": "no title supplied or derivable; defaulting to 'Untitled'",
+        "path": ""
+      }
+    ],
+    "chapters": [
+      {
+        "title": "Part One",
+        "content": "blocks",
+        "sha1": "9512e121d206533af61e157651b2b0021a10b1a7",
+        "sample": "[{\"kind\":\"heading\",\"level\":1,\"inlines\":[{\"kind\":\"text\",\"text\":\"Part One\"}],\"anchors\":[]}]"
+      },
+      {
+        "title": "Chapter 1",
+        "content": "blocks",
+        "sha1": "e9ba47d0fd2ab24c4521751caba75b75077c2621",
+        "sample": "[{\"kind\":\"heading\",\"level\":1,\"inlines\":[{\"kind\":\"text\",\"text\":\"Chapter 1\"}],\"anchors\":[]},{\"kind\":\"paragraph\",\"inlines\":"
+      },
+      {
+        "title": "Chapter 2",
+        "content": "blocks",
+        "sha1": "39b0e5b5b075c380639568b058d1d91fd87958e9",
+        "sample": "[{\"kind\":\"heading\",\"level\":1,\"inlines\":[{\"kind\":\"text\",\"text\":\"Chapter 2\"}],\"anchors\":[]},{\"kind\":\"paragraph\",\"inlines\":"
+      },
+      {
+        "title": "Part Two",
+        "content": "blocks",
+        "sha1": "5cf25381e67ad9976e5d2818f185ee4f3cc36810",
+        "sample": "[{\"kind\":\"heading\",\"level\":1,\"inlines\":[{\"kind\":\"text\",\"text\":\"Part Two\"}],\"anchors\":[]}]"
+      },
+      {
+        "title": "Chapter 3",
+        "content": "blocks",
+        "sha1": "f2316f14f5efc40c40fb75dfcd55e23703aa5eca",
+        "sample": "[{\"kind\":\"heading\",\"level\":1,\"inlines\":[{\"kind\":\"text\",\"text\":\"Chapter 3\"}],\"anchors\":[]},{\"kind\":\"paragraph\",\"inlines\":"
+      }
+    ]
+  },
+  "book": {
+    "metadata": {
+      "title": "Untitled",
+      "authors": [],
+      "language": "en"
+    },
+    "chapters": {
+      "count": 5,
+      "titles": [
+        "Part One",
+        "Chapter 1",
+        "Chapter 2",
+        "Part Two",
+        "Chapter 3"
+      ],
+      "textSha1": "c8e6ba4106b4ae91073a5a67a2f4caeabae37b14"
+    },
+    "warnings": [],
+    "spineLength": 5,
+    "toc": [
+      {
+        "depth": 0,
+        "label": "Part One",
+        "href": "text/ch00001.xhtml"
+      },
+      {
+        "depth": 0,
+        "label": "Chapter 1",
+        "href": "text/ch00002.xhtml"
+      },
+      {
+        "depth": 0,
+        "label": "Chapter 2",
+        "href": "text/ch00003.xhtml"
+      },
+      {
+        "depth": 0,
+        "label": "Part Two",
+        "href": "text/ch00004.xhtml"
+      },
+      {
+        "depth": 0,
+        "label": "Chapter 3",
+        "href": "text/ch00005.xhtml"
+      }
+    ],
+    "chunkCount": 12,
+    "fullTextSha1": "c8e6ba4106b4ae91073a5a67a2f4caeabae37b14",
+    "sections": [
+      {
+        "href": "text/ch00001.xhtml",
+        "blockCount": 1,
+        "kinds": {
+          "heading": 1
+        },
+        "textSha1": "52202e1f86c68fc5d01d65e5b49eac723648806e",
+        "sample": "Part One"
+      },
+      {
+        "href": "text/ch00002.xhtml",
+        "blockCount": 2,
+        "kinds": {
+          "heading": 1,
+          "paragraph": 1
+        },
+        "textSha1": "14ae406062cbc1b90951fc2f8120d6a89d9d5cb4",
+        "sample": "Chapter 1\n\nConsecutive break lines: the part heading directly above the chapter heading yields an em"
+      },
+      {
+        "href": "text/ch00003.xhtml",
+        "blockCount": 2,
+        "kinds": {
+          "heading": 1,
+          "paragraph": 1
+        },
+        "textSha1": "7167d08fe66b4322062e238781c4364735511299",
+        "sample": "Chapter 2\n\nBody of the second chapter."
+      },
+      {
+        "href": "text/ch00004.xhtml",
+        "blockCount": 1,
+        "kinds": {
+          "heading": 1
+        },
+        "textSha1": "9a009b6a631fda244f33bc97393f7036a0b16f8a",
+        "sample": "Part Two"
+      },
+      {
+        "href": "text/ch00005.xhtml",
+        "blockCount": 6,
+        "kinds": {
+          "heading": 1,
+          "paragraph": 5
+        },
+        "textSha1": "c96bb5472ae5fa327121c03dbc24351e37bbda0a",
+        "sample": "Chapter 3\n\nScene breaks below must stay inside the chapter:\n\n* * *\n\nStill chapter three after the as"
+      }
+    ]
+  }
+}

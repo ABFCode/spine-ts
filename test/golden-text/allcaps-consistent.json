@@ -1,0 +1,143 @@
+{
+  "spec": {
+    "title": "Untitled",
+    "warnings": [
+      {
+        "code": "chapter_break",
+        "message": "rule allcaps-short at line 1: \"FOR MY MOTHER\"",
+        "path": ""
+      },
+      {
+        "code": "chapter_break",
+        "message": "rule allcaps-short at line 7: \"THE GATHERING STORM\"",
+        "path": ""
+      },
+      {
+        "code": "chapter_break",
+        "message": "rule allcaps-short at line 11: \"THE LONG NIGHT\"",
+        "path": ""
+      },
+      {
+        "code": "chapter_break",
+        "message": "rule allcaps-short at line 15: \"THE RECKONING\"",
+        "path": ""
+      },
+      {
+        "code": "title_defaulted",
+        "message": "no title supplied or derivable; defaulting to 'Untitled'",
+        "path": ""
+      }
+    ],
+    "chapters": [
+      {
+        "title": "FOR MY MOTHER",
+        "content": "blocks",
+        "sha1": "3d788d750a65ef0064b726eca446bd9b04ffcba9",
+        "sample": "[{\"kind\":\"heading\",\"level\":1,\"inlines\":[{\"kind\":\"text\",\"text\":\"FOR MY MOTHER\"}],\"anchors\":[]},{\"kind\":\"paragraph\",\"inlin"
+      },
+      {
+        "title": "THE GATHERING STORM",
+        "content": "blocks",
+        "sha1": "c45d2befe17a8cc8be87fc07fa726ebf48244024",
+        "sample": "[{\"kind\":\"heading\",\"level\":1,\"inlines\":[{\"kind\":\"text\",\"text\":\"THE GATHERING STORM\"}],\"anchors\":[]},{\"kind\":\"paragraph\","
+      },
+      {
+        "title": "THE LONG NIGHT",
+        "content": "blocks",
+        "sha1": "b56db31b3f90571e92be9742937a90c94b25f586",
+        "sample": "[{\"kind\":\"heading\",\"level\":1,\"inlines\":[{\"kind\":\"text\",\"text\":\"THE LONG NIGHT\"}],\"anchors\":[]},{\"kind\":\"paragraph\",\"inli"
+      },
+      {
+        "title": "THE RECKONING",
+        "content": "blocks",
+        "sha1": "268a866a7cb6c77776a4575bec5fce013566dc4e",
+        "sample": "[{\"kind\":\"heading\",\"level\":1,\"inlines\":[{\"kind\":\"text\",\"text\":\"THE RECKONING\"}],\"anchors\":[]},{\"kind\":\"paragraph\",\"inlin"
+      }
+    ]
+  },
+  "book": {
+    "metadata": {
+      "title": "Untitled",
+      "authors": [],
+      "language": "en"
+    },
+    "chapters": {
+      "count": 4,
+      "titles": [
+        "FOR MY MOTHER",
+        "THE GATHERING STORM",
+        "THE LONG NIGHT",
+        "THE RECKONING"
+      ],
+      "textSha1": "065e4e473b2e9024741ac7271df8bc4fdec24eb0"
+    },
+    "warnings": [],
+    "spineLength": 4,
+    "toc": [
+      {
+        "depth": 0,
+        "label": "FOR MY MOTHER",
+        "href": "text/ch00001.xhtml"
+      },
+      {
+        "depth": 0,
+        "label": "THE GATHERING STORM",
+        "href": "text/ch00002.xhtml"
+      },
+      {
+        "depth": 0,
+        "label": "THE LONG NIGHT",
+        "href": "text/ch00003.xhtml"
+      },
+      {
+        "depth": 0,
+        "label": "THE RECKONING",
+        "href": "text/ch00004.xhtml"
+      }
+    ],
+    "chunkCount": 8,
+    "fullTextSha1": "065e4e473b2e9024741ac7271df8bc4fdec24eb0",
+    "sections": [
+      {
+        "href": "text/ch00001.xhtml",
+        "blockCount": 2,
+        "kinds": {
+          "heading": 1,
+          "paragraph": 1
+        },
+        "textSha1": "0814513e1aae398b40877cf134bdd0a606c5edfe",
+        "sample": "FOR MY MOTHER\n\nThe dedication above is ALL CAPS but it is also the first of four such lines, so the "
+      },
+      {
+        "href": "text/ch00002.xhtml",
+        "blockCount": 2,
+        "kinds": {
+          "heading": 1,
+          "paragraph": 1
+        },
+        "textSha1": "105fca4621c312a567b0f75b7c8b25c38f2349f4",
+        "sample": "THE GATHERING STORM\n\nClouds assembled over the valley."
+      },
+      {
+        "href": "text/ch00003.xhtml",
+        "blockCount": 2,
+        "kinds": {
+          "heading": 1,
+          "paragraph": 1
+        },
+        "textSha1": "1148079ed4fdf524741a65f8e1aa645199e5c88c",
+        "sample": "THE LONG NIGHT\n\nNobody slept."
+      },
+      {
+        "href": "text/ch00004.xhtml",
+        "blockCount": 2,
+        "kinds": {
+          "heading": 1,
+          "paragraph": 1
+        },
+        "textSha1": "78581d25a5e03399b637b460f8ddb6d8e734d6c6",
+        "sample": "THE RECKONING\n\nDawn came anyway."
+      }
+    ]
+  }
+}

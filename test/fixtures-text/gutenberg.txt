@@ -1,0 +1,25 @@
+The Project Gutenberg eBook of An Adversarial Fixture, by A. Nonymous
+
+This eBook is for the use of anyone anywhere in the United States and
+most other parts of the world at no cost and with almost no restrictions
+whatsoever.
+
+Title: An Adversarial Fixture
+Author: A. Nonymous
+Release Date: January 1, 1970
+
+*** START OF THE PROJECT GUTENBERG EBOOK AN ADVERSARIAL FIXTURE ***
+
+Chapter 1
+
+The real book begins only after the sentinel. Everything above it is
+license boilerplate that stripBoilerplate must remove — and warn about.
+
+Chapter 2
+
+A second chapter proves splitting still runs on the cleaned text.
+
+*** END OF THE PROJECT GUTENBERG EBOOK AN ADVERSARIAL FIXTURE ***
+
+Updated editions will replace the previous one — the old editions will
+be renamed. This trailing license text must also disappear.

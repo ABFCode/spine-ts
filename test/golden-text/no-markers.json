@@ -1,0 +1,66 @@
+{
+  "spec": {
+    "title": "Untitled",
+    "warnings": [
+      {
+        "code": "weak_rule_skipped",
+        "message": "rule allcaps-short matched 1 line(s), below its consistency threshold of 3; not used",
+        "path": ""
+      },
+      {
+        "code": "no_chapter_breaks",
+        "message": "no chapter breaks found; whole input is one chapter",
+        "path": ""
+      },
+      {
+        "code": "title_defaulted",
+        "message": "no title supplied or derivable; defaulting to 'Untitled'",
+        "path": ""
+      }
+    ],
+    "chapters": [
+      {
+        "title": "Untitled",
+        "content": "text",
+        "sha1": "6ba48913fa8ff57a6aea13faf762802e23572f54",
+        "sample": "{\"text\":\"This document is a wall of prose with no chapter markers of any kind. The\\nsplitter must not invent structure: "
+      }
+    ]
+  },
+  "book": {
+    "metadata": {
+      "title": "Untitled",
+      "authors": [],
+      "language": "en"
+    },
+    "chapters": {
+      "count": 1,
+      "titles": [
+        "Untitled"
+      ],
+      "textSha1": "94a634722eb1ebc4aa6abc976fec37c0317042e6"
+    },
+    "warnings": [],
+    "spineLength": 1,
+    "toc": [
+      {
+        "depth": 0,
+        "label": "Untitled",
+        "href": "text/ch00001.xhtml"
+      }
+    ],
+    "chunkCount": 6,
+    "fullTextSha1": "94a634722eb1ebc4aa6abc976fec37c0317042e6",
+    "sections": [
+      {
+        "href": "text/ch00001.xhtml",
+        "blockCount": 6,
+        "kinds": {
+          "paragraph": 6
+        },
+        "textSha1": "94a634722eb1ebc4aa6abc976fec37c0317042e6",
+        "sample": "This document is a wall of prose with no chapter markers of any kind. The splitter must not invent s"
+      }
+    ]
+  }
+}

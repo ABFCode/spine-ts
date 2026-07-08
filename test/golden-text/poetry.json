@@ -1,0 +1,116 @@
+{
+  "spec": {
+    "title": "Untitled",
+    "warnings": [
+      {
+        "code": "chapter_break",
+        "message": "rule allcaps-short at line 1: \"THE FIRST CANTO\"",
+        "path": ""
+      },
+      {
+        "code": "chapter_break",
+        "message": "rule allcaps-short at line 8: \"THE SECOND CANTO\"",
+        "path": ""
+      },
+      {
+        "code": "chapter_break",
+        "message": "rule allcaps-short at line 13: \"THE THIRD CANTO\"",
+        "path": ""
+      },
+      {
+        "code": "title_defaulted",
+        "message": "no title supplied or derivable; defaulting to 'Untitled'",
+        "path": ""
+      }
+    ],
+    "chapters": [
+      {
+        "title": "THE FIRST CANTO",
+        "content": "blocks",
+        "sha1": "46b8ad785547a8e60c93c13b6c2f53318dc8a83b",
+        "sample": "[{\"kind\":\"heading\",\"level\":1,\"inlines\":[{\"kind\":\"text\",\"text\":\"THE FIRST CANTO\"}],\"anchors\":[]},{\"kind\":\"paragraph\",\"inl"
+      },
+      {
+        "title": "THE SECOND CANTO",
+        "content": "blocks",
+        "sha1": "292faede5faff9602cb944a05bc3b44a640b1108",
+        "sample": "[{\"kind\":\"heading\",\"level\":1,\"inlines\":[{\"kind\":\"text\",\"text\":\"THE SECOND CANTO\"}],\"anchors\":[]},{\"kind\":\"paragraph\",\"in"
+      },
+      {
+        "title": "THE THIRD CANTO",
+        "content": "blocks",
+        "sha1": "2a4c28387b88291015654b7270fdbaafb2329597",
+        "sample": "[{\"kind\":\"heading\",\"level\":1,\"inlines\":[{\"kind\":\"text\",\"text\":\"THE THIRD CANTO\"}],\"anchors\":[]},{\"kind\":\"paragraph\",\"inl"
+      }
+    ]
+  },
+  "book": {
+    "metadata": {
+      "title": "Untitled",
+      "authors": [],
+      "language": "en"
+    },
+    "chapters": {
+      "count": 3,
+      "titles": [
+        "THE FIRST CANTO",
+        "THE SECOND CANTO",
+        "THE THIRD CANTO"
+      ],
+      "textSha1": "90c95b838ac8d62d7c1fcca18f7512a332b070a3"
+    },
+    "warnings": [],
+    "spineLength": 3,
+    "toc": [
+      {
+        "depth": 0,
+        "label": "THE FIRST CANTO",
+        "href": "text/ch00001.xhtml"
+      },
+      {
+        "depth": 0,
+        "label": "THE SECOND CANTO",
+        "href": "text/ch00002.xhtml"
+      },
+      {
+        "depth": 0,
+        "label": "THE THIRD CANTO",
+        "href": "text/ch00003.xhtml"
+      }
+    ],
+    "chunkCount": 6,
+    "fullTextSha1": "90c95b838ac8d62d7c1fcca18f7512a332b070a3",
+    "sections": [
+      {
+        "href": "text/ch00001.xhtml",
+        "blockCount": 2,
+        "kinds": {
+          "heading": 1,
+          "paragraph": 1
+        },
+        "textSha1": "89b29b4d676e74d101738e69dc4ada80d48a1fc4",
+        "sample": "THE FIRST CANTO\n\nRoses are red,\nviolets are blue —\neach line above must keep its break,\nand so must "
+      },
+      {
+        "href": "text/ch00002.xhtml",
+        "blockCount": 2,
+        "kinds": {
+          "heading": 1,
+          "paragraph": 1
+        },
+        "textSha1": "284acea4c761069f5c4a79208cf00c9e1d79a2d8",
+        "sample": "THE SECOND CANTO\n\nA stanza is a paragraph;\nits line breaks are hard."
+      },
+      {
+        "href": "text/ch00003.xhtml",
+        "blockCount": 2,
+        "kinds": {
+          "heading": 1,
+          "paragraph": 1
+        },
+        "textSha1": "6f4c7ebb2ca6867482df6730d1d9021c7e3e8084",
+        "sample": "THE THIRD CANTO\n\nThree consistent ALL-CAPS headings split the cantos while preserve mode\nkeeps every"
+      }
+    ]
+  }
+}

@@ -1,0 +1,89 @@
+{
+  "spec": {
+    "title": "GBK 测试",
+    "warnings": [
+      {
+        "code": "weak_rule_skipped",
+        "message": "rule allcaps-short matched 1 line(s), below its consistency threshold of 3; not used",
+        "path": ""
+      },
+      {
+        "code": "chapter_break",
+        "message": "rule cjk-chapter at line 1: \"第一章 开始\"",
+        "path": ""
+      },
+      {
+        "code": "chapter_break",
+        "message": "rule cjk-chapter at line 5: \"第二章 结束\"",
+        "path": ""
+      }
+    ],
+    "chapters": [
+      {
+        "title": "第一章 开始",
+        "content": "blocks",
+        "sha1": "4ecd5337d29142285c1dc7790bb7c6e52a438b25",
+        "sample": "[{\"kind\":\"heading\",\"level\":1,\"inlines\":[{\"kind\":\"text\",\"text\":\"第一章 开始\"}],\"anchors\":[]},{\"kind\":\"paragraph\",\"inlines\":[{\""
+      },
+      {
+        "title": "第二章 结束",
+        "content": "blocks",
+        "sha1": "5f3a97a9c2abd021e077ea4567f89a403b403a66",
+        "sample": "[{\"kind\":\"heading\",\"level\":1,\"inlines\":[{\"kind\":\"text\",\"text\":\"第二章 结束\"}],\"anchors\":[]},{\"kind\":\"paragraph\",\"inlines\":[{\""
+      }
+    ]
+  },
+  "book": {
+    "metadata": {
+      "title": "GBK 测试",
+      "authors": [],
+      "language": "en"
+    },
+    "chapters": {
+      "count": 2,
+      "titles": [
+        "第一章 开始",
+        "第二章 结束"
+      ],
+      "textSha1": "0dd1977b92b349fffb9a65fdacf57cf829d35480"
+    },
+    "warnings": [],
+    "spineLength": 2,
+    "toc": [
+      {
+        "depth": 0,
+        "label": "第一章 开始",
+        "href": "text/ch00001.xhtml"
+      },
+      {
+        "depth": 0,
+        "label": "第二章 结束",
+        "href": "text/ch00002.xhtml"
+      }
+    ],
+    "chunkCount": 4,
+    "fullTextSha1": "0dd1977b92b349fffb9a65fdacf57cf829d35480",
+    "sections": [
+      {
+        "href": "text/ch00001.xhtml",
+        "blockCount": 2,
+        "kinds": {
+          "heading": 1,
+          "paragraph": 1
+        },
+        "textSha1": "79d92d2ac41afd38cada4d74d294039cbf5308c9",
+        "sample": "第一章 开始\n\n这是GBK编码的文本。"
+      },
+      {
+        "href": "text/ch00002.xhtml",
+        "blockCount": 2,
+        "kinds": {
+          "heading": 1,
+          "paragraph": 1
+        },
+        "textSha1": "56f4d0e9647e4084560a86dc59dbbc8d31dad537",
+        "sample": "第二章 结束\n\n完。"
+      }
+    ]
+  }
+}

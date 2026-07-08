@@ -1,0 +1,89 @@
+{
+  "spec": {
+    "title": "Untitled",
+    "warnings": [
+      {
+        "code": "chapter_break",
+        "message": "rule chapter-word at line 1: \"Chapter 1\"",
+        "path": ""
+      },
+      {
+        "code": "chapter_break",
+        "message": "rule chapter-word at line 6: \"Chapter 2\"",
+        "path": ""
+      },
+      {
+        "code": "title_defaulted",
+        "message": "no title supplied or derivable; defaulting to 'Untitled'",
+        "path": ""
+      }
+    ],
+    "chapters": [
+      {
+        "title": "Chapter 1",
+        "content": "blocks",
+        "sha1": "2168dc9041e21985f2a8178cc56e54899e3b98c9",
+        "sample": "[{\"kind\":\"heading\",\"level\":1,\"inlines\":[{\"kind\":\"text\",\"text\":\"Chapter 1\"}],\"anchors\":[]},{\"kind\":\"paragraph\",\"inlines\":"
+      },
+      {
+        "title": "Chapter 2",
+        "content": "blocks",
+        "sha1": "2677790b5f5f83e53a75af6ab85aae40ae36f78f",
+        "sample": "[{\"kind\":\"heading\",\"level\":1,\"inlines\":[{\"kind\":\"text\",\"text\":\"Chapter 2\"}],\"anchors\":[]},{\"kind\":\"paragraph\",\"inlines\":"
+      }
+    ]
+  },
+  "book": {
+    "metadata": {
+      "title": "Untitled",
+      "authors": [],
+      "language": "en"
+    },
+    "chapters": {
+      "count": 2,
+      "titles": [
+        "Chapter 1",
+        "Chapter 2"
+      ],
+      "textSha1": "b79bdec8e7eed425f38a27b46c344cf8835da493"
+    },
+    "warnings": [],
+    "spineLength": 2,
+    "toc": [
+      {
+        "depth": 0,
+        "label": "Chapter 1",
+        "href": "text/ch00001.xhtml"
+      },
+      {
+        "depth": 0,
+        "label": "Chapter 2",
+        "href": "text/ch00002.xhtml"
+      }
+    ],
+    "chunkCount": 4,
+    "fullTextSha1": "b79bdec8e7eed425f38a27b46c344cf8835da493",
+    "sections": [
+      {
+        "href": "text/ch00001.xhtml",
+        "blockCount": 2,
+        "kinds": {
+          "heading": 1,
+          "paragraph": 1
+        },
+        "textSha1": "3cb59373d11cb5a32b2165f3bb23a747bd89484a",
+        "sample": "Chapter 1\n\nThis file has a UTF-8 BOM and CRLF endings. Wrapped line."
+      },
+      {
+        "href": "text/ch00002.xhtml",
+        "blockCount": 2,
+        "kinds": {
+          "heading": 1,
+          "paragraph": 1
+        },
+        "textSha1": "a815dedce60e57ffe7425392c3b6219bb137aa8b",
+        "sample": "Chapter 2\n\nLone CR blank line above; old Mac endings inside this paragraph. End."
+      }
+    ]
+  }
+}

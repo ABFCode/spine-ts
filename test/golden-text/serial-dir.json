@@ -1,0 +1,142 @@
+{
+  "spec": {
+    "title": "Untitled",
+    "warnings": [
+      {
+        "code": "no_chapter_breaks",
+        "message": "no chapter breaks found; whole input is one chapter",
+        "path": "00-notes.txt"
+      },
+      {
+        "code": "chapter_break",
+        "message": "rule chapter-word at line 1: \"Chapter 1\"",
+        "path": "01-volume-one.txt"
+      },
+      {
+        "code": "chapter_break",
+        "message": "rule chapter-word at line 5: \"Chapter 2\"",
+        "path": "01-volume-one.txt"
+      },
+      {
+        "code": "chapter_break",
+        "message": "rule chapter-word at line 1: \"Chapter 3\"",
+        "path": "02-volume-two.txt"
+      },
+      {
+        "code": "title_defaulted",
+        "message": "no title supplied or derivable; defaulting to 'Untitled'",
+        "path": ""
+      }
+    ],
+    "chapters": [
+      {
+        "title": "00 notes",
+        "content": "text",
+        "sha1": "b0383caec53648e778c33025457c8603ca506eeb",
+        "sample": "{\"text\":\"00 - translator notes\\n\\nFront matter part with no chapter markers at all.\"}"
+      },
+      {
+        "title": "Chapter 1",
+        "content": "blocks",
+        "sha1": "e2fe92380351eba14bc82cab13b06b2fb8f01129",
+        "sample": "[{\"kind\":\"heading\",\"level\":1,\"inlines\":[{\"kind\":\"text\",\"text\":\"Chapter 1\"}],\"anchors\":[]},{\"kind\":\"paragraph\",\"inlines\":"
+      },
+      {
+        "title": "Chapter 2",
+        "content": "blocks",
+        "sha1": "e48cba3e65a0b467f418a252bd27424586d65bb1",
+        "sample": "[{\"kind\":\"heading\",\"level\":1,\"inlines\":[{\"kind\":\"text\",\"text\":\"Chapter 2\"}],\"anchors\":[]},{\"kind\":\"paragraph\",\"inlines\":"
+      },
+      {
+        "title": "Chapter 3",
+        "content": "blocks",
+        "sha1": "7092f4bd3ba3816fc68ff66ca86daeaba0288b69",
+        "sample": "[{\"kind\":\"heading\",\"level\":1,\"inlines\":[{\"kind\":\"text\",\"text\":\"Chapter 3\"}],\"anchors\":[]},{\"kind\":\"paragraph\",\"inlines\":"
+      }
+    ]
+  },
+  "book": {
+    "metadata": {
+      "title": "Untitled",
+      "authors": [],
+      "language": "en"
+    },
+    "chapters": {
+      "count": 4,
+      "titles": [
+        "00 notes",
+        "Chapter 1",
+        "Chapter 2",
+        "Chapter 3"
+      ],
+      "textSha1": "c08b90b90b0424d0b3333161aab2e46867d2a272"
+    },
+    "warnings": [],
+    "spineLength": 4,
+    "toc": [
+      {
+        "depth": 0,
+        "label": "00 notes",
+        "href": "text/ch00001.xhtml"
+      },
+      {
+        "depth": 0,
+        "label": "Chapter 1",
+        "href": "text/ch00002.xhtml"
+      },
+      {
+        "depth": 0,
+        "label": "Chapter 2",
+        "href": "text/ch00003.xhtml"
+      },
+      {
+        "depth": 0,
+        "label": "Chapter 3",
+        "href": "text/ch00004.xhtml"
+      }
+    ],
+    "chunkCount": 8,
+    "fullTextSha1": "c08b90b90b0424d0b3333161aab2e46867d2a272",
+    "sections": [
+      {
+        "href": "text/ch00001.xhtml",
+        "blockCount": 2,
+        "kinds": {
+          "paragraph": 2
+        },
+        "textSha1": "7044de9132a27bc71ee9d96aa69d122ba4a4fe8b",
+        "sample": "00 - translator notes\n\nFront matter part with no chapter markers at all."
+      },
+      {
+        "href": "text/ch00002.xhtml",
+        "blockCount": 2,
+        "kinds": {
+          "heading": 1,
+          "paragraph": 1
+        },
+        "textSha1": "1cd0458de613cdd9ff18ec6aafd9e8adebe6550b",
+        "sample": "Chapter 1\n\nIn-file marker inside part one."
+      },
+      {
+        "href": "text/ch00003.xhtml",
+        "blockCount": 2,
+        "kinds": {
+          "heading": 1,
+          "paragraph": 1
+        },
+        "textSha1": "8fbd01e652628476ca02752284fa2580f1ee3b67",
+        "sample": "Chapter 2\n\nSecond marker, same file."
+      },
+      {
+        "href": "text/ch00004.xhtml",
+        "blockCount": 2,
+        "kinds": {
+          "heading": 1,
+          "paragraph": 1
+        },
+        "textSha1": "96de1973f70e1894f7c5184c27b2d763150197e6",
+        "sample": "Chapter 3\n\nThe second file continues the numbering."
+      }
+    ]
+  }
+}

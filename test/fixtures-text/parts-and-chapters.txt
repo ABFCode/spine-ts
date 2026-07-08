@@ -1,0 +1,24 @@
+Part One
+
+Chapter 1
+
+Consecutive break lines: the part heading directly above the chapter
+heading yields an empty-bodied part chapter — a section marker page.
+
+Chapter 2
+
+Body of the second chapter.
+
+Part Two
+
+Chapter 3
+
+Scene breaks below must stay inside the chapter:
+
+* * *
+
+Still chapter three after the asterisks.
+
+⁂
+
+And still chapter three after the asterism.

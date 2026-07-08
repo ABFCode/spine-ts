@@ -1,0 +1,17 @@
+FOR MY MOTHER
+
+The dedication above is ALL CAPS but it is also the first of four such
+lines, so the consistency threshold is met and it becomes a break — this
+fixture pins the opposite outcome from no-markers.txt on purpose.
+
+THE GATHERING STORM
+
+Clouds assembled over the valley.
+
+THE LONG NIGHT
+
+Nobody slept.
+
+THE RECKONING
+
+Dawn came anyway.

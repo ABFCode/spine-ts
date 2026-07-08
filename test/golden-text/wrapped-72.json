@@ -1,0 +1,89 @@
+{
+  "spec": {
+    "title": "Untitled",
+    "warnings": [
+      {
+        "code": "chapter_break",
+        "message": "rule chapter-word at line 1: \"Chapter 1\"",
+        "path": ""
+      },
+      {
+        "code": "chapter_break",
+        "message": "rule chapter-word at line 11: \"Chapter 2\"",
+        "path": ""
+      },
+      {
+        "code": "title_defaulted",
+        "message": "no title supplied or derivable; defaulting to 'Untitled'",
+        "path": ""
+      }
+    ],
+    "chapters": [
+      {
+        "title": "Chapter 1",
+        "content": "blocks",
+        "sha1": "f42a038fabefa4bd80ec12569314ecf3d851dd70",
+        "sample": "[{\"kind\":\"heading\",\"level\":1,\"inlines\":[{\"kind\":\"text\",\"text\":\"Chapter 1\"}],\"anchors\":[]},{\"kind\":\"paragraph\",\"inlines\":"
+      },
+      {
+        "title": "Chapter 2",
+        "content": "blocks",
+        "sha1": "aa5bd76a97529200a2a0fa2bcee3b14e0652f460",
+        "sample": "[{\"kind\":\"heading\",\"level\":1,\"inlines\":[{\"kind\":\"text\",\"text\":\"Chapter 2\"}],\"anchors\":[]},{\"kind\":\"paragraph\",\"inlines\":"
+      }
+    ]
+  },
+  "book": {
+    "metadata": {
+      "title": "Untitled",
+      "authors": [],
+      "language": "en"
+    },
+    "chapters": {
+      "count": 2,
+      "titles": [
+        "Chapter 1",
+        "Chapter 2"
+      ],
+      "textSha1": "56f8c224f434d74daf73cb0dbe401381d77068a4"
+    },
+    "warnings": [],
+    "spineLength": 2,
+    "toc": [
+      {
+        "depth": 0,
+        "label": "Chapter 1",
+        "href": "text/ch00001.xhtml"
+      },
+      {
+        "depth": 0,
+        "label": "Chapter 2",
+        "href": "text/ch00002.xhtml"
+      }
+    ],
+    "chunkCount": 5,
+    "fullTextSha1": "56f8c224f434d74daf73cb0dbe401381d77068a4",
+    "sections": [
+      {
+        "href": "text/ch00001.xhtml",
+        "blockCount": 3,
+        "kinds": {
+          "heading": 1,
+          "paragraph": 2
+        },
+        "textSha1": "ab405b9d58dbac6a1da3fb8a5353b84f46853d0e",
+        "sample": "Chapter 1\n\nThis paragraph was hard-wrapped at seventy-two columns by some ancient usenet client, and"
+      },
+      {
+        "href": "text/ch00002.xhtml",
+        "blockCount": 2,
+        "kinds": {
+          "heading": 1,
+          "paragraph": 1
+        },
+        "textSha1": "e0240b8fd45a8e19a3393969010eb4660a27969a",
+        "sample": "Chapter 2\n\nOne-line-per-paragraph style follows. Each of these lines is its own sentence. In space m"
+      }
+    ]
+  }
+}

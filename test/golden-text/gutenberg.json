@@ -1,0 +1,99 @@
+{
+  "spec": {
+    "title": "Untitled",
+    "warnings": [
+      {
+        "code": "boilerplate_stripped",
+        "message": "Project Gutenberg header removed (lines 1-11)",
+        "path": ""
+      },
+      {
+        "code": "boilerplate_stripped",
+        "message": "Project Gutenberg footer removed (lines 22-26)",
+        "path": ""
+      },
+      {
+        "code": "chapter_break",
+        "message": "rule chapter-word at line 2: \"Chapter 1\"",
+        "path": ""
+      },
+      {
+        "code": "chapter_break",
+        "message": "rule chapter-word at line 7: \"Chapter 2\"",
+        "path": ""
+      },
+      {
+        "code": "title_defaulted",
+        "message": "no title supplied or derivable; defaulting to 'Untitled'",
+        "path": ""
+      }
+    ],
+    "chapters": [
+      {
+        "title": "Chapter 1",
+        "content": "blocks",
+        "sha1": "6042f031139b207f0e3a097da14eece3d2b58686",
+        "sample": "[{\"kind\":\"heading\",\"level\":1,\"inlines\":[{\"kind\":\"text\",\"text\":\"Chapter 1\"}],\"anchors\":[]},{\"kind\":\"paragraph\",\"inlines\":"
+      },
+      {
+        "title": "Chapter 2",
+        "content": "blocks",
+        "sha1": "816e847a80e9af623f8733d9fb7a0b1ac50f7924",
+        "sample": "[{\"kind\":\"heading\",\"level\":1,\"inlines\":[{\"kind\":\"text\",\"text\":\"Chapter 2\"}],\"anchors\":[]},{\"kind\":\"paragraph\",\"inlines\":"
+      }
+    ]
+  },
+  "book": {
+    "metadata": {
+      "title": "Untitled",
+      "authors": [],
+      "language": "en"
+    },
+    "chapters": {
+      "count": 2,
+      "titles": [
+        "Chapter 1",
+        "Chapter 2"
+      ],
+      "textSha1": "e9f13c80d94a504cc78dfb341c1e0ab5717902b2"
+    },
+    "warnings": [],
+    "spineLength": 2,
+    "toc": [
+      {
+        "depth": 0,
+        "label": "Chapter 1",
+        "href": "text/ch00001.xhtml"
+      },
+      {
+        "depth": 0,
+        "label": "Chapter 2",
+        "href": "text/ch00002.xhtml"
+      }
+    ],
+    "chunkCount": 4,
+    "fullTextSha1": "e9f13c80d94a504cc78dfb341c1e0ab5717902b2",
+    "sections": [
+      {
+        "href": "text/ch00001.xhtml",
+        "blockCount": 2,
+        "kinds": {
+          "heading": 1,
+          "paragraph": 1
+        },
+        "textSha1": "0e5d60c78f46b2d01d7cf941562da8cd2c9c73b8",
+        "sample": "Chapter 1\n\nThe real book begins only after the sentinel. Everything above it is license boilerplate "
+      },
+      {
+        "href": "text/ch00002.xhtml",
+        "blockCount": 2,
+        "kinds": {
+          "heading": 1,
+          "paragraph": 1
+        },
+        "textSha1": "3e5cad5686e6308e6f1caf73bad33eb6375bac11",
+        "sample": "Chapter 2\n\nA second chapter proves splitting still runs on the cleaned text."
+      }
+    ]
+  }
+}

@@ -1,0 +1,7 @@
+Chapter 1
+
+In-file marker inside part one.
+
+Chapter 2
+
+Second marker, same file.

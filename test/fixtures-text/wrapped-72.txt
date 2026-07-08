@@ -1,0 +1,16 @@
+Chapter 1
+
+This paragraph was hard-wrapped at seventy-two columns by some ancient
+usenet client, and the default space mode must rejoin its lines into a
+single flowing paragraph with exactly one space at every former line
+break.
+
+This second paragraph is separated by a blank line and must stay a
+separate paragraph.
+
+Chapter 2
+
+One-line-per-paragraph style follows.
+Each of these lines is its own sentence.
+In space mode they fuse into one paragraph, which is the documented
+tradeoff of heuristic rejoining, pinned here.

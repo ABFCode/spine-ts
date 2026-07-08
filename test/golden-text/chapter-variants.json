@@ -1,0 +1,218 @@
+{
+  "spec": {
+    "title": "Untitled",
+    "warnings": [
+      {
+        "code": "chapter_break",
+        "message": "rule chapter-word at line 4: \"Chapter 1\"",
+        "path": ""
+      },
+      {
+        "code": "chapter_break",
+        "message": "rule chapter-word at line 9: \"CHAPTER II. The Roman Road\"",
+        "path": ""
+      },
+      {
+        "code": "chapter_break",
+        "message": "rule chapter-word at line 14: \"Ch. 3: Abbreviated\"",
+        "path": ""
+      },
+      {
+        "code": "chapter_break",
+        "message": "rule chapter-word at line 18: \"Chapter Twenty-Two\"",
+        "path": ""
+      },
+      {
+        "code": "chapter_break",
+        "message": "rule chapter-word at line 22: \"chapter iv\"",
+        "path": ""
+      },
+      {
+        "code": "chapter_break",
+        "message": "rule front-back at line 26: \"Epilogue\"",
+        "path": ""
+      },
+      {
+        "code": "title_defaulted",
+        "message": "no title supplied or derivable; defaulting to 'Untitled'",
+        "path": ""
+      }
+    ],
+    "chapters": [
+      {
+        "title": "Untitled",
+        "content": "text",
+        "sha1": "bde522291f3300ca6eae483bf0bb82b4a5ea404c",
+        "sample": "{\"text\":\"A book that opens with unlabeled front matter — a short note from the\\ntranscriber that must become a leading u"
+      },
+      {
+        "title": "Chapter 1",
+        "content": "blocks",
+        "sha1": "7a3deee04cd3fb37f6eefff32f1b185ccc76a6d0",
+        "sample": "[{\"kind\":\"heading\",\"level\":1,\"inlines\":[{\"kind\":\"text\",\"text\":\"Chapter 1\"}],\"anchors\":[]},{\"kind\":\"paragraph\",\"inlines\":"
+      },
+      {
+        "title": "CHAPTER II. The Roman Road",
+        "content": "blocks",
+        "sha1": "2613129d70f76fde8a669b6359b52da57ceafc57",
+        "sample": "[{\"kind\":\"heading\",\"level\":1,\"inlines\":[{\"kind\":\"text\",\"text\":\"CHAPTER II. The Roman Road\"}],\"anchors\":[]},{\"kind\":\"para"
+      },
+      {
+        "title": "Ch. 3: Abbreviated",
+        "content": "blocks",
+        "sha1": "505750d4734668c1063038d0aff827c0ad3c94a7",
+        "sample": "[{\"kind\":\"heading\",\"level\":1,\"inlines\":[{\"kind\":\"text\",\"text\":\"Ch. 3: Abbreviated\"}],\"anchors\":[]},{\"kind\":\"paragraph\",\""
+      },
+      {
+        "title": "Chapter Twenty-Two",
+        "content": "blocks",
+        "sha1": "3ed1668851ca5b7d62a5a7b592e4fe219edfb02e",
+        "sample": "[{\"kind\":\"heading\",\"level\":1,\"inlines\":[{\"kind\":\"text\",\"text\":\"Chapter Twenty-Two\"}],\"anchors\":[]},{\"kind\":\"paragraph\",\""
+      },
+      {
+        "title": "chapter iv",
+        "content": "blocks",
+        "sha1": "8e56445139f557da6c8c98ef185c5b1ca7360936",
+        "sample": "[{\"kind\":\"heading\",\"level\":1,\"inlines\":[{\"kind\":\"text\",\"text\":\"chapter iv\"}],\"anchors\":[]},{\"kind\":\"paragraph\",\"inlines\""
+      },
+      {
+        "title": "Epilogue",
+        "content": "blocks",
+        "sha1": "682bf71e7724a7751fd122465fe1adb16cefb42a",
+        "sample": "[{\"kind\":\"heading\",\"level\":1,\"inlines\":[{\"kind\":\"text\",\"text\":\"Epilogue\"}],\"anchors\":[]},{\"kind\":\"paragraph\",\"inlines\":["
+      }
+    ]
+  },
+  "book": {
+    "metadata": {
+      "title": "Untitled",
+      "authors": [],
+      "language": "en"
+    },
+    "chapters": {
+      "count": 7,
+      "titles": [
+        "Untitled",
+        "Chapter 1",
+        "CHAPTER II. The Roman Road",
+        "Ch. 3: Abbreviated",
+        "Chapter Twenty-Two",
+        "chapter iv",
+        "Epilogue"
+      ],
+      "textSha1": "2d204cd4c05c0b98e92ccabc07a3f105402e9e2b"
+    },
+    "warnings": [],
+    "spineLength": 7,
+    "toc": [
+      {
+        "depth": 0,
+        "label": "Untitled",
+        "href": "text/ch00001.xhtml"
+      },
+      {
+        "depth": 0,
+        "label": "Chapter 1",
+        "href": "text/ch00002.xhtml"
+      },
+      {
+        "depth": 0,
+        "label": "CHAPTER II. The Roman Road",
+        "href": "text/ch00003.xhtml"
+      },
+      {
+        "depth": 0,
+        "label": "Ch. 3: Abbreviated",
+        "href": "text/ch00004.xhtml"
+      },
+      {
+        "depth": 0,
+        "label": "Chapter Twenty-Two",
+        "href": "text/ch00005.xhtml"
+      },
+      {
+        "depth": 0,
+        "label": "chapter iv",
+        "href": "text/ch00006.xhtml"
+      },
+      {
+        "depth": 0,
+        "label": "Epilogue",
+        "href": "text/ch00007.xhtml"
+      }
+    ],
+    "chunkCount": 13,
+    "fullTextSha1": "2d204cd4c05c0b98e92ccabc07a3f105402e9e2b",
+    "sections": [
+      {
+        "href": "text/ch00001.xhtml",
+        "blockCount": 1,
+        "kinds": {
+          "paragraph": 1
+        },
+        "textSha1": "6e1c1c617b9a1d6ee65fa7d46f87ed429ef73f0b",
+        "sample": "A book that opens with unlabeled front matter — a short note from the transcriber that must become a"
+      },
+      {
+        "href": "text/ch00002.xhtml",
+        "blockCount": 2,
+        "kinds": {
+          "heading": 1,
+          "paragraph": 1
+        },
+        "textSha1": "e0da0343c016b175c8271d4e9204082131b15935",
+        "sample": "Chapter 1\n\nThe arabic-numeral opener. Body text follows the break line, which itself must not be dup"
+      },
+      {
+        "href": "text/ch00003.xhtml",
+        "blockCount": 2,
+        "kinds": {
+          "heading": 1,
+          "paragraph": 1
+        },
+        "textSha1": "15a40a94765f358379feb85e4a6717417e9f1a84",
+        "sample": "CHAPTER II. The Roman Road\n\nUpper-case roman numerals with a trailing subtitle keep the whole line a"
+      },
+      {
+        "href": "text/ch00004.xhtml",
+        "blockCount": 2,
+        "kinds": {
+          "heading": 1,
+          "paragraph": 1
+        },
+        "textSha1": "e030360cc2ab2dd9ccd5d80a3f917486bda323e5",
+        "sample": "Ch. 3: Abbreviated\n\nThe abbreviated form with a colon subtitle."
+      },
+      {
+        "href": "text/ch00005.xhtml",
+        "blockCount": 2,
+        "kinds": {
+          "heading": 1,
+          "paragraph": 1
+        },
+        "textSha1": "1dcbf0aca998859aec1af22655ec4918a2450736",
+        "sample": "Chapter Twenty-Two\n\nSpelled-out compound numbers from the closed word list."
+      },
+      {
+        "href": "text/ch00006.xhtml",
+        "blockCount": 2,
+        "kinds": {
+          "heading": 1,
+          "paragraph": 1
+        },
+        "textSha1": "ee176706aeacb37697e35aa0db2913cdbfdf981b",
+        "sample": "chapter iv\n\nLower-case everything, because webnovel rips have no shame."
+      },
+      {
+        "href": "text/ch00007.xhtml",
+        "blockCount": 2,
+        "kinds": {
+          "heading": 1,
+          "paragraph": 1
+        },
+        "textSha1": "90ab2c627df8e3b722d3033e3b550680f16f6605",
+        "sample": "Epilogue\n\nAnd the front-back matter rule closes the book."
+      }
+    ]
+  }
+}

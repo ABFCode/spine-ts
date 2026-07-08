@@ -1,0 +1,17 @@
+This document is a wall of prose with no chapter markers of any kind. The
+splitter must not invent structure: one chapter, a no_chapter_breaks
+warning, and nothing else.
+
+It has several paragraphs, some of them mentioning suspicious words like
+chapter and verse in running prose, a lone number such as 42 midline, and
+even the phrase Part of the problem at a line start — none of which are
+isolated heading candidates.
+
+Deep in the text a character shouts a single short exclamation:
+
+STOP
+
+but one ALL-CAPS line is a dedication-grade false positive, far below the
+consistency threshold, so it must not split the book either.
+
+The wall simply ends.

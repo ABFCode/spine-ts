@@ -1,0 +1,28 @@
+A book that opens with unlabeled front matter — a short note from the
+transcriber that must become a leading untitled chapter, not vanish.
+
+Chapter 1
+
+The arabic-numeral opener. Body text follows the break line, which itself
+must not be duplicated into the paragraph stream.
+
+CHAPTER II. The Roman Road
+
+Upper-case roman numerals with a trailing subtitle keep the whole line as
+the chapter title.
+
+Ch. 3: Abbreviated
+
+The abbreviated form with a colon subtitle.
+
+Chapter Twenty-Two
+
+Spelled-out compound numbers from the closed word list.
+
+chapter iv
+
+Lower-case everything, because webnovel rips have no shame.
+
+Epilogue
+
+And the front-back matter rule closes the book.

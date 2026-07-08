@@ -1,0 +1,143 @@
+{
+  "spec": {
+    "title": "Untitled",
+    "warnings": [
+      {
+        "code": "chapter_break",
+        "message": "rule cjk-chapter at line 1: \"第一章 修炼开始\"",
+        "path": ""
+      },
+      {
+        "code": "chapter_break",
+        "message": "rule cjk-chapter at line 7: \"第二章 突破\"",
+        "path": ""
+      },
+      {
+        "code": "chapter_break",
+        "message": "rule cjk-chapter at line 11: \"第十二回 风云再起\"",
+        "path": ""
+      },
+      {
+        "code": "chapter_break",
+        "message": "rule cjk-chapter at line 15: \"第三卷 终局\"",
+        "path": ""
+      },
+      {
+        "code": "title_defaulted",
+        "message": "no title supplied or derivable; defaulting to 'Untitled'",
+        "path": ""
+      }
+    ],
+    "chapters": [
+      {
+        "title": "第一章 修炼开始",
+        "content": "blocks",
+        "sha1": "db993c6cf33bdc0057b54cbda0f6ec0a21792ec9",
+        "sample": "[{\"kind\":\"heading\",\"level\":1,\"inlines\":[{\"kind\":\"text\",\"text\":\"第一章 修炼开始\"}],\"anchors\":[]},{\"kind\":\"paragraph\",\"inlines\":["
+      },
+      {
+        "title": "第二章 突破",
+        "content": "blocks",
+        "sha1": "9a58f4700da209909dff2fbeaddc9141eec98700",
+        "sample": "[{\"kind\":\"heading\",\"level\":1,\"inlines\":[{\"kind\":\"text\",\"text\":\"第二章 突破\"}],\"anchors\":[]},{\"kind\":\"paragraph\",\"inlines\":[{\""
+      },
+      {
+        "title": "第十二回 风云再起",
+        "content": "blocks",
+        "sha1": "d81c83d35e13317b48c95ca8aa0571f796662a0c",
+        "sample": "[{\"kind\":\"heading\",\"level\":1,\"inlines\":[{\"kind\":\"text\",\"text\":\"第十二回 风云再起\"}],\"anchors\":[]},{\"kind\":\"paragraph\",\"inlines\":"
+      },
+      {
+        "title": "第三卷 终局",
+        "content": "blocks",
+        "sha1": "bb60632ddbe946207502c5d0d3bab7f130cbe19a",
+        "sample": "[{\"kind\":\"heading\",\"level\":1,\"inlines\":[{\"kind\":\"text\",\"text\":\"第三卷 终局\"}],\"anchors\":[]},{\"kind\":\"paragraph\",\"inlines\":[{\""
+      }
+    ]
+  },
+  "book": {
+    "metadata": {
+      "title": "Untitled",
+      "authors": [],
+      "language": "en"
+    },
+    "chapters": {
+      "count": 4,
+      "titles": [
+        "第一章 修炼开始",
+        "第二章 突破",
+        "第十二回 风云再起",
+        "第三卷 终局"
+      ],
+      "textSha1": "4f269fd5bfc304eda4729f52a0a374434c7710c7"
+    },
+    "warnings": [],
+    "spineLength": 4,
+    "toc": [
+      {
+        "depth": 0,
+        "label": "第一章 修炼开始",
+        "href": "text/ch00001.xhtml"
+      },
+      {
+        "depth": 0,
+        "label": "第二章 突破",
+        "href": "text/ch00002.xhtml"
+      },
+      {
+        "depth": 0,
+        "label": "第十二回 风云再起",
+        "href": "text/ch00003.xhtml"
+      },
+      {
+        "depth": 0,
+        "label": "第三卷 终局",
+        "href": "text/ch00004.xhtml"
+      }
+    ],
+    "chunkCount": 9,
+    "fullTextSha1": "4f269fd5bfc304eda4729f52a0a374434c7710c7",
+    "sections": [
+      {
+        "href": "text/ch00001.xhtml",
+        "blockCount": 3,
+        "kinds": {
+          "heading": 1,
+          "paragraph": 2
+        },
+        "textSha1": "d868cabd1d990abe50789391c85091232a947da6",
+        "sample": "第一章 修炼开始\n\n李凡站在山顶，望着远方的云海。他知道，自己的修炼之路才刚刚开始。\n\n灵气在他体内流转，经脉渐渐拓宽。"
+      },
+      {
+        "href": "text/ch00002.xhtml",
+        "blockCount": 2,
+        "kinds": {
+          "heading": 1,
+          "paragraph": 1
+        },
+        "textSha1": "c6270f98c43c708df462069fbcf225151cd316d3",
+        "sample": "第二章 突破\n\n三个月后，李凡终于突破到了炼气期第三层。"
+      },
+      {
+        "href": "text/ch00003.xhtml",
+        "blockCount": 2,
+        "kinds": {
+          "heading": 1,
+          "paragraph": 1
+        },
+        "textSha1": "d535ec8c1dabd34a82cd54b1796e01105c8e0863",
+        "sample": "第十二回 风云再起\n\n章回体的标题也必须被识别为章节分隔。"
+      },
+      {
+        "href": "text/ch00004.xhtml",
+        "blockCount": 2,
+        "kinds": {
+          "heading": 1,
+          "paragraph": 1
+        },
+        "textSha1": "08a9c8f2bf8f2cb1c1519683f7dc68268b005496",
+        "sample": "第三卷 终局\n\n卷级标题同样切分。全书完。"
+      }
+    ]
+  }
+}

@@ -1,0 +1,16 @@
+THE FIRST CANTO
+
+Roses are red,
+violets are blue —
+each line above must keep its break,
+and so must this one too.
+
+THE SECOND CANTO
+
+A stanza is a paragraph;
+its line breaks are hard.
+
+THE THIRD CANTO
+
+Three consistent ALL-CAPS headings split the cantos while preserve mode
+keeps every wrapped line inside them.

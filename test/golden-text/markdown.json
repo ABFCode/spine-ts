@@ -1,0 +1,142 @@
+{
+  "spec": {
+    "title": "The Authored Title",
+    "warnings": [
+      {
+        "code": "chapter_break",
+        "message": "rule md-heading at line 1: \"The Authored Title\"",
+        "path": ""
+      },
+      {
+        "code": "chapter_break",
+        "message": "rule md-heading at line 7: \"Chapter One\"",
+        "path": ""
+      },
+      {
+        "code": "chapter_break",
+        "message": "rule md-heading at line 12: \"A Sub-Heading Break\"",
+        "path": ""
+      },
+      {
+        "code": "chapter_break",
+        "message": "rule md-heading at line 20: \"Chapter Two\"",
+        "path": ""
+      },
+      {
+        "code": "title_derived",
+        "message": "book title taken from the opening heading: \"The Authored Title\"",
+        "path": ""
+      }
+    ],
+    "chapters": [
+      {
+        "title": "The Authored Title",
+        "content": "text",
+        "sha1": "a36419aef62ed30639ffcb57a833f9cf859ebd76",
+        "sample": "{\"text\":\"Preamble under the book heading. The `#` line must become the book title\\n(title_derived), and this paragraph a"
+      },
+      {
+        "title": "Chapter One",
+        "content": "blocks",
+        "sha1": "f40f8dff1bab9ebdf2b41d19d0f6f9877d58dc6a",
+        "sample": "[{\"kind\":\"heading\",\"level\":2,\"inlines\":[{\"kind\":\"text\",\"text\":\"Chapter One\"}],\"anchors\":[]},{\"kind\":\"paragraph\",\"inlines"
+      },
+      {
+        "title": "A Sub-Heading Break",
+        "content": "blocks",
+        "sha1": "859c279b8c992188a21669f157e550727ecedb52",
+        "sample": "[{\"kind\":\"heading\",\"level\":3,\"inlines\":[{\"kind\":\"text\",\"text\":\"A Sub-Heading Break\"}],\"anchors\":[]},{\"kind\":\"paragraph\","
+      },
+      {
+        "title": "Chapter Two",
+        "content": "blocks",
+        "sha1": "a0474428f3ffb02595a9febe12392688659c3f1e",
+        "sample": "[{\"kind\":\"heading\",\"level\":2,\"inlines\":[{\"kind\":\"text\",\"text\":\"Chapter Two\"}],\"anchors\":[]},{\"kind\":\"paragraph\",\"inlines"
+      }
+    ]
+  },
+  "book": {
+    "metadata": {
+      "title": "The Authored Title",
+      "authors": [],
+      "language": "en"
+    },
+    "chapters": {
+      "count": 4,
+      "titles": [
+        "The Authored Title",
+        "Chapter One",
+        "A Sub-Heading Break",
+        "Chapter Two"
+      ],
+      "textSha1": "b8fb2afaae4806d80501c1e3e892c4b48e61bef9"
+    },
+    "warnings": [],
+    "spineLength": 4,
+    "toc": [
+      {
+        "depth": 0,
+        "label": "The Authored Title",
+        "href": "text/ch00001.xhtml"
+      },
+      {
+        "depth": 0,
+        "label": "Chapter One",
+        "href": "text/ch00002.xhtml"
+      },
+      {
+        "depth": 0,
+        "label": "A Sub-Heading Break",
+        "href": "text/ch00003.xhtml"
+      },
+      {
+        "depth": 0,
+        "label": "Chapter Two",
+        "href": "text/ch00004.xhtml"
+      }
+    ],
+    "chunkCount": 9,
+    "fullTextSha1": "b8fb2afaae4806d80501c1e3e892c4b48e61bef9",
+    "sections": [
+      {
+        "href": "text/ch00001.xhtml",
+        "blockCount": 1,
+        "kinds": {
+          "paragraph": 1
+        },
+        "textSha1": "13d1c121870f63e254063535d957fd1bae3590f2",
+        "sample": "Preamble under the book heading. The `#` line must become the book title (title_derived), and this p"
+      },
+      {
+        "href": "text/ch00002.xhtml",
+        "blockCount": 2,
+        "kinds": {
+          "heading": 1,
+          "paragraph": 1
+        },
+        "textSha1": "44969a7ee238aca4af8f14ab02ba940319074500",
+        "sample": "Chapter One\n\nInline *emphasis* and **strong** stay literal asterisks in v1 — spine does not half-par"
+      },
+      {
+        "href": "text/ch00003.xhtml",
+        "blockCount": 4,
+        "kinds": {
+          "heading": 1,
+          "paragraph": 3
+        },
+        "textSha1": "2168c8c5b1f30456d70d0e9f9c8c1f63fedd6e0a",
+        "sample": "A Sub-Heading Break\n\nLevel-3 headings still cut, and keep level 3 in the block model.\n\n#### Not a br"
+      },
+      {
+        "href": "text/ch00004.xhtml",
+        "blockCount": 2,
+        "kinds": {
+          "heading": 1,
+          "paragraph": 1
+        },
+        "textSha1": "7d15a1044efb16000c84fa0dfa3a08f742a48b45",
+        "sample": "Chapter Two\n\nThe end."
+      }
+    ]
+  }
+}
