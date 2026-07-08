@@ -23,7 +23,12 @@ npm install @abfcode/spine
 - **Fast, and it stays fast at scale.** Moby-Dick fully extracted in ~43ms;
   a 3,000-chapter / 14MB web novel in ~450ms, scaling linearly. Lazy zip
   decompression keeps metadata-only parses in the 0.1–4ms range and never
-  inflates images you don't ask for.
+  inflates images you don't ask for. The numbers hold in the primary
+  deployment environment, not just Node: `pnpm bench:browser` runs the same
+  protocol in a module Worker in real headless Chromium, where heavy
+  extraction lands at parity with Node (~0.85–1.3×, and chapter extraction
+  is often *faster* in the browser — same V8, no DOM in the pipeline).
+  Moby-Dick chapters: ~43ms in both.
 - **One runtime dependency** (`fflate`, for DEFLATE). Everything else —
   tokenizer, entity decoding, zip directory, XML handling — is in-tree and
   purpose-built for ebooks.
