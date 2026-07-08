@@ -16,12 +16,12 @@ describe('textToSpec — input shapes', () => {
     expect(spec.metadata.title).toBe('Untitled')
     expect(spec.chapters).toHaveLength(1)
     expect(spec.chapters[0].content).toEqual({ text: 'First paragraph.\n\nSecond paragraph.' })
-    // order matters (title resolution precedes splitting) but new codes may
-    // join the stream as rules evolve — assert membership + relative order
+    // membership only: splitting now runs before title resolution (the book
+    // title can derive from an authored heading), and new codes may join the
+    // stream as rules evolve
     const codes = warnings.map((w) => w.code)
     expect(codes).toContain('title_defaulted')
     expect(codes).toContain('no_chapter_breaks')
-    expect(codes.indexOf('title_defaulted')).toBeLessThan(codes.indexOf('no_chapter_breaks'))
   })
 
   it('explicit metadata.title wins and is not warned', () => {
@@ -117,10 +117,22 @@ describe('review-finding regressions', () => {
       [
         { name: 'intro.txt', text: '   ' }, // skipped
         { name: '___.txt', text: 'Body' }, // filename cleans to ''
+        { name: '--.txt', text: 'More' }, // filename cleans to ''
       ],
       { chapters: 'per-part', metadata: { title: 'T' } },
     )
-    expect(spec.chapters.map((c) => c.title)).toEqual(['Part 1'])
+    expect(spec.chapters.map((c) => c.title)).toEqual(['Part 1', 'Part 2'])
+  })
+
+  it('a sole surviving part takes the book title, not a lonely Part 1', () => {
+    const spec = textToSpec(
+      [
+        { name: 'intro.txt', text: '   ' }, // skipped
+        { name: '___.txt', text: 'Body' }, // filename cleans to ''
+      ],
+      { chapters: 'per-part', metadata: { title: 'T' } },
+    )
+    expect(spec.chapters.map((c) => c.title)).toEqual(['T'])
   })
 
   it("'none' merges multi-part input into a single chapter (documented contract)", () => {
