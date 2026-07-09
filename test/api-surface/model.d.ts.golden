@@ -1,0 +1,148 @@
+import { W as Warning, B as Block } from './book.js';
+
+interface WriteMetaValue {
+    value: string;
+    language?: string;
+    fileAs?: string;
+    role?: string;
+    type?: string;
+    displaySeq?: number;
+    properties?: Record<string, string>;
+}
+interface WritePerson {
+    name: string;
+    fileAs?: string;
+
+    role?: string;
+    language?: string;
+    displaySeq?: number;
+    properties?: Record<string, string>;
+}
+interface WriteTitle {
+    value: string;
+
+    type?: string;
+    language?: string;
+    fileAs?: string;
+    displaySeq?: number;
+    properties?: Record<string, string>;
+}
+interface WriteIdentifier {
+    value: string;
+    scheme?: string;
+}
+interface WriteCollection {
+    name: string;
+    type?: string;
+    position?: string;
+}
+interface WriteMetadata {
+    title: string;
+    titles?: WriteTitle[];
+    authors?: (string | WritePerson)[];
+    contributors?: (string | WritePerson)[];
+    language?: string;
+    languages?: string[];
+    identifier?: WriteIdentifier;
+    identifiers?: WriteIdentifier[];
+    publisher?: string;
+    publishers?: (string | WriteMetaValue)[];
+
+    date?: string;
+    dates?: (string | WriteMetaValue)[];
+
+    modified?: string;
+    description?: string;
+    descriptions?: (string | WriteMetaValue)[];
+    subjects?: (string | WriteMetaValue)[];
+    rights?: string;
+    rightsEntries?: (string | WriteMetaValue)[];
+    series?: {
+        name: string;
+        index?: string;
+        alsoCalibre?: boolean;
+    };
+    collections?: WriteCollection[];
+    pageProgression?: 'ltr' | 'rtl';
+
+    properties?: Record<string, string | string[]>;
+}
+type ChapterContent = Block[] | {
+    xhtml: string;
+} | {
+    text: string;
+};
+interface ChapterSpec {
+    title: string;
+    content: ChapterContent;
+
+    href?: string;
+    language?: string;
+    dir?: 'ltr' | 'rtl';
+
+    cssHrefs?: string[];
+
+    tocChildren?: ChapterSpec[];
+    excludeFromToc?: boolean;
+
+    linear?: boolean;
+}
+interface ResourceSpec {
+    href: string;
+    bytes: Uint8Array;
+    mediaType?: string;
+
+    properties?: string[];
+}
+interface CoverSpec {
+
+    bytes?: Uint8Array;
+    mediaType?: string;
+
+    href?: string;
+}
+interface TocEntrySpec {
+    label: string;
+
+    href: string;
+
+    epubType?: string;
+    children?: TocEntrySpec[];
+}
+interface WriteOptions {
+
+    target?: 'epub3' | 'epub3+ncx' | 'epub2';
+
+    deterministic?: boolean;
+    prettyPrint?: boolean;
+
+    compressionLevel?: number;
+
+    fixedLayout?: {
+        width: number;
+        height: number;
+    };
+
+    onWarning?: (warning: Warning) => void;
+
+    accessibility?: {
+        feature?: string[];
+        mode?: string | string[];
+        modeSufficient?: string | string[];
+        hazard?: string[];
+        summary?: string;
+    };
+}
+interface EpubSpec {
+    metadata: WriteMetadata;
+    chapters: ChapterSpec[];
+    resources?: ResourceSpec[];
+    cover?: CoverSpec;
+
+    toc?: TocEntrySpec[];
+    landmarks?: TocEntrySpec[];
+    pageList?: TocEntrySpec[];
+    options?: WriteOptions;
+}
+
+export type { ChapterContent as C, EpubSpec as E, ResourceSpec as R, TocEntrySpec as T, WriteMetadata as W, WriteOptions as a, ChapterSpec as b, CoverSpec as c, WriteCollection as d, WriteIdentifier as e, WriteMetaValue as f, WritePerson as g, WriteTitle as h };

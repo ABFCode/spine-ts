@@ -1,0 +1,70 @@
+import { T as TOCItem, F as FlatTOCItem, a as TextOptions, B as Block } from './book.js';
+export { A as AnchorRef, b as BlockKind, c as Book, C as Chapter, d as ChapterOptions, e as ChapterPosition, f as ChapterTitleSource, g as Chunk, h as ChunkingMode, i as ChunkingOptions, j as Collection, k as Config, l as Cover, m as CoverInfo, n as FallbackPolicy, o as Figure, I as Identifier, p as Inline, q as InlineKind, M as ManifestItem, r as MetaValue, s as Metadata, S as SpineItem, t as Table, u as TableCell, v as TableRow, W as Warning, w as parse } from './book.js';
+
+declare const VERSION = "0.9.1";
+
+declare function flattenToc(items: TOCItem[]): FlatTOCItem[];
+
+declare const DEFAULT_TEXT_OPTIONS: TextOptions;
+
+declare function resolveTextOptions(overrides?: Partial<TextOptions>): TextOptions;
+
+declare function blocksToText(blocks: Block[], opts?: TextOptions): string;
+
+declare function blockToText(block: Block, opts?: TextOptions): string;
+
+declare function titleFromFilename(href: string): string;
+
+interface BlockParserOptions {
+
+    baseHref?: string;
+
+    blockAttributes?: boolean;
+}
+
+declare function parseXhtmlBlocks(source: string, opts?: BlockParserOptions): Block[];
+
+interface TokenSink {
+    startTag(name: string, attrs: Record<string, string>, selfClosing: boolean): void;
+    endTag(name: string): void;
+    text(data: string): void;
+    comment?(data: string): void;
+    doctype?(name: string | null, publicId: string | null, systemId: string | null, forceQuirks: boolean): void;
+}
+interface TokenizeOptions {
+
+    xml?: boolean;
+}
+declare function tokenize(source: string, sink: TokenSink, opts?: TokenizeOptions): void;
+
+declare function walkHtml(source: string, events: {
+    onStart(tag: string, attrs: Record<string, string>): void;
+    onEnd(tag: string): void;
+    onText(raw: string): void;
+}): void;
+
+declare function posixClean(p: string): string;
+
+declare function posixJoin(...parts: string[]): string;
+
+declare function posixDir(p: string): string;
+
+declare function resolvePath(base: string, href: string): string;
+declare function contentTypeFromHref(href: string): string;
+
+type SpineErrorCode = 'empty_input' | 'invalid_zip' | 'missing_container' | 'malformed_container' | 'no_rootfile' | 'malformed_opf' | 'no_spine' | 'malformed_toc' | 'drm_encrypted' | 'invalid_spec' | 'duplicate_href' | 'unresolved_reference' | 'invalid_input' | 'unsupported_encoding';
+declare class SpineError extends Error {
+    readonly code: SpineErrorCode;
+    constructor(code: SpineErrorCode, message: string, options?: {
+        cause?: unknown;
+    });
+}
+declare function isSpineError(e: unknown, code?: SpineErrorCode): e is SpineError;
+declare const ErrEmptyInput: SpineError;
+declare const ErrInvalidZip: SpineError;
+declare const ErrMissingContainer: SpineError;
+declare const ErrNoRootfile: SpineError;
+declare const ErrMalformedOPF: SpineError;
+declare const ErrNoSpine: SpineError;
+
+export { Block, DEFAULT_TEXT_OPTIONS, ErrEmptyInput, ErrInvalidZip, ErrMalformedOPF, ErrMissingContainer, ErrNoRootfile, ErrNoSpine, FlatTOCItem, SpineError, type SpineErrorCode, TOCItem, TextOptions, type TokenSink, type TokenizeOptions, VERSION, blockToText, blocksToText, contentTypeFromHref, flattenToc, isSpineError, parseXhtmlBlocks, posixClean, posixDir, posixJoin, resolvePath, resolveTextOptions, titleFromFilename, tokenize, walkHtml };

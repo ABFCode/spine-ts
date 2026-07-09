@@ -1,0 +1,73 @@
+import { W as Warning, c as Book } from './book.js';
+import { W as WriteMetadata, a as WriteOptions, E as EpubSpec } from './model.js';
+
+type TextInput = string | Uint8Array | TextPart[];
+interface TextPart {
+
+    name: string;
+    text?: string;
+    bytes?: Uint8Array;
+}
+
+interface HeadingRule {
+
+    name: string;
+
+    match: RegExp;
+
+    title?: (line: string, m: RegExpMatchArray) => string;
+
+    level?: number | ((line: string, m: RegExpMatchArray) => number);
+
+    requireBlankAbove?: boolean;
+
+    minMatches?: number;
+}
+
+declare const MD_HEADING_RULE: HeadingRule;
+declare const BUILTIN_RULES: readonly HeadingRule[];
+
+type ChapterMode = 'heuristic' | 'headings' | 'blank-runs' | 'per-part' | 'none' | {
+    match: RegExp;
+};
+interface TextIngestOptions {
+
+    metadata?: Partial<WriteMetadata>;
+
+    chapters?: ChapterMode;
+
+    blankRunSize?: number;
+
+    rules?: HeadingRule[];
+
+    stripBoilerplate?: boolean;
+
+    lineBreaks?: 'space' | 'preserve';
+
+    encoding?: string;
+
+    decode?: (bytes: Uint8Array, encoding?: string) => string;
+
+    onWarning?: (warning: Warning) => void;
+
+    write?: WriteOptions;
+}
+declare function textToSpec(input: TextInput, opts?: TextIngestOptions): EpubSpec;
+
+interface Segment {
+
+    title: string;
+    text: string;
+
+    leading?: boolean;
+
+    rule?: string;
+
+    level?: number;
+}
+
+declare function textToEpub(input: TextInput, opts?: TextIngestOptions): Uint8Array;
+
+declare function textToBook(input: TextInput, opts?: TextIngestOptions): Book;
+
+export { BUILTIN_RULES, type ChapterMode, type HeadingRule, MD_HEADING_RULE, type Segment, type TextIngestOptions, type TextInput, type TextPart, textToBook, textToEpub, textToSpec };

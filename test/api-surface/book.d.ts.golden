@@ -1,0 +1,276 @@
+declare class Archive {
+    readonly names: string[];
+    private data;
+
+    private entryByClean;
+
+    private cache;
+    constructor(bytes: Uint8Array);
+    private key;
+    has(p: string): boolean;
+    bytes(p: string): Uint8Array | undefined;
+    text(p: string): string | undefined;
+}
+
+interface Metadata {
+    title: string;
+    titles: MetaValue[];
+    authors: string[];
+    creators: MetaValue[];
+    contributors: MetaValue[];
+    language: string;
+    languages: string[];
+    identifiers: Identifier[];
+    publisher: string;
+    publishers: MetaValue[];
+    pubDate: string;
+    dates: MetaValue[];
+    series: string;
+    seriesIndex: string;
+    subjects: MetaValue[];
+    rights: MetaValue[];
+    descriptions: MetaValue[];
+    modified: string;
+    collections: Collection[];
+    coverHref: string;
+
+    properties: Record<string, string[]>;
+}
+interface CoverInfo {
+    href: string;
+    contentType: string;
+}
+interface Cover extends CoverInfo {
+    bytes: Uint8Array;
+}
+interface Identifier {
+    id: string;
+    scheme: string;
+    value: string;
+    type: string;
+}
+interface MetaValue {
+    id: string;
+    value: string;
+    language: string;
+    scheme: string;
+    fileAs: string;
+    role: string;
+    displaySeq: number;
+    refinements: Record<string, string>;
+}
+interface Collection {
+    id: string;
+    name: string;
+    type: string;
+    position: string;
+}
+interface ManifestItem {
+    id: string;
+    href: string;
+    mediaType: string;
+    properties: string[];
+    path: string;
+}
+interface SpineItem {
+    idRef: string;
+    href: string;
+    linear: boolean;
+    properties: string[];
+}
+interface TOCItem {
+    id: string;
+    label: string;
+    href: string;
+    children: TOCItem[];
+    target?: AnchorRef;
+}
+interface FlatTOCItem {
+    id: string;
+    label: string;
+    href: string;
+    depth: number;
+    parent: number;
+    target?: AnchorRef;
+}
+interface AnchorRef {
+    spineIndex: number;
+    blockIndex: number;
+    chunkId: string;
+    offset: number;
+    href: string;
+}
+interface Warning {
+    code: string;
+    message: string;
+    path: string;
+}
+type BlockKind = 'paragraph' | 'heading' | 'list_item' | 'blockquote' | 'pre' | 'hr' | 'table' | 'figure';
+
+type InlineKind = 'text' | 'link' | 'image';
+interface Block {
+    kind: BlockKind;
+    level?: number;
+    ordered?: boolean;
+    listIndex?: number;
+    table?: Table;
+    figure?: Figure;
+    inlines?: Inline[];
+    anchors?: string[];
+
+    epubType?: string;
+
+    attrs?: {
+        class?: string;
+        lang?: string;
+        dir?: string;
+    };
+}
+interface Inline {
+    kind: InlineKind;
+    text?: string;
+    href?: string;
+    src?: string;
+    alt?: string;
+
+    emph?: boolean;
+    strong?: boolean;
+    code?: boolean;
+
+    epubType?: string;
+}
+interface Table {
+    rows: TableRow[];
+}
+interface TableRow {
+    cells: TableCell[];
+}
+interface TableCell {
+    inlines: Inline[];
+    header?: boolean;
+
+    colspan?: number;
+    rowspan?: number;
+
+    tables?: Table[];
+}
+interface Figure {
+    images: Inline[];
+    caption: Inline[];
+}
+
+interface TextOptions {
+
+    preserveLineBreaks: boolean;
+
+    includeHeadings: boolean;
+
+    headingMarkers: boolean;
+
+    includeListMarkers: boolean;
+
+    includeHorizontalRules: boolean;
+}
+type ChunkingMode = 'paragraph' | 'size';
+interface ChunkingOptions {
+    mode: ChunkingMode;
+
+    maxChars?: number;
+
+    text?: Partial<TextOptions>;
+}
+type ChapterTitleSource = 'auto' | 'toc' | 'heading' | 'filename' | 'none';
+interface ChapterOptions {
+
+    granularity?: 'toc' | 'spine';
+
+    maxDepth?: number;
+    titleSource?: ChapterTitleSource;
+
+    titleFallback?: string;
+    text?: Partial<TextOptions>;
+}
+
+interface ChapterPosition {
+    spineIndex: number;
+    blockIndex: number;
+}
+interface Chapter {
+    index: number;
+    title: string;
+
+    href: string;
+    start: ChapterPosition;
+
+    end: ChapterPosition;
+    text: string;
+}
+interface Chunk {
+    id: string;
+    text: string;
+    href: string;
+    spineIndex: number;
+    blockIndexFrom: number;
+    blockIndexTo: number;
+    startOffset: number;
+    endOffset: number;
+    anchors: string[];
+    blocks: Block[];
+}
+
+interface FallbackPolicy {
+    scanArchive: boolean;
+    inferSpine: boolean;
+    generateTOC: boolean;
+    generateMetadata: boolean;
+}
+interface Config {
+    chunking: ChunkingOptions;
+    rootfilePath?: string;
+    fallbacks: FallbackPolicy;
+
+    blockAttributes?: boolean;
+}
+declare class Book {
+    metadata: Metadata;
+    toc: TOCItem[];
+    landmarks: TOCItem[];
+    pageList: TOCItem[];
+    manifest: Map<string, ManifestItem>;
+    spine: SpineItem[];
+
+    pageProgression: 'ltr' | 'rtl' | 'default';
+    warnings: Warning[];
+    anchors: Map<string, AnchorRef>;
+    rootfilePath: string;
+    basePath: string;
+    private anchorsById;
+    private anchorsResolved;
+    private archive;
+    private cfg;
+    private chunksCache;
+    private blockCache;
+    constructor(archive: Archive, cfg: Config);
+    warn(code: string, message: string, path?: string): void;
+    private cleanHref;
+    openResource(href: string): Uint8Array | undefined;
+    blocks(spineIndex: number): Block[];
+    blocksByHref(href: string): Block[];
+    cover(): Cover | undefined;
+    private manifestItemByPath;
+    chunks(opts?: ChunkingOptions): Chunk[];
+
+    chapters(opts?: ChapterOptions): Chapter[];
+
+    iterChapters(opts?: ChapterOptions): Generator<Chapter, void, undefined>;
+
+    resolveAnchor(href: string): AnchorRef | undefined;
+
+    deriveTocFromHeadings(): TOCItem[];
+
+    fillMissingMetadata(): void;
+}
+
+declare function parse(bytes: Uint8Array, opts?: Partial<Config>): Book;
+
+export { type AnchorRef as A, type Block as B, type Chapter as C, type FlatTOCItem as F, type Identifier as I, type ManifestItem as M, type SpineItem as S, type TOCItem as T, type Warning as W, type TextOptions as a, type BlockKind as b, Book as c, type ChapterOptions as d, type ChapterPosition as e, type ChapterTitleSource as f, type Chunk as g, type ChunkingMode as h, type ChunkingOptions as i, type Collection as j, type Config as k, type Cover as l, type CoverInfo as m, type FallbackPolicy as n, type Figure as o, type Inline as p, type InlineKind as q, type MetaValue as r, type Metadata as s, type Table as t, type TableCell as u, type TableRow as v, parse as w };
