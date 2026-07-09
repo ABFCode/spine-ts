@@ -46,7 +46,7 @@ export function splitByRules(text: string, rules: readonly HeadingRule[], warn: 
       ? new RegExp(rule.match.source, rule.match.flags.replace(/[gy]/g, ''))
       : rule.match,
   }))
-  const consistencyRules = compiled.filter(({ rule }) => (rule.minMatches ?? 1) > 1)
+  const consistencyRules = compiled.filter(({ rule }) => (rule.minMatches ?? 1) > 1 || rule.maxMatches !== undefined)
 
   const breaks: Break[] = []
   const countByRule = new Map<string, number>()
@@ -85,17 +85,31 @@ export function splitByRules(text: string, rules: readonly HeadingRule[], warn: 
     prevBlank = false
   }
 
-  // Consistency guard: a weak rule that fired only once or twice is far more
-  // likely a dedication/page number than a chapter convention.
-  const kept = breaks.filter((b) => (b.rule.minMatches ?? 1) <= (countByRule.get(b.rule.name) ?? 0))
+  // Number of breaks each rule actually CLAIMED (distinct from countByRule,
+  // which additionally counts lines a stronger rule stole — see the recount
+  // above). The two bounds use different counts on purpose:
+  //   - lower bound (minMatches) uses the convention count, so a stronger
+  //     rule stealing a heading can't starve a weak rule below threshold;
+  //   - upper bound (maxMatches) uses the CLAIMED count, so a book with 57
+  //     legit allcaps chapters isn't dropped just because front-back/part-word
+  //     also matched a few of its lines and pushed the convention count > 60.
+  const claimedByRule = new Map<string, number>()
+  for (const b of breaks) claimedByRule.set(b.rule.name, (claimedByRule.get(b.rule.name) ?? 0) + 1)
+
+  // Consistency guard: a weak rule is a chapter convention only in a
+  // Goldilocks band — too few matches (once or twice) is a dedication/stray;
+  // too many (hundreds) is dialogue/page-numbers/poetry, not headings.
+  const inBand = (rule: HeadingRule) =>
+    (countByRule.get(rule.name) ?? 0) >= (rule.minMatches ?? 1) &&
+    (claimedByRule.get(rule.name) ?? 0) <= (rule.maxMatches ?? Infinity)
+  const kept = breaks.filter((b) => inBand(b.rule))
   for (const { rule } of consistencyRules) {
     const count = countByRule.get(rule.name) ?? 0
-    if (count > 0 && count < rule.minMatches!) {
-      warn(
-        'weak_rule_skipped',
-        `rule ${rule.name} matched ${count} line(s), below its consistency threshold of ${rule.minMatches}; not used`,
-        path,
-      )
+    const claimed = claimedByRule.get(rule.name) ?? 0
+    if (count > 0 && count < (rule.minMatches ?? 1)) {
+      warn('weak_rule_skipped', `rule ${rule.name} matched ${count} line(s), below its consistency threshold of ${rule.minMatches}; not used`, path)
+    } else if (rule.maxMatches !== undefined && claimed > rule.maxMatches) {
+      warn('weak_rule_skipped', `rule ${rule.name} claimed ${claimed} break(s), above its upper bound of ${rule.maxMatches} (not a heading convention); not used`, path)
     }
   }
 

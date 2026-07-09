@@ -87,6 +87,24 @@ describe('false positives (bias: under-split)', () => {
     expect(titles(spec)).toEqual(['THE BEGINNING', 'THE MIDDLE', 'THE END'])
   })
 
+  it('an abundance of ALL-CAPS lines (a play) does NOT split — upper-bound guard', () => {
+    // §5 oracle finding: allcaps-short fired 35k times at 3.5% precision on
+    // play-heavy books (character names). > maxMatches ⇒ not a heading
+    // convention ⇒ the whole rule is dropped, book stays one chapter.
+    const { warnings, onWarning } = collect()
+    const names = ['HAMLET', 'OPHELIA', 'CLAUDIUS', 'GERTRUDE', 'POLONIUS', 'LAERTES']
+    const play = Array.from({ length: 120 }, (_, i) => `${names[i % names.length]}\n\nA line of dialogue number ${i}.`).join('\n\n')
+    const spec = textToSpec(play, { metadata: { title: 'Play' }, onWarning })
+    expect(spec.chapters).toHaveLength(1)
+    expect(warnings.some((w) => w.code === 'weak_rule_skipped' && /upper bound/.test(w.message))).toBe(true)
+  })
+
+  it('bare-number page-number runs (> maxMatches) do NOT split', () => {
+    const paged = Array.from({ length: 80 }, (_, i) => `${i + 1}\n\nPage body text ${i}.`).join('\n\n')
+    const spec = textToSpec(paged, { metadata: { title: 'T' } })
+    expect(spec.chapters).toHaveLength(1)
+  })
+
   it('"Chapter and verse" prose is not a break (worded numbers are a closed list)', () => {
     const text = 'Chapter and verse were quoted at length.\n\nMore prose.'
     const spec = textToSpec(text, { metadata: { title: 'T' } })

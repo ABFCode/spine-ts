@@ -22,6 +22,8 @@ interface HeadingRule {
     requireBlankAbove?: boolean;
 
     minMatches?: number;
+
+    maxMatches?: number;
 }
 
 declare const MD_HEADING_RULE: HeadingRule;

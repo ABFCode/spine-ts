@@ -27,12 +27,16 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Fetch corpus
-        run: node scripts/corpus-fetch.mjs --limit ${{ github.event.inputs.limit || '52' }}
+      - name: Fetch corpus (epub + txt)
+        run: node scripts/corpus-fetch.mjs --text --limit ${{ github.event.inputs.limit || '52' }}
       - name: Run invariants
         run: pnpm verify:corpus
+      - name: Splitter oracle (txt vs epub)
+        run: pnpm verify:splitter
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: corpus-results
-          path: corpus/results/
+          path: |
+            corpus/results/
+            corpus/oracle/

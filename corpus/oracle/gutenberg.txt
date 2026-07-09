@@ -1,0 +1,62 @@
+# splitter oracle — gutenberg (52 book pairs)
+# precision (detected breaks that match a real chapter): 52.1%
+# recall (real chapters recovered by the heuristic):      38.0%
+# per-rule  fired / matched / match-rate:
+#   allcaps-short       648    322  49.7%
+#   chapter-word       2377   1274  53.6%
+#   front-back           42     24  57.1%
+#   numbered-only        16      0  0.0%
+#   part-word           200     91  45.5%
+# id	epubCh	detected	matched	topRule
+11	17	28	13	chapter-word
+46	25	9	4	allcaps-short
+74	41	82	39	chapter-word
+76	49	99	47	chapter-word
+84	33	48	24	chapter-word
+98	52	93	47	chapter-word
+100	1170	20	10	front-back
+120	46	57	42	allcaps-short
+158	62	120	58	chapter-word
+174	25	44	21	chapter-word
+205	25	8	3	allcaps-short
+215	11	14	7	chapter-word
+219	7	4	3	allcaps-short
+244	21	39	19	chapter-word
+271	58	8	4	part-word
+345	33	54	27	chapter-word
+514	53	130	49	chapter-word
+600	28	27	25	allcaps-short
+730	59	56	54	chapter-word
+800	39	52	36	allcaps-short
+829	50	55	47	chapter-word
+996	154	237	128	chapter-word
+1013	30	26	26	allcaps-short
+1080	5	0	0	-
+1232	41	63	33	chapter-word
+1260	43	48	41	chapter-word
+1342	64	78	29	chapter-word
+1400	65	124	60	chapter-word
+1661	19	21	15	allcaps-short
+1727	32	70	28	part-word
+2000	143	33	11	allcaps-short
+2542	9	0	0	-
+2600	386	775	383	chapter-word
+2650	10	13	7	allcaps-short
+2701	147	292	139	chapter-word
+2814	19	21	16	allcaps-short
+3207	721	112	57	allcaps-short
+4300	87	0	0	-
+4363	17	43	12	chapter-word
+5200	7	3	3	allcaps-short
+5423	119	0	0	-
+6130	37	108	29	allcaps-short
+13951	74	1	0	part-word
+16389	26	44	22	chapter-word
+17489	154	0	0	-
+19942	72	56	51	allcaps-short
+21700	22	20	19	allcaps-short
+25344	58	1	1	front-back
+29558	2	19	0	chapter-word
+31284	6	3	2	allcaps-short
+35899	20	15	11	allcaps-short
+64317	13	10	9	allcaps-short

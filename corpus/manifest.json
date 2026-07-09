@@ -3,6 +3,7 @@
   "sources": {
     "gutenberg": {
       "urlTemplate": "https://www.gutenberg.org/cache/epub/{id}/pg{id}.epub",
+      "textUrlTemplate": "https://www.gutenberg.org/cache/epub/{id}/pg{id}.txt",
       "ids": [
         11, 46, 74, 76, 84, 98, 100, 120, 158, 174,
         205, 215, 219, 244, 271, 345, 514, 600, 730, 800,

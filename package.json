@@ -62,7 +62,8 @@
     "bench:browser": "pnpm build && node scripts/bench-browser.mjs",
     "verify:redos": "node scripts/redos-audit.mjs",
     "corpus:fetch": "node scripts/corpus-fetch.mjs",
-    "verify:corpus": "tsx scripts/corpus-run.ts"
+    "verify:corpus": "tsx scripts/corpus-run.ts",
+    "verify:splitter": "tsx scripts/splitter-oracle.ts"
   },
   "dependencies": {
     "fflate": "^0.8.3"

@@ -21,6 +21,12 @@ export interface HeadingRule {
    *  the document — a consistency guard for weak patterns (bias:
    *  under-splitting beats shredding). */
   minMatches?: number
+  /** Drop this rule's breaks when it matched MORE than this many lines — the
+   *  upper-bound guard for weak patterns. A pattern that fires hundreds of
+   *  times isn't a chapter convention: ALL-CAPS lines that abundant are
+   *  dialogue/character-names/poetry, bare numbers that abundant are page
+   *  numbers. Calibrated against the txt-vs-epub oracle (§5). */
+  maxMatches?: number
 }
 
 // Spelled-out numbers ("Chapter One", "Chapter Twenty-Two"). Deliberately a
@@ -73,19 +79,25 @@ export const BUILTIN_RULES: readonly HeadingRule[] = Object.freeze([
   }),
   Object.freeze({
     // A bare number on its own line. Weak: page numbers and lists also look
-    // like this, hence isolation + consistency guards.
+    // like this, hence isolation + consistency guards. The upper bound rejects
+    // page-number runs (a book with 150 bare numbers is paginated, not
+    // 150-chaptered).
     name: 'numbered-only',
     match: /^\d{1,4}\.?$/,
     requireBlankAbove: true,
     minMatches: 3,
+    maxMatches: 60,
   }),
   Object.freeze({
     // ALL-CAPS short line: ≤60 chars, at least one uppercase letter, no
     // lowercase. The weakest rule — dedications and epigraphs are the classic
-    // false positives, hence both guards.
+    // false positives (lower guard), and dialogue/character-names/poetry the
+    // classic over-split (upper guard). The oracle (§5) showed this rule
+    // firing 35k times at 3.5% precision without the upper bound.
     name: 'allcaps-short',
     match: /^(?=.{1,60}$)(?=.*\p{Lu})[^\p{Ll}]+$/u,
     requireBlankAbove: true,
     minMatches: 3,
+    maxMatches: 60,
   }),
 ])

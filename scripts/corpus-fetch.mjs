@@ -23,6 +23,8 @@ const flag = (name, def) => {
 const limit = Number(flag('--limit', Infinity))
 const only = flag('--source', null)
 const force = args.includes('--force')
+// also fetch the plain-text edition (for the splitter oracle, §5)
+const withText = args.includes('--text')
 const DELAY_MS = Number(process.env.SPINE_CORPUS_DELAY_MS ?? 800) // politeness
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
@@ -44,37 +46,65 @@ for (const [source, cfg] of Object.entries(manifest.sources)) {
     if (done >= limit) break
     const file = join(dir, `${id}.epub`)
     const key = `${source}/${id}`
-    if (!force && existsSync(file)) {
-      skipped++
-      continue
-    }
-    const url = cfg.urlTemplate.replace(/\{id\}/g, String(id))
-    try {
-      const res = await fetch(url, { signal: AbortSignal.timeout(60_000) })
-      if (res.status !== 200) {
-        console.warn(`  ${res.status}  ${key}`)
-        failed++
-      } else {
-        const bytes = new Uint8Array(await res.arrayBuffer())
-        if (!(bytes[0] === 0x50 && bytes[1] === 0x4b)) {
-          console.warn(`  not-a-zip  ${key} (${bytes.length}b)`)
+    if (force || !existsSync(file)) {
+      const url = cfg.urlTemplate.replace(/\{id\}/g, String(id))
+      try {
+        const res = await fetch(url, { signal: AbortSignal.timeout(60_000) })
+        if (res.status !== 200) {
+          console.warn(`  ${res.status}  ${key}`)
           failed++
         } else {
-          // atomic write: a crash mid-download leaves no half file for the
-          // runner to parse (the .tmp is discarded, the entry re-fetches)
-          const tmp = file + '.tmp'
-          writeFileSync(tmp, bytes)
-          renameSync(tmp, file)
-          lock[key] = { sha256: sha256(bytes), bytes: bytes.length }
-          fetched++
-          done++
+          const bytes = new Uint8Array(await res.arrayBuffer())
+          if (!(bytes[0] === 0x50 && bytes[1] === 0x4b)) {
+            console.warn(`  not-a-zip  ${key} (${bytes.length}b)`)
+            failed++
+          } else {
+            // atomic write: a crash mid-download leaves no half file for the
+            // runner to parse (the .tmp is discarded, the entry re-fetches)
+            const tmp = file + '.tmp'
+            writeFileSync(tmp, bytes)
+            renameSync(tmp, file)
+            lock[key] = { sha256: sha256(bytes), bytes: bytes.length }
+            fetched++
+            done++
+          }
         }
+      } catch (e) {
+        console.warn(`  ERROR  ${key} — ${e.name}`)
+        failed++
       }
-    } catch (e) {
-      console.warn(`  ERROR  ${key} — ${e.name}`)
-      failed++
+      await sleep(DELAY_MS)
+    } else {
+      skipped++
     }
-    await sleep(DELAY_MS)
+
+    // optional plain-text edition (splitter oracle, §5) — fetched
+    // independently, so it still runs when the epub was already cached
+    if (withText && cfg.textUrlTemplate) {
+      const txtFile = join(dir, `${id}.txt`)
+      if (force || !existsSync(txtFile)) {
+        const txtUrl = cfg.textUrlTemplate.replace(/\{id\}/g, String(id))
+        try {
+          const res = await fetch(txtUrl, { signal: AbortSignal.timeout(60_000) })
+          if (res.status === 200) {
+            const bytes = new Uint8Array(await res.arrayBuffer())
+            const tmp = txtFile + '.tmp'
+            writeFileSync(tmp, bytes)
+            renameSync(tmp, txtFile)
+            lock[`${key}.txt`] = { sha256: sha256(bytes), bytes: bytes.length }
+            fetched++
+            done++ // count text downloads toward --limit too
+          } else {
+            console.warn(`  ${res.status}  ${key}.txt`)
+          }
+        } catch (e) {
+          console.warn(`  ERROR  ${key}.txt — ${e.name}`)
+        }
+        await sleep(DELAY_MS)
+      } else {
+        skipped++
+      }
+    }
   }
 }
 

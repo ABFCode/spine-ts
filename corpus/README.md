@@ -39,3 +39,15 @@ broken-OPF recovery paths, because these books aren't broken. Growing toward
 messier sources (older third-party EPUBs, `.epub.noimages` variants, and the
 RTL/vertical/fixed-layout books of §6) is how the leniency coverage grows.
 The invariant runner is source-agnostic; only the manifest needs to change.
+
+## Splitter oracle (§5)
+
+`pnpm verify:splitter` compares the heuristic text-splitter against each
+book's EPUB chapters as ground truth (`node scripts/corpus-fetch.mjs --text`
+fetches the `.txt` editions first). Report: `corpus/oracle/<source>.txt` —
+overall precision/recall plus per-rule hit and match rates, committed and
+diffable. It is EVIDENCE for calibration, not a contract: the authored
+fixtures remain the pinned behavior; the oracle guides rule changes, and the
+committed baseline makes each change a reviewable delta. PG EPUB TOCs include
+front-matter that inflates the recall denominator, so read precision (are
+detected breaks real?) and per-rule match rates over the absolute recall.
