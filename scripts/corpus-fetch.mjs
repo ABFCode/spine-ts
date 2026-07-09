@@ -1,0 +1,83 @@
+// Wild-corpus fetcher (docs/PLAN-hardening-1.0.md §4). Downloads the manifest
+// book IDs into a gitignored cache: idempotent (skips what exists), resumable,
+// rate-limited (polite to the source), and checksum-recorded. Never runs in
+// CI PR lanes. Books are public domain; the cache is git-ignored.
+//
+// Usage:
+//   node scripts/corpus-fetch.mjs [--limit N] [--source gutenberg] [--force]
+//   SPINE_CORPUS_DIR=/path node scripts/corpus-fetch.mjs
+import { readFileSync, writeFileSync, existsSync, mkdirSync, renameSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { resolve, dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const cacheDir = process.env.SPINE_CORPUS_DIR || join(root, 'corpus', 'cache')
+const manifest = JSON.parse(readFileSync(join(root, 'corpus', 'manifest.json'), 'utf8'))
+
+const args = process.argv.slice(2)
+const flag = (name, def) => {
+  const i = args.indexOf(name)
+  return i === -1 ? def : args[i + 1]
+}
+const limit = Number(flag('--limit', Infinity))
+const only = flag('--source', null)
+const force = args.includes('--force')
+const DELAY_MS = Number(process.env.SPINE_CORPUS_DELAY_MS ?? 800) // politeness
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex')
+
+const lockPath = join(cacheDir, 'lock.json')
+const lock = existsSync(lockPath) ? JSON.parse(readFileSync(lockPath, 'utf8')) : {}
+
+let fetched = 0
+let skipped = 0
+let failed = 0
+let done = 0
+
+for (const [source, cfg] of Object.entries(manifest.sources)) {
+  if (only && source !== only) continue
+  const dir = join(cacheDir, source)
+  mkdirSync(dir, { recursive: true })
+  for (const id of cfg.ids) {
+    if (done >= limit) break
+    const file = join(dir, `${id}.epub`)
+    const key = `${source}/${id}`
+    if (!force && existsSync(file)) {
+      skipped++
+      continue
+    }
+    const url = cfg.urlTemplate.replace(/\{id\}/g, String(id))
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(60_000) })
+      if (res.status !== 200) {
+        console.warn(`  ${res.status}  ${key}`)
+        failed++
+      } else {
+        const bytes = new Uint8Array(await res.arrayBuffer())
+        if (!(bytes[0] === 0x50 && bytes[1] === 0x4b)) {
+          console.warn(`  not-a-zip  ${key} (${bytes.length}b)`)
+          failed++
+        } else {
+          // atomic write: a crash mid-download leaves no half file for the
+          // runner to parse (the .tmp is discarded, the entry re-fetches)
+          const tmp = file + '.tmp'
+          writeFileSync(tmp, bytes)
+          renameSync(tmp, file)
+          lock[key] = { sha256: sha256(bytes), bytes: bytes.length }
+          fetched++
+          done++
+        }
+      }
+    } catch (e) {
+      console.warn(`  ERROR  ${key} — ${e.name}`)
+      failed++
+    }
+    await sleep(DELAY_MS)
+  }
+}
+
+mkdirSync(cacheDir, { recursive: true })
+writeFileSync(lockPath, JSON.stringify(lock, null, 2) + '\n')
+console.log(`corpus-fetch: ${fetched} fetched, ${skipped} already cached, ${failed} failed → ${cacheDir}`)

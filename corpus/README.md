@@ -1,0 +1,41 @@
+# Wild corpus
+
+Real-world books, parsed end-to-end to catch what seven hand-picked fixtures
+can't (docs/PLAN-hardening-1.0.md §4).
+
+## Layout
+
+- `manifest.json` — public-domain book IDs to fetch. Committed. Grow it freely.
+- `cache/` — the downloaded books. **Gitignored** (public domain, but large).
+- `results/<source>.txt` — one deterministic line per book, **committed and
+  diffable**. A spine change that alters any book's output shows up here as a
+  git diff — the closest thing to a synthetic bug report.
+
+## Use
+
+```sh
+node scripts/corpus-fetch.mjs        # download the manifest into cache/ (polite, resumable)
+pnpm verify:corpus                   # parse all, check invariants, compare to baseline
+UPDATE_CORPUS=1 pnpm verify:corpus   # regenerate the baseline after a reviewed change
+```
+
+`verify:corpus` fails on an invariant **violation** (crash, hang past the time
+budget, chapter-partition break, or total round-trip loss) and on a **diff**
+vs the committed baseline. Typed `SpineError`s (DRM, genuinely broken
+archives) are *recorded* in the results, not failed — an unparseable book is
+data, not a regression.
+
+Reading a baseline diff: if only `textSha1` moved, the upstream file changed
+(re-fetch/re-baseline). If `status`/`ch=`/`spine=`/`toc=` moved, that is a
+spine behavior change to review.
+
+## On corpus composition (honest note)
+
+Project Gutenberg's `cache/epub` endpoint serves **modern, regenerated
+EPUB3** — clean, warning-free. So the current corpus is a strong *regression*
+net (it pins exactly what spine does today across 52 real books) but a weak
+*leniency* net: it rarely exercises the malformed-XML / missing-container /
+broken-OPF recovery paths, because these books aren't broken. Growing toward
+messier sources (older third-party EPUBs, `.epub.noimages` variants, and the
+RTL/vertical/fixed-layout books of §6) is how the leniency coverage grows.
+The invariant runner is source-agnostic; only the manifest needs to change.

@@ -7,3 +7,4 @@ dist/
 .epubcheck/
 .conformance/
 .bench-browser/
+corpus/cache/

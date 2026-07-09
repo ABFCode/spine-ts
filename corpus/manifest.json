@@ -1,0 +1,16 @@
+{
+  "note": "Wild-corpus seed (docs/PLAN-hardening-1.0.md §4). Public-domain book IDs only; the books themselves live in the gitignored cache, never in git. Grow this list freely — the fetcher is idempotent and resumable. IDs verified to resolve at authoring time; a since-removed ID simply 404s and is skipped.",
+  "sources": {
+    "gutenberg": {
+      "urlTemplate": "https://www.gutenberg.org/cache/epub/{id}/pg{id}.epub",
+      "ids": [
+        11, 46, 74, 76, 84, 98, 100, 120, 158, 174,
+        205, 215, 219, 244, 271, 345, 514, 600, 730, 800,
+        829, 996, 1013, 1080, 1232, 1260, 1342, 1400, 1661, 1727,
+        2000, 2542, 2600, 2650, 2701, 2814, 3207, 4300, 4363, 5200,
+        5423, 6130, 13951, 16389, 17489, 19942, 21700, 25344, 29558, 31284,
+        35899, 64317
+      ]
+    }
+  }
+}
