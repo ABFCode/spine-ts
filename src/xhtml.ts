@@ -32,6 +32,16 @@ function collapseWhitespaceNoTrim(s: string): string {
   return s.replace(/[\t\n\r\f ]+/g, ' ')
 }
 
+// Block/sectioning tags whose start or end ends any open ruby scope. Ruby is
+// phrasing content confined to a single block, so crossing a block boundary
+// definitively closes it — this is what makes ruby suppression robust to a
+// malformed unclosed <ruby>/<rt> (it can't strand past the block).
+const RUBY_RESET_TAGS = new Set([
+  'p', 'div', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'li', 'ul', 'ol', 'dl', 'dd', 'dt',
+  'blockquote', 'pre', 'hr', 'table', 'thead', 'tbody', 'tfoot', 'tr', 'td', 'th',
+  'figure', 'figcaption', 'section', 'article', 'aside', 'nav', 'header', 'footer', 'main', 'body',
+])
+
 function atoiSafe(v: string): number {
   let n = 0
   for (const ch of v.trim()) {
@@ -84,6 +94,34 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
   let skipDepth = 0
   let blockQuoteDepth = 0
   let preDepth = 0
+
+  // Ruby suppression: rt (furigana/pinyin reading) and rp (fallback
+  // parentheses) are pronunciation aids, not content — extracting them
+  // interleaves base and reading ("漢かん字じ"). We drop them and keep the
+  // ruby base ("漢字"), the right text for search/TTS/RAG. This is a STATE
+  // machine, not a skipDepth: rt/rp have optional end tags (an unclosed
+  // <rt> is spec-legal), so a depth counter would strand and blank the rest
+  // of the document. `rubyAnnotation` is reset on ruby close, on each ruby
+  // part transition, AND on every block boundary — so it can never persist
+  // past the current block even for malformed (unclosed) ruby.
+  let rubyDepth = 0
+  let rubyAnnotation = false
+  const updateRuby = (tag: string, start: boolean) => {
+    if (RUBY_RESET_TAGS.has(tag)) {
+      rubyDepth = 0
+      rubyAnnotation = false
+      return
+    }
+    if (tag === 'ruby') {
+      if (start) rubyDepth++
+      else if (rubyDepth > 0) rubyDepth--
+      rubyAnnotation = false
+    } else if (tag === 'rt' || tag === 'rp') {
+      rubyAnnotation = start && rubyDepth > 0
+    } else if (tag === 'rb' || tag === 'rtc') {
+      rubyAnnotation = false // a base/container part — not an annotation
+    }
+  }
   let codeDepth = 0
   // Open tables, innermost last; nested tables attach to the containing cell.
   interface TableCtx {
@@ -261,6 +299,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
       return
     }
     if (skipDepth > 0) return
+    updateRuby(tag, true)
 
     if (attrs['id']) addAnchor(attrs['id'])
     if (attrs['name']) addAnchor(attrs['name'])
@@ -419,6 +458,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
       return
     }
     if (skipDepth > 0) return
+    updateRuby(tag, false)
     const topEt = epubTypeStack[epubTypeStack.length - 1]
     if (topEt && topEt.tag === tag) {
       if (topEt.sameTagDepth > 0) topEt.sameTagDepth--
@@ -497,7 +537,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
   }
 
   const onText = (raw: string) => {
-    if (skipDepth > 0) return
+    if (skipDepth > 0 || rubyAnnotation) return
     if (preDepth === 0 && collapseWhitespace(raw) === '') {
       // Whitespace-only: meaningful only as a separator between inline runs
       // in an already-open inline context (`<em>a</em> <em>b</em>`). It never

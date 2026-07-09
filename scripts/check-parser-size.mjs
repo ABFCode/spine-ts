@@ -59,7 +59,12 @@ if (offenders.length > 0) {
 }
 
 const bytes = files.reduce((sum, f) => sum + meta.outputs[f].bytes, 0)
-const maxBytes = 88_000
+// The structural check above is the real boundary guard (no writer/ingestion
+// code in the parser closure). This byte cap is a secondary creep detector;
+// legitimate parser features (ruby suppression, ReDoS-safe helpers,
+// canonical serialization) grow it, so it's bumped deliberately with headroom
+// rather than tracking every KB. Baseline at the 1.0-hardening work: ~88KB.
+const maxBytes = 92_000
 if (bytes > maxBytes) {
   throw new Error(
     `parser entry closure is ${bytes} bytes (${files.join(', ')}); limit is ${maxBytes}`,

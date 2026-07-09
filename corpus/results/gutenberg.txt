@@ -40,11 +40,17 @@
 5200	ok		ch=7	toc=0	spine=5	rt=1/1	4dea559b68e89496
 5423	ok		ch=119	toc=2	spine=20	rt=1/1	9e5795ad623df66b
 6130	ok		ch=37	toc=2	spine=34	rt=1/1	1c59a85debe5449c
+7337	ok		ch=2	toc=0	spine=2	rt=1/1	aa9052f4c0751e8a
 13951	ok		ch=74	toc=0	spine=71	rt=1/1	89e79412c68cbd49
 16389	ok		ch=26	toc=0	spine=25	rt=1/1	f4843d75c934328a
 17489	ok		ch=154	toc=1	spine=13	rt=1/1	9a0f14242d823f1d
 19942	ok		ch=72	toc=1	spine=6	rt=1/1	3c97b4d0b46c4388
 21700	ok		ch=22	toc=0	spine=20	rt=1/1	8448f2e287e675dc
+23841	ok		ch=2	toc=0	spine=39	rt=1/1	2f27c2459124b835
+23962	ok		ch=2	toc=0	spine=31	rt=1/1	9d3a1ae2a3a6ad70
+24051	ok		ch=2	toc=0	spine=2	rt=1/1	c4aa067721132234
+24264	ok		ch=2	toc=0	spine=31	rt=1/1	ece361c2e20cce5b
+25328	ok		ch=2	toc=0	spine=5	rt=1/1	610fcf6687f215d4
 25344	ok		ch=58	toc=1	spine=11	rt=1/1	609b0bf07a1322ca
 29558	ok		ch=2	toc=0	spine=27	rt=1/1	ef3c832f7a8758fb
 31284	ok		ch=6	toc=0	spine=8	rt=1/1	8b375347b73df936

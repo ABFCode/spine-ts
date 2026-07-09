@@ -156,25 +156,37 @@ for (const [source, group] of bySource) {
     if (o) rows.push(o)
   }
 
-  // aggregate
-  const totalEpub = rows.reduce((n, r) => n + r.epubChapters, 0)
-  const totalDetected = rows.reduce((n, r) => n + r.detected, 0)
-  const totalMatched = rows.reduce((n, r) => n + r.matched, 0)
+  // Metrics are computed only over GRADED books — those whose EPUB has real
+  // chapter structure (>= 5 chapters) to validate against. A flat EPUB (e.g.
+  // PG's Chinese titles are one big document) offers no ground truth, so
+  // counting its detected breaks as unmatched would unfairly tank precision.
+  // Ungraded books stay in the per-book data (their rule fires still prove the
+  // rule runs on that script) but not in the rates.
+  const GRADE_MIN = 5
+  const graded = rows.filter((r) => r.epubChapters >= GRADE_MIN)
+  const totalEpub = graded.reduce((n, r) => n + r.epubChapters, 0)
+  const totalDetected = graded.reduce((n, r) => n + r.detected, 0)
+  const totalMatched = graded.reduce((n, r) => n + r.matched, 0)
   const ruleAgg: Record<string, { fired: number; matched: number }> = {}
-  for (const r of rows)
+  for (const r of graded)
     for (const [rule, s] of Object.entries(r.byRule)) {
       ruleAgg[rule] ??= { fired: 0, matched: 0 }
       ruleAgg[rule].fired += s.fired
       ruleAgg[rule].matched += s.matched
     }
+  // rules that only ever fired on ungraded books — exercised, but unvalidated
+  const ungradedRules = new Set<string>()
+  for (const r of rows.filter((x) => x.epubChapters < GRADE_MIN))
+    for (const rule of Object.keys(r.byRule)) if (!(rule in ruleAgg)) ungradedRules.add(rule)
   const pct = (n: number, d: number) => (d === 0 ? '—' : ((100 * n) / d).toFixed(1) + '%')
 
   // committed report: per-book integer stats (stable/diffable) + a summary block
   const lines: string[] = []
-  lines.push(`# splitter oracle — ${source} (${rows.length} book pairs)`)
+  lines.push(`# splitter oracle — ${source} (${rows.length} pairs, ${graded.length} graded with >= ${GRADE_MIN} epub chapters)`)
   lines.push(`# precision (detected breaks that match a real chapter): ${pct(totalMatched, totalDetected)}`)
   lines.push(`# recall (real chapters recovered by the heuristic):      ${pct(totalMatched, totalEpub)}`)
-  lines.push(`# per-rule  fired / matched / match-rate:`)
+  if (ungradedRules.size > 0) lines.push(`# exercised but unvalidated (only fired on flat-epub books): ${[...ungradedRules].sort().join(', ')}`)
+  lines.push(`# per-rule  fired / matched / match-rate  (graded books only):`)
   for (const rule of Object.keys(ruleAgg).sort())
     lines.push(`#   ${rule.padEnd(16)} ${String(ruleAgg[rule].fired).padStart(6)} ${String(ruleAgg[rule].matched).padStart(6)}  ${pct(ruleAgg[rule].matched, ruleAgg[rule].fired)}`)
   lines.push(`# id\tepubCh\tdetected\tmatched\ttopRule`)
@@ -185,7 +197,7 @@ for (const [source, group] of bySource) {
   const body = lines.join('\n') + '\n'
   const outPath = join(oracleDir, `${source}.txt`)
 
-  console.log(`\n${source}: precision ${pct(totalMatched, totalDetected)}, recall ${pct(totalMatched, totalEpub)} over ${rows.length} books`)
+  console.log(`\n${source}: precision ${pct(totalMatched, totalDetected)}, recall ${pct(totalMatched, totalEpub)} over ${graded.length}/${rows.length} graded books`)
   // worst offenders as calibration leads
   const worstRecall = [...rows].filter((r) => r.epubChapters >= 5).sort((a, b) => a.matched / a.epubChapters - b.matched / b.epubChapters).slice(0, 5)
   const worstPrec = [...rows].filter((r) => r.detected >= 5).sort((a, b) => a.matched / a.detected - b.matched / b.detected).slice(0, 5)

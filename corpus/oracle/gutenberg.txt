@@ -1,10 +1,11 @@
-# splitter oracle — gutenberg (52 book pairs)
-# precision (detected breaks that match a real chapter): 52.1%
+# splitter oracle — gutenberg (58 pairs, 51 graded with >= 5 epub chapters)
+# precision (detected breaks that match a real chapter): 52.4%
 # recall (real chapters recovered by the heuristic):      38.0%
-# per-rule  fired / matched / match-rate:
+# exercised but unvalidated (only fired on flat-epub books): cjk-chapter
+# per-rule  fired / matched / match-rate  (graded books only):
 #   allcaps-short       648    322  49.7%
-#   chapter-word       2377   1274  53.6%
-#   front-back           42     24  57.1%
+#   chapter-word       2359   1274  54.0%
+#   front-back           41     24  58.5%
 #   numbered-only        16      0  0.0%
 #   part-word           200     91  45.5%
 # id	epubCh	detected	matched	topRule
@@ -50,11 +51,17 @@
 5200	7	3	3	allcaps-short
 5423	119	0	0	-
 6130	37	108	29	allcaps-short
+7337	2	81	0	cjk-chapter
 13951	74	1	0	part-word
 16389	26	44	22	chapter-word
 17489	154	0	0	-
 19942	72	56	51	allcaps-short
 21700	22	20	19	allcaps-short
+23841	2	10	0	allcaps-short
+23962	2	90	0	cjk-chapter
+24051	2	0	0	-
+24264	2	123	0	cjk-chapter
+25328	2	0	0	-
 25344	58	1	1	front-back
 29558	2	19	0	chapter-word
 31284	6	3	2	allcaps-short
