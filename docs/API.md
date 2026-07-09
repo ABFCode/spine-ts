@@ -51,6 +51,11 @@ All thrown errors are `SpineError` instances with a stable `code`:
 | `no_rootfile` | no OPF found anywhere |
 | `no_spine` | nothing readable to build a spine from |
 | `drm_encrypted` | spine documents are DRM-encrypted |
+| `invalid_spec` | writer: the `EpubSpec` is malformed (missing title, no chapters, ...) |
+| `duplicate_href` | writer: two spec entries claim the same archive path |
+| `unresolved_reference` | writer: a cover/stylesheet href is not among `resources` |
+| `invalid_input` | text ingestion: malformed input parts or an unknown chapters mode |
+| `unsupported_encoding` | text ingestion: `options.encoding` not decodable on this runtime |
 
 ```ts
 import { isSpineError } from '@abfcode/spine'

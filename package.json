@@ -1,6 +1,6 @@
 {
   "name": "@abfcode/spine",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "description": "Fast, dependency-light EPUB toolkit for parsing, transforming, normalizing, and writing ebooks anywhere.",
   "license": "Apache-2.0",
   "repository": {
@@ -17,6 +17,11 @@
     "epub3",
     "ebook",
     "parser",
+    "writer",
+    "converter",
+    "txt",
+    "markdown",
+    "webnovel",
     "toc",
     "ncx",
     "chunking",
@@ -54,7 +59,7 @@
     "conformance": "pnpm build && bash scripts/conformance.sh",
     "bench": "vitest bench --run",
     "prepublishOnly": "npm run build",
-    "bench:browser": "node scripts/bench-browser.mjs"
+    "bench:browser": "pnpm build && node scripts/bench-browser.mjs"
   },
   "dependencies": {
     "fflate": "^0.8.3"

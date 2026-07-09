@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.9.1 - 2026-07-09
+
+Docs-and-polish patch.
+
+### Added
+
+- `textToParagraphBlocks` is exported from `@abfcode/spine/write` — the
+  canonical plain-text → paragraph-blocks conversion the writer and text
+  ingestion already share, now available to consumers.
+- `pnpm bench:browser`: a browser/worker benchmark running the same
+  measurement protocol in a module Worker inside real headless Chromium and
+  in Node, side by side (playwright-core, devDependency only). Heavy
+  extraction lands at parity (~0.85–1.3× of Node); an informational CI job
+  publishes the table.
+
+### Fixed
+
+- docs/API.md error-code table now lists the writer codes (`invalid_spec`,
+  `duplicate_href`, `unresolved_reference`) and text-ingestion codes
+  (`invalid_input`, `unsupported_encoding`) alongside the parser codes.
+- README rewritten for scan-ability: six tight "Why this one" bullets that
+  lead with the structural claim (DOM-backed parsing needs jsdom in Node —
+  5–7× slower against spine's own earlier jsdom pipeline — and cannot run in
+  a Web Worker at all); browser-parity numbers live in Performance.
+- `bench:browser` builds `dist/` first instead of failing on a stale tree.
+- npm keywords cover the writer and text-ingestion surfaces (`writer`,
+  `converter`, `txt`, `markdown`, `webnovel`).
+
 ## 0.9.0 - 2026-07-08
 
 Plain-text ingestion is a first-class input: `.txt`/`.md` webnovel rips in,
