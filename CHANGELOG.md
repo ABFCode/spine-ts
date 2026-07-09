@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- The writer's auto-derived deterministic identifier (`urn:spine:...`) is now
+  computed over a canonical (sorted-key) serialization, so two specs carrying
+  the same data in different object key order produce identical bytes — a
+  property-law finding. Identifiers derived by earlier versions for the same
+  book therefore differ from this version's; explicit
+  `metadata.identifier` values are unaffected.
+
 ## 0.9.1 - 2026-07-09
 
 Docs-and-polish patch.

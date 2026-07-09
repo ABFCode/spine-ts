@@ -195,6 +195,28 @@ function invalid(message: string): never {
   throw new SpineError('invalid_spec', `invalid epub spec: ${message}`)
 }
 
+/** Key-order-insensitive stringify for identifier derivation: two specs
+ *  carrying the same data must produce the same deterministic identifier
+ *  regardless of object-literal insertion order (JSON.stringify is
+ *  insertion-order sensitive; a property test pins this law). */
+function canonicalJson(v: unknown): string {
+  if (v === null || typeof v !== 'object') return JSON.stringify(v) ?? 'null'
+  // honor toJSON (Date et al.) like JSON.stringify does — a Date-valued
+  // field must contribute its ISO string, not '{}'
+  const toJson = (v as { toJSON?: () => unknown }).toJSON
+  if (typeof toJson === 'function') return canonicalJson(toJson.call(v))
+  if (Array.isArray(v)) return '[' + v.map(canonicalJson).join(',') + ']'
+  const keys = Object.keys(v as Record<string, unknown>).sort()
+  return (
+    '{' +
+    keys
+      .filter((k) => (v as Record<string, unknown>)[k] !== undefined)
+      .map((k) => JSON.stringify(k) + ':' + canonicalJson((v as Record<string, unknown>)[k]))
+      .join(',') +
+    '}'
+  )
+}
+
 function bytesFingerprint(bytes: Uint8Array): string {
   let hash = 2166136261
   for (const byte of bytes) hash = Math.imul(hash ^ byte, 16777619)
@@ -329,11 +351,12 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
     metadata.identifier ??
     metadata.identifiers?.[0] ?? {
       // deterministic content-derived identifier — stable across rebuilds
+      // and across object key-insertion order (canonicalJson)
       value:
         'urn:spine:' +
         stableId(
-          JSON.stringify(metadata),
-          ...flat.map((c) => c.href + ':' + JSON.stringify(c.content)),
+          canonicalJson(metadata),
+          ...flat.map((c) => c.href + ':' + canonicalJson(c.content)),
           ...resources.map((r) => r.href + ':' + (r.mediaType ?? '') + ':' + bytesFingerprint(r.bytes)),
         ).slice(3),
     }
