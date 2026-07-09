@@ -1,7 +1,7 @@
 // Block extraction: a state machine over start/text/end events, driven by
 // the in-tree streaming tokenizer.
 import { walkHtml } from './tokenizer'
-import { posixDir, resolvePath } from './util'
+import { posixDir, resolvePath, trimTrailing } from './util'
 import type { Block, Inline, Table, TableRow, TableCell, Figure, BlockKind } from './types'
 
 export interface BlockParserOptions {
@@ -116,7 +116,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
     while (inlines.length > 0) {
       const last = inlines[inlines.length - 1]
       if (last.kind === 'image') break
-      const t = (last.text ?? '').replace(/ +$/, '')
+      const t = trimTrailing(last.text ?? '', ' ')
       if (t === '') {
         inlines.pop()
         continue

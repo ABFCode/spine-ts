@@ -1,5 +1,5 @@
 // Chunk generation, block→text extraction, and anchor-map building.
-import { anchorKey, stableId } from './util'
+import { anchorKey, stableId, trimTrailing, collapseSpacesAroundNewlines } from './util'
 import type {
   AnchorRef,
   Block,
@@ -40,7 +40,7 @@ function inlineToText(inline: Inline, opts: TextOptions): string {
 function joinInlines(inlines: Inline[], opts: TextOptions, prefix = ''): string {
   let s = prefix
   for (const inline of inlines) s += inlineToText(inline, opts)
-  s = opts.preserveLineBreaks ? s.replace(/ *\n */g, '\n') : s.replace(/ {2,}/g, ' ')
+  s = opts.preserveLineBreaks ? collapseSpacesAroundNewlines(s) : s.replace(/ {2,}/g, ' ')
   return s.trim()
 }
 
@@ -88,7 +88,7 @@ export function blockToText(block: Block, opts: TextOptions = DEFAULT_TEXT_OPTIO
   if (block.kind === 'pre' || block.kind === 'table') {
     let s = ''
     for (const inline of inlines) s += inline.kind === 'image' ? inlineToText(inline, opts) : inline.text ?? ''
-    return s.replace(/[ \n\t]+$/, '')
+    return trimTrailing(s, ' \n\t')
   }
   let prefix = ''
   if (block.kind === 'list_item' && opts.includeListMarkers) {

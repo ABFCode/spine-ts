@@ -103,3 +103,49 @@ const EXT_TYPES: Record<string, string> = {
 export function contentTypeFromHref(href: string): string {
   return EXT_TYPES[posixExt(href).toLowerCase()] ?? ''
 }
+
+// Linear text-trimming helpers — ReDoS-safe replacements for `$`-anchored and
+// around-newline whitespace regexes that backtrack polynomially on long
+// runs of attacker-controlled whitespace (a book paragraph of 1M spaces is a
+// valid EPUB). Also faster than the regex on the text-extraction hot path.
+
+/** Drop trailing characters that appear in `set`. Replaces `/[set]+$/`. */
+export function trimTrailing(s: string, set: string): string {
+  let end = s.length
+  while (end > 0 && set.indexOf(s[end - 1]) !== -1) end--
+  return end === s.length ? s : s.slice(0, end)
+}
+
+// Collapse literal spaces adjacent to a newline down to the newline itself —
+// the linear equivalent of the ` *\n *` global replace (a block comment can't
+// hold that pattern: its slash-star closes the comment). Single pass, no
+// backtracking.
+export function collapseSpacesAroundNewlines(s: string): string {
+  if (s.indexOf('\n') === -1) return s
+  const n = s.length
+  let out = ''
+  let i = 0
+  while (i < n) {
+    const c = s[i]
+    if (c === '\n') {
+      out += '\n'
+      i++
+      while (i < n && s[i] === ' ') i++
+    } else if (c === ' ') {
+      let j = i
+      while (j < n && s[j] === ' ') j++
+      if (j < n && s[j] === '\n') {
+        out += '\n'
+        j++
+        while (j < n && s[j] === ' ') j++
+      } else {
+        out += s.slice(i, j)
+      }
+      i = j
+    } else {
+      out += c
+      i++
+    }
+  }
+  return out
+}

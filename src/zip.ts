@@ -3,7 +3,7 @@
 // unlike repeated unzipSync(filter) calls, which rescan the whole directory
 // per access and turn many-file books quadratic. fflate is used only for
 // the DEFLATE bitstream itself.
-import { inflateSync, strFromU8 } from 'fflate'
+import { Inflate, strFromU8 } from 'fflate'
 import { SpineError } from './errors'
 
 export interface ZipEntry {
@@ -12,6 +12,15 @@ export interface ZipEntry {
   compressedSize: number
   method: number
 }
+
+// Hard per-entry inflated-output ceiling. Well above any real EPUB entry
+// (whole-book XHTML, embedded fonts, cover images) yet far below OOM: an
+// entry that inflates past this is a DEFLATE bomb and is rejected. We do NOT
+// trust the central directory's declared uncompressed size for this bound —
+// it is 0 for streaming/data-descriptor zips and attacker-controlled in a
+// forged one — so the cap is enforced on the actual output stream instead.
+const MAX_INFLATED_BYTES = 256 * 1024 * 1024
+
 
 // No TextDecoder: Hermes (React Native) and other minimal runtimes lack it,
 // and "runs anywhere" is the brand. strFromU8 (fflate) has its own fallback.
@@ -91,7 +100,7 @@ export function readCentralDirectory(data: Uint8Array): ZipEntry[] {
     const nameBytes = data.subarray(p + 46, p + 46 + nameLen)
     const name = flags & 0x0800 ? strFromU8(nameBytes) : decodeLatin1(nameBytes)
 
-    if (compressedSize === 0xffffffff || offset === 0xffffffff) {
+    if (compressedSize === 0xffffffff || offset === 0xffffffff || uncompressedRaw === 0xffffffff) {
       // zip64 extended-information extra field: values appear in a fixed
       // order, present only for header fields set to the sentinel
       let e = p + 46 + nameLen
@@ -101,7 +110,7 @@ export function readCentralDirectory(data: Uint8Array): ZipEntry[] {
         const size = u16(data, e + 2)
         if (id === 0x0001) {
           let q = e + 4
-          if (uncompressedRaw === 0xffffffff) q += 8
+          if (uncompressedRaw === 0xffffffff) q += 8 // uncompressed size (unused)
           if (compressedSize === 0xffffffff) {
             compressedSize = u64(data, q)
             q += 8
@@ -129,12 +138,35 @@ export function readEntry(data: Uint8Array, entry: ZipEntry): Uint8Array | undef
   if (start + entry.compressedSize > data.length) return undefined
   const raw = data.subarray(start, start + entry.compressedSize)
   if (entry.method === 0) return raw.slice()
-  if (entry.method === 8) {
-    try {
-      return inflateSync(raw)
-    } catch {
-      return undefined
-    }
+  if (entry.method !== 8) return undefined
+  // Streaming inflation with a hard output cap: unbounded inflation turns a
+  // DEFLATE bomb (a small entry expanding toward gigabytes) into a memory
+  // attack. The cap is enforced on the actual decompressed stream — no
+  // reliance on the (untrustworthy) declared size — so honest entries
+  // inflate in full while a bomb is abandoned the moment it overruns.
+  const parts: Uint8Array[] = []
+  let total = 0
+  let overflow = false
+  try {
+    const inflate = new Inflate((chunk) => {
+      total += chunk.length
+      if (total > MAX_INFLATED_BYTES) {
+        overflow = true
+        return
+      }
+      parts.push(chunk)
+    })
+    inflate.push(raw, true)
+  } catch {
+    return undefined // corrupt bitstream
   }
-  return undefined
+  if (overflow) return undefined // DEFLATE bomb: over the cap, treated as corrupt
+  if (parts.length === 1) return parts[0]
+  const out = new Uint8Array(total)
+  let o = 0
+  for (const part of parts) {
+    out.set(part, o)
+    o += part.length
+  }
+  return out
 }

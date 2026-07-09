@@ -21,6 +21,8 @@ jobs:
       - run: pnpm build
       - run: node scripts/check-parser-size.mjs
       - run: pnpm test
+      - name: ReDoS audit (src regexes)
+        run: pnpm verify:redos
       - name: Node smoke (dist)
         run: node scripts/smoke.mjs
 

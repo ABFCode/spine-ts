@@ -59,7 +59,8 @@
     "conformance": "pnpm build && bash scripts/conformance.sh",
     "bench": "vitest bench --run",
     "prepublishOnly": "npm run build",
-    "bench:browser": "pnpm build && node scripts/bench-browser.mjs"
+    "bench:browser": "pnpm build && node scripts/bench-browser.mjs",
+    "verify:redos": "node scripts/redos-audit.mjs"
   },
   "dependencies": {
     "fflate": "^0.8.3"
@@ -69,6 +70,7 @@
     "fast-check": "^4.9.0",
     "jsdom": "^25.0.1",
     "playwright-core": "^1.61.1",
+    "recheck": "^4.5.0",
     "tsup": "^8.5.1",
     "tsx": "^4.23.0",
     "typescript": "^5.9.3",
