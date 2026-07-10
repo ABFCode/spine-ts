@@ -37,10 +37,14 @@ npm install @abfcode/spine
   semantics, RTL direction, pre-resolved links and image paths — and the
   block model is safe to render by construction: no innerHTML anywhere, so
   a hostile EPUB can't smuggle `<script>` into your UI.
-- **Typed and verified.** TypeScript-first, stable error `code`s, structured
-  warnings. 2,700+ tests across eight harnesses: unit, html5lib conformance,
-  fuzzing, golden corpora, differential-vs-jsdom, generated round-trips, a
-  3,000-chapter scale harness, and warning-free epubcheck validation.
+- **Typed and verified, deeply.** TypeScript-first, stable error `code`s,
+  structured warnings, and 2,780+ tests across a dozen harnesses — unit,
+  html5lib conformance, property-based laws, generative + mutational fuzzing,
+  a hostile-input suite (zip bombs, ReDoS, entity expansion), golden corpora,
+  differential-vs-jsdom, generated round-trips, warning-free epubcheck, a
+  3,000-chapter scale harness, and a **wild corpus of 58 real books** parsed
+  end-to-end with committed diffable results. Mutation-tested (StrykerJS) and
+  perf/memory-regression-tracked. See [Verification](#verification).
 
 ## Usage
 
@@ -186,12 +190,30 @@ pipeline); Moby-Dick chapters take ~43ms in both.
 
 ## Development
 
-- `pnpm test` — vitest suite: unit, golden corpus, html5lib tokenizer
-  conformance, fuzzing, and a differential test against a jsdom reference
+- `pnpm test` — the fast suite (PR-blocking, < ~30s): unit, property laws,
+  golden corpora, html5lib conformance, generative fuzz, hostile-input suite,
+  API-surface snapshot, differential-vs-jsdom, i18n
 - `UPDATE_GOLDEN=1 pnpm test` — regenerate golden snapshots after an
-  intentional parser change (review the diff!)
-- `pnpm bench` — corpus benchmarks
+  intentional change (review the diff!)
+- `pnpm bench` / `pnpm bench:browser` — corpus benchmarks (Node / worker)
 - `pnpm build` — emit `dist/` (ESM + `.d.ts`)
+
+## Verification
+
+The fast suite runs on every change; the heavier lanes run on schedules and
+each has a command, so every claim above is reproducible:
+
+| lane | command | what it guards |
+| --- | --- | --- |
+| Wild corpus | `pnpm verify:corpus` | 58 real books parsed end-to-end; committed diffable per-book results |
+| Splitter oracle | `pnpm verify:splitter` | text-splitter precision/recall vs the same books' EPUB chapters |
+| Mutational fuzz | `pnpm verify:fuzz` | mutated EPUB bytes (zip surgery) must only ever throw typed errors |
+| ReDoS audit | `pnpm verify:redos` | every source regex checked for catastrophic backtracking |
+| Mutation testing | `pnpm verify:mutation` | StrykerJS grades the tests themselves; a ratcheted baseline |
+| Perf / memory | `pnpm verify:perf`, `pnpm verify:memory` | book-ratio perf + no-leak / lazy-zip / heap envelopes |
+
+Baselines for the corpus, splitter, mutation score, and perf/memory are
+committed under `corpus/`, so a regression shows up as a reviewable diff.
 
 ## Status
 
