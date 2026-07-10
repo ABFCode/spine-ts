@@ -5,8 +5,15 @@ Status: IN PROGRESS — R1 shipped (v0.10.0, 2026-07-10); R2 complete
 changes, ten findings); R3 complete (docs/R3-data-model-review.md — all
 eight decisions + R2-fed items implemented, phase review found and fixed two
 parser-level bugs); R4 complete (the stability contract:
-docs/API.md#stability-contract + README Status & stability). Next: R5
-freeze audit. The hardening milestone (docs/PLAN-hardening-1.0.md) answered
+docs/API.md#stability-contract + README Status & stability); R5 audit run
+2026-07-10: all five api-surface goldens read line-by-line (kept: the
+Metadata.pubDate/WriteMetadata.date naming asymmetry — both documented,
+renaming would churn consumers for aesthetics; confirmed: Archive stays
+unexported, writer-internal metaValue did not leak), every public export now
+named in docs/API.md (export index) and GATED by test/api-docs.test.ts, Book
+member docs completed. Remaining before the owner's go/no-go: 0.11.0 (the
+R3/R4 pile) published to npm, Librium upgraded, and bake time with no new
+findings. The hardening milestone (docs/PLAN-hardening-1.0.md) answered
 "does it work?" — emphatically. This milestone answers the question 1.0
 actually asks: "are these types, unions, and conventions the shape we commit
 to for years?" That question has never been examined deliberately. The cost of

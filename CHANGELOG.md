@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.11.0 - 2026-07-10
 
 The data-model review (docs/R3-data-model-review.md): every exported type
 walked, eight shape decisions recorded and implemented while pre-1.0 changes

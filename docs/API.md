@@ -141,6 +141,10 @@ degrade to the fallback scaffolding.
 | `cover()` | `{ href, contentType, bytes }` or undefined |
 | `openResource(href)` | raw bytes for any archive path |
 | `blocksInRange(start, end)` | all blocks in `[start, end)` chapter coordinates — the canonical chapter slicer |
+| `anchors` / `rootfilePath` / `basePath` | the resolved anchor map and where the OPF lives (informational) |
+| `pageProgression` | `'ltr' \| 'rtl' \| 'default'` reading direction |
+| `deriveTocFromHeadings()` / `fillMissingMetadata()` | the TOC/metadata fallback steps, callable directly when the corresponding `FallbackPolicy` flag is off |
+| `warn(code, message, path?)` | append to `warnings` (used by the parser; typed by `WarningCode`) |
 | `flattenToc(items)` (free function) | depth-first `FlatTOCItem[]` with `depth`/`parent` |
 
 ## Blocks and inlines
@@ -459,3 +463,53 @@ refuses to classify a whole body as license text).
 Ingested books pass epubcheck warning-free and are covered by a dedicated
 two-layer golden corpus (`test/fixtures-text/`). For a complete file-based
 example, see `scripts/text-dir-to-epub.mjs`.
+
+## Export index
+
+Every public name, by entry point — the freeze-audit inventory (a test
+fails if an export is missing from this file).
+
+### `@abfcode/spine`
+
+| export | what it is |
+| --- | --- |
+| `parse`, `Book`, `Config`, `FallbackPolicy` | the parser entry and its knobs |
+| `VERSION` | package version — key persisted parses to it |
+| `Metadata`, `MetaValue`, `Identifier`, `Collection`, `Cover`, `CoverInfo` | metadata model (simple fields + refined arrays) |
+| `ManifestItem`, `SpineItem`, `TOCItem`, `FlatTOCItem`, `AnchorRef` | package structure; `flattenToc(items)` flattens with depth/parent |
+| `Warning`, `WarningCode` | non-fatal issues; typed code union |
+| `Block`, `BlockKind`, `Inline`, `InlineKind`, `Table`, `TableRow`, `TableCell`, `Figure` | the content model |
+| `STYLE_FLAGS`, `StyleFlag` | the inline style-flag list (emph/strong/code/sub/sup) — iterate it when rendering |
+| `TextOptions`, `DEFAULT_TEXT_OPTIONS`, `resolveTextOptions` | text-extraction knobs and their defaults |
+| `blockToText`, `blocksToText` | block → plain-text projection |
+| `Chunk`, `ChunkingOptions`, `ChunkingMode` | chunking |
+| `Chapter`, `ChapterPosition`, `ChapterOptions`, `ChapterTitleSource` | chapters and the tiling coordinates |
+| `titleFromFilename` | last-resort chapter title from an href |
+| `parseXhtmlBlocks` | one (X)HTML document → blocks, no EPUB needed |
+| `tokenize`, `walkHtml`, `TokenSink`, `TokenizeOptions` | the raw streaming tokenizer |
+| `posixClean`, `posixJoin`, `posixDir`, `resolvePath`, `isExternalHref`, `contentTypeFromHref` | href/path utilities (archive-path convention) |
+| `SpineError`, `SpineErrorCode`, `isSpineError` | typed errors |
+| `ErrEmptyInput`, `ErrInvalidZip`, `ErrMissingContainer`, `ErrNoRootfile`, `ErrMalformedOPF`, `ErrNoSpine` | prebuilt error instances (identity-comparable) |
+
+### `@abfcode/spine/write`
+
+| export | what it is |
+| --- | --- |
+| `writeEpub`, `EpubSpec` | spec → EPUB bytes |
+| `WriteMetadata`, `WriteTitle`, `WritePerson`, `WriteMetaValue`, `WriteIdentifier`, `WriteCollection` | the writable metadata layers |
+| `ChapterSpec`, `ChapterContent`, `ResourceSpec`, `CoverSpec`, `TocEntrySpec`, `WriteOptions` | the rest of the spec |
+| `bookToSpec`, `BookToSpecOptions` | parsed Book → spec (parse-modify-write) |
+| `blocksToXhtml`, `XhtmlWriterOptions` | blocks → XHTML document/fragment |
+| `textToParagraphBlocks` | plain text → paragraph blocks (the `{ text }` chapter interpretation) |
+| `relativizeHref` | archive-root href → document-relative href |
+| `Warning`, `WarningCode` | re-exported for `WriteOptions.onWarning` |
+
+### `@abfcode/spine/text`
+
+| export | what it is |
+| --- | --- |
+| `textToSpec`, `textToEpub`, `textToBook` | the ingestion pipeline (spec is the primary artifact) |
+| `TextIngestOptions`, `ChapterMode`, `TextInput`, `TextPart` | ingestion options and inputs |
+| `HeadingRule`, `BUILTIN_RULES`, `MD_HEADING_RULE` | the chapter-detection ruleset |
+| `Segment` | a detected chapter segment (rule/level provenance) |
+| `Warning`, `WarningCode` | re-exported for `TextIngestOptions.onWarning` |
