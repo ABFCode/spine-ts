@@ -1,23 +1,57 @@
 # Changelog
 
-## Unreleased
+## 0.10.0 - 2026-07-10
+
+The hardening release: everything found by the pre-1.0 verification milestone
+(property laws, hostile-input suite, a 58-book wild corpus, a splitter
+ground-truth oracle, mutation testing, fuzzing, perf/memory harnesses — see
+docs/PLAN-hardening-1.0.md). Two deliberate behavior changes below.
+
+### Changed (behavior)
+
+- **Writer identifiers changed once.** The auto-derived deterministic
+  identifier (`urn:spine:...`) is now computed over a canonical (sorted-key)
+  serialization, so two specs carrying the same data in different object key
+  order produce identical bytes — a property-law finding. Identifiers derived
+  by earlier versions for the same book differ from this version's; explicit
+  `metadata.identifier` values are unaffected.
+- **The text-splitter's weak rules gained an upper consistency bound**
+  (`maxMatches`). Calibrated against a ground-truth oracle (same books as
+  .txt and .epub): `allcaps-short` was firing 35,000+ times on play-heavy
+  books at 3.5% precision — ALL-CAPS lines or bare numbers appearing hundreds
+  of times are dialogue/page numbers, not a heading convention, and no longer
+  split. Overall detected-break precision rose from 6.9% to ~52%.
+- **Ruby annotations are pronunciation aids, not content**: `<rt>`/`<rp>`
+  text (furigana/pinyin readings) is now dropped and the ruby base kept —
+  `漢字`, not `漢かん字じ` — the right text for search/TTS/RAG. Robust to
+  spec-legal unclosed `<rt>` (state machine, not a depth counter).
 
 ### Added
 
 - `Config.maxInflatedBytes` — a per-entry DEFLATE-bomb ceiling enforced on the
   actual decompressed stream (default 256 MiB). Lower it on memory-constrained
-  runtimes; an entry that overruns is treated as corrupt and skipped, so the
-  book degrades rather than crashing. `readEntry` takes the cap as an optional
-  third argument.
-
-### Changed
-
-- The writer's auto-derived deterministic identifier (`urn:spine:...`) is now
-  computed over a canonical (sorted-key) serialization, so two specs carrying
-  the same data in different object key order produce identical bytes — a
-  property-law finding. Identifiers derived by earlier versions for the same
-  book therefore differ from this version's; explicit
-  `metadata.identifier` values are unaffected.
+  runtimes (serverless, edge, mobile); an entry that overruns is treated as
+  corrupt and skipped, so the book degrades rather than crashing. `readEntry`
+  takes the cap as an optional third argument.
+- Bounded zip inflation overall: a DEFLATE bomb (small entry expanding toward
+  gigabytes) is abandoned at the cap instead of exhausting memory — the cap
+  is enforced on the real output stream, never the untrustworthy declared
+  size, so streaming/data-descriptor zips (declared size 0) still inflate
+  in full.
+- `HeadingRule` gains `maxMatches` and function-valued `level`; `Segment`
+  carries `rule`/`level` provenance; markdown `##` headings keep their level
+  through text ingestion.
+- Linear (ReDoS-safe) text-trimming on the extraction hot path — three
+  polynomially-backtracking regexes replaced after a static audit of all
+  source regexes; also faster on large books.
+- Verification tooling shipped in-repo: `verify:corpus` (58-book wild corpus
+  with committed diffable results), `verify:splitter` (precision/recall
+  oracle), `verify:fuzz` (mutational, structure-aware zip surgery),
+  `verify:redos`, `verify:mutation` (StrykerJS ratchet), `verify:perf`,
+  `verify:memory` (leak / lazy-zip / envelope checks) — local audit tools
+  with committed baselines under `corpus/`; fuzz also runs nightly in CI.
+- An API-surface snapshot suite: the public type surface of every entry point
+  is golden-filed, so any export change is a reviewed diff.
 
 ## 0.9.1 - 2026-07-09
 

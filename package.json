@@ -1,6 +1,6 @@
 {
   "name": "@abfcode/spine",
-  "version": "0.9.1",
+  "version": "0.10.0",
   "description": "Fast, dependency-light EPUB toolkit for parsing, transforming, normalizing, and writing ebooks anywhere.",
   "license": "Apache-2.0",
   "repository": {
