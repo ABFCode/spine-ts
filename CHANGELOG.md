@@ -63,6 +63,11 @@ are still free, plus the friction found by dogfooding in Librium
   for MathML/SVG/media (text content extracts, structures drop), both tested.
 - `Book` construction documented as internal (`parse()`/`textToBook()` are
   the doors; the constructor may change in a minor for the AZW3 Source seam).
+- **The stability contract** (docs/API.md#stability-contract): exactly what
+  semver covers from 1.0 — codes, the block model's JSON shape and union
+  growth, chapter coordinates, href canonical form, deterministic output —
+  and what it deliberately does not (message text, cross-version parse
+  output; key persisted parses to `VERSION`).
 
 ## 0.10.0 - 2026-07-10
 

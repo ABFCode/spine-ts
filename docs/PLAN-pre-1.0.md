@@ -1,8 +1,12 @@
 # Plan: the pre-1.0 review — is this the right shape to promise forever?
 
-Status: IN PROGRESS — R1 shipped (v0.10.0, 2026-07-10); R2 complete, findings
-in docs/R2-librium-findings.md (Librium green on the 0.10.0 tarball with zero
-changes; ten findings feed R3). The hardening milestone (docs/PLAN-hardening-1.0.md) answered
+Status: IN PROGRESS — R1 shipped (v0.10.0, 2026-07-10); R2 complete
+(docs/R2-librium-findings.md — Librium green on the 0.10.0 tarball with zero
+changes, ten findings); R3 complete (docs/R3-data-model-review.md — all
+eight decisions + R2-fed items implemented, phase review found and fixed two
+parser-level bugs); R4 complete (the stability contract:
+docs/API.md#stability-contract + README Status & stability). Next: R5
+freeze audit. The hardening milestone (docs/PLAN-hardening-1.0.md) answered
 "does it work?" — emphatically. This milestone answers the question 1.0
 actually asks: "are these types, unions, and conventions the shape we commit
 to for years?" That question has never been examined deliberately. The cost of

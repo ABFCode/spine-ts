@@ -17,6 +17,59 @@ sink)` / `walkHtml(source, events)` for raw token streams, and
 `parseXhtmlBlocks(source)` to turn one (X)HTML document into blocks without
 an EPUB around it.
 
+## Stability contract
+
+What semver covers, exactly. During 0.x, breaking changes land at MINOR
+versions and are called out in the CHANGELOG; from 1.0 on, this section is
+the compatibility promise for all three subpaths (`.`, `/write`, `/text`).
+
+**Contract (breaking changes are major):**
+
+- **Error codes.** `SpineErrorCode` values and which conditions throw.
+  Error *messages* are human-readable prose, not contract.
+- **Warning codes.** `WarningCode` values. New codes are MINOR — handle
+  unknown codes as advisory strings. Warning messages are not contract.
+- **The block model, including its JSON shape.** `Block`/`Inline` are
+  JSON-safe plain data; persisting parses and reading them back as `Block`
+  is supported. `BlockKind`/`InlineKind` (and the style flags in
+  `STYLE_FLAGS`) grow at MINOR versions — exhaustive switches need a
+  `default:` (unknown blocks render/extract like paragraphs, unknown
+  inlines like text runs).
+- **Chapter coordinates.** The `ChapterPosition` tiling encoding
+  (`chapters[c].end === chapters[c+1].start`, terminal sentinel
+  `{spine.length, 0}`) and `blocksInRange` semantics.
+- **Href canonical form.** Internal hrefs/srcs in parsed output are
+  archive-root-relative canonical paths usable with `openResource` /
+  `resolveAnchor`; external URLs pass through; `isExternalHref` is the
+  discriminator.
+- **Deterministic output.** For a given package version, identical input
+  produces byte-identical `writeEpub`/`textToEpub` output (with
+  `deterministic` on, the default). Auto-derived `urn:spine:` identifiers
+  are stable within a MAJOR version.
+- **Byte ownership.** Bytes spine hands out are freshly allocated
+  `Uint8Array<ArrayBuffer>` — safe as `BlobPart` and to transfer to a
+  worker.
+
+**Explicitly NOT contract:**
+
+- Parse *output* across versions: extraction quality improves at minors
+  (better splitting, new inline flags, recovered content), so persisted
+  parses must be keyed to the exported `VERSION` and re-parsed on mismatch
+  — that is the supported invalidation pattern. `Chunk.id` values are
+  likewise stable only within a version.
+- Written bytes across versions (normalization improves; identifiers hold
+  per the identifier rule above).
+- Error/warning message text, and the exact XHTML serialization style of
+  written documents.
+- `Book`'s constructor (`@internal` — construct via `parse()` /
+  `textToBook()`; the signature may change in a minor release).
+
+**Runtimes:** ESM-only. Targets ES2022 with no DOM or Node-API dependency;
+CI runs the suite on current Node and smoke-tests Bun and Deno, and the
+browser benchmark exercises Web Workers in headless Chromium. Named legacy
+text encodings need a platform `TextDecoder` (everything else, including
+UTF-16 EPUBs, decodes in-tree).
+
 ## parse(bytes, config?)
 
 Parses an EPUB and returns a `Book`. Throws a `SpineError` for unusable input;

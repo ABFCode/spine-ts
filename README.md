@@ -217,10 +217,16 @@ them when touching the relevant area and reviews the result as a git diff:
 Baselines for the corpus, splitter, mutation score, and perf/memory are
 committed under `corpus/`, so a regression shows up as a reviewable diff.
 
-## Status
+## Status & stability
 
-0.x: the API is still settling; breaking changes land at minor versions and
-are called out in the [CHANGELOG](CHANGELOG.md).
+0.x: breaking changes land at minor versions and are called out in the
+[CHANGELOG](CHANGELOG.md). The compatibility promise itself is written down
+in the [stability contract](docs/API.md#stability-contract) — in short:
+error codes, warning codes, the block model (including its JSON shape,
+with unknown-kind tolerance for union growth), chapter coordinates, href
+canonical form, and deterministic output are contract; message text and
+cross-version parse output are not (key persisted parses to the exported
+`VERSION`).
 
 ESM-only, by design — every supported runtime speaks ESM natively. Type
 declarations ship with the package.
