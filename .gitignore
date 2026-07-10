@@ -9,3 +9,6 @@ dist/
 .bench-browser/
 corpus/cache/
 .fuzz-findings/
+.stryker-tmp/
+corpus/mutation/report.html
+corpus/mutation/report.json

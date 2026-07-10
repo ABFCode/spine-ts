@@ -117,6 +117,30 @@ describe('false positives (bias: under-split)', () => {
     expect(spec.chapters).toHaveLength(1)
   })
 
+  // requireBlankAbove guards (mutation-testing survivors, §8): a weak-rule
+  // line glued to preceding text is not an isolated heading.
+  it('ALL-CAPS lines without a blank line above do NOT split (requireBlankAbove)', () => {
+    const glued = 'body one\nTHE STORM\nbody\nTHE CALM\nmore\nTHE END'
+    expect(textToSpec(glued, { metadata: { title: 'T' } }).chapters).toHaveLength(1)
+    // with blank lines above, they split (leading 'body one' becomes the title page 'T')
+    const spaced = 'body one\n\nTHE STORM\n\nbody\n\nTHE CALM\n\nmore\n\nTHE END'
+    expect(titles(textToSpec(spaced, { metadata: { title: 'T' } }))).toEqual(['T', 'THE STORM', 'THE CALM', 'THE END'])
+  })
+
+  it('front/back matter without a blank line above does NOT split', () => {
+    expect(textToSpec('some text\nPROLOGUE\nbody', { metadata: { title: 'T' } }).chapters).toHaveLength(1)
+    expect(titles(textToSpec('some text\n\nPrologue\n\nbody', { metadata: { title: 'T' } }))).toEqual(['T', 'Prologue'])
+  })
+
+  it('ALL-CAPS lines longer than 60 chars are not headings (upper length bound)', () => {
+    const long = 'A'.repeat(61)
+    const text = [long, 'x', long, 'y', long].join('\n\n')
+    expect(textToSpec(text, { metadata: { title: 'T' } }).chapters).toHaveLength(1)
+    // 59-char consistent ALL-CAPS still split
+    const short = 'B'.repeat(59)
+    expect(titles(textToSpec([short, 'x', short, 'y', short].join('\n\n'), { metadata: { title: 'T' } }))).toEqual([short, short, short])
+  })
+
   it('scene breaks (* * *) are not chapter breaks', () => {
     const text = 'Chapter 1\n\nScene one.\n\n* * *\n\nScene two, same chapter.'
     const spec = textToSpec(text, { metadata: { title: 'T' } })

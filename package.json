@@ -64,12 +64,17 @@
     "corpus:fetch": "node scripts/corpus-fetch.mjs",
     "verify:corpus": "tsx scripts/corpus-run.ts",
     "verify:splitter": "tsx scripts/splitter-oracle.ts",
-    "verify:fuzz": "tsx scripts/fuzz-mutate.ts"
+    "verify:fuzz": "tsx scripts/fuzz-mutate.ts",
+    "verify:mutation": "stryker run",
+    "verify:perf": "tsx scripts/perf-baseline.ts",
+    "verify:memory": "pnpm build >/dev/null && node --expose-gc scripts/memory-harness.mjs"
   },
   "dependencies": {
     "fflate": "^0.8.3"
   },
   "devDependencies": {
+    "@stryker-mutator/core": "^9.6.1",
+    "@stryker-mutator/vitest-runner": "^9.6.1",
     "@types/node": "^22.10.0",
     "fast-check": "^4.9.0",
     "jsdom": "^25.0.1",

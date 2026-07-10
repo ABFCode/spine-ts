@@ -51,3 +51,23 @@ fixtures remain the pinned behavior; the oracle guides rule changes, and the
 committed baseline makes each change a reviewable delta. PG EPUB TOCs include
 front-matter that inflates the recall denominator, so read precision (are
 detected breaks real?) and per-rule match rates over the absolute recall.
+
+## Mutation testing (§8)
+
+`pnpm verify:mutation` runs StrykerJS over the core modules (zip, container,
+opf, toc, fallback, the splitter, resolveSpec) — it rewrites `src/` with small
+mutations and reports which the 2,786-test suite fails to catch. Surviving
+mutants are test blind spots. `node scripts/mutation-baseline.mjs` distills the
+large report into a committed, diffable `corpus/mutation-baseline.json`
+(per-file score + survivor counts). It ratchets, it does not gate: a score
+DROP (a mutant that newly survives) is a reviewable regression;
+`UPDATE_MUTATION=1` accepts improvements. Widen beyond core with
+`STRYKER_ALL=1`. Monthly CI, HTML report as an artifact.
+
+## Perf + memory tracking (§9)
+
+`pnpm verify:perf` measures the fixture corpus (median-of-N: metadata /
+extract / chapters) and compares against `corpus/perf-baseline.json` as
+RATIOS between books — machine speed cancels; only spine's own relative
+behavior is compared. Fail > +30%, warn > +15%; `UPDATE_PERF=1` re-baselines
+after a reviewed change. `pnpm verify:memory` (needs --

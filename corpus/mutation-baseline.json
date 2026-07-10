@@ -1,0 +1,68 @@
+{
+  "overall": 74.79,
+  "files": {
+    "src/container.ts": {
+      "score": 78.79,
+      "killed": 69,
+      "survived": 20,
+      "timeout": 35,
+      "noCoverage": 8
+    },
+    "src/fallback.ts": {
+      "score": 44.62,
+      "killed": 62,
+      "survived": 101,
+      "timeout": 21,
+      "noCoverage": 2
+    },
+    "src/opf.ts": {
+      "score": 94.5,
+      "killed": 231,
+      "survived": 20,
+      "timeout": 130,
+      "noCoverage": 1
+    },
+    "src/read/text/input.ts": {
+      "score": 75.52,
+      "killed": 145,
+      "survived": 39,
+      "timeout": 0,
+      "noCoverage": 8
+    },
+    "src/toc.ts": {
+      "score": 87.13,
+      "killed": 168,
+      "survived": 18,
+      "timeout": 69,
+      "noCoverage": 17
+    },
+    "src/write/model.ts": {
+      "score": 53.19,
+      "killed": 150,
+      "survived": 82,
+      "timeout": 0,
+      "noCoverage": 50
+    },
+    "src/zip.ts": {
+      "score": 64.68,
+      "killed": 85,
+      "survived": 12,
+      "timeout": 45,
+      "noCoverage": 59
+    },
+    "src/read/text/rules.ts": {
+      "score": 83.08,
+      "killed": 54,
+      "survived": 11,
+      "timeout": 0,
+      "noCoverage": 0
+    },
+    "src/read/text/split.ts": {
+      "score": 83.51,
+      "killed": 156,
+      "survived": 31,
+      "timeout": 1,
+      "noCoverage": 0
+    }
+  }
+}
