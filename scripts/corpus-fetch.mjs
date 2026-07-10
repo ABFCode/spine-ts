@@ -36,18 +36,30 @@ const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex')
 
 const lockPath = join(cacheDir, 'lock.json')
 
-// ── snapshot mode: download + extract the pinned tarball, then stop ──────────
+// ── snapshot mode: download (or use a local tarball) + extract, then stop ────
+// Accepts a URL or a LOCAL FILE PATH — the repo is private, so CI downloads
+// the release asset with `gh release download` (authenticated) and hands the
+// file here; anonymous URL fetch would 404.
 if (snapshotUrl) {
   const { execFileSync } = await import('node:child_process')
   mkdirSync(cacheDir, { recursive: true })
-  const tarPath = join(cacheDir, 'snapshot.tar.gz')
-  console.log(`corpus-fetch: downloading snapshot ${snapshotUrl}`)
-  const res = await fetch(snapshotUrl, { signal: AbortSignal.timeout(180_000) })
-  if (res.status !== 200) {
-    console.error(`corpus-fetch: snapshot download failed with ${res.status}`)
-    process.exit(1)
+  let tarPath
+  if (/^https?:\/\//.test(snapshotUrl)) {
+    tarPath = join(cacheDir, 'snapshot.tar.gz')
+    console.log(`corpus-fetch: downloading snapshot ${snapshotUrl}`)
+    const res = await fetch(snapshotUrl, { signal: AbortSignal.timeout(180_000) })
+    if (res.status !== 200) {
+      console.error(`corpus-fetch: snapshot download failed with ${res.status}`)
+      process.exit(1)
+    }
+    writeFileSync(tarPath, new Uint8Array(await res.arrayBuffer()))
+  } else {
+    if (!existsSync(snapshotUrl)) {
+      console.error(`corpus-fetch: snapshot file not found: ${snapshotUrl}`)
+      process.exit(1)
+    }
+    tarPath = snapshotUrl
   }
-  writeFileSync(tarPath, new Uint8Array(await res.arrayBuffer()))
   // tarball is rooted at gutenberg/ etc. under cache; extract in place
   execFileSync('tar', ['xzf', tarPath, '-C', cacheDir], { stdio: 'inherit' })
   const count = existsSync(join(cacheDir, 'gutenberg'))

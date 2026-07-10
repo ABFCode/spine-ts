@@ -23,8 +23,12 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Fetch corpus (pinned snapshot — PG blocks CI IPs)
-        run: node scripts/corpus-fetch.mjs --snapshot https://github.com/ABFCode/spine-ts/releases/download/corpus-snapshot/corpus-snapshot.tar.gz
+      - name: Fetch corpus (pinned snapshot — PG blocks CI IPs; private repo needs auth)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download corpus-snapshot -p corpus-snapshot.tar.gz -D /tmp
+          node scripts/corpus-fetch.mjs --snapshot /tmp/corpus-snapshot.tar.gz
       - name: Run invariants
         run: pnpm verify:corpus
       - name: Splitter oracle (txt vs epub)
