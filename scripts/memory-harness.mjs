@@ -54,22 +54,28 @@ let warnings = 0
       book.chunks({ mode: 'size', maxChars: 2000 })
     }
   }
-  // several warmup passes so module init / lazy singletons / first-run
-  // transients are fully settled before the baseline reading (a single
-  // warmup leaves a high-water mark that masks a slow leak)
-  for (let i = 0; i < 3; i++) pass()
-  const after1 = heapNow()
-  for (let i = 0; i < 25; i++) pass()
-  const after25 = heapNow()
-  const growth = after25 - after1
+  // Sample heap across many passes and measure growth over the STEADY-STATE
+  // TAIL — not from a warmup baseline. V8's gc() doesn't always fully reclaim
+  // old-gen immediately (it doesn't on the CI runner), so an early reading is
+  // an inflated high-water mark that both shows bogus negative growth AND can
+  // mask a slow leak. The tail window is warmup-independent: a real leak
+  // (retained Book per pass) shows as a rising tail; a clean run is flat.
+  const TOTAL = 30
+  const samples = []
+  for (let i = 0; i < TOTAL; i++) {
+    pass()
+    if (i % 2 === 1) samples.push(heapNow())
+  }
+  const tail = samples.slice(Math.floor(samples.length / 2)) // second half = steady state
+  const growth = tail[tail.length - 1] - tail[0]
   const mb = (n) => (n / 1024 / 1024).toFixed(1) + 'MB'
-  // generous: a real leak of even one retained Book per pass would be ~25x a
-  // book's heap (tens of MB); 8MB covers allocator noise
+  // a retained Book per pass over the ~7-sample tail is tens of MB; 8MB of
+  // tail growth covers allocator/gc noise while catching a real leak
   const LIMIT = 8 * 1024 * 1024
-  console.log(`leak loop: heap after 1 pass ${mb(after1)}, after 26 passes ${mb(after25)} (growth ${mb(growth)})`)
+  console.log(`leak loop (${TOTAL} passes): steady-state tail ${mb(tail[0])} → ${mb(tail[tail.length - 1])} (growth ${mb(growth)})`)
   if (growth > LIMIT) {
     failures++
-    console.error(`  FAIL: cross-parse heap growth ${mb(growth)} exceeds ${mb(LIMIT)} — something retains per-parse state`)
+    console.error(`  FAIL: steady-state heap growth ${mb(growth)} exceeds ${mb(LIMIT)} — something retains per-parse state`)
   }
 }
 
