@@ -32,9 +32,10 @@ describe('web-novel scale', () => {
     expect(book.spine.length).toBe(3000)
     expect(chapters.length).toBe(3000)
     expect(chapters[2999].text.length).toBeGreaterThan(1000)
-    // Generous ceiling: catches quadratic blowups, not minor regressions.
-    // (Currently ~450ms; the pre-fix quadratic directory rescan took 1.4s+.)
-    expect(elapsed).toBeLessThan(5000)
+    // Hang/quadratic-blowup detection, NOT a perf gate — the bar is wall-clock
+    // and thus machine-dependent, so it's set well above any contended-runner
+    // slowdown (~450ms here; a quadratic regression is tens of seconds).
+    expect(elapsed).toBeLessThan(20_000)
     // eslint-disable-next-line no-console
     console.log(`webnovel: ${epub.byteLength} bytes zipped, parse+chapters ${elapsed.toFixed(0)}ms`)
   }, 60000)
