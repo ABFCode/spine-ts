@@ -4,6 +4,7 @@
 // and BOM cleanup. See docs/PLAN-text-ingestion.md §3.5.
 import { decodeText, decodeUtf16 } from '../../container'
 import { SpineError, ErrEmptyInput } from '../../errors'
+import type { WarningCode } from '../../types'
 
 /** One document, or an ordered list of named parts (the multi-file case). */
 export type TextInput = string | Uint8Array | TextPart[]
@@ -32,7 +33,7 @@ export interface NormalizedPart {
   text: string
 }
 
-export type Warn = (code: string, message: string, path?: string) => void
+export type Warn = (code: WarningCode, message: string, path?: string) => void
 
 // Labels decoded in-tree, TextDecoder never required. WHATWG maps bare
 // 'utf-16'/'unicode' to LE.

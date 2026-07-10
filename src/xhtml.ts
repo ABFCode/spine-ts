@@ -2,7 +2,8 @@
 // the in-tree streaming tokenizer.
 import { walkHtml } from './tokenizer'
 import { posixDir, resolvePath, trimTrailing } from './util'
-import type { Block, Inline, Table, TableRow, TableCell, Figure, BlockKind } from './types'
+import { STYLE_FLAGS } from './types'
+import type { Block, Inline, Table, TableRow, TableCell, Figure, BlockKind, StyleFlag } from './types'
 
 export interface BlockParserOptions {
   /**
@@ -81,8 +82,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
   let pendingAnchors: string[] = []
   const listStack: ListState[] = []
   let listDepth = 0
-  let emphDepth = 0
-  let strongDepth = 0
+  const styleDepth: Record<StyleFlag, number> = { emph: 0, strong: 0, code: 0, sub: 0, sup: 0 }
   // One entry per open <a>; href '' for anchor-only <a name> so pops balance.
   const linkStack: { href: string; epubType?: string }[] = []
   const topLink = (): { href: string; epubType?: string } | null =>
@@ -122,7 +122,6 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
       rubyAnnotation = false // a base/container part — not an annotation
     }
   }
-  let codeDepth = 0
   // Open tables, innermost last; nested tables attach to the containing cell.
   interface TableCtx {
     table: Table
@@ -178,9 +177,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
         a.kind === b.kind &&
         a.href === b.href &&
         a.epubType === b.epubType &&
-        (a.emph === true) === (b.emph === true) &&
-        (a.strong === true) === (b.strong === true) &&
-        (a.code === true) === (b.code === true)
+        STYLE_FLAGS.every((f) => (a[f] === true) === (b[f] === true))
       ) {
         a.text = (a.text ?? '') + (b.text ?? '')
         inlines.splice(k, 1)
@@ -281,9 +278,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
     }
     if (clean === '') return
     const inline: Inline = { kind: 'text', text: clean }
-    if (emphDepth > 0) inline.emph = true
-    if (strongDepth > 0) inline.strong = true
-    if (codeDepth > 0) inline.code = true
+    for (const f of STYLE_FLAGS) if (styleDepth[f] > 0) inline[f] = true
     const link = topLink()
     if (link && link.href !== '') {
       inline.kind = 'link'
@@ -366,11 +361,17 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
         break
       case 'em':
       case 'i':
-        emphDepth++
+        styleDepth.emph++
         break
       case 'strong':
       case 'b':
-        strongDepth++
+        styleDepth.strong++
+        break
+      case 'sub':
+        styleDepth.sub++
+        break
+      case 'sup':
+        styleDepth.sup++
         break
       case 'blockquote':
         blockQuoteDepth++
@@ -381,7 +382,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
         applyBlockAttrs(attrs)
         break
       case 'code':
-        codeDepth++
+        styleDepth.code++
         if (!cur) ensureBlock('paragraph', 0)
         break
       case 'hr':
@@ -485,11 +486,17 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
         break
       case 'em':
       case 'i':
-        if (emphDepth > 0) emphDepth--
+        if (styleDepth.emph > 0) styleDepth.emph--
         break
       case 'strong':
       case 'b':
-        if (strongDepth > 0) strongDepth--
+        if (styleDepth.strong > 0) styleDepth.strong--
+        break
+      case 'sub':
+        if (styleDepth.sub > 0) styleDepth.sub--
+        break
+      case 'sup':
+        if (styleDepth.sup > 0) styleDepth.sup--
         break
       case 'blockquote':
         if (blockQuoteDepth > 0) blockQuoteDepth--
@@ -500,7 +507,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
         if (cur && cur.kind === 'pre') flush()
         break
       case 'code':
-        if (codeDepth > 0) codeDepth--
+        if (styleDepth.code > 0) styleDepth.code--
         break
       case 'table':
         tableStack.pop()

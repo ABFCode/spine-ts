@@ -19,6 +19,8 @@ import { describe, it, expect } from 'vitest'
 import { parseXhtmlBlocks } from '../src/xhtml'
 import { blocksToXhtml } from '../src/write/xhtmlWriter'
 import type { Block, Inline } from '../src/types'
+import { parse } from '../src/index'
+import { writeEpub } from '../src/write/index'
 
 // ── deterministic PRNG ───────────────────────────────────────────────────────
 
@@ -520,4 +522,31 @@ describe('model-based round-trip (generated documents)', () => {
       }
     }
   }, 60000)
+})
+
+// R3.4: sub/sup survive the full write → parse round-trip.
+describe('sub/sup round-trip', () => {
+  it('flags survive writer serialization and re-parse', () => {
+    const blocks: Block[] = [
+      {
+        kind: 'paragraph',
+        inlines: [
+          { kind: 'text', text: 'H' },
+          { kind: 'text', text: '2', sub: true },
+          { kind: 'text', text: 'O and x' },
+          { kind: 'text', text: '2', sup: true, strong: true },
+        ],
+      },
+    ]
+    const book = parse(
+      writeEpub({ metadata: { title: 'T' }, chapters: [{ title: 'C', content: blocks }] }),
+    )
+    const round = book.blocks(0)
+    const flat = round.flatMap((b) => b.inlines ?? [])
+    const sub = flat.find((i) => i.sub)
+    const sup = flat.find((i) => i.sup)
+    expect(sub?.text).toBe('2')
+    expect(sup?.text).toBe('2')
+    expect(sup?.strong).toBe(true)
+  })
 })

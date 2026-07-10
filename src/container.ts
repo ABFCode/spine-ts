@@ -4,6 +4,7 @@ import { strFromU8 } from 'fflate'
 import { posixClean } from './util'
 import { parseXmlLenient, elementsByLocal, attr } from './minidom'
 import { readCentralDirectory, readEntry, type ZipEntry } from './zip'
+import type { WarningCode } from './types'
 import { ErrEmptyInput, ErrMissingContainer, ErrNoRootfile, SpineError } from './errors'
 
 // Manual UTF-16 decode (surrogate pairs survive as code units) — no
@@ -49,7 +50,7 @@ export class Archive {
   /** clean path -> central directory entry */
   private entryByClean = new Map<string, ZipEntry>()
   /** clean path -> decompressed bytes */
-  private cache = new Map<string, Uint8Array>()
+  private cache = new Map<string, Uint8Array<ArrayBuffer>>()
 
   constructor(bytes: Uint8Array, maxInflatedBytes?: number) {
     if (!bytes || bytes.byteLength === 0) throw ErrEmptyInput
@@ -71,7 +72,7 @@ export class Archive {
     return this.entryByClean.has(this.key(p))
   }
 
-  bytes(p: string): Uint8Array | undefined {
+  bytes(p: string): Uint8Array<ArrayBuffer> | undefined {
     const key = this.key(p)
     const cached = this.cache.get(key)
     if (cached) return cached
@@ -93,7 +94,7 @@ const CONTAINER_PATH = 'META-INF/container.xml'
 /** Port of parseContainer — returns cleaned OPF rootfile paths. */
 export function parseContainer(
   archive: Archive,
-  warn?: (code: string, message: string, path: string) => void,
+  warn?: (code: WarningCode, message: string, path: string) => void,
 ): string[] {
   const xml = archive.text(CONTAINER_PATH)
   if (xml === undefined) throw ErrMissingContainer

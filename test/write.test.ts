@@ -399,3 +399,191 @@ describe('bookToSpec normalizer (whole corpus)', async () => {
     })
   }
 })
+
+// R3.6 (docs/R3-data-model-review.md): a set simple metadata field is
+// authoritative for the PRIMARY refined entry; the rest of the refined
+// array survives. The Librium double-override workaround becomes obsolete.
+describe('metadata dual-layer merge', () => {
+  const spec = (metadata: EpubSpec['metadata']): EpubSpec => ({
+    metadata,
+    chapters: [{ title: 'C1', content: { text: 'body' } }],
+  })
+
+  it('title override beats a stale refined main title, keeps the subtitle', () => {
+    const book = parse(
+      writeEpub(
+        spec({
+          title: 'New Title',
+          titles: [
+            { value: 'Old Title', type: 'main' },
+            { value: 'A Subtitle', type: 'subtitle' },
+          ],
+        }),
+      ),
+    )
+    expect(book.metadata.title).toBe('New Title')
+    expect(book.metadata.titles.map((t) => t.value)).toEqual(['New Title', 'A Subtitle'])
+  })
+
+  it('description/publisher overrides replace entry 0, keep the rest', () => {
+    const book = parse(
+      writeEpub(
+        spec({
+          title: 'T',
+          description: 'edited',
+          descriptions: ['stale', 'second opinion'],
+          publisher: 'New House',
+          publishers: [{ value: 'Old House', language: 'en' }],
+        }),
+      ),
+    )
+    expect(book.metadata.descriptions.map((d) => d.value)).toEqual(['edited', 'second opinion'])
+    expect(book.metadata.publishers.map((p) => p.value)).toEqual(['New House'])
+    expect(book.metadata.publishers[0].language).toBe('en') // refinements survive
+  })
+
+  it('series override beats a stale series-typed collection (belongs-to and calibre agree)', () => {
+    const book = parse(
+      writeEpub(
+        spec({
+          title: 'T',
+          series: { name: 'Real Series', index: '2' },
+          collections: [
+            { name: 'Stale Series', type: 'series', position: '1' },
+            { name: 'A Set', type: 'set' },
+          ],
+        }),
+      ),
+    )
+    expect(book.metadata.series).toBe('Real Series')
+    expect(book.metadata.seriesIndex).toBe('2')
+    expect(book.metadata.collections.map((c) => c.name)).toContain('A Set')
+    expect(book.metadata.collections.map((c) => c.name)).not.toContain('Stale Series')
+  })
+
+  it('absent simple field defers to the refined layer (round-trip fidelity)', () => {
+    const book = parse(
+      writeEpub(
+        spec({
+          title: 'T',
+          descriptions: ['only refined'],
+        }),
+      ),
+    )
+    expect(book.metadata.descriptions.map((d) => d.value)).toEqual(['only refined'])
+  })
+})
+
+// R3 decision 9 (R2 finding 2): cover.bytes owns its path — a colliding
+// resource is replaced with a warning, so re-exporting a written book with
+// a new cover cannot throw duplicate_href.
+describe('cover replaces colliding resource', () => {
+  const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10])
+  it('replaces a resource occupying the default cover path, with a warning', () => {
+    const warnings: string[] = []
+    const bytes = writeEpub({
+      metadata: { title: 'T' },
+      chapters: [{ title: 'C1', content: { text: 'body' } }],
+      resources: [{ href: 'images/cover.png', bytes: new Uint8Array([1, 2, 3]), mediaType: 'image/png' }],
+      cover: { bytes: PNG, mediaType: 'image/png' },
+      options: { onWarning: (w) => warnings.push(`${w.code}:${w.message}`) },
+    })
+    const book = parse(bytes)
+    expect(book.cover()?.bytes.length).toBe(PNG.length)
+    expect(warnings.some((w) => w.startsWith('resource:cover replaces resource'))).toBe(true)
+  })
+
+  it('re-export of own output with a fresh cover round-trips (the Librium case)', () => {
+    const first = parse(
+      writeEpub({
+        metadata: { title: 'T' },
+        chapters: [{ title: 'C1', content: { text: 'body' } }],
+        cover: { bytes: PNG, mediaType: 'image/png' },
+      }),
+    )
+    const spec2 = bookToSpec(first)
+    spec2.cover = { bytes: PNG, mediaType: 'image/png' } // no resource pre-filtering
+    const second = parse(writeEpub(spec2))
+    expect(second.cover()?.bytes.length).toBe(PNG.length)
+    expect(second.metadata.title).toBe('T')
+  })
+
+  it('a CHAPTER on the cover path still throws duplicate_href', () => {
+    expect(() =>
+      writeEpub({
+        metadata: { title: 'T' },
+        chapters: [{ title: 'C1', content: { text: 'body' }, href: 'images/cover.jpg.xhtml' }],
+        cover: { bytes: PNG, mediaType: 'image/jpeg', href: 'images/cover.jpg.xhtml' },
+      }),
+    ).toThrowError(/chapter href must end|duplicate archive path/)
+  })
+})
+
+// Review-run regressions (R3 phase review): the merge must never mis-fire
+// on layer disagreements the PARSER itself produces.
+describe('dual-layer merge — review regressions', () => {
+  const wrap = (metadata: EpubSpec['metadata']) =>
+    parse(writeEpub({ metadata, chapters: [{ title: 'C', content: { text: 'x' } }] }))
+
+  it('a book whose main dc:title is not listed first round-trips intact', () => {
+    // parser: meta.title prefers the main-typed entry even when a
+    // collection/subtitle entry is listed first; the layers then agree, so
+    // the merge is a no-op on the bookToSpec round-trip.
+    const src = writeEpub({
+      metadata: {
+        title: 'Book One',
+        titles: [
+          { value: 'The Trilogy', type: 'collection' },
+          { value: 'Book One', type: 'main' },
+        ],
+      },
+      chapters: [{ title: 'C', content: { text: 'x' } }],
+    })
+    const book = parse(src)
+    expect(book.metadata.title).toBe('Book One')
+    const round = parse(writeEpub(bookToSpec(book)))
+    expect(round.metadata.title).toBe('Book One')
+    expect(round.metadata.titles.map((t) => t.value)).toEqual(['The Trilogy', 'Book One'])
+  })
+
+  it('all-typed non-main titles get no duplicate main entry injected', () => {
+    const book = wrap({
+      title: 'Solo Edition',
+      titles: [{ value: 'Solo Edition', type: 'edition' }],
+    })
+    expect(book.metadata.titles.length).toBe(1)
+  })
+
+  it('series rename without an index keeps the stored position', () => {
+    const book = wrap({
+      title: 'T',
+      series: { name: 'New Name' },
+      collections: [{ name: 'Old Name', type: 'series', position: '3' }],
+    })
+    expect(book.metadata.series).toBe('New Name')
+    expect(book.metadata.seriesIndex).toBe('3')
+  })
+
+  it('series does not inject a belongs-to-collection next to unrelated collections', () => {
+    const book = wrap({
+      title: 'T',
+      series: { name: 'Calibre Only', index: '2' },
+      collections: [{ name: 'A Set', type: 'set' }],
+    })
+    // series is expressed via the calibre metas; collections keep only 'A Set'
+    expect(book.metadata.collections.map((c) => c.name)).toEqual(['A Set'])
+    expect(book.metadata.series).toBe('Calibre Only')
+    expect(book.metadata.seriesIndex).toBe('2')
+  })
+
+  it('cover replacement refuses a NON-image resource at the cover path', () => {
+    expect(() =>
+      writeEpub({
+        metadata: { title: 'T' },
+        chapters: [{ title: 'C', content: { text: 'x' } }],
+        resources: [{ href: 'images/cover.jpg', bytes: new Uint8Array([1]), mediaType: 'text/css' }],
+        cover: { bytes: new Uint8Array([1, 2]), mediaType: 'image/jpeg' },
+      }),
+    ).toThrowError(/duplicate archive path/)
+  })
+})

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { parseXhtmlBlocks } from '../src/xhtml'
-import { blockToText } from '../src/chunk'
+import { blockToText, resolveTextOptions } from '../src/chunk'
 import { stableId } from '../src/util'
 import { parse } from '../src/index'
 import { simpleEpub, simpleOpf } from './helpers'
@@ -36,6 +36,7 @@ describe('blockToText concatenation', () => {
       headingMarkers: false,
       includeListMarkers: true,
       includeHorizontalRules: true,
+      imagePlaceholder: '[image]',
     }
     expect(blockToText(blocks[0], opts)).toBe('a b')
   })
@@ -53,6 +54,7 @@ describe('blockToText concatenation', () => {
       headingMarkers: true,
       includeListMarkers: true,
       includeHorizontalRules: true,
+      imagePlaceholder: '[image]',
     }
     expect(blockToText(blocks[0], opts)).toBe('## Title (sic)')
   })
@@ -104,4 +106,35 @@ describe('opf sanity for helper', () => {
     expect(book.metadata.title).toBe('Plain')
     expect(book.metadata.authors).toContain('Tester')
   })
+})
+
+// R3 decision 11 (R2 finding 6a): the alt-less image token is an option.
+describe('imagePlaceholder', () => {
+  const img = { kind: 'image' as const, src: 'x.png' }
+  const block = { kind: 'paragraph' as const, inlines: [{ kind: 'text' as const, text: 'see ' }, img] }
+  it('defaults to [image]', () => {
+    expect(blockToText(block)).toBe('see [image]')
+  })
+  it("'' drops alt-less images (search projection)", () => {
+    expect(blockToText(block, resolveTextOptions({ imagePlaceholder: '' }))).toBe('see')
+  })
+  it('alt text always wins over the placeholder', () => {
+    const withAlt = { ...block, inlines: [{ ...img, alt: 'a map' }] }
+    expect(blockToText(withAlt, resolveTextOptions({ imagePlaceholder: '' }))).toBe('a map')
+  })
+})
+
+// Review regression: a stale full-TextOptions object (untyped JS caller,
+// built against a version without imagePlaceholder) must not concatenate
+// the string "undefined" into extracted text.
+it('stale TextOptions without imagePlaceholder falls back to [image]', () => {
+  const staleOpts = {
+    preserveLineBreaks: true,
+    includeHeadings: true,
+    headingMarkers: false,
+    includeListMarkers: true,
+    includeHorizontalRules: true,
+  } as unknown as import('../src/types').TextOptions
+  const block = { kind: 'paragraph' as const, inlines: [{ kind: 'image' as const, src: 'x.png' }] }
+  expect(blockToText(block, staleOpts)).toBe('[image]')
 })

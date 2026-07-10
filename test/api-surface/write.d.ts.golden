@@ -1,8 +1,9 @@
 import { E as EpubSpec } from './model.js';
 export { C as ChapterContent, b as ChapterSpec, c as CoverSpec, R as ResourceSpec, T as TocEntrySpec, d as WriteCollection, e as WriteIdentifier, f as WriteMetaValue, W as WriteMetadata, a as WriteOptions, g as WritePerson, h as WriteTitle } from './model.js';
 import { B as Block, c as Book } from './book.js';
+export { W as Warning, y as WarningCode } from './book.js';
 
-declare function writeEpub(input: EpubSpec): Uint8Array;
+declare function writeEpub(input: EpubSpec): Uint8Array<ArrayBuffer>;
 
 interface XhtmlWriterOptions {
     title?: string;

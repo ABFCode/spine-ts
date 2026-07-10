@@ -8,7 +8,8 @@
 // whitespace between elements — `(<i>sic</i>)` stays fused because the
 // model says so, not because of markup spacing.
 import { escapeText, escapeAttr, attrs } from './escape'
-import type { Block, Inline, Table, TableCell, Figure } from '../types'
+import { isExternalHref } from '../util'
+import type { Block, Inline, StyleFlag, Table, TableCell, Figure } from '../types'
 
 export interface XhtmlWriterOptions {
   title?: string
@@ -47,7 +48,7 @@ export function textToParagraphBlocks(text: string): Block[] {
 
 /** 'text/ch1.xhtml' viewing 'images/x.png' -> '../images/x.png'. */
 export function relativizeHref(target: string, baseHref: string): string {
-  if (target === '' || /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(target) || target.startsWith('//')) {
+  if (target === '' || isExternalHref(target)) {
     return target // external scheme or empty
   }
   const hash = target.indexOf('#')
@@ -77,12 +78,22 @@ interface Ctx {
   epub2: boolean
 }
 
+// Canonical nesting, innermost first (parser accepts any order). The
+// Record makes a missing tag a compile error when STYLE_FLAGS grows —
+// forgetting it here would silently strip the new styling on write.
+const STYLE_TAG: Record<StyleFlag, string> = {
+  sub: 'sub',
+  sup: 'sup',
+  code: 'code',
+  emph: 'em',
+  strong: 'strong',
+}
+
 function styleWrap(inline: Inline, inner: string): string {
-  // canonical nesting: strong > em > code (parser accepts any order)
   let out = inner
-  if (inline.code) out = `<code>${out}</code>`
-  if (inline.emph) out = `<em>${out}</em>`
-  if (inline.strong) out = `<strong>${out}</strong>`
+  for (const flag of Object.keys(STYLE_TAG) as StyleFlag[]) {
+    if (inline[flag]) out = `<${STYLE_TAG[flag]}>${out}</${STYLE_TAG[flag]}>`
+  }
   return out
 }
 

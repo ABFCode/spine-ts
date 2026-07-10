@@ -79,7 +79,7 @@ degrade to the fallback scaffolding.
 | `spine` | reading order: `{ idRef, href, linear, properties }` |
 | `manifest` | `Map<id, ManifestItem>` with archive-resolved `path` |
 | `toc` / `landmarks` / `pageList` | normalized `TOCItem` trees |
-| `warnings` | `{ code, message, path }` non-fatal issues |
+| `warnings` | `{ code, message, path }` non-fatal issues; `code` is the typed `WarningCode` union (additions are semver-minor — default-handle unknown codes) |
 | `blocks(spineIndex)` | structured `Block[]` for one document (cached) |
 | `blocksByHref(href)` | same, by archive path |
 | `chunks(opts?)` | flat `Chunk[]` across the book (cached per options) |
@@ -87,6 +87,7 @@ degrade to the fallback scaffolding.
 | `resolveAnchor(href)` | `AnchorRef` for `path#id`, `#id`, or `id` (computes default chunking on first use) |
 | `cover()` | `{ href, contentType, bytes }` or undefined |
 | `openResource(href)` | raw bytes for any archive path |
+| `blocksInRange(start, end)` | all blocks in `[start, end)` chapter coordinates — the canonical chapter slicer |
 | `flattenToc(items)` (free function) | depth-first `FlatTOCItem[]` with `depth`/`parent` |
 
 ## Blocks and inlines
@@ -114,8 +115,16 @@ interface Inline {
   href?: string           // links; also set on images wrapped in a link
   src?: string; alt?: string // images
   emph?: boolean; strong?: boolean; code?: boolean // styling flags, combinable,
-                                                   // set only when true
+  sub?: boolean; sup?: boolean                     // set only when true
 }
+```
+
+`BlockKind`/`InlineKind` grow in **minor** versions — exhaustive switches
+need a `default:` (treat unknown blocks like paragraphs, unknown inlines
+like text runs). Blocks are JSON-safe plain data; persisting parses and
+reading them back as `Block` is supported (key them to `VERSION`, below).
+
+```ts
 ```
 
 **Whitespace contract**: inline texts carry their own separator spaces —
@@ -127,8 +136,16 @@ becomes a `'\n'` text inline.
 **Resolved references**: when blocks come from a `Book`, image `src` and
 internal link `href` values are already archive-relative
 (`OEBPS/images/map.png`, `OEBPS/text/ch2.xhtml#s2`) — pass them straight to
-`openResource()` / `resolveAnchor()`. External URLs pass through untouched.
+`openResource()` / `resolveAnchor()`. External URLs pass through untouched;
+`isExternalHref(href)` is the supported way to tell the two apart.
 (`parseXhtmlBlocks(source)` without a `baseHref` leaves references raw.)
+
+**Unmodeled content (defined behavior)**: MathML, SVG, and audio/video are
+not modeled — their text content (math identifiers/operators, SVG labels,
+media fallback prose) extracts as plain text runs and the structures are
+dropped. Ruby `<rt>`/`<rp>` annotations are dropped by design (base text
+survives). Underline/strike styling is dropped. `writing-mode` (vertical
+text) is CSS-layer and unmodeled; `book.pageProgression` is modeled.
 
 **epub:type**: blocks carry the nearest enclosing `epub:type`
 (`block.epubType === 'footnote'` for aside footnotes) and links carry their
@@ -159,6 +176,8 @@ interface TextOptions {
   headingMarkers: boolean        // default false: '## ' prefixes
   includeListMarkers: boolean    // default true: '- ' / 'N. '
   includeHorizontalRules: boolean // default true: '---'
+  imagePlaceholder: string       // default '[image]' for alt-less images;
+                                 // '' drops them (search-index projection)
 }
 
 blockToText(block, opts?)   // one block -> plain text
@@ -187,8 +206,16 @@ for (const ch of book.iterChapters()) {
   ch.text   // plain text of the chapter
   ch.start  // { spineIndex, blockIndex }
   ch.end    // exclusive
+  ch.depth  // TOC nesting depth (0 at 'spine' granularity)
+  ch.parent // index of the parent chapter, -1 at top level
 }
 ```
+
+**Position contract**: chapters tile the book — `chapters[c].end` is
+identical to `chapters[c+1].start`, the last chapter ends at the terminal
+sentinel `{ spineIndex: spine.length, blockIndex: 0 }`, and positions order
+lexicographically. Slice a chapter's content with
+`book.blocksInRange(ch.start, ch.end)`.
 
 ```ts
 interface ChapterOptions {
@@ -228,7 +255,8 @@ const bytes = writeEpub({
 })
 ```
 
-`writeEpub(spec)` is synchronous and returns a `Uint8Array`. It is
+`writeEpub(spec)` is synchronous and returns a `Uint8Array<ArrayBuffer>`
+(freshly allocated — safe as `BlobPart` and to transfer to a worker). It is
 deterministic by default: identical input produces identical bytes, including
 stable identifiers, ordering, and zip timestamps.
 
@@ -289,6 +317,19 @@ const normalizedBytes = writeEpub(spec)
 `bookToSpec` retains spine documents, resources, cover, TOC/landmarks/page
 list, reading direction, and refined metadata. The result is a clean,
 deterministic normalizer for malformed-but-readable books.
+
+**Metadata layering**: each simple field (`title`, `description`,
+`publisher`, `date`, `rights`, `language`, `series`) is authoritative for
+the PRIMARY entry of its refined array (`titles[]`, `descriptions[]`, …,
+`collections[]`); the rest of the refined entries (subtitles, extra
+descriptions) survive. So the override above just works even though
+`bookToSpec` filled `titles[]`. To clear a field entirely, clear both
+layers.
+
+**Cover replacement**: setting `cover: { bytes, mediaType }` wins over any
+RESOURCE occupying the cover's target path (the loser is dropped with a
+`resource` warning) — replacing a cover on a re-export needs no knowledge
+of the writer's default cover path.
 
 Writer errors use `SpineError` codes `invalid_spec`, `duplicate_href`,
 and `unresolved_reference`. Non-fatal resource issues are reported through

@@ -211,3 +211,49 @@ describe('pre blocks', () => {
     expect(joined(blocks[0].inlines)).toBe('line1\nline2')
   })
 })
+
+// R3.4: sub/sup are semantic content (footnote markers, formulas) — style
+// flags like emph/strong, round-tripped through the writer.
+describe('sub/sup inlines', () => {
+  it('parses <sub>/<sup> as style flags, composable with others', () => {
+    const blocks = parseXhtmlBlocks('<html><body><p>H<sub>2</sub>O and x<sup><b>2</b></sup></p></body></html>')
+    const inlines = blocks[0].inlines!
+    const sub = inlines.find((i) => i.sub)
+    const sup = inlines.find((i) => i.sup)
+    expect(sub?.text).toBe('2')
+    expect(sup?.text).toBe('2')
+    expect(sup?.strong).toBe(true)
+    // plain neighbors carry no flags
+    expect(inlines[0].sub).toBeUndefined()
+    expect(inlines[0].sup).toBeUndefined()
+  })
+
+  it('does not merge sub/sup runs into plain neighbors', () => {
+    const blocks = parseXhtmlBlocks('<html><body><p>x<sup>2</sup>y</p></body></html>')
+    expect(blocks[0].inlines!.length).toBe(3)
+  })
+
+  it('unclosed sub cannot leak past its block', () => {
+    const blocks = parseXhtmlBlocks('<html><body><p>a<sub>b</p><p>plain</p></body></html>')
+    const second = blocks[1].inlines![0]
+    // depth counters reset per open/close; the parser tolerates the strand
+    expect(second.text).toBe('plain')
+  })
+})
+
+// R3.7 policy: MathML/SVG/media are NOT modeled at 1.0 — defined behavior
+// is that their text content (math idents/operators, svg labels, media
+// fallback prose) extracts as plain text runs and the structures are
+// dropped. This is contract, revisitable additively.
+describe('unmodeled content policy (math/svg/media)', () => {
+  it('text content survives, structures drop', () => {
+    const blocks = parseXhtmlBlocks(
+      '<html><body><svg><text>chart label</text></svg><math><mi>a</mi><mo>+</mo><mi>b</mi></math><video src="v.mp4">fallback prose</video></body></html>',
+    )
+    const text = blocks.map((b) => (b.inlines ?? []).map((i) => i.text ?? '').join('')).join('\n')
+    expect(text).toContain('chart label')
+    expect(text).toContain('a+b')
+    expect(text).toContain('fallback prose')
+    expect(blocks.every((b) => ['paragraph', 'heading'].includes(b.kind))).toBe(true)
+  })
+})

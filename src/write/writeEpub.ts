@@ -5,6 +5,7 @@ import { buildOpf, OPF_PATH, NAV_HREF, NCX_HREF } from './opfWriter'
 import { buildTocEntries, buildNavDoc, buildNcx } from './navWriter'
 import { resolveSpec, type EpubSpec, type ResolvedChapter } from './model'
 import { parseXhtmlBlocks } from '../xhtml'
+import { isExternalHref } from '../util'
 import type { Block } from '../types'
 
 const CONTAINER_XML = `<?xml version="1.0" encoding="UTF-8"?>
@@ -54,7 +55,7 @@ function chapterXhtml(
 }
 
 /** Build a complete EPUB archive from the spec. Throws SpineError('invalid_spec'|...) on bad input. */
-export function writeEpub(input: EpubSpec): Uint8Array {
+export function writeEpub(input: EpubSpec): Uint8Array<ArrayBuffer> {
   const spec = resolveSpec(input)
 
   const toc = buildTocEntries(spec)
@@ -72,7 +73,7 @@ export function writeEpub(input: EpubSpec): Uint8Array {
       for (const inline of [...(b.inlines ?? []), ...(b.figure?.images ?? [])]) {
         if (inline.kind !== 'image') continue
         const src = inline.src ?? ''
-        if (src === '' || /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(src) || src.startsWith('//')) continue
+        if (src === '' || isExternalHref(src)) continue
         if (!resourceHrefs.has(src)) {
           spec.warn('resource', `image ${src} referenced by "${ch.title}" is not among resources`, ch.href)
         }
@@ -106,5 +107,7 @@ export function writeEpub(input: EpubSpec): Uint8Array {
     files[r.href] = entry(r.bytes)
   }
 
-  return zipSync(files)
+  // fflate's typings predate generic typed arrays; zipSync's output is
+  // freshly allocated (ArrayBuffer-backed).
+  return zipSync(files) as Uint8Array<ArrayBuffer>
 }

@@ -1,4 +1,5 @@
 import { W as Warning, c as Book } from './book.js';
+export { y as WarningCode } from './book.js';
 import { W as WriteMetadata, a as WriteOptions, E as EpubSpec } from './model.js';
 
 type TextInput = string | Uint8Array | TextPart[];
@@ -68,8 +69,8 @@ interface Segment {
     level?: number;
 }
 
-declare function textToEpub(input: TextInput, opts?: TextIngestOptions): Uint8Array;
+declare function textToEpub(input: TextInput, opts?: TextIngestOptions): Uint8Array<ArrayBuffer>;
 
 declare function textToBook(input: TextInput, opts?: TextIngestOptions): Book;
 
-export { BUILTIN_RULES, type ChapterMode, type HeadingRule, MD_HEADING_RULE, type Segment, type TextIngestOptions, type TextInput, type TextPart, textToBook, textToEpub, textToSpec };
+export { BUILTIN_RULES, type ChapterMode, type HeadingRule, MD_HEADING_RULE, type Segment, type TextIngestOptions, type TextInput, type TextPart, Warning, textToBook, textToEpub, textToSpec };

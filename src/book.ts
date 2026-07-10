@@ -9,7 +9,7 @@ import {
   resolveTextOptions,
   DEFAULT_TEXT_OPTIONS,
 } from './chunk'
-import { iterChaptersOf } from './chapters'
+import { iterChaptersOf, blocksInRangeOf } from './chapters'
 import { parseXhtmlBlocks } from './xhtml'
 import { findUnknownEntities } from './entities'
 import {
@@ -33,6 +33,7 @@ import type {
   Block,
   Chapter,
   ChapterOptions,
+  ChapterPosition,
   Chunk,
   ChunkingOptions,
   Cover,
@@ -41,6 +42,7 @@ import type {
   SpineItem,
   TOCItem,
   Warning,
+  WarningCode,
 } from './types'
 
 export interface FallbackPolicy {
@@ -99,12 +101,14 @@ export class Book {
   private chunksCache = new Map<string, Chunk[]>()
   private blockCache = new Map<string, Block[]>()
 
+  /** @internal Construct via `parse()` (or `textToBook()`) — this signature
+   *  may change in a minor release (the planned Source seam). */
   constructor(archive: Archive, cfg: Config) {
     this.archive = archive
     this.cfg = cfg
   }
 
-  warn(code: string, message: string, path = ''): void {
+  warn(code: WarningCode, message: string, path = ''): void {
     this.warnings.push({ code, message, path })
   }
 
@@ -112,9 +116,18 @@ export class Book {
     return splitHrefAnchor(href)[0]
   }
 
-  openResource(href: string): Uint8Array | undefined {
+  openResource(href: string): Uint8Array<ArrayBuffer> | undefined {
     if (!href) return undefined
     return this.archive.bytes(this.cleanHref(href))
+  }
+
+  /**
+   * All blocks in `[start, end)` (chapter coordinates, end exclusive) —
+   * the canonical way to get a chapter's content:
+   * `book.blocksInRange(ch.start, ch.end)`.
+   */
+  blocksInRange(start: ChapterPosition, end: ChapterPosition): Block[] {
+    return blocksInRangeOf({ spine: this.spine, blocks: (i) => this.blocks(i) }, start, end)
   }
 
   blocks(spineIndex: number): Block[] {

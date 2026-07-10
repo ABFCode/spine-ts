@@ -1,5 +1,5 @@
 // Chunk generation, block→text extraction, and anchor-map building.
-import { anchorKey, stableId, trimTrailing, collapseSpacesAroundNewlines } from './util'
+import { anchorKey, isExternalHref, stableId, trimTrailing, collapseSpacesAroundNewlines } from './util'
 import type {
   AnchorRef,
   Block,
@@ -18,6 +18,7 @@ export const DEFAULT_TEXT_OPTIONS: TextOptions = {
   headingMarkers: false,
   includeListMarkers: true,
   includeHorizontalRules: true,
+  imagePlaceholder: '[image]',
 }
 
 /** Fill unset text-option fields with the defaults. */
@@ -29,7 +30,9 @@ const encoder = new TextEncoder()
 const byteLen = (s: string): number => encoder.encode(s).length
 
 function inlineToText(inline: Inline, opts: TextOptions): string {
-  if (inline.kind === 'image') return inline.alt ? inline.alt : '[image]'
+  // `?? '[image]'`: a stale full-TextOptions object from an untyped (JS)
+  // caller predates the field — never concatenate the string "undefined".
+  if (inline.kind === 'image') return inline.alt ? inline.alt : (opts.imagePlaceholder ?? '[image]')
   if (inline.text === '\n' && !opts.preserveLineBreaks) return ' '
   return inline.text ?? ''
 }
@@ -209,7 +212,7 @@ export function resolveTocAnchors(
     if (item.href) {
       const [base, frag] = splitFragment(item.href)
       if (frag) {
-        if (base.includes('://') || base.startsWith('data:')) {
+        if (isExternalHref(base)) {
           // external, skip
         } else {
           const byKey = anchors.get(anchorKey(base, frag))

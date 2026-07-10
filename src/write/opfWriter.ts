@@ -1,6 +1,7 @@
 // ResolvedSpec -> OPF package document (EPUB3 with EPUB2 compat metadata).
 import { escapeText, escapeAttr } from './escape'
 import { contentTypeFromHref } from '../util'
+import { metaValue } from './model'
 import type { ResolvedSpec, WriteMetaValue, WritePerson } from './model'
 
 // The OPF, nav, and NCX live at the archive ROOT so manifest/nav hrefs are
@@ -12,10 +13,6 @@ export const NCX_HREF = 'toc.ncx'
 
 function person(p: string | WritePerson): WritePerson {
   return typeof p === 'string' ? { name: p } : p
-}
-
-function metaValue(value: string | WriteMetaValue): WriteMetaValue {
-  return typeof value === 'string' ? { value } : value
 }
 
 export function buildOpf(spec: ResolvedSpec): string {
@@ -54,7 +51,9 @@ export function buildOpf(spec: ResolvedSpec): string {
     refine(id, 'identifier-type', ident.scheme)
   }
 
-  const titles = m.titles && m.titles.length > 0 ? m.titles : [{ value: m.title, type: 'main' }]
+  // resolveSpec materialized every dual-layer pair into its refined array
+  // (materializeRefined) — this writer reads exactly one layer, no fallbacks.
+  const titles = m.titles ?? []
   titles.forEach((t, i) => {
     const id = `title${i + 1}`
     const lang = t.language ? ` xml:lang="${escapeAttr(t.language)}"` : ''
@@ -83,17 +82,15 @@ export function buildOpf(spec: ResolvedSpec): string {
   people(m.authors, 'creator')
   people(m.contributors, 'contributor')
 
-  for (const lang of m.languages && m.languages.length > 0 ? m.languages : [m.language]) {
+  for (const lang of m.languages ?? []) {
     push(`<dc:language>${escapeText(lang)}</dc:language>`)
   }
   const emitValues = (
     tag: 'publisher' | 'date' | 'description' | 'subject' | 'rights',
     entries: (string | WriteMetaValue)[] | undefined,
-    fallback: string | undefined,
     typeProperty?: string,
   ) => {
-    const selected = entries && entries.length > 0 ? entries : fallback ? [fallback] : []
-    selected.forEach((raw, i) => {
+    ;(entries ?? []).forEach((raw, i) => {
       const value = metaValue(raw)
       const id = `${tag}${i + 1}`
       const lang = value.language ? ` xml:lang="${escapeAttr(value.language)}"` : ''
@@ -111,19 +108,14 @@ export function buildOpf(spec: ResolvedSpec): string {
       extraRefinements(id, value.properties)
     })
   }
-  emitValues('publisher', m.publishers, m.publisher)
-  emitValues('date', m.dates, m.date, 'date-type')
-  emitValues('description', m.descriptions, m.description)
-  emitValues('subject', m.subjects, undefined)
-  emitValues('rights', m.rightsEntries, m.rights)
+  emitValues('publisher', m.publishers)
+  emitValues('date', m.dates, 'date-type')
+  emitValues('description', m.descriptions)
+  emitValues('subject', m.subjects)
+  emitValues('rights', m.rightsEntries)
   if (!epub2) push(`<meta property="dcterms:modified">${escapeText(m.modified)}</meta>`)
 
-  const collections =
-    m.collections && m.collections.length > 0
-      ? m.collections
-      : m.series
-        ? [{ name: m.series.name, type: 'series', position: m.series.index }]
-        : []
+  const collections = m.collections ?? []
   if (!epub2) {
     collections.forEach((collection, i) => {
       const id = `collection${i + 1}`

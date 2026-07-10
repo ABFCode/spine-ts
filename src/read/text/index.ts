@@ -13,9 +13,11 @@ export { BUILTIN_RULES, MD_HEADING_RULE } from './rules'
 export type { HeadingRule } from './rules'
 export type { Segment } from './split'
 export type { TextInput, TextPart } from './input'
+// TextIngestOptions.onWarning is typed with these — name them from this subpath
+export type { Warning, WarningCode } from '../../types'
 
 /** Ingest text and write it straight to EPUB bytes. */
-export function textToEpub(input: TextInput, opts?: TextIngestOptions): Uint8Array {
+export function textToEpub(input: TextInput, opts?: TextIngestOptions): Uint8Array<ArrayBuffer> {
   return writeEpub(textToSpec(input, opts))
 }
 

@@ -1,5 +1,69 @@
 # Changelog
 
+## Unreleased
+
+The data-model review (docs/R3-data-model-review.md): every exported type
+walked, eight shape decisions recorded and implemented while pre-1.0 changes
+are still free, plus the friction found by dogfooding in Librium
+(docs/R2-librium-findings.md).
+
+### Changed (breaking, pre-1.0)
+
+- **`Warning.code` is a typed union** (`WarningCode`, 18 codes) instead of
+  bare `string` — the same contract errors already had. Codes are semver:
+  additions minor, renames major; handle unknown codes as advisory strings.
+- **`Chapter` gained `depth`/`parent`** (TOC hierarchy; `0`/`-1` at spine
+  granularity) — breaking only for code constructing `Chapter` values by hand.
+- **`TextOptions` gained required `imagePlaceholder`** (default `'[image]'`,
+  behavior unchanged; `''` drops alt-less images — the search-index
+  projection). Only literal `TextOptions` objects need the new field;
+  `resolveTextOptions`/defaults absorb it.
+- **Simple metadata fields are authoritative in the writer.** When a
+  dual-layer pair disagrees (`title` vs `titles[]`, `description` vs
+  `descriptions[]`, `series` vs `collections[]`, …), the simple field wins
+  for the PRIMARY entry (main title, entry 0, the series-typed collection)
+  and the rest of the refined array survives. Overriding
+  `spec.metadata.title` after `bookToSpec` now just works. Round-trips
+  without overrides are unchanged.
+- **`cover.bytes` owns its path.** An IMAGE resource colliding with the
+  cover's target href is replaced in place (with a `resource` warning)
+  instead of throwing `duplicate_href` — re-exporting a written book with a
+  fresh cover no longer requires knowing the writer's default cover path.
+  Anything non-image at that path still throws.
+- **`metadata.title` prefers the main-typed `dc:title`** instead of blindly
+  taking the first one — a book listing its collection/subtitle first now
+  reports the actual title (and keeps the simple/refined layers agreeing,
+  which the writer merge above relies on).
+- **`metadata.series`/`seriesIndex` come from ONE collection** — the first
+  `series`-typed `belongs-to-collection`, else the first untyped one, else
+  the calibre metas. Typed non-series collections (`set`, …) no longer leak
+  their name or group-position into the series fields.
+- **Internal href resolution is scheme-based.** Any `scheme:`-prefixed href
+  (`tel:`, `urn:`, custom schemes) now passes through as external instead of
+  being mangled into a fake archive path. The trade-off: an OCF-illegal
+  colon-in-first-segment filename no longer resolves — spec-conformant
+  readers reject those hrefs anyway.
+
+### Added
+
+- `sub`/`sup` inline style flags, round-tripped (parser ⇄ writer). Plain-text
+  extraction still concatenates (`x<sup>2</sup>` → "x2").
+- `Book.blocksInRange(start, end)` — the canonical chapter-coordinate slicer,
+  and the documented **tiling contract** on `ChapterPosition`: chapters
+  partition the book half-open, `end === next.start`, terminal sentinel
+  `{spine.length, 0}`.
+- `isExternalHref(href)` — the supported internal-vs-external test for
+  hrefs/srcs (internal ones are archive-root-relative canonical paths, now
+  documented on the types).
+- Producer byte outputs (`writeEpub`, `textToEpub`, `Book.openResource`,
+  `Cover.bytes`) are typed `Uint8Array<ArrayBuffer>` — no more casts for
+  `BlobPart` or worker transfer.
+- Growth-policy docs on `BlockKind`/`InlineKind`/`WarningCode` (unions grow
+  in minors; default-handle unknown members) and a defined-behavior policy
+  for MathML/SVG/media (text content extracts, structures drop), both tested.
+- `Book` construction documented as internal (`parse()`/`textToBook()` are
+  the doors; the constructor may change in a minor for the AZW3 Source seam).
+
 ## 0.10.0 - 2026-07-10
 
 The hardening release: everything found by the pre-1.0 verification milestone

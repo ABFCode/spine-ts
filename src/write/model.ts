@@ -3,7 +3,7 @@
 // convention the parser emits), so bookToSpec output plugs straight in.
 import { SpineError } from '../errors'
 import { contentTypeFromHref, stableId } from '../util'
-import type { Block, Warning } from '../types'
+import type { Block, Warning, WarningCode } from '../types'
 
 export interface WriteMetaValue {
   value: string
@@ -46,6 +46,16 @@ export interface WriteCollection {
   position?: string
 }
 
+/**
+ * Metadata comes in dual layers: a SIMPLE field (`title`, `description`,
+ * `publisher`, `date`, `rights`, `language`, `series`) and a REFINED array
+ * (`titles`, `descriptions`, …) for multi-entry fidelity. When both are set,
+ * the simple field is authoritative for the primary entry (the `main` title,
+ * entry 0 of the others, the `series`-typed collection) and the refined
+ * array contributes the rest — so overriding `title` on a `bookToSpec` spec
+ * just works, subtitles included. To CLEAR a field, clear both layers:
+ * an absent simple field defers entirely to the refined array.
+ */
 export interface WriteMetadata {
   title: string
   titles?: WriteTitle[]
@@ -186,7 +196,7 @@ export interface ResolvedSpec {
   prettyPrint: boolean
   compressionLevel: number
   viewport?: { width: number; height: number }
-  warn: (code: string, message: string, path?: string) => void
+  warn: (code: WarningCode, message: string, path?: string) => void
 }
 
 const DETERMINISTIC_MODIFIED = '2000-01-01T00:00:00Z'
@@ -228,6 +238,92 @@ function values(value: string | string[] | undefined): string[] {
   return Array.isArray(value) ? value : [value]
 }
 
+/** Normalize a `string | WriteMetaValue` entry (shared with the OPF writer;
+ *  `withValue` below is its write-side counterpart for the merge). */
+export function metaValue(raw: string | WriteMetaValue): WriteMetaValue {
+  return typeof raw === 'string' ? { value: raw } : raw
+}
+const withValue = <T extends string | WriteMetaValue>(e: T, v: string): T =>
+  (typeof e === 'string' ? v : { ...(e as WriteMetaValue), value: v }) as T
+
+/**
+ * Decision R3.6 (docs/R3-data-model-review.md): a set simple field is
+ * authoritative for the PRIMARY entry of its refined array; the rest of the
+ * array survives. The parser keeps the layers' primaries in agreement
+ * (meta.title prefers the main-typed dc:title), so bookToSpec round-trips
+ * are no-ops — this only bites when a consumer overrides one layer, which
+ * previously lost silently to the other.
+ */
+function applySimpleOverrides(m: WriteMetadata): WriteMetadata {
+  const out = { ...m }
+  // primary title: the 'main'-typed entry, else the first untyped one. A
+  // title already present ANYWHERE in the array is represented — never
+  // rewrite or duplicate it (all-typed non-main arrays stay untouched).
+  if (out.titles && out.titles.length > 0 && !out.titles.some((t) => t.value === out.title)) {
+    let at = out.titles.findIndex((t) => t.type === 'main')
+    if (at === -1) at = out.titles.findIndex((t) => !t.type)
+    if (at === -1) {
+      out.titles = [{ value: out.title, type: 'main' }, ...out.titles]
+    } else {
+      out.titles = out.titles.map((t, i) => (i === at ? { ...t, value: out.title } : t))
+    }
+  }
+  const overrideFirst = <T extends string | WriteMetaValue>(
+    simple: string | undefined,
+    entries?: T[],
+  ): T[] | undefined => {
+    if (!simple || !entries || entries.length === 0) return entries
+    if (metaValue(entries[0]).value === simple) return entries
+    return [withValue(entries[0], simple), ...entries.slice(1)]
+  }
+  out.descriptions = overrideFirst(out.description, out.descriptions)
+  out.publishers = overrideFirst(out.publisher, out.publishers)
+  out.dates = overrideFirst(out.date, out.dates)
+  out.rightsEntries = overrideFirst(out.rights, out.rightsEntries)
+  out.languages = overrideFirst(out.language, out.languages)
+  // series overrides an EXISTING series-typed collection; when none exists
+  // the series is already expressed (calibre metas + the collections-empty
+  // materialization below), and injecting one would add a belongs-to-
+  // collection element that pure round-trips never had. `position` survives
+  // a rename unless the override restates the index.
+  if (out.series && out.collections && out.collections.length > 0) {
+    const at = out.collections.findIndex((c) => c.type === 'series')
+    if (at !== -1) {
+      const cur = out.collections[at]
+      const next = {
+        ...cur,
+        name: out.series.name,
+        ...(out.series.index !== undefined ? { position: out.series.index } : {}),
+      }
+      if (next.name !== cur.name || next.position !== cur.position) {
+        out.collections = out.collections.map((c, i) => (i === at ? next : c))
+      }
+    }
+  }
+  return out
+}
+
+/**
+ * After the identifier is derived (identifiers are stable across this),
+ * materialize each dual-layer pair into its refined array so the OPF writer
+ * reads exactly ONE layer — the fallback rules live here and nowhere else.
+ */
+function materializeRefined(m: WriteMetadata, language: string): WriteMetadata {
+  const out = { ...m }
+  if (!out.titles || out.titles.length === 0) out.titles = [{ value: out.title, type: 'main' }]
+  if (!out.languages || out.languages.length === 0) out.languages = [language]
+  const lift = (entries: (string | WriteMetaValue)[] | undefined, simple: string | undefined) =>
+    entries && entries.length > 0 ? entries : simple ? [simple] : []
+  out.descriptions = lift(out.descriptions, out.description)
+  out.publishers = lift(out.publishers, out.publisher)
+  out.dates = lift(out.dates, out.date)
+  out.rightsEntries = lift(out.rightsEntries, out.rights)
+  if ((!out.collections || out.collections.length === 0) && out.series) {
+    out.collections = [{ name: out.series.name, type: 'series', position: out.series.index }]
+  }
+  return out
+}
+
 export function resolveSpec(spec: EpubSpec): ResolvedSpec {
   if (!spec || typeof spec !== 'object') invalid('spec must be an object')
   if (!spec.metadata || !spec.metadata.title || spec.metadata.title.trim() === '') {
@@ -238,7 +334,7 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
   }
 
   const onWarning = spec.options?.onWarning
-  const warn = (code: string, message: string, path = '') => {
+  const warn = (code: WarningCode, message: string, path = '') => {
     onWarning?.({ code, message, path })
   }
 
@@ -295,10 +391,24 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
       const ext = mediaType === 'image/png' ? 'png' : mediaType === 'image/gif' ? 'gif' : 'jpg'
       coverHref = spec.cover.href ?? `images/cover.${ext}`
       if (seenHrefs.has(coverHref)) {
-        throw new SpineError('duplicate_href', `duplicate archive path: ${coverHref}`)
+        // cover.bytes is the authoritative claimant of its own path: a
+        // colliding IMAGE resource (e.g. the source cover surviving
+        // bookToSpec on a rewrite round-trip) is replaced IN PLACE (order
+        // preserved), so "swap the cover" needs no knowledge of the default
+        // path. Anything else there — a chapter, a stylesheet — is a real
+        // authoring error and still throws.
+        const at = resources.findIndex(
+          (r) => r.href === coverHref && (r.mediaType ?? '').startsWith('image/'),
+        )
+        if (at === -1) {
+          throw new SpineError('duplicate_href', `duplicate archive path: ${coverHref}`)
+        }
+        warn('resource', `cover replaces resource at ${coverHref}`, coverHref)
+        resources[at] = { href: coverHref, bytes: spec.cover.bytes, mediaType }
+      } else {
+        seenHrefs.add(coverHref)
+        resources.push({ href: coverHref, bytes: spec.cover.bytes, mediaType })
       }
-      seenHrefs.add(coverHref)
-      resources.push({ href: coverHref, bytes: spec.cover.bytes, mediaType })
     } else if (spec.cover.href) {
       coverHref = spec.cover.href
       if (!resources.some((r) => r.href === coverHref)) {
@@ -325,7 +435,7 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
   }
 
   const deterministic = spec.options?.deterministic !== false
-  const metadata = { ...spec.metadata }
+  const metadata = applySimpleOverrides(spec.metadata)
   const properties = { ...(metadata.properties ?? {}) }
   const accessibility = spec.options?.accessibility
   const addAccessibility = (property: string, value: string | string[] | undefined) => {
@@ -371,7 +481,7 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
   }
 
   return {
-    metadata: { ...metadata, title: metadata.title, language, modified },
+    metadata: { ...materializeRefined(metadata, language), language, modified },
     identifier,
     viewport,
     chapters: flat,

@@ -1,18 +1,3 @@
-declare class Archive {
-    readonly names: string[];
-    private data;
-    private maxInflatedBytes?;
-
-    private entryByClean;
-
-    private cache;
-    constructor(bytes: Uint8Array, maxInflatedBytes?: number);
-    private key;
-    has(p: string): boolean;
-    bytes(p: string): Uint8Array | undefined;
-    text(p: string): string | undefined;
-}
-
 interface Metadata {
     title: string;
     titles: MetaValue[];
@@ -42,7 +27,8 @@ interface CoverInfo {
     contentType: string;
 }
 interface Cover extends CoverInfo {
-    bytes: Uint8Array;
+
+    bytes: Uint8Array<ArrayBuffer>;
 }
 interface Identifier {
     id: string;
@@ -68,13 +54,16 @@ interface Collection {
 }
 interface ManifestItem {
     id: string;
+
     href: string;
     mediaType: string;
     properties: string[];
+
     path: string;
 }
 interface SpineItem {
     idRef: string;
+
     href: string;
     linear: boolean;
     properties: string[];
@@ -82,6 +71,7 @@ interface SpineItem {
 interface TOCItem {
     id: string;
     label: string;
+
     href: string;
     children: TOCItem[];
     target?: AnchorRef;
@@ -101,11 +91,14 @@ interface AnchorRef {
     offset: number;
     href: string;
 }
+
+type WarningCode = 'container' | 'opf' | 'spine' | 'toc' | 'metadata' | 'content' | 'entity' | 'resource' | 'drm' | 'viewport' | 'boilerplate_stripped' | 'chapter_break' | 'no_chapter_breaks' | 'empty_part' | 'title_defaulted' | 'title_derived' | 'truncated_utf16' | 'weak_rule_skipped';
 interface Warning {
-    code: string;
+    code: WarningCode;
     message: string;
     path: string;
 }
+
 type BlockKind = 'paragraph' | 'heading' | 'list_item' | 'blockquote' | 'pre' | 'hr' | 'table' | 'figure';
 
 type InlineKind = 'text' | 'link' | 'image';
@@ -127,16 +120,24 @@ interface Block {
         dir?: string;
     };
 }
+
+declare const STYLE_FLAGS: readonly ["emph", "strong", "code", "sub", "sup"];
+type StyleFlag = (typeof STYLE_FLAGS)[number];
 interface Inline {
     kind: InlineKind;
     text?: string;
+
     href?: string;
+
     src?: string;
     alt?: string;
 
     emph?: boolean;
     strong?: boolean;
     code?: boolean;
+
+    sub?: boolean;
+    sup?: boolean;
 
     epubType?: string;
 }
@@ -171,6 +172,8 @@ interface TextOptions {
     includeListMarkers: boolean;
 
     includeHorizontalRules: boolean;
+
+    imagePlaceholder: string;
 }
 type ChunkingMode = 'paragraph' | 'size';
 interface ChunkingOptions {
@@ -201,6 +204,10 @@ interface Chapter {
     title: string;
 
     href: string;
+
+    depth: number;
+
+    parent: number;
     start: ChapterPosition;
 
     end: ChapterPosition;
@@ -217,6 +224,21 @@ interface Chunk {
     endOffset: number;
     anchors: string[];
     blocks: Block[];
+}
+
+declare class Archive {
+    readonly names: string[];
+    private data;
+    private maxInflatedBytes?;
+
+    private entryByClean;
+
+    private cache;
+    constructor(bytes: Uint8Array, maxInflatedBytes?: number);
+    private key;
+    has(p: string): boolean;
+    bytes(p: string): Uint8Array<ArrayBuffer> | undefined;
+    text(p: string): string | undefined;
 }
 
 interface FallbackPolicy {
@@ -253,10 +275,13 @@ declare class Book {
     private cfg;
     private chunksCache;
     private blockCache;
+
     constructor(archive: Archive, cfg: Config);
-    warn(code: string, message: string, path?: string): void;
+    warn(code: WarningCode, message: string, path?: string): void;
     private cleanHref;
-    openResource(href: string): Uint8Array | undefined;
+    openResource(href: string): Uint8Array<ArrayBuffer> | undefined;
+
+    blocksInRange(start: ChapterPosition, end: ChapterPosition): Block[];
     blocks(spineIndex: number): Block[];
     blocksByHref(href: string): Block[];
     cover(): Cover | undefined;
@@ -276,4 +301,4 @@ declare class Book {
 
 declare function parse(bytes: Uint8Array, opts?: Partial<Config>): Book;
 
-export { type AnchorRef as A, type Block as B, type Chapter as C, type FlatTOCItem as F, type Identifier as I, type ManifestItem as M, type SpineItem as S, type TOCItem as T, type Warning as W, type TextOptions as a, type BlockKind as b, Book as c, type ChapterOptions as d, type ChapterPosition as e, type ChapterTitleSource as f, type Chunk as g, type ChunkingMode as h, type ChunkingOptions as i, type Collection as j, type Config as k, type Cover as l, type CoverInfo as m, type FallbackPolicy as n, type Figure as o, type Inline as p, type InlineKind as q, type MetaValue as r, type Metadata as s, type Table as t, type TableCell as u, type TableRow as v, parse as w };
+export { type AnchorRef as A, type Block as B, type Chapter as C, type FlatTOCItem as F, type Identifier as I, type ManifestItem as M, STYLE_FLAGS as S, type TOCItem as T, type Warning as W, type TextOptions as a, type BlockKind as b, Book as c, type ChapterOptions as d, type ChapterPosition as e, type ChapterTitleSource as f, type Chunk as g, type ChunkingMode as h, type ChunkingOptions as i, type Collection as j, type Config as k, type Cover as l, type CoverInfo as m, type FallbackPolicy as n, type Figure as o, type Inline as p, type InlineKind as q, type MetaValue as r, type Metadata as s, type SpineItem as t, type StyleFlag as u, type Table as v, type TableCell as w, type TableRow as x, type WarningCode as y, parse as z };

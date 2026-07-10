@@ -135,7 +135,7 @@ export function readEntry(
   data: Uint8Array,
   entry: ZipEntry,
   maxInflated: number = MAX_INFLATED_BYTES,
-): Uint8Array | undefined {
+): Uint8Array<ArrayBuffer> | undefined {
   const p = entry.offset
   if (p + 30 > data.length || u32(data, p) !== LOCAL_SIG) return undefined
   const nameLen = u16(data, p + 26)
@@ -150,7 +150,7 @@ export function readEntry(
   // attack. The cap is enforced on the actual decompressed stream — no
   // reliance on the (untrustworthy) declared size — so honest entries
   // inflate in full while a bomb is abandoned the moment it overruns.
-  const parts: Uint8Array[] = []
+  const parts: Uint8Array<ArrayBuffer>[] = []
   let total = 0
   let overflow = false
   try {
@@ -160,7 +160,9 @@ export function readEntry(
         overflow = true
         return
       }
-      parts.push(chunk)
+      // fflate's typings predate generic typed arrays; its chunks are
+      // freshly allocated (ArrayBuffer-backed).
+      parts.push(chunk as Uint8Array<ArrayBuffer>)
     })
     inflate.push(raw, true)
   } catch {

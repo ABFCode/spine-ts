@@ -9,7 +9,7 @@ import { collectWarnings as collect } from './helpers'
 
 const warnSink = () => {
   const warnings: Warning[] = []
-  return { warnings, warn: (code: string, message: string, path = '') => warnings.push({ code, message, path }) }
+  return { warnings, warn: (code: Warning['code'], message: string, path = '') => warnings.push({ code, message, path }) }
 }
 const titles = (spec: { chapters: { title: string }[] }) => spec.chapters.map((c) => c.title)
 

@@ -4,7 +4,7 @@ import { walkHtml } from './tokenizer'
 import { parseXmlLenient, childByLocal, childrenByLocal, elementsByLocal, textOf, type XElement } from './minidom'
 import { SpineError } from './errors'
 import { posixDir, resolvePath, stableId } from './util'
-import type { FlatTOCItem, ManifestItem, TOCItem } from './types'
+import type { FlatTOCItem, ManifestItem, TOCItem, WarningCode } from './types'
 import type { Archive } from './container'
 
 export interface NavData {
@@ -37,7 +37,7 @@ export function resolveTocPath(manifest: Map<string, ManifestItem>, spineToc: st
 export function parseToc(
   archive: Archive,
   tocPath: string,
-  warn?: (code: string, message: string, path: string) => void,
+  warn?: (code: WarningCode, message: string, path: string) => void,
 ): NavData {
   const data = archive.text(tocPath)
   if (data === undefined) throw new Error('toc not found in archive: ' + tocPath)

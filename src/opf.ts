@@ -8,6 +8,7 @@ import type {
   Metadata,
   MetaValue,
   SpineItem,
+  WarningCode,
 } from './types'
 
 export interface OpfData {
@@ -73,7 +74,7 @@ function mkMeta(id: string, value: string, lang = '', fileAs = '', role = ''): M
  */
 export function parseOpf(
   xmlText: string,
-  warn?: (code: string, message: string) => void,
+  warn?: (code: WarningCode, message: string) => void,
 ): OpfData | null {
   const { root, errors } = parseXmlLenient(xmlText)
   if (!root) return null
@@ -207,7 +208,6 @@ export function parseOpf(
               const col: Collection = { id: idAttr, name: text, type: '', position: '' }
               meta.collections.push(col)
               if (idAttr) collectionTargets.set(idAttr, col)
-              if (!meta.series) meta.series = text
             }
             break
           }
@@ -272,6 +272,12 @@ export function parseOpf(
   }
 
   applyRefinements(metaTargets, identifierTargets, collectionTargets, refinements, meta)
+  // The MAIN dc:title is the book's title even when it isn't listed first —
+  // title-type refinements only bind in applyRefinements, so pick here (the
+  // simple/refined layers must agree on the primary or writer round-trips
+  // through bookToSpec would mis-merge).
+  const mainTitle = meta.titles.find((t) => t.scheme === 'main')
+  if (mainTitle) meta.title = mainTitle.value
   // calibre series only when EPUB3 belongs-to-collection didn't provide one
   if (!meta.series && calibreSeries) meta.series = calibreSeries
   if (!meta.seriesIndex && calibreSeriesIndex) meta.seriesIndex = calibreSeriesIndex
@@ -293,15 +299,18 @@ function applyRefinements(
     const col = collectionTargets.get(id)
     if (col) {
       if (props['collection-type']) col.type = props['collection-type']
-      if (props['group-position']) {
-        col.position = props['group-position']
-        if (!meta.seriesIndex) meta.seriesIndex = props['group-position']
-      }
+      if (props['group-position']) col.position = props['group-position']
     }
   }
-  for (const col of meta.collections) {
-    if (col.type === 'series' && !meta.series) meta.series = col.name
-    if (col.type === 'series' && !meta.seriesIndex) meta.seriesIndex = col.position
+  // series/seriesIndex come from ONE collection: the first series-typed
+  // entry, else the first untyped one (bare belongs-to-collection is a de
+  // facto series in the wild). Typed non-series collections ('set', ...)
+  // never leak into the series fields.
+  const seriesCol =
+    meta.collections.find((c) => c.type === 'series') ?? meta.collections.find((c) => !c.type)
+  if (seriesCol) {
+    if (!meta.series) meta.series = seriesCol.name
+    if (!meta.seriesIndex && seriesCol.position) meta.seriesIndex = seriesCol.position
   }
   if (!meta.title && meta.titles.length) meta.title = meta.titles[0].value
   if (!meta.language && meta.languages.length) meta.language = meta.languages[0]

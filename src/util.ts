@@ -39,10 +39,24 @@ export function posixExt(p: string): string {
   return ''
 }
 
+/**
+ * True for hrefs that leave the archive: any URI with a scheme ('https:',
+ * 'data:', 'mailto:', 'tel:', …) or a protocol-relative '//' URL. Internal
+ * hrefs/srcs in parsed blocks, TOC, and spine are archive-root-relative
+ * canonical paths — this predicate is the supported way to tell them apart.
+ */
+const SCHEME_RE = /^[a-zA-Z][a-zA-Z0-9+.-]*:/
+export function isExternalHref(href: string): boolean {
+  // ':'-free hrefs (the overwhelming majority) skip the regex — this sits on
+  // the per-href resolution hot path.
+  if (!href.includes(':')) return href.startsWith('//')
+  return SCHEME_RE.test(href)
+}
+
 /** Port of resolvePath(base, href) — resolves an href against a base dir, keeping any #fragment. */
 export function resolvePath(base: string, href: string): string {
   if (href === '') return ''
-  if (href.includes('://') || href.startsWith('data:') || href.startsWith('mailto:')) return href
+  if (isExternalHref(href)) return href
   const hashIdx = href.indexOf('#')
   let ref = hashIdx === -1 ? href : href.slice(0, hashIdx)
   const frag = hashIdx === -1 ? '' : href.slice(hashIdx)

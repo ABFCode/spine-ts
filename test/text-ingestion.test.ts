@@ -160,9 +160,9 @@ describe('review-finding regressions', () => {
       write: { onWarning: (w) => writer.push(w) },
     })
     expect(spec.options?.onWarning).toBeDefined()
-    spec.options!.onWarning!({ code: 'x', message: 'from writer', path: '' })
-    expect(writer.map((w) => w.code)).toEqual(['x'])
-    expect(ingest.some((w) => w.code === 'x')).toBe(false)
+    spec.options!.onWarning!({ code: 'resource', message: 'from writer', path: '' })
+    expect(writer.map((w) => w.code)).toEqual(['resource'])
+    expect(ingest.some((w) => w.code === 'resource')).toBe(false)
   })
 
   it('LF-only input is returned identically by normalizeText (no-copy fast path)', () => {

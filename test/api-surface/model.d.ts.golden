@@ -36,6 +36,7 @@ interface WriteCollection {
     type?: string;
     position?: string;
 }
+
 interface WriteMetadata {
     title: string;
     titles?: WriteTitle[];

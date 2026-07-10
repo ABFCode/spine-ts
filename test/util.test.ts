@@ -8,6 +8,7 @@ import {
   splitHrefAnchor,
   anchorKey,
   contentTypeFromHref,
+  isExternalHref,
 } from '../src/util'
 
 describe('posixClean', () => {
@@ -84,5 +85,24 @@ describe('href helpers', () => {
     expect(contentTypeFromHref('ch1.xhtml')).toBe('application/xhtml+xml')
     expect(contentTypeFromHref('style.css')).toBe('text/css')
     expect(contentTypeFromHref('unknown.bin')).toBe('')
+  })
+})
+
+// R3 decision 10 (R2 finding 5): the supported internal/external test.
+describe('isExternalHref', () => {
+  it.each([
+    ['https://x.test/a', true],
+    ['http://x.test', true],
+    ['data:image/png;base64,xx', true],
+    ['mailto:a@b.c', true],
+    ['tel:+123', true],
+    ['//cdn.x.test/a.png', true],
+    ['images/cover.jpg', false],
+    ['../images/a.png', false],
+    ['ch1.xhtml#note-3', false],
+    ['10:30.xhtml', false], // digit-led colon segment is not a scheme
+    ['', false],
+  ])('%s -> %s', (href, want) => {
+    expect(isExternalHref(href)).toBe(want)
   })
 })

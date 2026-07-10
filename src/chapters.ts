@@ -8,7 +8,7 @@
 // - 'spine': one chapter per spine document.
 import { blocksToText, blockToText, resolveTextOptions } from './chunk'
 import { flattenToc } from './toc'
-import { posixClean, posixExt, splitHrefAnchor } from './util'
+import { isExternalHref, posixClean, posixExt, splitHrefAnchor } from './util'
 import type {
   Block,
   Chapter,
@@ -29,7 +29,7 @@ export interface ChapterSource {
 function cleanBase(href: string): string {
   if (!href) return ''
   const [base] = splitHrefAnchor(href)
-  if (base === '' || base.includes('://') || base.startsWith('data:')) return ''
+  if (base === '' || isExternalHref(base)) return ''
   return posixClean(base.replace(/^\//, ''))
 }
 
@@ -93,6 +93,34 @@ interface CutPoint {
   blockIndex: number
   label: string
   href: string
+  depth: number
+}
+
+/**
+ * All blocks in `[start, end)` — the chapter-coordinate slicer shared by
+ * chapter extraction and `Book.blocksInRange`. Positions follow the
+ * canonical encoding documented on ChapterPosition; out-of-range indices
+ * clamp, an inverted range is empty.
+ */
+export function blocksInRangeOf(
+  src: Pick<ChapterSource, 'spine' | 'blocks'>,
+  start: { spineIndex: number; blockIndex: number },
+  end: { spineIndex: number; blockIndex: number },
+): Block[] {
+  const out: Block[] = []
+  const firstSi = Math.max(start.spineIndex, 0)
+  const lastSi = Math.min(end.spineIndex, src.spine.length - 1)
+  for (let si = firstSi; si <= lastSi; si++) {
+    const blocks = src.blocks(si)
+    const from = si === start.spineIndex ? Math.max(start.blockIndex, 0) : 0
+    const to = si === end.spineIndex ? Math.min(end.blockIndex, blocks.length) : blocks.length
+    if (from >= to) continue
+    // single-document range: no copy-into-accumulator needed
+    if (si === firstSi && si === lastSi) return blocks.slice(from, to)
+    // no spread: push(...huge) overflows the call stack past ~100k elements
+    for (let b = from; b < to; b++) out.push(blocks[b])
+  }
+  return out
 }
 
 function tocCutPoints(src: ChapterSource, maxDepth: number): CutPoint[] {
@@ -115,8 +143,7 @@ function tocCutPoints(src: ChapterSource, maxDepth: number): CutPoint[] {
     return map.get(id) ?? 0
   }
 
-  const points: CutPoint[] = []
-  const seen = new Set<string>()
+  const points = new Map<string, CutPoint>()
   for (const item of flattenToc(src.toc)) {
     if (item.depth >= maxDepth) continue
     const base = cleanBase(item.href)
@@ -126,12 +153,15 @@ function tocCutPoints(src: ChapterSource, maxDepth: number): CutPoint[] {
     const frag = splitHrefAnchor(item.href)[1]
     const bi = frag ? anchorBlock(si, frag) : 0
     const key = `${si}:${bi}`
-    if (seen.has(key)) continue
-    seen.add(key)
-    points.push({ spineIndex: si, blockIndex: bi, label: item.label, href: item.href })
+    const existing = points.get(key)
+    // Duplicate targets keep the SHALLOWEST entry: when a deep subsection
+    // and a top-level chapter share a start position, the chapter must not
+    // come out nested under the previous chapter's subtree (depth/parent
+    // are contract now). Ties keep the first in TOC order, as before.
+    if (existing && existing.depth <= item.depth) continue
+    points.set(key, { spineIndex: si, blockIndex: bi, label: item.label, href: item.href, depth: item.depth })
   }
-  points.sort((a, b) => a.spineIndex - b.spineIndex || a.blockIndex - b.blockIndex)
-  return points
+  return [...points.values()].sort((a, b) => a.spineIndex - b.spineIndex || a.blockIndex - b.blockIndex)
 }
 
 function tocTitlesBySpine(src: ChapterSource): Map<number, string> {
@@ -168,6 +198,8 @@ function* spineChapters(
         fallback,
       ),
       href: item.href,
+      depth: 0,
+      parent: -1,
       start: { spineIndex: i, blockIndex: 0 },
       end: { spineIndex: i + 1, blockIndex: 0 },
       text: blocksToText(blocks, textOpts),
@@ -193,8 +225,14 @@ export function* iterChaptersOf(
 
   // Content before the first TOC target becomes an untitled leading chapter.
   if (cuts[0].spineIndex !== 0 || cuts[0].blockIndex !== 0) {
-    cuts.unshift({ spineIndex: 0, blockIndex: 0, label: '', href: src.spine[0].href })
+    cuts.unshift({ spineIndex: 0, blockIndex: 0, label: '', href: src.spine[0].href, depth: 0 })
   }
+
+  // parent[c] = nearest earlier chapter with a smaller TOC depth (stack walk
+  // over the sorted cuts, so a malformed TOC's ordering can't nest a chapter
+  // under something that starts after it). The stack holds cut indices only;
+  // depth reads from cuts so there is one source of truth.
+  const parentStack: number[] = []
 
   for (let c = 0; c < cuts.length; c++) {
     const start = cuts[c]
@@ -203,15 +241,13 @@ export function* iterChaptersOf(
         ? { spineIndex: cuts[c + 1].spineIndex, blockIndex: cuts[c + 1].blockIndex }
         : { spineIndex: src.spine.length, blockIndex: 0 }
 
-    const rangeBlocks: Block[] = []
-    const lastSi = Math.min(end.spineIndex, src.spine.length - 1)
-    for (let si = start.spineIndex; si <= lastSi; si++) {
-      const blocks = src.blocks(si)
-      const from = si === start.spineIndex ? start.blockIndex : 0
-      const to = si === end.spineIndex ? end.blockIndex : blocks.length
-      if (from >= to) continue
-      rangeBlocks.push(...blocks.slice(from, to))
+    const rangeBlocks = blocksInRangeOf(src, start, end)
+
+    while (parentStack.length > 0 && cuts[parentStack[parentStack.length - 1]].depth >= start.depth) {
+      parentStack.pop()
     }
+    const parent = parentStack.length > 0 ? parentStack[parentStack.length - 1] : -1
+    parentStack.push(c)
 
     yield {
       index: c,
@@ -223,6 +259,8 @@ export function* iterChaptersOf(
         fallback,
       ),
       href: start.href,
+      depth: start.depth,
+      parent,
       start: { spineIndex: start.spineIndex, blockIndex: start.blockIndex },
       end,
       text: blocksToText(rangeBlocks, textOpts),
