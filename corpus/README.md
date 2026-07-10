@@ -14,10 +14,20 @@ can't (docs/PLAN-hardening-1.0.md §4).
 ## Use
 
 ```sh
-node scripts/corpus-fetch.mjs        # download the manifest into cache/ (polite, resumable)
+node scripts/corpus-fetch.mjs        # download the manifest from Project Gutenberg (polite, resumable)
+node scripts/corpus-fetch.mjs --snapshot <url>   # or the pinned tarball (what CI uses; PG blocks datacenter IPs)
 pnpm verify:corpus                   # parse all, check invariants, compare to baseline
 UPDATE_CORPUS=1 pnpm verify:corpus   # regenerate the baseline after a reviewed change
 ```
+
+CI can't reach Project Gutenberg (it blocks datacenter/Azure IPs), so the
+corpus lane downloads a **pinned snapshot** tarball published as the
+`corpus-snapshot` GitHub release — also deterministic (no upstream re-render
+drift), so committed results match run to run. Rebuild it after growing the
+manifest: `tar czf corpus-snapshot.tar.gz --sort=name -C corpus/cache
+gutenberg lock.json` then `gh release upload corpus-snapshot
+corpus-snapshot.tar.gz --clobber`. An empty cache now fails loudly (exit
+non-zero), never a vacuous pass.
 
 `verify:corpus` fails on an invariant **violation** (crash, hang past the time
 budget, chapter-partition break, or total round-trip loss) and on a **diff**

@@ -138,8 +138,10 @@ function cachedBooks(): { source: string; id: string; path: string }[] {
 
 const books = cachedBooks()
 if (books.length === 0) {
-  console.error('corpus-run: no cached books. Run `node scripts/corpus-fetch.mjs` first.')
-  process.exit(existsSync(cacheDir) ? 0 : 2)
+  // A heavy lane that checks nothing must fail loudly, never pass vacuously —
+  // an empty cache (e.g. a blocked fetch in CI) is a broken setup, not a pass.
+  console.error('corpus-run: no cached books. Run `node scripts/corpus-fetch.mjs` (or --snapshot) first.')
+  process.exit(2)
 }
 
 const bySource = new Map<string, { source: string; id: string; path: string }[]>()

@@ -9,10 +9,6 @@ on:
   schedule:
     - cron: '0 6 * * 1' # Mondays 06:00 UTC
   workflow_dispatch:
-    inputs:
-      limit:
-        description: 'Max books to fetch'
-        default: '52'
 
 jobs:
   corpus:
@@ -27,8 +23,8 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Fetch corpus (epub + txt)
-        run: node scripts/corpus-fetch.mjs --text --limit ${{ github.event.inputs.limit || '52' }}
+      - name: Fetch corpus (pinned snapshot — PG blocks CI IPs)
+        run: node scripts/corpus-fetch.mjs --snapshot https://github.com/ABFCode/spine-ts/releases/download/corpus-snapshot/corpus-snapshot.tar.gz
       - name: Run invariants
         run: pnpm verify:corpus
       - name: Splitter oracle (txt vs epub)
