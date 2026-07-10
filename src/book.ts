@@ -56,6 +56,15 @@ export interface Config {
   fallbacks: FallbackPolicy
   /** Populate `block.attrs` (class/lang/dir) from content elements. */
   blockAttributes?: boolean
+  /**
+   * Hard ceiling, in bytes, on the inflated size of any single zip entry.
+   * An entry that decompresses past this is treated as corrupt (a DEFLATE
+   * bomb) and skipped — the cap is enforced on the ACTUAL output stream, not
+   * the untrustworthy declared size. Default 256 MiB. Lower it on
+   * memory-constrained runtimes (serverless, edge, mobile); raise it only if
+   * you genuinely handle single documents/images larger than 256 MiB.
+   */
+  maxInflatedBytes?: number
 }
 
 const DEFAULT_FALLBACKS: FallbackPolicy = {
@@ -326,13 +335,14 @@ function mergeConfig(opts?: Partial<Config>): Config {
     rootfilePath: opts?.rootfilePath,
     fallbacks: { ...DEFAULT_FALLBACKS, ...opts?.fallbacks },
     blockAttributes: opts?.blockAttributes === true,
+    maxInflatedBytes: opts?.maxInflatedBytes,
   }
 }
 
 /** Port of parse.go's openWithConfig — parse an EPUB from bytes into a Book. */
 export function parse(bytes: Uint8Array, opts?: Partial<Config>): Book {
   const cfg = mergeConfig(opts)
-  const archive = new Archive(bytes)
+  const archive = new Archive(bytes, cfg.maxInflatedBytes)
   const book = new Book(archive, cfg)
 
   let rootfiles: string[] = []

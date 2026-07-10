@@ -1,11 +1,12 @@
 declare class Archive {
     readonly names: string[];
     private data;
+    private maxInflatedBytes?;
 
     private entryByClean;
 
     private cache;
-    constructor(bytes: Uint8Array);
+    constructor(bytes: Uint8Array, maxInflatedBytes?: number);
     private key;
     has(p: string): boolean;
     bytes(p: string): Uint8Array | undefined;
@@ -230,6 +231,8 @@ interface Config {
     fallbacks: FallbackPolicy;
 
     blockAttributes?: boolean;
+
+    maxInflatedBytes?: number;
 }
 declare class Book {
     metadata: Metadata;

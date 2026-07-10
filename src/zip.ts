@@ -128,8 +128,14 @@ export function readCentralDirectory(data: Uint8Array): ZipEntry[] {
   return entries
 }
 
-/** Inflate one entry from its local header. Undefined for unsupported/corrupt entries. */
-export function readEntry(data: Uint8Array, entry: ZipEntry): Uint8Array | undefined {
+/** Inflate one entry from its local header. Undefined for unsupported/corrupt
+ *  entries (including a DEFLATE bomb that overruns `maxInflated`, default the
+ *  256 MiB module cap). */
+export function readEntry(
+  data: Uint8Array,
+  entry: ZipEntry,
+  maxInflated: number = MAX_INFLATED_BYTES,
+): Uint8Array | undefined {
   const p = entry.offset
   if (p + 30 > data.length || u32(data, p) !== LOCAL_SIG) return undefined
   const nameLen = u16(data, p + 26)
@@ -150,7 +156,7 @@ export function readEntry(data: Uint8Array, entry: ZipEntry): Uint8Array | undef
   try {
     const inflate = new Inflate((chunk) => {
       total += chunk.length
-      if (total > MAX_INFLATED_BYTES) {
+      if (total > maxInflated) {
         overflow = true
         return
       }

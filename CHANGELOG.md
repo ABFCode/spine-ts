@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Added
+
+- `Config.maxInflatedBytes` — a per-entry DEFLATE-bomb ceiling enforced on the
+  actual decompressed stream (default 256 MiB). Lower it on memory-constrained
+  runtimes; an entry that overruns is treated as corrupt and skipped, so the
+  book degrades rather than crashing. `readEntry` takes the cap as an optional
+  third argument.
+
 ### Changed
 
 - The writer's auto-derived deterministic identifier (`urn:spine:...`) is now

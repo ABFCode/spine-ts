@@ -81,16 +81,38 @@ function forgeZip(entries: ForgedEntry[]): Uint8Array {
 const deflated = (raw: Uint8Array) => deflateSync(raw)
 
 describe('hostile: zip layer', () => {
-  // Inflating past the 256MB cap is inherently multi-second (the cap isn't
-  // injectable yet — see follow-up), so this test gets a generous vitest
-  // timeout and a wide budget: the point is bounded rejection, not speed.
-  it('a DEFLATE bomb over the output cap is abandoned (undefined), regardless of the declared size', { timeout: 40_000 }, async () => {
-    // 300MB of zeros deflates to ~290KB; over the 256MB cap → treated as corrupt.
-    const bombRaw = new Uint8Array(300 * 1024 * 1024)
+  it('a DEFLATE bomb over the output cap is abandoned (undefined), regardless of the declared size', async () => {
+    // The cap is injectable (readEntry's 3rd arg / Config.maxInflatedBytes),
+    // so we prove the exact same logic with a TINY cap in milliseconds: 4MB
+    // of zeros vs a 1MB cap. No need to inflate 256MB.
+    const bombRaw = new Uint8Array(4 * 1024 * 1024)
     const zip = forgeZip([{ name: 'bomb.xhtml', data: deflated(bombRaw), method: 8, declaredUncompressed: 1 }])
-    await budget(30_000, () => {
+    await budget(1000, () => {
       const [entry] = readCentralDirectory(zip)
-      expect(readEntry(zip, entry)).toBeUndefined()
+      expect(readEntry(zip, entry, 1024 * 1024)).toBeUndefined() // over the 1MB cap
+      // ... and under a generous cap the same entry inflates fine
+      expect(readEntry(zip, entry, 8 * 1024 * 1024)?.length).toBe(bombRaw.length)
+    })
+  })
+
+  it('Config.maxInflatedBytes lets a memory-constrained consumer tighten the cap', async () => {
+    // a book whose spine doc is 4MB; a 1MB cap makes it read as missing
+    const doc = strToU8('<html><body>' + '<p>x</p>'.repeat(600_000) + '</body></html>')
+    const container =
+      '<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="book.opf" media-type="application/oebps-package+xml"/></rootfiles></container>'
+    const opf =
+      '<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">x</dc:identifier><dc:title>Big</dc:title><dc:language>en</dc:language></metadata><manifest><item id="c" href="ch.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="c"/></spine></package>'
+    const zip = zipSync({
+      mimetype: strToU8('application/epub+zip'),
+      'META-INF/container.xml': strToU8(container),
+      'book.opf': strToU8(opf),
+      'ch.xhtml': doc,
+    })
+    await budget(2000, () => {
+      // default cap: the 4MB doc inflates, so there are real blocks
+      expect(parse(zip).blocks(0).length).toBeGreaterThan(0)
+      // 1MB cap: the doc overruns → read as missing → degrades, never crashes
+      expect(parse(zip, { maxInflatedBytes: 1024 * 1024 }).blocks(0)).toEqual([])
     })
   })
 

@@ -45,14 +45,16 @@ export function decodeText(b: Uint8Array): string {
 export class Archive {
   readonly names: string[] = []
   private data: Uint8Array
+  private maxInflatedBytes?: number
   /** clean path -> central directory entry */
   private entryByClean = new Map<string, ZipEntry>()
   /** clean path -> decompressed bytes */
   private cache = new Map<string, Uint8Array>()
 
-  constructor(bytes: Uint8Array) {
+  constructor(bytes: Uint8Array, maxInflatedBytes?: number) {
     if (!bytes || bytes.byteLength === 0) throw ErrEmptyInput
     this.data = bytes
+    this.maxInflatedBytes = maxInflatedBytes
     for (const entry of readCentralDirectory(bytes)) {
       if (entry.name.endsWith('/')) continue // directory entries
       this.names.push(entry.name)
@@ -75,7 +77,7 @@ export class Archive {
     if (cached) return cached
     const entry = this.entryByClean.get(key)
     if (entry === undefined) return undefined
-    const out = readEntry(this.data, entry)
+    const out = readEntry(this.data, entry, this.maxInflatedBytes)
     if (out) this.cache.set(key, out)
     return out
   }

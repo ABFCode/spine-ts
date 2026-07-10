@@ -28,6 +28,7 @@ interface Config {
   rootfilePath?: string              // force a specific OPF
   fallbacks: FallbackPolicy          // all true by default
   blockAttributes?: boolean          // populate block.attrs (class/lang/dir); default false
+  maxInflatedBytes?: number          // per-entry DEFLATE-bomb cap; default 256 MiB
 }
 
 interface FallbackPolicy {
