@@ -71,3 +71,17 @@ extract / chapters) and compares against `corpus/perf-baseline.json` as
 RATIOS between books — machine speed cancels; only spine's own relative
 behavior is compared. Fail > +30%, warn > +15%; `UPDATE_PERF=1` re-baselines
 after a reviewed change. `pnpm verify:memory` (needs --
+
+## Perf + memory regression tracking (§9)
+
+`pnpm verify:perf` measures parse / extract / chapters (median-of-N) and
+compares to `corpus/perf-baseline.json` as **ratios** between books (machine
+speed cancels, so the same baseline ports across runners). extract/chapters
+fail at >1.5x a book's baseline ratio; the sub-millisecond `metadata` task
+warns only. `pnpm verify:memory` asserts three properties: no cross-parse
+heap leak (parse the corpus 26x, heap must return to baseline — a hard fail),
+the lazy-zip claim (a metadata-only parse retains <50% of a full extraction's
+heap — a hard fail), and per-book retained-heap envelopes for books >=1MB (a
+warn, since heap-per-byte drifts across V8 versions). Baselines are a local
+reference; regenerate from a CI run with `UPDATE_PERF=1` / `UPDATE_MEMORY=1`
+if the nightly lane drifts on a new environment. Nightly CI.

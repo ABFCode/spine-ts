@@ -1,0 +1,28 @@
+name: perf
+
+# Heavy lane — never blocks a PR. Nightly perf-ratio + memory-envelope checks
+# against committed baselines. Perf compares RATIOS between books (machine
+# speed cancels out); memory checks the leak loop, the lazy-zip claim, and
+# per-book retained-heap caps.
+on:
+  schedule:
+    - cron: '0 3 * * *' # nightly 03:00 UTC
+  workflow_dispatch:
+
+jobs:
+  perf:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Perf ratios vs baseline
+        run: pnpm verify:perf
+      - name: Memory harness (leak loop, lazy-zip, envelopes)
+        run: pnpm verify:memory

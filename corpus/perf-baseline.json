@@ -1,0 +1,36 @@
+{
+  "reference": "alice.epub:extract",
+  "note": "ratios to reference; absolute ms never compared",
+  "ratios": {
+    "alice.epub": {
+      "metadata": 0.071,
+      "extract": 1,
+      "chapters": 0.816
+    },
+    "frankenstein.epub": {
+      "metadata": 0.049,
+      "extract": 1.854,
+      "chapters": 1.64
+    },
+    "leaves-of-grass.epub": {
+      "metadata": 0.286,
+      "extract": 9.498,
+      "chapters": 8.916
+    },
+    "moby-dick.epub": {
+      "metadata": 0.071,
+      "extract": 5.092,
+      "chapters": 4.379
+    },
+    "shakespeare-complete.epub": {
+      "metadata": 0.488,
+      "extract": 50.555,
+      "chapters": 46.816
+    },
+    "war-and-peace.epub": {
+      "metadata": 0.265,
+      "extract": 17.583,
+      "chapters": 15.484
+    }
+  }
+}

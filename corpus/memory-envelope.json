@@ -1,0 +1,7 @@
+{
+  "note": "retained-heap multiples of input bytes after full extraction, books >= 1MB (caps, x2 headroom)",
+  "caps": {
+    "shakespeare-complete.epub": 45.4,
+    "war-and-peace.epub": 29.4
+  }
+}
