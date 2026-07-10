@@ -6,7 +6,7 @@
 // Usage:
 //   node scripts/corpus-fetch.mjs [--limit N] [--source gutenberg] [--force]
 //   SPINE_CORPUS_DIR=/path node scripts/corpus-fetch.mjs
-import { readFileSync, writeFileSync, existsSync, mkdirSync, renameSync, readdirSync } from 'node:fs'
+import { readFileSync, writeFileSync, existsSync, mkdirSync, renameSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { resolve, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -25,50 +25,12 @@ const only = flag('--source', null)
 const force = args.includes('--force')
 // also fetch the plain-text edition (for the splitter oracle, §5)
 const withText = args.includes('--text')
-// download a pinned snapshot tarball instead of hitting Project Gutenberg.
-// PG blocks datacenter IPs, so CI must use this; it's also deterministic
-// (no upstream re-render drift) and polite. URL via flag or SPINE_CORPUS_SNAPSHOT.
-const snapshotUrl = flag('--snapshot', process.env.SPINE_CORPUS_SNAPSHOT ?? null)
 const DELAY_MS = Number(process.env.SPINE_CORPUS_DELAY_MS ?? 800) // politeness
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex')
 
 const lockPath = join(cacheDir, 'lock.json')
-
-// ── snapshot mode: download (or use a local tarball) + extract, then stop ────
-// Accepts a URL or a LOCAL FILE PATH — the repo is private, so CI downloads
-// the release asset with `gh release download` (authenticated) and hands the
-// file here; anonymous URL fetch would 404.
-if (snapshotUrl) {
-  const { execFileSync } = await import('node:child_process')
-  mkdirSync(cacheDir, { recursive: true })
-  let tarPath
-  if (/^https?:\/\//.test(snapshotUrl)) {
-    tarPath = join(cacheDir, 'snapshot.tar.gz')
-    console.log(`corpus-fetch: downloading snapshot ${snapshotUrl}`)
-    const res = await fetch(snapshotUrl, { signal: AbortSignal.timeout(180_000) })
-    if (res.status !== 200) {
-      console.error(`corpus-fetch: snapshot download failed with ${res.status}`)
-      process.exit(1)
-    }
-    writeFileSync(tarPath, new Uint8Array(await res.arrayBuffer()))
-  } else {
-    if (!existsSync(snapshotUrl)) {
-      console.error(`corpus-fetch: snapshot file not found: ${snapshotUrl}`)
-      process.exit(1)
-    }
-    tarPath = snapshotUrl
-  }
-  // tarball is rooted at gutenberg/ etc. under cache; extract in place
-  execFileSync('tar', ['xzf', tarPath, '-C', cacheDir], { stdio: 'inherit' })
-  const count = existsSync(join(cacheDir, 'gutenberg'))
-    ? readdirSync(join(cacheDir, 'gutenberg')).filter((n) => n.endsWith('.epub')).length
-    : 0
-  console.log(`corpus-fetch: extracted snapshot (${count} epub(s)) → ${cacheDir}`)
-  if (count === 0) process.exit(1)
-  process.exit(0)
-}
 
 const lock = existsSync(lockPath) ? JSON.parse(readFileSync(lockPath, 'utf8')) : {}
 

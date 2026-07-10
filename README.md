@@ -200,15 +200,17 @@ pipeline); Moby-Dick chapters take ~43ms in both.
 
 ## Verification
 
-The fast suite runs on every change; the heavier lanes run on schedules and
-each has a command, so every claim above is reproducible:
+The fast suite (`pnpm test`) plus the ReDoS audit and Node/Bun/Deno smoke run
+in CI on every change. The heavier lanes below are **local, on-demand audit
+tools** — each has a command and a committed baseline, so a maintainer runs
+them when touching the relevant area and reviews the result as a git diff:
 
 | lane | command | what it guards |
 | --- | --- | --- |
 | Wild corpus | `pnpm verify:corpus` | 58 real books parsed end-to-end; committed diffable per-book results |
 | Splitter oracle | `pnpm verify:splitter` | text-splitter precision/recall vs the same books' EPUB chapters |
-| Mutational fuzz | `pnpm verify:fuzz` | mutated EPUB bytes (zip surgery) must only ever throw typed errors |
-| ReDoS audit | `pnpm verify:redos` | every source regex checked for catastrophic backtracking |
+| Mutational fuzz | `pnpm verify:fuzz` | mutated EPUB bytes (zip surgery) must only ever throw typed errors (also a nightly CI run) |
+| ReDoS audit | `pnpm verify:redos` | every source regex checked for catastrophic backtracking (in CI) |
 | Mutation testing | `pnpm verify:mutation` | StrykerJS grades the tests themselves; a ratcheted baseline |
 | Perf / memory | `pnpm verify:perf`, `pnpm verify:memory` | book-ratio perf + no-leak / lazy-zip / heap envelopes |
 
