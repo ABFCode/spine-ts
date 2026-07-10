@@ -1,0 +1,37 @@
+name: fuzz
+
+# Heavy lane — never blocks a PR. Nightly mutational fuzzing of the binary/zip
+# attack surface at a fixed iteration count (deterministic seed), with any
+# minimized finding uploaded as an artifact. Deep runs are local (FUZZ_ITERS).
+on:
+  schedule:
+    - cron: '0 4 * * *' # nightly 04:00 UTC
+  workflow_dispatch:
+    inputs:
+      timeMs:
+        description: 'Fuzz duration (ms)'
+        default: '600000'
+      seed:
+        description: 'PRNG seed'
+        default: '22297'
+
+jobs:
+  mutate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Mutational fuzz (10 min)
+        run: FUZZ_TIME_MS=${{ github.event.inputs.timeMs || '600000' }} FUZZ_SEED=${{ github.event.inputs.seed || '22297' }} pnpm verify:fuzz
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: fuzz-findings
+          path: .fuzz-findings/

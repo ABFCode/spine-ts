@@ -63,7 +63,8 @@
     "verify:redos": "node scripts/redos-audit.mjs",
     "corpus:fetch": "node scripts/corpus-fetch.mjs",
     "verify:corpus": "tsx scripts/corpus-run.ts",
-    "verify:splitter": "tsx scripts/splitter-oracle.ts"
+    "verify:splitter": "tsx scripts/splitter-oracle.ts",
+    "verify:fuzz": "tsx scripts/fuzz-mutate.ts"
   },
   "dependencies": {
     "fflate": "^0.8.3"

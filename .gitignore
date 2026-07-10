@@ -8,3 +8,4 @@ dist/
 .conformance/
 .bench-browser/
 corpus/cache/
+.fuzz-findings/
