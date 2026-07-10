@@ -1,10 +1,28 @@
 # Plan: the hardening milestone — every solo-buildable verification avenue, before 1.0
 
-Status: PLANNED. This is the road to 1.0: spine is the core dependency of
-our other products, and this milestone substitutes for the third-party usage
-1.0 was waiting on — at scale, adversarially, and across languages — without
-needing other people. Execute phases in order; each phase ends green
-(tests + CI) and independently committable, with a multi-angle review
+Status: COMPLETE (all nine phases landed 2026-07-09, each with a review
+workflow before commit). What it found and fixed in SHIPPED behavior, phase
+by phase: a non-deterministic writer identifier (H2, key-order leaked into
+bytes); a DEFLATE-bomb that could truncate data-descriptor books to empty
+plus three ReDoS-vulnerable regexes on the text hot path (H3); the splitter
+over-firing at 6.9% precision on play-heavy books, calibrated to 52% against
+a txt-vs-epub oracle (H5); and a ruby-suppression stranding bug that silently
+blanked documents after an unclosed <rt> (H6). Plus: an API-surface snapshot
+(H1), seven property laws (H2), a 58-book wild corpus with diffable results
+(H4), i18n/RTL/CJK/fixed-layout coverage (H6), a mutational fuzzer + Jazzer
+decision record (H7), a StrykerJS mutation baseline at 74.79% with the weak
+modules (fallback 44%, resolveSpec 53%) flagged for ratcheting (H8), and
+perf-ratio + memory (leak/lazy-zip/envelope) regression lanes (H9). Suite
+grew from ~2,746 to 2,789 tests; every heavy lane has its own verify:*
+command and scheduled CI. 1.0 is now a separate go/no-go using H1's surface
+snapshot for the freeze audit.
+
+Original plan preserved below as the execution record. This is the road to
+1.0: spine is the core dependency of our other products, and this milestone
+substitutes for the third-party usage 1.0 was waiting on — at scale,
+adversarially, and across languages — without needing other people. Execute
+phases in order; each phase ends green (tests + CI) and independently
+committable, with a multi-angle review
 workflow run at the end of every phase before its commit (the same
 discipline as docs/PLAN-text-ingestion.md, whose findings-per-phase record
 proved the workflow pays for itself).
