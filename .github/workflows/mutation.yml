@@ -1,9 +1,12 @@
 name: mutation
 
-# Heavy lane — never blocks a PR. Monthly StrykerJS run over the core modules;
-# the distilled per-file baseline (corpus/mutation-baseline.json) is committed,
-# so a score DROP (a mutant that newly survives = a weakened test) is a
-# reviewable regression. The full HTML report is uploaded as an artifact.
+# Heavy lane — never blocks a PR. Monthly StrykerJS run over the core modules
+# (ignoreStatic, so it fits a 2-4 core runner). The distilled per-file baseline
+# (corpus/mutation-baseline.json) is committed, so a score DROP (a mutant that
+# newly survives = a weakened test) is a reviewable regression. Both the HTML
+# report and the raw report.json are uploaded, so the baseline can be
+# regenerated from a CI run (scripts/mutation-baseline.mjs) without a slow
+# local run.
 on:
   schedule:
     - cron: '0 5 1 * *' # 1st of the month, 05:00 UTC
@@ -12,7 +15,7 @@ on:
 jobs:
   mutation:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -23,7 +26,7 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Mutation testing (core modules)
+      - name: Mutation testing (core modules, ignoreStatic)
         run: pnpm verify:mutation
       - name: Ratchet check vs baseline
         run: node scripts/mutation-baseline.mjs
@@ -31,4 +34,7 @@ jobs:
         if: always()
         with:
           name: mutation-report
-          path: corpus/mutation/report.html
+          path: |
+            corpus/mutation/report.html
+            corpus/mutation/report.json
+            corpus/mutation-baseline.json

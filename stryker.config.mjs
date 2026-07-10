@@ -36,6 +36,13 @@ export default {
   // heavy suites (roundtrip generator, wild-corpus-free) run per mutant; keep
   // the runner lean and let Stryker parallelize across cores
   concurrency: Math.max(1, (await import('node:os')).cpus().length - 1),
+  // Skip STATIC mutants (module-level constants — regex/table literals). They
+  // are ~53% of mutants but 92% of the runtime (each forces a full test run,
+  // un-isolatable), and they're the lowest-signal kind. Dropping them lets the
+  // lane FINISH on a 2-4 core CI runner (the full run needs 15 cores / ~30min,
+  // blowing the 60-min CI budget). Run the full set locally with
+  // STRYKER_STATIC=1 when you want the deep regex/constant analysis.
+  ignoreStatic: process.env.STRYKER_STATIC !== '1',
   incremental: true,
   incrementalFile: '.stryker-tmp/incremental.json',
   htmlReporter: { fileName: 'corpus/mutation/report.html' },
