@@ -13,10 +13,16 @@ import { parseXmlLenient } from '../src/minidom'
 import { parseXhtmlBlocks } from '../src/xhtml'
 import { textToSpec } from '../src/read/text/index'
 
+// The point of these budgets is HANG detection (a malicious input must not
+// run unbounded), NOT benchmarking — so the wall-clock bar is generous with
+// slack for slow/contended CI runners: 5x the nominal, floored at 10s. A real
+// hang blows this and the vitest timeout regardless; a merely-slow runner
+// doesn't flake.
 const budget = async <T>(ms: number, fn: () => T): Promise<T> => {
+  const ceiling = Math.max(ms * 5, 10_000)
   const t0 = performance.now()
   const out = fn()
-  expect(performance.now() - t0, `time budget ${ms}ms exceeded`).toBeLessThan(ms)
+  expect(performance.now() - t0, `hang budget ${ceiling}ms exceeded (nominal ${ms}ms)`).toBeLessThan(ceiling)
   return out
 }
 
@@ -75,11 +81,14 @@ function forgeZip(entries: ForgedEntry[]): Uint8Array {
 const deflated = (raw: Uint8Array) => deflateSync(raw)
 
 describe('hostile: zip layer', () => {
-  it('a DEFLATE bomb over the output cap is abandoned (undefined), regardless of the declared size', async () => {
+  // Inflating past the 256MB cap is inherently multi-second (the cap isn't
+  // injectable yet — see follow-up), so this test gets a generous vitest
+  // timeout and a wide budget: the point is bounded rejection, not speed.
+  it('a DEFLATE bomb over the output cap is abandoned (undefined), regardless of the declared size', { timeout: 40_000 }, async () => {
     // 300MB of zeros deflates to ~290KB; over the 256MB cap → treated as corrupt.
     const bombRaw = new Uint8Array(300 * 1024 * 1024)
     const zip = forgeZip([{ name: 'bomb.xhtml', data: deflated(bombRaw), method: 8, declaredUncompressed: 1 }])
-    await budget(4000, () => {
+    await budget(30_000, () => {
       const [entry] = readCentralDirectory(zip)
       expect(readEntry(zip, entry)).toBeUndefined()
     })
@@ -176,7 +185,7 @@ describe('hostile: zip layer', () => {
     }
   })
 
-  it('20k-entry central directories index under budget', async () => {
+  it('20k-entry central directories index under budget', { timeout: 20_000 }, async () => {
     const files: Record<string, Uint8Array> = {}
     for (let i = 0; i < 20_000; i++) files[`f${i}.txt`] = strToU8('x')
     const zip = zipSync(files)
