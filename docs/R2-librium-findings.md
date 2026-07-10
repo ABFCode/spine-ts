@@ -68,13 +68,18 @@ agenda item each feeds.
    the image inline or an exported `isExternalHref` (plus the documented
    guarantee) removes the guesswork.
 
-6. **Block→plain-text projection re-implemented** (→ R3, additive). Librium's
-   blockText.ts re-derives per-block text — including the non-obvious rules
-   spine established ("runs carry their own separator spaces, join with ''
-   not ' '"; pad image alt so it can't fuse with neighbors; table rows join
-   cells with spaces; figure caption falls back to alt). spine owns this
-   logic internally for chunking. Export it (`blockToText`/`inlinesToText`)
-   so the subtleties can't drift.
+6. **Block→plain-text projection forked despite being exported** (→ R3,
+   instructive). spine exports `blockToText`/`blocksToText`, yet Librium's
+   blockText.ts re-implements the projection — partly divergent semantics
+   (search wants `''` for alt-less images where spine emits `[image]`;
+   space-joined table cells vs spine's tabs), but mostly a TYPE problem:
+   Librium's blocks come back out of IndexedDB as loose JSON
+   (`BlockPayload` with `kind: string`), and spine's helpers only accept the
+   strict `Block`. Two R3 questions fall out: (a) should TextOptions grow an
+   image-placeholder policy so the fork's semantic half disappears; (b) what
+   is the blessed way to re-admit persisted/serialized JSON as `Block` —
+   a validating narrower, or documented "Block is JSON-safe and structurally
+   open" (ties directly into finding 7's JSON-shape contract).
 
 7. **Persisted-Block JSON crosses versions on consumer devices** (→ R3.3 /
    R4). ReaderBlocks.tsx still renders pre-0.7 "emphasis"/"strong" inline
