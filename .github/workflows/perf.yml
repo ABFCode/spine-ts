@@ -1,9 +1,13 @@
 name: perf
 
-# Heavy lane — never blocks a PR. Nightly perf-ratio + memory-envelope checks
-# against committed baselines. Perf compares RATIOS between books (machine
-# speed cancels out); memory checks the leak loop, the lazy-zip claim, and
-# per-book retained-heap caps.
+# Heavy lane — never blocks a PR. Nightly. Two checks with different rigor:
+#   - PERF ratios are INFORMATIONAL on CI. Ratios mostly cancel machine speed,
+#     but a many-small-files book stresses cache/IO subsystems whose RELATIVE
+#     cost genuinely differs per CPU, so a hard gate flaps on shared runners.
+#     Meaningful locally / on dedicated hardware; here it just reports.
+#   - MEMORY is the real gate: no cross-parse leak and the lazy-zip retention
+#     ratio are machine-INDEPENDENT properties (the per-book envelope already
+#     warns rather than fails). A failure here is a real regression.
 on:
   schedule:
     - cron: '0 3 * * *' # nightly 03:00 UTC
@@ -22,7 +26,8 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Perf ratios vs baseline
+      - name: Perf ratios vs baseline (informational)
+        continue-on-error: true
         run: pnpm verify:perf
       - name: Memory harness (leak loop, lazy-zip, envelopes)
         run: pnpm verify:memory
