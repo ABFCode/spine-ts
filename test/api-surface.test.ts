@@ -37,6 +37,10 @@ const stripHash = (name: string) =>
 function normalize(src: string): string {
   return (
     src
+      // The VERSION literal type changes every release BY DESIGN — it is
+      // release metadata, not API shape, so it must not churn the golden
+      // (a version bump failed CI before this line existed).
+      .replace(/declare const VERSION = "[^"]+";/, 'declare const VERSION = "<version>";')
       // hash-named chunk references in import/export specifiers
       .replace(/'\.\/([A-Za-z0-9_-]+)\.js'/g, (_, base) => `'./${stripHash(base + '.js').replace(/\.js$/, '')}.js'`)
       // block comments (JSDoc included), then line comments
