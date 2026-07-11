@@ -48,8 +48,8 @@ tokenizer, is owned in-tree.
 - [x] Unit tests: OPF refinements/collections/series, NCX + EPUB3 nav
       (landmarks/page-list), fallback paths, path utilities, chunking
       modes, anchor resolution — 102 tests total.
-- [x] CI (GitHub Actions): build + test on push/PR; publish-on-tag with
-      `--provenance` (requires NPM_TOKEN repo secret).
+- [x] CI (GitHub Actions): build + test on push/PR. npm publishing is a
+      manual repository-owner step after the release gates are green.
 - [x] Housekeeping: LICENSE, CHANGELOG.md, package.json
       repository/keywords/bugs/homepage.
 

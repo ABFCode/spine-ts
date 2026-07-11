@@ -42,9 +42,9 @@ unlocks parse → transform → write (normalizing/converting books).
   ROADMAP.md (milestone sections, mark done with [x]) and docs/API.md.
 - **Releases**: commit → tag `vX.Y.Z` → push main + tag (push via
   `git@github.com:ABFCode/spine-ts.git`; the `origin` remote is https and
-  the tracking ref goes stale — fetch after pushing). The Publish workflow
-  runs on tags and skips gracefully when the version is already on npm or
-  NPM_TOKEN is absent; npm publish is done manually by the repo owner.
+  the tracking ref goes stale — fetch after pushing). There is no automated
+  npm workflow: after all release gates are green, the repository owner runs
+  `npm publish --provenance --access public` manually.
   GitHub release via `gh release create vX.Y.Z --notes-file <file>` (gh is
   authenticated in WSL). Write notes to a temp file with the Write tool —
   heredocs through the Windows→WSL double shell mangle backticks/vars.
