@@ -8,56 +8,22 @@
 // dist/index.js imports bare 'fflate', which browsers can't resolve, so a
 // bench-only self-contained bundle is built with esbuild first.
 //
-// Validity caveat, stated honestly: Node measures dist/index.js (tsup) with
-// fflate's node export; the browser measures an esbuild bundle of src with
-// fflate's browser export — each side runs what its consumers actually run.
-// Neither is minified, and the hot path (inflateSync/strFromU8) is identical
-// across fflate builds, so the residual skew is small but nonzero.
+// Node imports dist/index.js directly; the browser bundles that same published
+// entry so bare dependencies resolve in a native module Worker. Conditional
+// exports still select fflate's Node/browser builds respectively, matching
+// real consumers; the parser code itself is the same distribution artifact.
 import { createRequire } from 'node:module'
 import { createServer } from 'node:http'
-import { existsSync, readFileSync, readdirSync, mkdirSync, realpathSync } from 'node:fs'
-import { homedir } from 'node:os'
+import { existsSync, readFileSync, readdirSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs'
 import { join, resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
+import { findChromium } from './runtime-discovery.mjs'
+import { generateScaleFixture } from './gen-scale-epub.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const benchDir = join(root, '.bench-browser')
 mkdirSync(benchDir, { recursive: true })
-
-// ── executable resolution: env override > playwright cache > system chrome ──
-function findChromium() {
-  if (process.env.SPINE_CHROME && existsSync(process.env.SPINE_CHROME)) return process.env.SPINE_CHROME
-  const cache = join(homedir(), '.cache', 'ms-playwright')
-  if (existsSync(cache)) {
-    // numeric-aware sort: 'chromium-1228' must beat 'chromium-999'
-    const entries = readdirSync(cache).sort((a, b) => b.localeCompare(a, undefined, { numeric: true }))
-    for (const entry of entries) {
-      for (const candidate of [
-        join(cache, entry, 'chrome-headless-shell-linux64', 'chrome-headless-shell'),
-        join(cache, entry, 'chrome-linux64', 'chrome'),
-        join(cache, entry, 'chrome-linux', 'headless_shell'),
-        join(cache, entry, 'chrome-linux', 'chrome'),
-        join(cache, entry, 'chrome-headless-shell-mac-arm64', 'chrome-headless-shell'),
-        join(cache, entry, 'chrome-mac', 'Chromium.app', 'Contents', 'MacOS', 'Chromium'),
-        join(cache, entry, 'chrome-win', 'chrome.exe'),
-      ]) {
-        if (existsSync(candidate)) return candidate
-      }
-    }
-  }
-  const system = [
-    '/usr/bin/google-chrome',
-    '/usr/bin/chromium',
-    '/usr/bin/chromium-browser',
-    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
-  ]
-  for (const sys of system) {
-    if (existsSync(sys)) return sys
-  }
-  return null
-}
 
 const executablePath = findChromium()
 if (!executablePath) {
@@ -71,20 +37,20 @@ if (!executablePath) {
 // esbuild isn't hoisted under pnpm; resolve it through tsup (a direct devDep).
 const esbuild = createRequire(realpathSync(join(root, 'node_modules', 'tsup', 'package.json')))('esbuild')
 esbuild.buildSync({
-  entryPoints: [join(root, 'src', 'index.ts')],
+  entryPoints: [join(root, 'dist', 'index.js')],
   bundle: true,
   format: 'esm',
   target: 'es2022',
   outfile: join(benchDir, 'spine.browser.js'),
 })
 
-// ── fixtures: the shipped corpus, plus the 3k-chapter scale book if generated ─
+// ── fixtures: the shipped corpus plus the canonical 14MB scale workload ──────
 const fixtures = readdirSync(join(root, 'test/fixtures'))
   .filter((f) => f.endsWith('.epub'))
   .map((f) => ({ name: f, path: join(root, 'test/fixtures', f) }))
-const scale = join(root, '.conformance', 'webnovel-3000.epub')
-if (existsSync(scale)) fixtures.push({ name: 'webnovel-3000.epub', path: scale })
-else console.log('note: .conformance/webnovel-3000.epub missing — run `pnpm conformance` once to include the scale row\n')
+const scaleFixture = generateScaleFixture()
+const scale = scaleFixture.epubPath
+fixtures.push({ name: 'webnovel-3000.epub', path: scale })
 
 // ── the measurement protocol — identical string runs in worker and Node ─────
 // median of ITERS timed runs per task, after one warmup.
@@ -171,10 +137,17 @@ try {
 
   const fmt = (ms) => (ms >= 100 ? ms.toFixed(0) : ms >= 10 ? ms.toFixed(1) : ms.toFixed(2))
   const rows = []
+  const results = []
   for (const fixture of fixtures) {
     const bytes = new Uint8Array(readFileSync(fixture.path))
     const node = await measure(parse, bytes)
     const worker = await page.evaluate((name) => window.bench(name), fixture.name)
+    results.push({
+      fixture: fixture.name,
+      bytes: bytes.byteLength,
+      node,
+      worker,
+    })
     rows.push({
       fixture: `${fixture.name} (${(bytes.byteLength / 1024 / 1024).toFixed(1)}MB)`,
       'metadata node': fmt(node.metadata),
@@ -187,6 +160,25 @@ try {
   }
   console.log(`\nbrowser: ${chromeVersion} (module Worker) · node: ${process.version} · median ms\n`)
   console.table(rows)
+  const resultPath = join(root, '.bench-fixtures', 'browser-bench.json')
+  writeFileSync(resultPath, JSON.stringify({
+    schemaVersion: 1,
+    runtime: {
+      node: process.version,
+      browser: chromeVersion,
+      platform: process.platform,
+      arch: process.arch,
+    },
+    fixture: scaleFixture.manifest,
+    protocol: {
+      warmups: 1,
+      iterations: { default: 15, over4MiB: 5, metadataMinimum: 25 },
+      statistic: 'median milliseconds',
+      environment: 'module Worker in real headless Chromium',
+    },
+    results,
+  }, null, 2) + '\n')
+  console.log(`benchmark JSON: ${resultPath} (fixture ${scaleFixture.manifest.sha256})`)
 } finally {
   await browser.close()
   server.close()

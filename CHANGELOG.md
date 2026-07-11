@@ -1,5 +1,49 @@
 # Changelog
 
+## 0.12.0 - 2026-07-11
+
+The reproducible-performance and evidence release. Runtime parser, writer, and
+text-ingestion behavior is unchanged; this release makes the project's speed,
+portability, package, and real-book claims reproducible against the artifacts
+consumers actually install.
+
+### Added
+
+- One canonical 3,000-chapter workload shared by correctness tests, epubcheck,
+  Node benchmarks, the real Chrome module-Worker benchmark, and the 750/1,500/
+  3,000/6,000 scaling curve. Its manifest records 13,971,369 authored text
+  characters, 2,902,552 EPUB bytes, and SHA-256
+  `51bf67c72747e2c20e261cd220c0b28fdb17b7ac68a15220a063cd7666933699`.
+- Machine-readable, hash-linked Node and browser benchmark results. Slow Node
+  cases collect at least 15 samples, and both environments exercise the built
+  `dist/` parser rather than transformed source.
+- A tested scale regression gate: `pnpm verify:scale` takes median samples and
+  fails when doubling chapter count approaches quadratic growth.
+- `pnpm run doctor` for read-only Node/pnpm/temp/Java/epubcheck/Chromium/Bun/
+  Deno environment diagnosis, including platform-specific Playwright-cache
+  discovery that cannot hand a Windows browser to WSL/Linux.
+- `pnpm typecheck`, now part of CI, covering source, tests, and validation
+  tooling in addition to the declaration build.
+- Six additional public-domain Project Gutenberg TXT/EPUB pairs (French,
+  Spanish, and Chinese), order-preserving splitter-oracle alignment, tested
+  title/roman/CJK helpers, intrinsic CJK sequence evidence, and a written
+  classification of the ten worst precision/recall leads.
+
+### Changed
+
+- The development toolchain is reproducible: pnpm 10.28.2 is pinned in
+  `packageManager` and read by every GitHub workflow; supported Node is now
+  explicitly `>=22`.
+- Performance documentation now names the machine/runtime, exact workload,
+  command, statistic, and current shipped-dist measurements. The reference
+  run measured Moby-Dick full extraction at 40.1ms and the canonical
+  3,000-chapter book at 480.5ms; Chrome Worker extraction was 1.03-1.57x Node.
+- The real-book corpus grows from 58 to 64 books with zero structural drift;
+  the corrected graded splitter baseline is 53.0% precision / 38.6% recall.
+- Stale nested-table, test-count, mutation-schedule, corpus-count, Markdown,
+  and performance claims were corrected. Text splitting remains conservative
+  and experimental; this release improves its evidence, not its heuristics.
+
 ## 0.11.0 - 2026-07-10
 
 The data-model review (docs/R3-data-model-review.md): every exported type

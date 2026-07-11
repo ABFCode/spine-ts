@@ -28,52 +28,12 @@ import { normalizeText } from '../src/read/text/input'
 import { splitByRules } from '../src/read/text/split'
 import { BUILTIN_RULES } from '../src/read/text/rules'
 import { stripGutenberg } from '../src/read/text/boilerplate'
+import { alignedDetected, cjkOrdinal, normTitle } from './splitter-oracle-lib'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const cacheDir = process.env.SPINE_CORPUS_DIR || join(root, 'corpus', 'cache')
 const oracleDir = join(root, 'corpus', 'oracle')
 const UPDATE = process.env.UPDATE_ORACLE === '1'
-
-const ROMAN: Record<string, number> = { i: 1, v: 5, x: 10, l: 50, c: 100, d: 500, m: 1000 }
-// Canonical Roman-numeral form only — so ordinary words that happen to use
-// only {i,v,x,l,c,d,m} ("mix", "did", "civil", "mill") are NOT converted and
-// mis-credited in the committed metrics.
-const CANONICAL_ROMAN = /^m{0,3}(cm|cd|d?c{0,3})(xc|xl|l?x{0,3})(ix|iv|v?i{0,3})$/
-function romanToArabic(s: string): string {
-  if (!CANONICAL_ROMAN.test(s)) return s
-  let total = 0
-  let prev = 0
-  for (let i = s.length - 1; i >= 0; i--) {
-    const v = ROMAN[s[i]]
-    total += v < prev ? -v : v
-    prev = v
-  }
-  return String(total)
-}
-
-/** Comparable key: lowercase, roman→arabic, alphanumeric words only. */
-function normTitle(s: string): string {
-  return s
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
-    .split(/\s+/)
-    .filter(Boolean)
-    .map(romanToArabic)
-    .join(' ')
-    .trim()
-}
-
-/** Fuzzy match at the TOKEN level: equal, or the shorter is a token-prefix of
- *  the longer ("chapter 1" ~ "chapter 1 the storm"). Token-prefix — not raw
- *  substring — so "chapter 1" does NOT match "chapter 10" (a char-substring
- *  false positive that inflated the committed metrics). */
-function titlesMatch(a: string, b: string): boolean {
-  if (!a || !b) return false
-  const at = a.split(' ')
-  const bt = b.split(' ')
-  const [short, long] = at.length <= bt.length ? [at, bt] : [bt, at]
-  return short.every((tok, i) => tok === long[i])
-}
 
 interface BookOracle {
   id: string
@@ -81,6 +41,7 @@ interface BookOracle {
   detected: number
   matched: number
   byRule: Record<string, { fired: number; matched: number }>
+  cjkOrdinals: number[]
 }
 
 function oracleForBook(id: string, epubBytes: Uint8Array, txtBytes: Uint8Array): BookOracle | null {
@@ -98,31 +59,25 @@ function oracleForBook(id: string, epubBytes: Uint8Array, txtBytes: Uint8Array):
   const text = stripGutenberg(normalizeText(new TextDecoder().decode(txtBytes)), () => {}, id)
   const segments = splitByRules(text, BUILTIN_RULES, () => {}, id).filter((s) => s.title && s.rule)
 
-  const epubRemaining = new Map<string, number>()
-  for (const t of epubTitles) epubRemaining.set(t, (epubRemaining.get(t) ?? 0) + 1)
+  const detectedTitles = segments.map((segment) => normTitle(segment.title))
+  const aligned = alignedDetected(epubTitles, detectedTitles)
 
   const byRule: Record<string, { fired: number; matched: number }> = {}
   let matched = 0
-  for (const seg of segments) {
+  for (const [index, seg] of segments.entries()) {
     const rule = seg.rule!
     byRule[rule] ??= { fired: 0, matched: 0 }
     byRule[rule].fired++
-    const key = normTitle(seg.title)
-    // greedy match against an as-yet-unmatched epub title
-    let hit: string | undefined
-    for (const [t, n] of epubRemaining) {
-      if (n > 0 && titlesMatch(key, t)) {
-        hit = t
-        break
-      }
-    }
-    if (hit) {
-      epubRemaining.set(hit, epubRemaining.get(hit)! - 1)
+    if (aligned.has(index)) {
       byRule[rule].matched++
       matched++
     }
   }
-  return { id, epubChapters: epubTitles.length, detected: segments.length, matched, byRule }
+  const cjkOrdinals = segments
+    .filter((segment) => segment.rule === 'cjk-chapter')
+    .map((segment) => cjkOrdinal(segment.title))
+    .filter((value): value is number => value !== undefined)
+  return { id, epubChapters: epubTitles.length, detected: segments.length, matched, byRule, cjkOrdinals }
 }
 
 // ── gather id pairs (both .epub and .txt cached) ─────────────────────────────
@@ -179,13 +134,21 @@ for (const [source, group] of bySource) {
   for (const r of rows.filter((x) => x.epubChapters < GRADE_MIN))
     for (const rule of Object.keys(r.byRule)) if (!(rule in ruleAgg)) ungradedRules.add(rule)
   const pct = (n: number, d: number) => (d === 0 ? '—' : ((100 * n) / d).toFixed(1) + '%')
+  const cjkSequences = rows
+    .filter((row) => row.cjkOrdinals.length > 0)
+    .map((row) => ({
+      id: row.id,
+      count: row.cjkOrdinals.length,
+      consecutive: row.cjkOrdinals.every((value, index) => value === index + 1),
+    }))
 
   // committed report: per-book integer stats (stable/diffable) + a summary block
   const lines: string[] = []
   lines.push(`# splitter oracle — ${source} (${rows.length} pairs, ${graded.length} graded with >= ${GRADE_MIN} epub chapters)`)
   lines.push(`# precision (detected breaks that match a real chapter): ${pct(totalMatched, totalDetected)}`)
   lines.push(`# recall (real chapters recovered by the heuristic):      ${pct(totalMatched, totalEpub)}`)
-  if (ungradedRules.size > 0) lines.push(`# exercised but unvalidated (only fired on flat-epub books): ${[...ungradedRules].sort().join(', ')}`)
+  if (ungradedRules.size > 0) lines.push(`# flat-EPUB rules (no EPUB-title ground truth; see intrinsic evidence below): ${[...ungradedRules].sort().join(', ')}`)
+  if (cjkSequences.length > 0) lines.push(`# intrinsic CJK ordinal sequences (flat EPUB fallback): ${cjkSequences.map((row) => `${row.id}=${row.count}:${row.consecutive ? 'consecutive' : 'nonconsecutive'}`).join(' ')}`)
   lines.push(`# per-rule  fired / matched / match-rate  (graded books only):`)
   for (const rule of Object.keys(ruleAgg).sort())
     lines.push(`#   ${rule.padEnd(16)} ${String(ruleAgg[rule].fired).padStart(6)} ${String(ruleAgg[rule].matched).padStart(6)}  ${pct(ruleAgg[rule].matched, ruleAgg[rule].fired)}`)
@@ -198,9 +161,10 @@ for (const [source, group] of bySource) {
   const outPath = join(oracleDir, `${source}.txt`)
 
   console.log(`\n${source}: precision ${pct(totalMatched, totalDetected)}, recall ${pct(totalMatched, totalEpub)} over ${graded.length}/${rows.length} graded books`)
+  if (cjkSequences.length > 0) console.log('  intrinsic CJK sequences: ' + cjkSequences.map((row) => `${row.id}=${row.count}:${row.consecutive ? 'consecutive' : 'nonconsecutive'}`).join(' '))
   // worst offenders as calibration leads
-  const worstRecall = [...rows].filter((r) => r.epubChapters >= 5).sort((a, b) => a.matched / a.epubChapters - b.matched / b.epubChapters).slice(0, 5)
-  const worstPrec = [...rows].filter((r) => r.detected >= 5).sort((a, b) => a.matched / a.detected - b.matched / b.detected).slice(0, 5)
+  const worstRecall = [...graded].sort((a, b) => a.matched / a.epubChapters - b.matched / b.epubChapters).slice(0, 5)
+  const worstPrec = [...graded].filter((r) => r.detected >= 5).sort((a, b) => a.matched / a.detected - b.matched / b.detected).slice(0, 5)
   console.log('  under-split leads (low recall): ' + worstRecall.map((r) => `${r.id}(${r.matched}/${r.epubChapters})`).join(' '))
   console.log('  over-split leads (low precision): ' + worstPrec.map((r) => `${r.id}(${r.matched}/${r.detected})`).join(' '))
 

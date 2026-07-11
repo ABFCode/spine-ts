@@ -154,8 +154,27 @@ Full execution record: [docs/PLAN-text-ingestion.md](docs/PLAN-text-ingestion.md
 Later input formats (AZW3/KF8 via the `Source` seam, MOBI as its byproduct,
 FB2) stay pull-driven — see the plan's §7 for the architecture they must honor.
 
+## Milestone 10 — reproducible performance and evidence (0.12.0) — DONE
+
+- [x] Pin one pnpm toolchain and Node support floor; add a read-only doctor and
+      CI typecheck covering validation tooling.
+- [x] Unify every 3,000-chapter workload behind one versioned ~14MB fixture
+      with an exact content hash.
+- [x] Measure the shipped distribution in Node and a real Chrome module Worker;
+      emit machine-readable samples and publish honest machine-scoped numbers.
+- [x] Add a failing linear-scale regression gate while preserving parser bundle
+      and memory/lazy-inflation envelopes.
+- [x] Expand the wild corpus to 64 public-domain books and make splitter-oracle
+      alignment/order/CJK evidence directly tested and reviewable.
+
+Full execution record: [docs/PLAN-review-improvements.md](docs/PLAN-review-improvements.md).
+Phases 1-2 and the first Phase 3 evidence pass. Production splitter quality and
+preview ergonomics continue after this release.
+
 ## Next (unscheduled, demand-driven)
 
+- [ ] Continue Phase 3 onward in the [post-review product-truth and text-quality
+      plan](docs/PLAN-review-improvements.md).
 - [ ] Benchmark tracking in CI (fail on large regressions).
 - [ ] Grow the fixture corpus with edge-case books (RTL, vertical text,
       image-heavy, fixed-layout).
@@ -166,7 +185,5 @@ FB2) stay pull-driven — see the plan's §7 for the architecture they must hono
 
 ## Known limitations (accepted for now)
 
-- Nested tables lose inner content (single `currentTable`); fix scheduled
-  with Milestone 3 structured-content work.
 - `linear="no"` spine items are kept in reading order with the flag set;
   consumers decide how to treat them.

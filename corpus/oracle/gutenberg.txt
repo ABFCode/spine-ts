@@ -1,9 +1,10 @@
-# splitter oracle — gutenberg (58 pairs, 51 graded with >= 5 epub chapters)
-# precision (detected breaks that match a real chapter): 52.4%
-# recall (real chapters recovered by the heuristic):      38.0%
-# exercised but unvalidated (only fired on flat-epub books): cjk-chapter
+# splitter oracle — gutenberg (64 pairs, 53 graded with >= 5 epub chapters)
+# precision (detected breaks that match a real chapter): 53.0%
+# recall (real chapters recovered by the heuristic):      38.6%
+# flat-EPUB rules (no EPUB-title ground truth; see intrinsic evidence below): cjk-chapter
+# intrinsic CJK ordinal sequences (flat EPUB fallback): 7337=81:consecutive 23962=90:nonconsecutive 24264=123:nonconsecutive 26904=40:consecutive 27104=12:consecutive
 # per-rule  fired / matched / match-rate  (graded books only):
-#   allcaps-short       648    322  49.7%
+#   allcaps-short       706    372  52.7%
 #   chapter-word       2359   1274  54.0%
 #   front-back           41     24  58.5%
 #   numbered-only        16      0  0.0%
@@ -45,24 +46,30 @@
 2650	10	13	7	allcaps-short
 2701	147	292	139	chapter-word
 2814	19	21	16	allcaps-short
-3207	721	112	57	allcaps-short
+3207	721	112	56	allcaps-short
 4300	87	0	0	-
 4363	17	43	12	chapter-word
 5200	7	3	3	allcaps-short
 5423	119	0	0	-
 6130	37	108	29	allcaps-short
 7337	2	81	0	cjk-chapter
+7455	2	0	0	-
 13951	74	1	0	part-word
+14038	33	34	31	allcaps-short
 16389	26	44	22	chapter-word
 17489	154	0	0	-
 19942	72	56	51	allcaps-short
 21700	22	20	19	allcaps-short
+23838	2	51	0	allcaps-short
 23841	2	10	0	allcaps-short
 23962	2	90	0	cjk-chapter
 24051	2	0	0	-
 24264	2	123	0	cjk-chapter
 25328	2	0	0	-
 25344	58	1	1	front-back
+26904	2	40	0	cjk-chapter
+27100	22	24	20	allcaps-short
+27104	2	12	0	cjk-chapter
 29558	2	19	0	chapter-word
 31284	6	3	2	allcaps-short
 35899	20	15	11	allcaps-short

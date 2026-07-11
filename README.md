@@ -23,9 +23,10 @@ npm install @abfcode/spine
   parsing needs jsdom in Node (**5–7× slower** — measured against spine's
   own earlier jsdom pipeline) and can't run in a Web Worker at all, because
   `DOMParser` doesn't exist there.
-- **Fast at every scale.** Metadata in 0.1–4ms (lazy zip — images you don't
-  ask for are never inflated); Moby-Dick fully extracted in ~43ms; a
-  3,000-chapter web novel in ~450ms, scaling linearly. Verified in-browser,
+- **Fast at every scale.** Metadata remains millisecond-scale (lazy zip —
+  images you don't ask for are never inflated); Moby-Dick fully extracts in
+  about 40ms on the current reference run; a 3,000-chapter / ~14MB-text web
+  novel in about 480ms, scaling approximately linearly. Verified in-browser,
   not just in Node — see [Performance](#performance).
 - **One runtime dependency** (`fflate`). Tokenizer, entities, zip directory,
   XML handling: all in-tree, purpose-built for ebooks.
@@ -38,11 +39,11 @@ npm install @abfcode/spine
   block model is safe to render by construction: no innerHTML anywhere, so
   a hostile EPUB can't smuggle `<script>` into your UI.
 - **Typed and verified, deeply.** TypeScript-first, stable error `code`s,
-  structured warnings, and 2,780+ tests across a dozen harnesses — unit,
+  structured warnings, and 2,800+ tests across a dozen harnesses — unit,
   html5lib conformance, property-based laws, generative + mutational fuzzing,
   a hostile-input suite (zip bombs, ReDoS, entity expansion), golden corpora,
   differential-vs-jsdom, generated round-trips, warning-free epubcheck, a
-  3,000-chapter scale harness, and a **wild corpus of 58 real books** parsed
+  3,000-chapter scale harness, and a **wild corpus of 64 real books** parsed
   end-to-end with committed diffable results. Mutation-tested (StrykerJS) and
   perf/memory-regression-tracked. See [Verification](#verification).
 
@@ -160,27 +161,33 @@ try {
 
 ## Performance
 
-Full pipeline (parse + every block + fixed-size chunks), Node 24:
+Full pipeline (parse + every block + fixed-size chunks), median from a quiet
+WSL2 reference run on this development machine with Node 24.11.1. These are
+machine measurements, not cross-hardware guarantees:
 
 | book | size | time |
 | --- | --- | --- |
-| Alice in Wonderland | 135 KB | ~8 ms |
-| Frankenstein | 349 KB | ~15 ms |
-| Moby-Dick | 711 KB | ~43 ms |
-| Leaves of Grass (379 spine files) | 680 KB | ~66 ms |
-| War and Peace | 1.8 MB | ~135 ms |
-| Complete Works of Shakespeare | 2.8 MB | ~313 ms |
-| Synthetic web novel (3,000 chapters, ~14 MB text) | 3.1 MB | ~450 ms |
+| Alice in Wonderland | 135 KB | 7.4 ms |
+| Frankenstein | 349 KB | 13.6 ms |
+| Moby-Dick | 711 KB | 40.1 ms |
+| Leaves of Grass (379 spine files) | 680 KB | 75.3 ms |
+| War and Peace | 1.8 MB | 137.2 ms |
+| Complete Works of Shakespeare | 2.8 MB | 407.2 ms |
+| Synthetic web novel (3,000 chapters, 13,971,369 text chars) | 2.8 MB | 480.5 ms |
 
-Metadata + TOC only: 0.1–4 ms even on the largest books. Scaling is linear
+Metadata + TOC only: 0.2–9.3 ms in that run. Scaling is approximately linear
 in book size — a 6,000-chapter novel takes ~2× the 3,000-chapter one. Run
-`pnpm bench` to reproduce.
+`pnpm bench` to reproduce. It generates the canonical scale EPUB plus a
+manifest containing its size and SHA-256, then records full sample statistics
+under the gitignored `.bench-fixtures/` directory. `pnpm verify:scale` is the
+regression gate: it fails if doubling chapter count approaches quadratic
+growth.
 
 The numbers hold in the primary deployment environment, not just Node:
-`pnpm bench:browser` runs the same protocol in a module Worker inside real
-headless Chromium. Heavy extraction lands at parity (~0.85–1.3× of Node,
-chapter extraction often *faster* in the browser — same V8, no DOM in the
-pipeline); Moby-Dick chapters take ~43ms in both.
+`pnpm bench:browser` runs the same files in a module Worker inside real
+headless Chromium and writes its own hash-linked JSON record. Across the
+current Chrome 149 / Node 24 run, Worker heavy-extraction times were
+~1.03–1.57× Node; the canonical scale book was ~1.10× Node.
 
 ## Documentation
 
@@ -190,9 +197,18 @@ pipeline); Moby-Dick chapters take ~43ms in both.
 
 ## Development
 
+- Prerequisites: Node 22 or newer and the exact pnpm version pinned in
+  `package.json`. Corepack and GitHub Actions both read that pin; run
+  `pnpm run doctor` to verify Node, pnpm, the temporary directory, Java,
+  Chromium, Bun, and Deno without installing anything.
+- In WSL, Windows may leak `TEMP`/`TMP` paths into Node subprocesses. If
+  Vitest or tsx cannot create a temporary directory or IPC socket, run with
+  `TMPDIR=/tmp` (for example, `TMPDIR=/tmp pnpm test`).
 - `pnpm test` — the fast suite (PR-blocking, < ~30s): unit, property laws,
   golden corpora, html5lib conformance, generative fuzz, hostile-input suite,
   API-surface snapshot, differential-vs-jsdom, i18n
+- `pnpm typecheck` — type-check source, tests, and validation tooling; runs in
+  CI alongside the build and fast suite.
 - `UPDATE_GOLDEN=1 pnpm test` — regenerate golden snapshots after an
   intentional change (review the diff!)
 - `pnpm bench` / `pnpm bench:browser` — corpus benchmarks (Node / worker)
@@ -207,12 +223,12 @@ them when touching the relevant area and reviews the result as a git diff:
 
 | lane | command | what it guards |
 | --- | --- | --- |
-| Wild corpus | `pnpm verify:corpus` | 58 real books parsed end-to-end; committed diffable per-book results |
+| Wild corpus | `pnpm verify:corpus` | 64 real books parsed end-to-end; committed diffable per-book results |
 | Splitter oracle | `pnpm verify:splitter` | text-splitter precision/recall vs the same books' EPUB chapters |
 | Mutational fuzz | `pnpm verify:fuzz` | mutated EPUB bytes (zip surgery) must only ever throw typed errors (also a nightly CI run) |
 | ReDoS audit | `pnpm verify:redos` | every source regex checked for catastrophic backtracking (in CI) |
 | Mutation testing | `pnpm verify:mutation` | StrykerJS grades the tests themselves; a ratcheted baseline |
-| Perf / memory | `pnpm verify:perf`, `pnpm verify:memory` | book-ratio perf + no-leak / lazy-zip / heap envelopes |
+| Performance / memory | `pnpm bench`, `pnpm bench:browser`, `pnpm verify:scale`, `pnpm verify:perf`, `pnpm verify:memory` | shipped-dist Node/Worker timings, linear scaling, book-ratio perf, no-leak / lazy-zip / heap envelopes |
 
 Baselines for the corpus, splitter, mutation score, and perf/memory are
 committed under `corpus/`, so a regression shows up as a reviewable diff.

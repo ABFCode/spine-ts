@@ -1,9 +1,9 @@
-// Mutation testing (docs/PLAN-hardening-1.0.md §8): 2,786 tests measure the
+// Mutation testing (docs/PLAN-hardening-1.0.md §8): 2,800+ tests measure the
 // code; Stryker measures the tests. It rewrites src/ with small mutations
 // (flip a condition, drop a call, change a boundary) and reports which the
 // suite fails to catch — the surviving mutants are the blind spots.
 //
-// Heavy lane: `pnpm verify:mutation`, and a monthly CI job. NOT a gate —
+// Heavy lane: `pnpm verify:mutation`, run locally/on demand. NOT a gate —
 // mutation-score gates rot into suppression; the process is to triage
 // surviving mutants in core modules (kill with a test or annotate why
 // equivalent) and ratchet the committed baseline (corpus/mutation-baseline.json).

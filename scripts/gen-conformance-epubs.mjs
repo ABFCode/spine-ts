@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { dirname, join, resolve } from 'node:path'
 import { writeEpub, bookToSpec } from '../dist/write.js'
 import { parse } from '../dist/index.js'
+import { makeWebNovelSpec } from './webnovel-fixture.mjs'
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)))
 const outDir = join(root, '.conformance')
@@ -161,13 +162,7 @@ const books = {
   },
 }
 
-books['webnovel-3000.epub'] = {
-  metadata: { title: '3,000 Chapter Web Novel', authors: ['Scale Generator'] },
-  chapters: Array.from({ length: 3000 }, (_, index) => ({
-    title: `Chapter ${index + 1}`,
-    content: [paragraph(`Chapter ${index + 1} deterministic scale-test content.`)],
-  })),
-}
+books['webnovel-3000.epub'] = makeWebNovelSpec()
 
 let failed = false
 for (const [name, spec] of Object.entries(books)) {

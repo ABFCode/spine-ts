@@ -1,6 +1,15 @@
 {
   "name": "@abfcode/spine",
-  "version": "0.11.0",
+  "version": "0.12.0",
+  "packageManager": "pnpm@10.28.2",
+  "engines": {
+    "node": ">=22"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  },
   "description": "Fast, dependency-light EPUB toolkit for parsing, transforming, normalizing, and writing ebooks anywhere.",
   "license": "Apache-2.0",
   "repository": {
@@ -55,9 +64,11 @@
   "scripts": {
     "build": "tsup",
     "dev": "tsup --watch",
+    "doctor": "node scripts/doctor.mjs",
+    "typecheck": "tsc --noEmit",
     "test": "vitest --run",
     "conformance": "pnpm build && bash scripts/conformance.sh",
-    "bench": "vitest bench --run",
+    "bench": "pnpm build && node scripts/gen-scale-epub.mjs && vitest bench --run --outputJson .bench-fixtures/node-bench.json && node scripts/annotate-node-benchmark.mjs",
     "prepublishOnly": "npm run build",
     "bench:browser": "pnpm build && node scripts/bench-browser.mjs",
     "verify:redos": "node scripts/redos-audit.mjs",
@@ -67,7 +78,8 @@
     "verify:fuzz": "tsx scripts/fuzz-mutate.ts",
     "verify:mutation": "stryker run",
     "verify:perf": "tsx scripts/perf-baseline.ts",
-    "verify:memory": "pnpm build >/dev/null && node --expose-gc scripts/memory-harness.mjs"
+    "verify:memory": "pnpm build >/dev/null && node --expose-gc scripts/memory-harness.mjs",
+    "verify:scale": "pnpm build >/dev/null && node scripts/scale-check.mjs"
   },
   "dependencies": {
     "fflate": "^0.8.3"

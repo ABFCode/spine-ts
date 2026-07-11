@@ -3,7 +3,8 @@
 // correctness assertions and the full build for a coarse time ceiling.
 import { describe, it, expect } from 'vitest'
 import { parse } from '../src/index'
-import { makeWebNovel } from './webnovel'
+import { writeEpub } from '../src/write'
+import { makeWebNovel, makeWebNovelSpec, webNovelTextChars } from './webnovel'
 
 describe('web-novel scale', () => {
   it('parses a 300-chapter novel correctly', () => {
@@ -24,7 +25,14 @@ describe('web-novel scale', () => {
   })
 
   it('handles 3,000 chapters / ~14MB of text in sane time', () => {
-    const epub = makeWebNovel()
+    const spec = makeWebNovelSpec()
+    const textChars = webNovelTextChars(spec)
+    expect(spec.chapters).toHaveLength(3000)
+    expect(textChars).toBeGreaterThan(13_000_000)
+    expect(textChars).toBeLessThan(15_000_000)
+    const epub = writeEpub(spec)
+    expect(epub.byteLength).toBeGreaterThan(2_000_000)
+    expect(epub.byteLength).toBeLessThan(3_000_000)
     const t0 = performance.now()
     const book = parse(epub)
     const chapters = book.chapters()
@@ -34,9 +42,10 @@ describe('web-novel scale', () => {
     expect(chapters[2999].text.length).toBeGreaterThan(1000)
     // Hang/quadratic-blowup detection, NOT a perf gate — the bar is wall-clock
     // and thus machine-dependent, so it's set well above any contended-runner
-    // slowdown (~450ms here; a quadratic regression is tens of seconds).
+    // slowdown (sub-second in quiet reference runs; a quadratic regression is
+    // tens of seconds). `pnpm verify:scale` owns the comparative performance gate.
     expect(elapsed).toBeLessThan(20_000)
     // eslint-disable-next-line no-console
-    console.log(`webnovel: ${epub.byteLength} bytes zipped, parse+chapters ${elapsed.toFixed(0)}ms`)
+    console.log(`webnovel: ${epub.byteLength} bytes zipped, ${textChars} text chars, parse+chapters ${elapsed.toFixed(0)}ms`)
   }, 60000)
 })
