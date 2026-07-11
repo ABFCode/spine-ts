@@ -11,9 +11,14 @@ Metadata.pubDate/WriteMetadata.date naming asymmetry — both documented,
 renaming would churn consumers for aesthetics; confirmed: Archive stays
 unexported, writer-internal metaValue did not leak), every public export now
 named in docs/API.md (export index) and GATED by test/api-docs.test.ts, Book
-member docs completed. Remaining before the owner's go/no-go: 0.11.0 (the
-R3/R4 pile) published to npm, Librium upgraded, and bake time with no new
-findings. The hardening milestone (docs/PLAN-hardening-1.0.md) answered
+member docs completed. 0.11.0 released and
+npm-published (2026-07-10); CI + Publish green. REMAINING before the
+owner's go/no-go: (1) Librium bumps to ^0.11.0 (validated twice against
+the packed tarball — zero code changes needed; the upgrade also unlocks
+deleting Librium's dual-layer metadata override in rewriteEpubCore.ts, its
+cover-path pre-filtering, and its BlobPart casts / worker-transfer
+guards), (2) bake time with no new findings, (3) the owner's tag-only
+call. 1.0 changes no code. The hardening milestone (docs/PLAN-hardening-1.0.md) answered
 "does it work?" — emphatically. This milestone answers the question 1.0
 actually asks: "are these types, unions, and conventions the shape we commit
 to for years?" That question has never been examined deliberately. The cost of
