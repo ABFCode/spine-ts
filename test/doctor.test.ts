@@ -42,14 +42,14 @@ describe('development environment doctor', () => {
       mkdirSync(join(release, 'chrome-win'), { recursive: true })
       writeFileSync(windows, '')
       chmodSync(windows, 0o755)
-      expect(findChromium({ home, platform: 'linux', env: { PATH: '' } })).toBeNull()
-      expect(findChromium({ home, platform: 'win32', env: { PATH: '' } })).toBe(windows)
+      expect(findChromium({ home, platform: 'linux', env: { PATH: '' }, system: false })).toBeNull()
+      expect(findChromium({ home, platform: 'win32', env: { PATH: '' }, system: false })).toBe(windows)
 
       const linux = join(release, 'chrome-linux64/chrome')
       mkdirSync(join(release, 'chrome-linux64'), { recursive: true })
       writeFileSync(linux, '')
       chmodSync(linux, 0o755)
-      expect(findChromium({ home, platform: 'linux', env: { PATH: '' } })).toBe(linux)
+      expect(findChromium({ home, platform: 'linux', env: { PATH: '' }, system: false })).toBe(linux)
     } finally {
       rmSync(home, { recursive: true, force: true })
     }

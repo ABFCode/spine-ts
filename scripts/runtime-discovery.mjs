@@ -67,7 +67,7 @@ export function findChromium(opts = {}) {
     }
   }
 
-  const system = platform === 'win32'
+  const system = opts.system === false ? [] : platform === 'win32'
     ? ['C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe']
     : platform === 'darwin'
       ? ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome']

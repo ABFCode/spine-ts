@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { scalingViolations } from '../scripts/scale-check.mjs'
+import { scalingViolations } from '../scripts/scale-check-lib.mjs'
 
 describe('scale regression gate', () => {
   it('accepts approximately linear doubling curves', () => {
