@@ -2,21 +2,20 @@
 
 ## Unreleased
 
-### Changed
+### Changed (breaking, pre-1.0)
 
 - Upgraded the development and validation stack to pnpm 11.12, Vitest 4.1,
   jsdom 29.1, EPUBCheck 5.3, current GitHub Action majors, Node 24 for primary
-  CI, and Java 25 for conformance. The blocking suite also runs on Node 22.13,
-  the development-toolchain minimum; the published runtime remains `>=22`.
+  CI and the package runtime floor, and Java 25 for conformance. Current
+  Corepack makes Node 24.15 the development-toolchain minimum.
 - Moved dependency build-script policy to pnpm 11's explicit `allowBuilds`
   configuration. Only esbuild is allowed to execute an install script.
 - Added narrow patched-version overrides for transitive esbuild and `qs`
   advisories; `pnpm audit --audit-level low` reports no known vulnerabilities.
 - TypeScript remains on 5.9 because tsup's current declaration pipeline does
-  not support TypeScript 7; `@types/node` remains on major 22 to model the
-  minimum supported runtime. Both holds are explicit in `pnpm-workspace.yaml`.
-  CI uses Corepack 0.34 because 0.35 no longer supports the Node 22.13
-  development floor.
+  not support TypeScript 7; `@types/node` remains aligned with the supported
+  Node 24 major rather than the non-LTS Node 26 line. Both holds are explicit
+  in `pnpm-workspace.yaml`. CI uses current Corepack 0.35.
 
 ## 0.12.0 - 2026-07-11
 

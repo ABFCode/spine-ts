@@ -7,7 +7,7 @@ overrides:
 
 # Compatibility holds, not unattended stale dependencies:
 # - tsup's declaration bundler currently supports TypeScript through 6.x.
-# - Node declarations track the minimum supported Node major.
+# - Node declarations track the supported Node major instead of current Node.
 updateConfig:
   ignoreDependencies:
     - typescript

@@ -31,8 +31,8 @@ function version(command, args = ['--version']) {
 }
 
 const [nodeMajor, nodeMinor] = process.versions.node.split('.').map(Number)
-const nodeOk = nodeMajor > 22 || (nodeMajor === 22 && nodeMinor >= 13)
-result(true, nodeOk, 'Node', `${process.version} at ${process.execPath} (development requires >=22.13; package runtime ${pkg.engines?.node ?? 'unspecified'})`)
+const nodeOk = nodeMajor > 24 || (nodeMajor === 24 && nodeMinor >= 15)
+result(true, nodeOk, 'Node', `${process.version} at ${process.execPath} (development requires >=24.15; package runtime ${pkg.engines?.node ?? 'unspecified'})`)
 
 const pnpm = findOnPath('pnpm')
 const pnpmVersion = version(pnpm)
