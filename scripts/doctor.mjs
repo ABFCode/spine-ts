@@ -30,8 +30,9 @@ function version(command, args = ['--version']) {
   return (r.stdout || r.stderr).trim().split('\n')[0] || null
 }
 
-const nodeMajor = Number(process.versions.node.split('.')[0])
-result(true, nodeMajor >= 22, 'Node', `${process.version} at ${process.execPath} (required >=22)`)
+const [nodeMajor, nodeMinor] = process.versions.node.split('.').map(Number)
+const nodeOk = nodeMajor > 22 || (nodeMajor === 22 && nodeMinor >= 13)
+result(true, nodeOk, 'Node', `${process.version} at ${process.execPath} (development requires >=22.13; package runtime ${pkg.engines?.node ?? 'unspecified'})`)
 
 const pnpm = findOnPath('pnpm')
 const pnpmVersion = version(pnpm)
@@ -57,8 +58,8 @@ const java = findOnPath('java')
 result(false, Boolean(java), 'Java', java ? `${version(java, ['-version']) ?? 'available'} at ${java}` : 'absent; pnpm conformance will skip locally')
 
 const epubcheckCache = process.env.EPUBCHECK_CACHE || join(root, '.epubcheck')
-const epubcheckJar = join(epubcheckCache, 'epubcheck-5.1.0', 'epubcheck.jar')
-result(false, existsSync(epubcheckJar), 'epubcheck', existsSync(epubcheckJar) ? `cached at ${epubcheckJar}` : `not cached; pnpm conformance downloads 5.1.0 into ${epubcheckCache}`)
+const epubcheckJar = join(epubcheckCache, 'epubcheck-5.3.0', 'epubcheck.jar')
+result(false, existsSync(epubcheckJar), 'epubcheck', existsSync(epubcheckJar) ? `cached at ${epubcheckJar}` : `not cached; pnpm conformance downloads 5.3.0 into ${epubcheckCache}`)
 
 const chromium = findChromium()
 result(false, Boolean(chromium), 'Chromium', chromium ?? 'not found; set SPINE_CHROME=/path/to/chrome for pnpm bench:browser')

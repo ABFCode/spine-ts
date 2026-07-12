@@ -197,7 +197,7 @@ current Chrome 149 / Node 24 run, Worker heavy-extraction times were
 
 ## Development
 
-- Prerequisites: Node 22 or newer and the exact pnpm version pinned in
+- Prerequisites: Node 22.13 or newer and the exact pnpm version pinned in
   `package.json`. Corepack and GitHub Actions both read that pin; run
   `pnpm run doctor` to verify Node, pnpm, the temporary directory, Java,
   Chromium, Bun, and Deno without installing anything.

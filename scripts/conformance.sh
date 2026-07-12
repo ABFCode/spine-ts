@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-EPUBCHECK_VERSION="5.1.0"
+EPUBCHECK_VERSION="5.3.0"
 CACHE_DIR="${EPUBCHECK_CACHE:-.epubcheck}"
 JAR="$CACHE_DIR/epubcheck-$EPUBCHECK_VERSION/epubcheck.jar"
 

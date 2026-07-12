@@ -7,7 +7,7 @@ Use this checklist for every minor release that changes `@abfcode/spine/write`.
 - [ ] `pnpm build`
 - [ ] `pnpm test`
 - [ ] `node scripts/check-parser-size.mjs`
-- [ ] `pnpm conformance` (epubcheck 5.1.0, warnings fail)
+- [ ] `pnpm conformance` (epubcheck 5.3.0, warnings fail)
 - [ ] `node scripts/smoke.mjs`
 - [ ] Bun and Deno smoke jobs green in CI
 - [ ] Changed-file control-byte sweep reports zero bytes
