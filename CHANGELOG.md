@@ -1,6 +1,21 @@
 # Changelog
 
-## Unreleased
+## 0.13.0 - 2026-07-11
+
+The Node 24 and current-toolchain release. Runtime parser, writer, and text-
+ingestion behavior is unchanged; this release moves the supported platform and
+development stack forward while strengthening splitter evidence and package
+validation.
+
+### Added
+
+- Added a classified splitter-oracle subset, six reduced real-book evidence
+  fixtures, per-rule contribution/rejection reporting, and a Portuguese
+  public-domain pair. The corpus now covers 65 paired books; production
+  splitting behavior remains unchanged.
+- Added a clean packed-package CI consumer that installs the tarball, compiles
+  all three public entry points with TypeScript, and exercises parser, writer,
+  and text ingestion at runtime.
 
 ### Changed (breaking, pre-1.0)
 
@@ -19,6 +34,8 @@
   detection. `@types/node` remains deliberately aligned with the supported
   Node 24 major rather than the non-LTS Node 26 line. CI uses current Corepack
   0.35.
+- Removed automated npm publishing. GitHub releases and npm publication are
+  now separate manual, owner-controlled steps after required CI is green.
 
 ## 0.12.0 - 2026-07-11
 
