@@ -15,6 +15,8 @@
 - TypeScript remains on 5.9 because tsup's current declaration pipeline does
   not support TypeScript 7; `@types/node` remains on major 22 to model the
   minimum supported runtime. Both holds are explicit in `pnpm-workspace.yaml`.
+  CI uses Corepack 0.34 because 0.35 no longer supports the Node 22.13
+  development floor.
 
 ## 0.12.0 - 2026-07-11
 

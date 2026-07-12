@@ -17,7 +17,7 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
       # Corepack reads the exact version from package.json#packageManager.
-      - run: corepack enable pnpm
+      - run: npm install --global corepack@0.34.0 && corepack enable pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - run: pnpm typecheck
@@ -37,7 +37,7 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 24
-      - run: corepack enable pnpm
+      - run: npm install --global corepack@0.34.0 && corepack enable pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - uses: oven-sh/setup-bun@v2
@@ -55,7 +55,7 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 24
-      - run: corepack enable pnpm
+      - run: npm install --global corepack@0.34.0 && corepack enable pnpm
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -78,7 +78,7 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 24
-      - run: corepack enable pnpm
+      - run: npm install --global corepack@0.34.0 && corepack enable pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - name: Browser/worker benchmark (system Chrome)
