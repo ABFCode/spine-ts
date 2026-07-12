@@ -12,10 +12,13 @@
   configuration. Only esbuild is allowed to execute an install script.
 - Added narrow patched-version overrides for transitive esbuild and `qs`
   advisories; `pnpm audit --audit-level low` reports no known vulnerabilities.
-- TypeScript remains on 5.9 because tsup's current declaration pipeline does
-  not support TypeScript 7; `@types/node` remains aligned with the supported
-  Node 24 major rather than the non-LTS Node 26 line. Both holds are explicit
-  in `pnpm-workspace.yaml`. CI uses current Corepack 0.35.
+- Upgraded to TypeScript 7. Runtime JavaScript remains on the established
+  tsup/esbuild pipeline (including its parser-boundary metafile), while tsdown
+  now bundles declarations in a separate build stage. The migration leaves
+  shipped JavaScript byte-identical and adds dangling declaration-chunk
+  detection. `@types/node` remains deliberately aligned with the supported
+  Node 24 major rather than the non-LTS Node 26 line. CI uses current Corepack
+  0.35.
 
 ## 0.12.0 - 2026-07-11
 

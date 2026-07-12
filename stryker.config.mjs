@@ -31,6 +31,11 @@ export default {
   // explicit under pnpm's strict node_modules (plugin auto-discovery misses it)
   plugins: ['@stryker-mutator/vitest-runner'],
   testRunner: 'vitest',
+  // Stryker 9's sandbox preprocessor imports the removed TypeScript 5/6
+  // compiler API. There are no project references or external tsconfig paths
+  // to rewrite here, so point that optional preprocessing step at a deliberate
+  // non-file; Vitest still loads the real root tsconfig inside the sandbox.
+  tsconfigFile: 'stryker-no-tsconfig.json',
   reporters: ['clear-text', 'html', 'json'],
   mutate: [...core, '!src/**/*.test.ts'],
   // heavy suites (roundtrip generator, wild-corpus-free) run per mutant; keep

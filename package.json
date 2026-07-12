@@ -57,7 +57,7 @@
   ],
   "sideEffects": false,
   "scripts": {
-    "build": "tsup",
+    "build": "tsup && tsdown && node scripts/copy-dts.mjs",
     "dev": "tsup --watch",
     "doctor": "node scripts/doctor.mjs",
     "typecheck": "tsc --noEmit",
@@ -74,7 +74,8 @@
     "verify:mutation": "stryker run",
     "verify:perf": "tsx scripts/perf-baseline.ts",
     "verify:memory": "pnpm build >/dev/null && node --expose-gc scripts/memory-harness.mjs",
-    "verify:scale": "pnpm build >/dev/null && node scripts/scale-check.mjs"
+    "verify:scale": "pnpm build >/dev/null && node scripts/scale-check.mjs",
+    "verify:package": "pnpm build && node scripts/check-packed-package.mjs"
   },
   "dependencies": {
     "fflate": "^0.8.3"
@@ -87,9 +88,10 @@
     "jsdom": "^29.1.1",
     "playwright-core": "^1.61.1",
     "recheck": "^4.5.0",
+    "tsdown": "^0.22.5",
     "tsup": "^8.5.1",
     "tsx": "^4.23.0",
-    "typescript": "^5.9.3",
+    "typescript": "^7.0.2",
     "vitest": "^4.1.10"
   }
 }

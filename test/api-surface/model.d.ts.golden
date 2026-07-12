@@ -1,4 +1,4 @@
-import { W as Warning, B as Block } from './book.js';
+import { P as Warning, o as Block } from './book.js';
 
 interface WriteMetaValue {
     value: string;
@@ -146,4 +146,4 @@ interface EpubSpec {
     options?: WriteOptions;
 }
 
-export type { ChapterContent as C, EpubSpec as E, ResourceSpec as R, TocEntrySpec as T, WriteMetadata as W, WriteOptions as a, ChapterSpec as b, CoverSpec as c, WriteCollection as d, WriteIdentifier as e, WriteMetaValue as f, WritePerson as g, WriteTitle as h };
+export { ResourceSpec as a, WriteIdentifier as c, WriteOptions as d, WritePerson as f, EpubSpec as i, WriteMetaValue as l, ChapterSpec as n, TocEntrySpec as o, WriteTitle as p, CoverSpec as r, WriteCollection as s, ChapterContent as t, WriteMetadata as u };

@@ -1,14 +1,15 @@
 allowBuilds:
   esbuild: true
 
+minimumReleaseAgeExclude:
+  - tsdown@0.22.5
+
 overrides:
   esbuild: 0.28.1
   qs: 6.15.3
 
-# Compatibility holds, not unattended stale dependencies:
-# - tsup's declaration bundler currently supports TypeScript through 6.x.
-# - Node declarations track the supported Node major instead of current Node.
+# Compatibility hold, not an unattended stale dependency: Node declarations
+# track the supported Node major instead of current Node.
 updateConfig:
   ignoreDependencies:
-    - typescript
     - '@types/node'

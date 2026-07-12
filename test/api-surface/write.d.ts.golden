@@ -1,7 +1,5 @@
-import { E as EpubSpec } from './model.js';
-export { C as ChapterContent, b as ChapterSpec, c as CoverSpec, R as ResourceSpec, T as TocEntrySpec, d as WriteCollection, e as WriteIdentifier, f as WriteMetaValue, W as WriteMetadata, a as WriteOptions, g as WritePerson, h as WriteTitle } from './model.js';
-import { B as Block, c as Book } from './book.js';
-export { W as Warning, y as WarningCode } from './book.js';
+import { F as WarningCode, P as Warning, o as Block, t as Book } from './book.js';
+import { a as ResourceSpec, c as WriteIdentifier, d as WriteOptions, f as WritePerson, i as EpubSpec, l as WriteMetaValue, n as ChapterSpec, o as TocEntrySpec, p as WriteTitle, r as CoverSpec, s as WriteCollection, t as ChapterContent, u as WriteMetadata } from './model.js';
 
 declare function writeEpub(input: EpubSpec): Uint8Array<ArrayBuffer>;
 
@@ -38,4 +36,4 @@ interface BookToSpecOptions {
 }
 declare function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec;
 
-export { type BookToSpecOptions, EpubSpec, type XhtmlWriterOptions, blocksToXhtml, bookToSpec, relativizeHref, textToParagraphBlocks, writeEpub };
+export { type BookToSpecOptions, type ChapterContent, type ChapterSpec, type CoverSpec, type EpubSpec, type ResourceSpec, type TocEntrySpec, type Warning, type WarningCode, type WriteCollection, type WriteIdentifier, type WriteMetaValue, type WriteMetadata, type WriteOptions, type WritePerson, type WriteTitle, type XhtmlWriterOptions, blocksToXhtml, bookToSpec, relativizeHref, textToParagraphBlocks, writeEpub };

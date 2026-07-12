@@ -121,7 +121,7 @@ interface Block {
     };
 }
 
-declare const STYLE_FLAGS: readonly ["emph", "strong", "code", "sub", "sup"];
+declare const STYLE_FLAGS: readonly ['emph', 'strong', 'code', 'sub', 'sup'];
 type StyleFlag = (typeof STYLE_FLAGS)[number];
 interface Inline {
     kind: InlineKind;
@@ -301,4 +301,4 @@ declare class Book {
 
 declare function parse(bytes: Uint8Array, opts?: Partial<Config>): Book;
 
-export { type AnchorRef as A, type Block as B, type Chapter as C, type FlatTOCItem as F, type Identifier as I, type ManifestItem as M, STYLE_FLAGS as S, type TOCItem as T, type Warning as W, type TextOptions as a, type BlockKind as b, Book as c, type ChapterOptions as d, type ChapterPosition as e, type ChapterTitleSource as f, type Chunk as g, type ChunkingMode as h, type ChunkingOptions as i, type Collection as j, type Config as k, type Cover as l, type CoverInfo as m, type FallbackPolicy as n, type Figure as o, type Inline as p, type InlineKind as q, type MetaValue as r, type Metadata as s, type SpineItem as t, type StyleFlag as u, type Table as v, type TableCell as w, type TableRow as x, type WarningCode as y, parse as z };
+export { Table as A, ManifestItem as C, SpineItem as D, STYLE_FLAGS as E, WarningCode as F, TableRow as M, TextOptions as N, StyleFlag as O, Warning as P, InlineKind as S, Metadata as T, CoverInfo as _, AnchorRef as a, Identifier as b, Chapter as c, ChapterTitleSource as d, Chunk as f, Cover as g, Collection as h, parse as i, TableCell as j, TOCItem as k, ChapterOptions as l, ChunkingOptions as m, Config as n, Block as o, ChunkingMode as p, FallbackPolicy as r, BlockKind as s, Book as t, ChapterPosition as u, Figure as v, MetaValue as w, Inline as x, FlatTOCItem as y };

@@ -8,10 +8,10 @@
 //
 // Normalization: chunk filenames lose their content hash (so unrelated
 // chunk changes don't churn import lines), comments are stripped (the TYPE
-// surface is the contract; prose belongs to docs/API.md), blank runs
-// collapse. Known accepted noise: tsup's single-letter re-export aliases
-// can reshuffle when exports change — the diff still contains the real
-// change, so we do not rewrite them.
+// surface is the contract; prose belongs to docs/API.md), indentation and
+// module-specifier quote style are canonicalized, and blank runs collapse.
+// Declaration bundlers can reshuffle internal re-export aliases — those remain
+// visible because the diff also proves how each public entry point is wired.
 //
 // Requires a build (CI builds before testing). Locally without dist/ the
 // suite skips loudly rather than passing vacuously.
@@ -35,22 +35,31 @@ const stripHash = (name: string) =>
   )
 
 function normalize(src: string): string {
-  return (
-    src
-      // The VERSION literal type changes every release BY DESIGN — it is
-      // release metadata, not API shape, so it must not churn the golden
-      // (a version bump failed CI before this line existed).
-      .replace(/declare const VERSION = "[^"]+";/, 'declare const VERSION = "<version>";')
-      // hash-named chunk references in import/export specifiers
-      .replace(/'\.\/([A-Za-z0-9_-]+)\.js'/g, (_, base) => `'./${stripHash(base + '.js').replace(/\.js$/, '')}.js'`)
-      // block comments (JSDoc included), then line comments
-      .replace(/\/\*[\s\S]*?\*\//g, '')
-      .replace(/^[ \t]*\/\/.*$/gm, '')
-      // whitespace churn
-      .replace(/[ \t]+$/gm, '')
-      .replace(/\n{3,}/g, '\n\n')
-      .trim() + '\n'
-  )
+  const cleaned = src
+    // The VERSION literal type changes every release BY DESIGN — it is
+    // release metadata, not API shape, so it must not churn the golden
+    // (a version bump failed CI before this line existed).
+    .replace(/declare const VERSION = ["'][^"']+["'];/, 'declare const VERSION = "<version>";')
+    // hash-named chunk references in import/export specifiers
+    .replace(/["']\.\/([A-Za-z0-9_-]+)\.js["']/g, (_, base) => `'./${stripHash(base + '.js').replace(/\.js$/, '')}.js'`)
+    // block comments (JSDoc included), then line comments
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/^[ \t]*\/\/.*$/gm, '')
+    .replace(/[ \t]+$/gm, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+
+  // Infer the printer's indentation unit, then retain nesting with a stable
+  // four-space unit. This works for both tsup's historical four spaces and
+  // tsdown's two without coupling future goldens to either formatter.
+  const widths = [...cleaned.matchAll(/^( +)\S/gm)].map((match) => match[1].length)
+  const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b))
+  const unit = widths.reduce(gcd, 0)
+  const indented = unit > 1
+    ? cleaned.replace(/^( +)(?=\S)/gm, (spaces) => ' '.repeat((spaces.length / unit) * 4))
+    : cleaned
+
+  return indented + '\n'
 }
 
 /** All d.ts files in dist, keyed by hash-stripped stable name. */

@@ -24,6 +24,8 @@ jobs:
         run: pnpm verify:redos
       - name: Node smoke (dist)
         run: node scripts/smoke.mjs
+      - name: Packed runtime and TypeScript consumer
+        run: node scripts/check-packed-package.mjs
 
   # "Runs anywhere" is a tested claim: the same smoke script must pass on
   # every runtime, importing the built dist with zero setup.
