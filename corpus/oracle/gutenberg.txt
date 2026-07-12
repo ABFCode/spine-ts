@@ -1,76 +1,83 @@
-# splitter oracle — gutenberg (64 pairs, 53 graded with >= 5 epub chapters)
+# splitter oracle — gutenberg (65 pairs, 54 graded with >= 5 epub chapters)
 # precision (detected breaks that match a real chapter): 53.0%
-# recall (real chapters recovered by the heuristic):      38.6%
+# recall (real chapters recovered by the heuristic):      38.5%
+# classified subset (16 included, 1 excluded): precision 57.8%, recall 35.0%
+# classified evidence categories: ambiguous-preview-case=2, duplicate-sequence=1, duplicate-sequence-and-boilerplate=1, duplicate-sequence-and-noise=1, genre-specific-miss=1, ground-truth-limitation=1, localized-miss-and-false-positive=1, localized-miss-and-front-matter-noise=1, localized-structural-miss=2, usable-multilingual-control=2, usable-with-wrapper-noise=4
+# grading categories: graded=54, ungraded=11, intrinsic=5, edition-mismatch=0
 # flat-EPUB rules (no EPUB-title ground truth; see intrinsic evidence below): cjk-chapter
 # intrinsic CJK ordinal sequences (flat EPUB fallback): 7337=81:consecutive 23962=90:nonconsecutive 24264=123:nonconsecutive 26904=40:consecutive 27104=12:consecutive
-# per-rule  fired / matched / match-rate  (graded books only):
-#   allcaps-short       706    372  52.7%
-#   chapter-word       2359   1274  54.0%
-#   front-back           41     24  58.5%
-#   numbered-only        16      0  0.0%
-#   part-word           200     91  45.5%
-# id	epubCh	detected	matched	topRule
-11	17	28	13	chapter-word
-46	25	9	4	allcaps-short
-74	41	82	39	chapter-word
-76	49	99	47	chapter-word
-84	33	48	24	chapter-word
-98	52	93	47	chapter-word
-100	1170	20	10	front-back
-120	46	57	42	allcaps-short
-158	62	120	58	chapter-word
-174	25	44	21	chapter-word
-205	25	8	3	allcaps-short
-215	11	14	7	chapter-word
-219	7	4	3	allcaps-short
-244	21	39	19	chapter-word
-271	58	8	4	part-word
-345	33	54	27	chapter-word
-514	53	130	49	chapter-word
-600	28	27	25	allcaps-short
-730	59	56	54	chapter-word
-800	39	52	36	allcaps-short
-829	50	55	47	chapter-word
-996	154	237	128	chapter-word
-1013	30	26	26	allcaps-short
-1080	5	0	0	-
-1232	41	63	33	chapter-word
-1260	43	48	41	chapter-word
-1342	64	78	29	chapter-word
-1400	65	124	60	chapter-word
-1661	19	21	15	allcaps-short
-1727	32	70	28	part-word
-2000	143	33	11	allcaps-short
-2542	9	0	0	-
-2600	386	775	383	chapter-word
-2650	10	13	7	allcaps-short
-2701	147	292	139	chapter-word
-2814	19	21	16	allcaps-short
-3207	721	112	56	allcaps-short
-4300	87	0	0	-
-4363	17	43	12	chapter-word
-5200	7	3	3	allcaps-short
-5423	119	0	0	-
-6130	37	108	29	allcaps-short
-7337	2	81	0	cjk-chapter
-7455	2	0	0	-
-13951	74	1	0	part-word
-14038	33	34	31	allcaps-short
-16389	26	44	22	chapter-word
-17489	154	0	0	-
-19942	72	56	51	allcaps-short
-21700	22	20	19	allcaps-short
-23838	2	51	0	allcaps-short
-23841	2	10	0	allcaps-short
-23962	2	90	0	cjk-chapter
-24051	2	0	0	-
-24264	2	123	0	cjk-chapter
-25328	2	0	0	-
-25344	58	1	1	front-back
-26904	2	40	0	cjk-chapter
-27100	22	24	20	allcaps-short
-27104	2	12	0	cjk-chapter
-29558	2	19	0	chapter-word
-31284	6	3	2	allcaps-short
-35899	20	15	11	allcaps-short
-64317	13	10	9	allcaps-short
+# per-rule  fired / matched / precision / recall-contribution  (graded books only):
+#   allcaps-short       706    372   52.7%    8.1%
+#   chapter-word       2359   1274   54.0%   27.9%
+#   front-back           41     24   58.5%    0.5%
+#   numbered-only        16      0    0.0%    0.0%
+#   part-word           200     91   45.5%    2.0%
+# consistency rejections  below-min candidates / above-max candidates / affected books:
+#   allcaps-short         6  34507     13
+#   numbered-only         3   1256      5
+# id	epubCh	detected	matched	topRule	rejected
+11	17	28	13	chapter-word	-
+46	25	9	4	allcaps-short	-
+74	41	82	39	chapter-word	-
+76	49	99	47	chapter-word	-
+84	33	48	24	chapter-word	allcaps-short:below-min:2
+98	52	93	47	chapter-word	-
+100	1170	20	10	front-back	numbered-only:above-max:154,allcaps-short:above-max:32319
+120	46	57	42	allcaps-short	-
+158	62	120	58	chapter-word	-
+174	25	44	21	chapter-word	-
+205	25	8	3	allcaps-short	-
+215	11	14	7	chapter-word	-
+219	7	4	3	allcaps-short	-
+244	21	39	19	chapter-word	-
+271	58	8	4	part-word	allcaps-short:below-min:1
+345	33	54	27	chapter-word	allcaps-short:above-max:75
+514	53	130	49	chapter-word	-
+600	28	27	25	allcaps-short	-
+730	59	56	54	chapter-word	-
+800	39	52	36	allcaps-short	-
+829	50	55	47	chapter-word	-
+996	154	237	128	chapter-word	allcaps-short:above-max:82
+1013	30	26	26	allcaps-short	-
+1080	5	0	0	-	numbered-only:below-min:1
+1232	41	63	33	chapter-word	-
+1260	43	48	41	chapter-word	-
+1342	64	78	29	chapter-word	-
+1400	65	124	60	chapter-word	-
+1661	19	21	15	allcaps-short	-
+1727	32	70	28	part-word	-
+2000	143	33	11	allcaps-short	-
+2542	9	0	0	-	allcaps-short:above-max:1298
+2600	386	775	383	chapter-word	-
+2650	10	13	7	allcaps-short	-
+2701	147	292	139	chapter-word	-
+2814	19	21	16	allcaps-short	-
+3207	721	112	56	allcaps-short	numbered-only:below-min:1
+3333	14	0	0	-	numbered-only:above-max:1102
+4300	87	0	0	-	allcaps-short:above-max:100
+4363	17	43	12	chapter-word	-
+5200	7	3	3	allcaps-short	-
+5423	119	0	0	-	allcaps-short:above-max:286
+6130	37	108	29	allcaps-short	numbered-only:below-min:1
+7337	2	81	0	cjk-chapter	-
+7455	2	0	0	-	-
+13951	74	1	0	part-word	allcaps-short:above-max:72
+14038	33	34	31	allcaps-short	-
+16389	26	44	22	chapter-word	-
+17489	154	0	0	-	allcaps-short:below-min:2
+19942	72	56	51	allcaps-short	-
+21700	22	20	19	allcaps-short	-
+23838	2	51	0	allcaps-short	-
+23841	2	10	0	allcaps-short	-
+23962	2	90	0	cjk-chapter	-
+24051	2	0	0	-	-
+24264	2	123	0	cjk-chapter	allcaps-short:below-min:1
+25328	2	0	0	-	-
+25344	58	1	1	front-back	allcaps-short:above-max:118
+26904	2	40	0	cjk-chapter	-
+27100	22	24	20	allcaps-short	-
+27104	2	12	0	cjk-chapter	-
+29558	2	19	0	chapter-word	allcaps-short:above-max:157
+31284	6	3	2	allcaps-short	-
+35899	20	15	11	allcaps-short	-
+64317	13	10	9	allcaps-short	-

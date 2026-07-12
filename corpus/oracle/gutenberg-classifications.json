@@ -1,0 +1,108 @@
+{
+  "schemaVersion": 1,
+  "source": "gutenberg",
+  "books": {
+    "1080": {
+      "role": "lead",
+      "metric": "exclude",
+      "classification": "ground-truth-limitation",
+      "note": "EPUB entries are wrapper, title matter, and license; the essay has no authored chapter structure."
+    },
+    "205": {
+      "role": "lead",
+      "metric": "include",
+      "classification": "ambiguous-preview-case",
+      "note": "Walden uses unmarked title-case sections; repeated book-level all-caps lines are false cuts."
+    },
+    "1342": {
+      "role": "lead",
+      "metric": "include",
+      "classification": "duplicate-sequence-and-noise",
+      "note": "Chapter sequence is mixed with title-page, contents, and caption noise."
+    },
+    "2000": {
+      "role": "lead",
+      "metric": "include",
+      "classification": "localized-miss-and-front-matter-noise",
+      "note": "Spanish Capítulo headings are missed while all-caps front matter is cut."
+    },
+    "2542": {
+      "role": "lead",
+      "metric": "include",
+      "classification": "genre-specific-miss",
+      "note": "ACT headings are real; abundant speaker labels make generic all-caps unsafe."
+    },
+    "4300": {
+      "role": "lead",
+      "metric": "include",
+      "classification": "ambiguous-preview-case",
+      "note": "Ulysses has real structure but no globally safe automatic convention."
+    },
+    "4363": {
+      "role": "lead",
+      "metric": "include",
+      "classification": "duplicate-sequence",
+      "note": "The table-of-contents chapter sequence and body sequence are both detected."
+    },
+    "5423": {
+      "role": "lead",
+      "metric": "include",
+      "classification": "localized-structural-miss",
+      "note": "French LIVRE and roman-plus-title structure is missed."
+    },
+    "6130": {
+      "role": "lead",
+      "metric": "include",
+      "classification": "duplicate-sequence-and-boilerplate",
+      "note": "The Iliad contains contents and body BOOK sequences plus front-matter noise."
+    },
+    "13951": {
+      "role": "lead",
+      "metric": "include",
+      "classification": "localized-miss-and-false-positive",
+      "note": "French CHAPITRE headings are missed and part d'une is falsely treated as a roman-numbered part."
+    },
+    "600": {
+      "role": "positive-control",
+      "metric": "include",
+      "classification": "usable-with-wrapper-noise",
+      "note": "Notes from the Underground provides a mostly aligned all-caps control."
+    },
+    "730": {
+      "role": "positive-control",
+      "metric": "include",
+      "classification": "usable-with-wrapper-noise",
+      "note": "Oliver Twist provides a high-precision chapter-word control."
+    },
+    "1013": {
+      "role": "positive-control",
+      "metric": "include",
+      "classification": "usable-with-wrapper-noise",
+      "note": "The First Men in the Moon provides a clean roman-heading control."
+    },
+    "1260": {
+      "role": "positive-control",
+      "metric": "include",
+      "classification": "usable-with-wrapper-noise",
+      "note": "Jane Eyre provides a high-recall chapter-word control."
+    },
+    "14038": {
+      "role": "positive-control",
+      "metric": "include",
+      "classification": "usable-multilingual-control",
+      "note": "La Daniella provides a French all-caps/ordinal control."
+    },
+    "27100": {
+      "role": "positive-control",
+      "metric": "include",
+      "classification": "usable-multilingual-control",
+      "note": "Historia de una parisiense provides a Spanish all-caps control."
+    },
+    "3333": {
+      "role": "lead",
+      "metric": "include",
+      "classification": "localized-structural-miss",
+      "note": "Os Lusíadas adds Portuguese paired evidence; ten Canto headings are currently missed."
+    }
+  }
+}

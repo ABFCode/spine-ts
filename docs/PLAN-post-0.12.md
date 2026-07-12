@@ -150,6 +150,11 @@ needed.
 
 ## Phase A — finish the splitter evidence foundation
 
+Status: COMPLETE (2026-07-11). The classified oracle, real-book evidence
+fixtures, Portuguese pair, rejection/delta reporting, and public `/text` rerun
+are implemented. Production splitting behavior and public declarations are
+unchanged.
+
 **Goal:** make the oracle actionable enough that production rules are not
 tuned against noise.
 
@@ -182,6 +187,21 @@ tuned against noise.
 - A contributor can select the next rule change from the report without
   manually reverse-engineering source books.
 - Production splitting behavior is unchanged in this phase.
+
+### Phase A review evidence
+
+- 65 paired books: structural corpus green; classified metrics are 57.8%
+  precision / 35.0% recall over 16 included books, while the noisy aggregate
+  remains separately visible at 53.0% / 38.5%.
+- 2,852 tests pass with one expected conditional skip; typecheck, bundle-size,
+  ReDoS, conformance, corpus, splitter, performance, memory, scale, benchmark,
+  and package-content gates pass.
+- Built-package smoke passes in Node, Bun 1.3.14, Deno 2.9.2, and a real Chrome
+  149 module Worker. A clean tarball consumer imports `.`, `/write`, and `/text`
+  and completes parse/write/reparse in all three server runtimes.
+- The review caught and fixed an evidence-harness hazard: exploratory excerpts
+  are explicitly excluded from authored goldens, so known-bad behavior cannot
+  be accepted merely because a snapshot did not yet exist.
 
 ---
 

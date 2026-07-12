@@ -28,7 +28,16 @@ import { normalizeText } from '../src/read/text/input'
 import { splitByRules } from '../src/read/text/split'
 import { BUILTIN_RULES } from '../src/read/text/rules'
 import { stripGutenberg } from '../src/read/text/boilerplate'
-import { alignedDetected, cjkOrdinal, normTitle } from './splitter-oracle-lib'
+import {
+  alignedDetected,
+  cjkOrdinal,
+  metricDeltas,
+  normTitle,
+  parseOracleRows,
+  parseGuardRejection,
+  summarizeMetrics,
+  type GuardRejection,
+} from './splitter-oracle-lib'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const cacheDir = process.env.SPINE_CORPUS_DIR || join(root, 'corpus', 'cache')
@@ -42,6 +51,18 @@ interface BookOracle {
   matched: number
   byRule: Record<string, { fired: number; matched: number }>
   cjkOrdinals: number[]
+  rejections: GuardRejection[]
+}
+
+interface ClassificationFile {
+  schemaVersion: number
+  source: string
+  books: Record<string, {
+    role: 'lead' | 'positive-control'
+    metric: 'include' | 'exclude'
+    classification: string
+    note: string
+  }>
 }
 
 function oracleForBook(id: string, epubBytes: Uint8Array, txtBytes: Uint8Array): BookOracle | null {
@@ -57,7 +78,12 @@ function oracleForBook(id: string, epubBytes: Uint8Array, txtBytes: Uint8Array):
   if (epubTitles.length === 0) return null
 
   const text = stripGutenberg(normalizeText(new TextDecoder().decode(txtBytes)), () => {}, id)
-  const segments = splitByRules(text, BUILTIN_RULES, () => {}, id).filter((s) => s.title && s.rule)
+  const rejections: GuardRejection[] = []
+  const segments = splitByRules(text, BUILTIN_RULES, (code, message) => {
+    if (code !== 'weak_rule_skipped') return
+    const rejection = parseGuardRejection(message)
+    if (rejection) rejections.push(rejection)
+  }, id).filter((s) => s.title && s.rule)
 
   const detectedTitles = segments.map((segment) => normTitle(segment.title))
   const aligned = alignedDetected(epubTitles, detectedTitles)
@@ -77,7 +103,7 @@ function oracleForBook(id: string, epubBytes: Uint8Array, txtBytes: Uint8Array):
     .filter((segment) => segment.rule === 'cjk-chapter')
     .map((segment) => cjkOrdinal(segment.title))
     .filter((value): value is number => value !== undefined)
-  return { id, epubChapters: epubTitles.length, detected: segments.length, matched, byRule, cjkOrdinals }
+  return { id, epubChapters: epubTitles.length, detected: segments.length, matched, byRule, cjkOrdinals, rejections }
 }
 
 // ── gather id pairs (both .epub and .txt cached) ─────────────────────────────
@@ -119,9 +145,10 @@ for (const [source, group] of bySource) {
   // rule runs on that script) but not in the rates.
   const GRADE_MIN = 5
   const graded = rows.filter((r) => r.epubChapters >= GRADE_MIN)
-  const totalEpub = graded.reduce((n, r) => n + r.epubChapters, 0)
-  const totalDetected = graded.reduce((n, r) => n + r.detected, 0)
-  const totalMatched = graded.reduce((n, r) => n + r.matched, 0)
+  const aggregate = summarizeMetrics(graded)
+  const totalEpub = aggregate.epubChapters
+  const totalDetected = aggregate.detected
+  const totalMatched = aggregate.matched
   const ruleAgg: Record<string, { fired: number; matched: number }> = {}
   for (const r of graded)
     for (const [rule, s] of Object.entries(r.byRule)) {
@@ -134,6 +161,35 @@ for (const [source, group] of bySource) {
   for (const r of rows.filter((x) => x.epubChapters < GRADE_MIN))
     for (const rule of Object.keys(r.byRule)) if (!(rule in ruleAgg)) ungradedRules.add(rule)
   const pct = (n: number, d: number) => (d === 0 ? '—' : ((100 * n) / d).toFixed(1) + '%')
+  const classificationPath = join(oracleDir, `${source}-classifications.json`)
+  const classification = existsSync(classificationPath)
+    ? JSON.parse(readFileSync(classificationPath, 'utf8')) as ClassificationFile
+    : undefined
+  if (classification && (classification.schemaVersion !== 1 || classification.source !== source)) {
+    throw new Error(`invalid splitter classification file: ${classificationPath}`)
+  }
+  if (classification) {
+    const rowIds = new Set(rows.map((row) => row.id))
+    for (const [id, book] of Object.entries(classification.books)) {
+      if (!rowIds.has(id)) throw new Error(`classified book ${source}/${id} has no cached TXT/EPUB oracle pair`)
+      if (book.metric === 'include' && (rows.find((row) => row.id === id)?.epubChapters ?? 0) < GRADE_MIN)
+        throw new Error(`classified book ${source}/${id} is included without graded EPUB title evidence`)
+    }
+  }
+  const classifiedRows = classification
+    ? rows.filter((row) => classification.books[row.id]?.metric === 'include')
+    : []
+  const classified = summarizeMetrics(classifiedRows)
+  const rejectedAgg = new Map<string, { below: number; above: number; books: number }>()
+  for (const row of rows) {
+    for (const rejection of row.rejections) {
+      const value = rejectedAgg.get(rejection.rule) ?? { below: 0, above: 0, books: 0 }
+      if (rejection.reason === 'below-min') value.below += rejection.count
+      else value.above += rejection.count
+      value.books++
+      rejectedAgg.set(rejection.rule, value)
+    }
+  }
   const cjkSequences = rows
     .filter((row) => row.cjkOrdinals.length > 0)
     .map((row) => ({
@@ -147,31 +203,66 @@ for (const [source, group] of bySource) {
   lines.push(`# splitter oracle — ${source} (${rows.length} pairs, ${graded.length} graded with >= ${GRADE_MIN} epub chapters)`)
   lines.push(`# precision (detected breaks that match a real chapter): ${pct(totalMatched, totalDetected)}`)
   lines.push(`# recall (real chapters recovered by the heuristic):      ${pct(totalMatched, totalEpub)}`)
+  if (classification) {
+    const excluded = Object.values(classification.books).filter((book) => book.metric === 'exclude').length
+    lines.push(`# classified subset (${classifiedRows.length} included, ${excluded} excluded): precision ${pct(classified.matched, classified.detected)}, recall ${pct(classified.matched, classified.epubChapters)}`)
+    const categories = new Map<string, number>()
+    for (const book of Object.values(classification.books))
+      categories.set(book.classification, (categories.get(book.classification) ?? 0) + 1)
+    lines.push(`# classified evidence categories: ${[...categories].sort(([left], [right]) => left.localeCompare(right)).map(([name, count]) => `${name}=${count}`).join(', ')}`)
+  }
+  const editionMismatches = classification
+    ? Object.values(classification.books).filter((book) => book.classification.includes('edition-mismatch')).length
+    : 0
+  lines.push(`# grading categories: graded=${graded.length}, ungraded=${rows.length - graded.length}, intrinsic=${cjkSequences.length}, edition-mismatch=${editionMismatches}`)
   if (ungradedRules.size > 0) lines.push(`# flat-EPUB rules (no EPUB-title ground truth; see intrinsic evidence below): ${[...ungradedRules].sort().join(', ')}`)
   if (cjkSequences.length > 0) lines.push(`# intrinsic CJK ordinal sequences (flat EPUB fallback): ${cjkSequences.map((row) => `${row.id}=${row.count}:${row.consecutive ? 'consecutive' : 'nonconsecutive'}`).join(' ')}`)
-  lines.push(`# per-rule  fired / matched / match-rate  (graded books only):`)
+  lines.push(`# per-rule  fired / matched / precision / recall-contribution  (graded books only):`)
   for (const rule of Object.keys(ruleAgg).sort())
-    lines.push(`#   ${rule.padEnd(16)} ${String(ruleAgg[rule].fired).padStart(6)} ${String(ruleAgg[rule].matched).padStart(6)}  ${pct(ruleAgg[rule].matched, ruleAgg[rule].fired)}`)
-  lines.push(`# id\tepubCh\tdetected\tmatched\ttopRule`)
+    lines.push(`#   ${rule.padEnd(16)} ${String(ruleAgg[rule].fired).padStart(6)} ${String(ruleAgg[rule].matched).padStart(6)}  ${pct(ruleAgg[rule].matched, ruleAgg[rule].fired).padStart(6)}  ${pct(ruleAgg[rule].matched, totalEpub).padStart(6)}`)
+  if (rejectedAgg.size > 0) {
+    lines.push(`# consistency rejections  below-min candidates / above-max candidates / affected books:`)
+    for (const [rule, value] of [...rejectedAgg].sort(([left], [right]) => left.localeCompare(right)))
+      lines.push(`#   ${rule.padEnd(16)} ${String(value.below).padStart(6)} ${String(value.above).padStart(6)} ${String(value.books).padStart(6)}`)
+  }
+  lines.push(`# id\tepubCh\tdetected\tmatched\ttopRule\trejected`)
   for (const r of rows) {
     const topRule = Object.entries(r.byRule).sort((a, b) => b[1].fired - a[1].fired)[0]?.[0] ?? '-'
-    lines.push(`${r.id}\t${r.epubChapters}\t${r.detected}\t${r.matched}\t${topRule}`)
+    const rejected = r.rejections.map((item) => `${item.rule}:${item.reason}:${item.count}`).join(',') || '-'
+    lines.push(`${r.id}\t${r.epubChapters}\t${r.detected}\t${r.matched}\t${topRule}\t${rejected}`)
   }
   const body = lines.join('\n') + '\n'
   const outPath = join(oracleDir, `${source}.txt`)
+  const baseline = existsSync(outPath) ? readFileSync(outPath, 'utf8') : undefined
+  const deltas = baseline
+    ? metricDeltas(parseOracleRows(baseline), rows)
+    : []
 
   console.log(`\n${source}: precision ${pct(totalMatched, totalDetected)}, recall ${pct(totalMatched, totalEpub)} over ${graded.length}/${rows.length} graded books`)
+  if (classification) console.log(`  classified subset: precision ${pct(classified.matched, classified.detected)}, recall ${pct(classified.matched, classified.epubChapters)} over ${classifiedRows.length} included books`)
   if (cjkSequences.length > 0) console.log('  intrinsic CJK sequences: ' + cjkSequences.map((row) => `${row.id}=${row.count}:${row.consecutive ? 'consecutive' : 'nonconsecutive'}`).join(' '))
   // worst offenders as calibration leads
   const worstRecall = [...graded].sort((a, b) => a.matched / a.epubChapters - b.matched / b.epubChapters).slice(0, 5)
   const worstPrec = [...graded].filter((r) => r.detected >= 5).sort((a, b) => a.matched / a.detected - b.matched / b.detected).slice(0, 5)
   console.log('  under-split leads (low recall): ' + worstRecall.map((r) => `${r.id}(${r.matched}/${r.epubChapters})`).join(' '))
   console.log('  over-split leads (low precision): ' + worstPrec.map((r) => `${r.id}(${r.matched}/${r.detected})`).join(' '))
+  if (deltas.length > 0) {
+    const signed = (value: number) => `${value >= 0 ? '+' : ''}${value}`
+    console.log('  per-book deltas: ' + deltas.map((delta) => `${delta.id}(epub ${signed(delta.epubChapters)}, detected ${signed(delta.detected)}, matched ${signed(delta.matched)})`).join(' '))
+  }
+
+  if (classification) {
+    const unclassifiedLeads = [...worstRecall, ...worstPrec]
+      .filter((row, index, all) => all.findIndex((candidate) => candidate.id === row.id) === index)
+      .filter((row) => !classification.books[row.id])
+    if (unclassifiedLeads.length > 0)
+      throw new Error(`unclassified splitter leads: ${unclassifiedLeads.map((row) => `${source}/${row.id}`).join(', ')}`)
+  }
 
   if (UPDATE || !existsSync(outPath)) {
     writeFileSync(outPath, body)
     console.log(`  wrote baseline oracle/${source}.txt`)
-  } else if (readFileSync(outPath, 'utf8') !== body) {
+  } else if (baseline !== body) {
     console.error(`  oracle/${source}.txt changed vs baseline — review the calibration delta (UPDATE_ORACLE=1 to accept)`)
     violations++
   }

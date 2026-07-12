@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "fixtures": [
+    {
+      "id": "gutenberg-2542-drama",
+      "file": "pg2542-drama.txt",
+      "sourceUrl": "https://www.gutenberg.org/ebooks/2542",
+      "license": "public-domain",
+      "preserves": ["ACT I", "ACT II", "ACT III", "NORA.", "HELMER."],
+      "expectedUse": "automatic",
+      "note": "Real act boundaries surrounded by abundant speaker labels."
+    },
+    {
+      "id": "gutenberg-13951-french-chapitre",
+      "file": "pg13951-french-chapitre.txt",
+      "sourceUrl": "https://www.gutenberg.org/ebooks/13951",
+      "license": "public-domain",
+      "preserves": ["CHAPITRE PREMIER", "CHAPITRE II.", "part d’une si joyeuse physionomie"],
+      "expectedUse": "automatic",
+      "note": "French chapter headings plus the prose phrase that currently resembles a part heading."
+    },
+    {
+      "id": "gutenberg-5423-french-livre",
+      "file": "pg5423-french-livre.txt",
+      "sourceUrl": "https://www.gutenberg.org/ebooks/5423",
+      "license": "public-domain",
+      "preserves": ["LIVRE PREMIER", "LA POINTE SUD DE PORTLAND", "LIVRE DEUXIÈME", "LES LOIS QUI SONT HORS DE L’HOMME"],
+      "expectedUse": "automatic",
+      "note": "French book hierarchy followed by roman-numbered titled sections."
+    },
+    {
+      "id": "gutenberg-2000-spanish-capitulo",
+      "file": "pg2000-spanish-capitulo.txt",
+      "sourceUrl": "https://www.gutenberg.org/ebooks/2000",
+      "license": "public-domain",
+      "preserves": ["EL CABALLERO DEL FEBO A DON QUIJOTE DE LA MANCHA", "DIÁLOGO ENTRE BABIECA Y ROCINANTE", "Capítulo primero.", "Capítulo II.", "Capítulo III."],
+      "expectedUse": "automatic",
+      "note": "Spanish chapter headings preceded by all-caps front matter that must not become chapters."
+    },
+    {
+      "id": "gutenberg-4363-duplicate-sequence",
+      "file": "pg4363-duplicate-toc-body.txt",
+      "sourceUrl": "https://www.gutenberg.org/ebooks/4363",
+      "license": "public-domain",
+      "preserves": ["TABLE OF CONTENTS", "CHAPTER I:    PREJUDICES OF PHILOSOPHERS", "CHAPTER I. PREJUDICES OF PHILOSOPHERS", "CHAPTER II. THE FREE SPIRIT"],
+      "expectedUse": "automatic",
+      "note": "A contents sequence followed by the duplicated body sequence."
+    },
+    {
+      "id": "gutenberg-205-title-case",
+      "file": "pg205-title-case-preview.txt",
+      "sourceUrl": "https://www.gutenberg.org/ebooks/205",
+      "license": "public-domain",
+      "preserves": ["Economy", "Where I Lived, and What I Lived For", "Reading"],
+      "expectedUse": "preview-only",
+      "note": "Unmarked title-case sections need human confirmation rather than generic automatic cuts."
+    }
+  ]
+}

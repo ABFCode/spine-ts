@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { alignedDetected, cjkOrdinal, normTitle, titlesMatch } from '../scripts/splitter-oracle-lib'
+import {
+  alignedDetected,
+  cjkOrdinal,
+  metricDeltas,
+  normTitle,
+  parseOracleRows,
+  parseGuardRejection,
+  summarizeMetrics,
+  titlesMatch,
+} from '../scripts/splitter-oracle-lib'
 
 describe('splitter oracle title alignment', () => {
   it('normalizes canonical roman numerals without converting roman-letter words', () => {
@@ -27,5 +36,51 @@ describe('splitter oracle title alignment', () => {
   it('aligns duplicate titles monotonically without reusing a detection', () => {
     const matched = alignedDetected(['preface', 'chapter 1', 'preface'], ['preface', 'chapter 1', 'preface'])
     expect([...matched].sort()).toEqual([0, 1, 2])
+  })
+
+  it('summarizes selected rows without changing their denominators', () => {
+    expect(summarizeMetrics([
+      { epubChapters: 10, detected: 8, matched: 7 },
+      { epubChapters: 5, detected: 2, matched: 1 },
+    ])).toEqual({ epubChapters: 15, detected: 10, matched: 8 })
+  })
+
+  it('extracts structured consistency-guard rejection evidence', () => {
+    expect(parseGuardRejection(
+      'rule allcaps-short matched 2 line(s), below its consistency threshold of 3; not used',
+    )).toEqual({ rule: 'allcaps-short', count: 2, reason: 'below-min' })
+    expect(parseGuardRejection(
+      'rule numbered-only claimed 61 break(s), above its upper bound of 60 (not a heading convention); not used',
+    )).toEqual({ rule: 'numbered-only', count: 61, reason: 'above-max' })
+    expect(parseGuardRejection('unrelated warning')).toBeUndefined()
+  })
+
+  it('parses committed rows and reports only changed per-book metrics', () => {
+    const previous = parseOracleRows([
+      '# id\tepubCh\tdetected\tmatched\ttopRule\trejected',
+      '205\t20\t8\t3\tallcaps-short\t-',
+      '2542\t9\t0\t0\t-\tallcaps-short:above-max:90',
+    ].join('\n'))
+    expect(metricDeltas(previous, [
+      { id: '205', epubChapters: 20, detected: 8, matched: 3 },
+      { id: '2542', epubChapters: 9, detected: 3, matched: 3 },
+      { id: '3333', epubChapters: 14, detected: 0, matched: 0 },
+    ])).toEqual([
+      { id: '2542', epubChapters: 0, detected: 3, matched: 3 },
+      { id: '3333', epubChapters: 14, detected: 0, matched: 0 },
+    ])
+  })
+
+  it('reports changed denominators and removed books', () => {
+    expect(metricDeltas(
+      [
+        { id: 'one', epubChapters: 5, detected: 2, matched: 1 },
+        { id: 'gone', epubChapters: 7, detected: 3, matched: 2 },
+      ],
+      [{ id: 'one', epubChapters: 6, detected: 2, matched: 1 }],
+    )).toEqual([
+      { id: 'one', epubChapters: 1, detected: 0, matched: 0 },
+      { id: 'gone', epubChapters: -7, detected: -3, matched: -2 },
+    ])
   })
 })

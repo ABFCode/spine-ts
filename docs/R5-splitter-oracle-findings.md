@@ -28,7 +28,7 @@ and EPUB from the local corpus cache.
    and 12 chapters in 27104. Existing 7337 also validates 81 consecutive
    headings; nonconsecutive 23962/24264 remain investigation leads.
 
-## Ten lead classifications
+## Eleven lead classifications
 
 | PG id | book | observed pair | classification | next action |
 | --- | --- | --- | --- | --- |
@@ -42,6 +42,7 @@ and EPUB from the local corpus cache.
 | 2000 | *Don Quijote* | EPUB has 140+ Spanish `Capítulo` sections; TXT detects 33 mostly ALL-CAPS front-matter lines and no real chapters | **Real localized miss and false-positive front matter** | Spanish rule pack with `Capítulo`/ordinal evidence; front-matter candidates must not substitute for a missing body convention. |
 | 1342 | *Pride and Prejudice* | TXT detects chapter sequences plus title-page/TOC/caption ALL-CAPS lines; 78 versus 64 EPUB sections | **Real duplicate/noise over-split** | Suppress duplicated early sequence and low-consistency illustration/title-page candidates; preserve the real chapter sequence. |
 | 205 | *Walden* | EPUB sections are unmarked title-case headings such as `Economy`, `Reading`, and `Sounds`; TXT's eight detections are repeated book-level ALL-CAPS lines | **Real miss, unsafe for automatic generic inference** | Preview/custom-rule case. Explore a consistent title-case rule pack only with strong spacing/length/sequence evidence and explicit consumer confirmation. |
+| 3333 | *Os Lusíadas* | EPUB has 14 navigation entries; TXT has ten Portuguese `Canto` headings but produces zero breaks | **Real localized/structural miss** | Add Portuguese paired evidence now; evaluate a strict localized `Canto` producer in Phase B without broadening generic title-case matching. |
 
 ## Product implications
 
@@ -60,9 +61,9 @@ and EPUB from the local corpus cache.
 
 ## Public-API before-state
 
-The built `dist/text.js` entry was exercised directly against six cached TXT
-books with `stripBoilerplate: true`, recording the chapter list and warnings
-before production splitter changes:
+The built `dist/text.js` entry was exercised directly against seven cached TXT
+books with `stripBoilerplate: true` on 2026-07-11, recording the chapter list
+and warnings before production splitter changes:
 
 | PG id | public `textToSpec` result | observed evidence |
 | --- | --- | --- |
@@ -72,12 +73,13 @@ before production splitter changes:
 | 2000 | 34 chapters | front-matter ALL-CAPS cuts dominate; `Capítulo` headings missed |
 | 4363 | 44 chapters | TOC sequence and body sequence both retained |
 | 205 | 8 chapters | repeated book-level ALL-CAPS cuts; title-case sections missed |
+| 3333 | 1 chapter | all ten Portuguese `Canto` headings missed; numeric stanza density rejects the generic numbered rule |
 
-All six runs completed through the public distribution without crashes. This
+All seven runs completed through the public distribution without crashes. This
 is the real-use before-state for Phase 4 comparison, not an acceptance of the
 chapter lists as correct.
 
-## Required fixtures for the implementation phase
+## Phase A evidence fixtures
 
 Reduce and commit public-domain excerpts preserving document-level context for:
 
@@ -88,5 +90,8 @@ Reduce and commit public-domain excerpts preserving document-level context for:
 5. duplicated TOC and body chapter sequences (4363 or 6130);
 6. unmarked title-case sections as preview-only candidates (205).
 
-The fixtures land with the Phase 4 selector/rule changes so tests encode the
-desired behavior, never the known-bad baseline.
+The six reduced public-domain fixtures now live under
+`test/fixtures-text/evidence/` with a provenance manifest. Phase A tests only
+their source integrity and preserved context; Phase B will add desired-behavior
+assertions alongside selector/rule changes, never snapshot the known-bad
+baseline as correct behavior.

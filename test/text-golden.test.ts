@@ -68,7 +68,9 @@ function specSummary(input: TextInput, opts: TextIngestOptions) {
   }
 }
 
-const fixtures = readdirSync(FIXTURE_DIR).filter((f) => !f.startsWith('.'))
+// `evidence/` holds realistic excerpts for future selector work. It preserves
+// known failures and must not silently become an authored behavior contract.
+const fixtures = readdirSync(FIXTURE_DIR).filter((f) => !f.startsWith('.') && f !== 'evidence')
 
 // The golden filename drops the extension, so 'foo.txt' + 'foo.md' (or a
 // 'foo' directory) would silently share one snapshot — fail loudly instead.

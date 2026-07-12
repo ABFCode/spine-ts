@@ -90,3 +90,90 @@ export function alignedDetected(epub: string[], detected: string[]): Set<number>
   }
   return matched
 }
+
+export interface MetricRow {
+  epubChapters: number
+  detected: number
+  matched: number
+}
+
+export interface IdentifiedMetricRow extends MetricRow {
+  id: string
+}
+
+export function summarizeMetrics(rows: readonly MetricRow[]) {
+  return rows.reduce(
+    (summary, row) => ({
+      epubChapters: summary.epubChapters + row.epubChapters,
+      detected: summary.detected + row.detected,
+      matched: summary.matched + row.matched,
+    }),
+    { epubChapters: 0, detected: 0, matched: 0 },
+  )
+}
+
+/** Read stable integer rows back from a committed oracle report. */
+export function parseOracleRows(report: string): IdentifiedMetricRow[] {
+  const rows: IdentifiedMetricRow[] = []
+  for (const line of report.split('\n')) {
+    const match = line.match(/^(\S+)\t(\d+)\t(\d+)\t(\d+)\t/)
+    if (!match) continue
+    rows.push({
+      id: match[1],
+      epubChapters: Number(match[2]),
+      detected: Number(match[3]),
+      matched: Number(match[4]),
+    })
+  }
+  return rows
+}
+
+export interface MetricDelta {
+  id: string
+  epubChapters: number
+  detected: number
+  matched: number
+}
+
+/** Per-book behavior changes relative to the committed report. */
+export function metricDeltas(
+  previous: readonly IdentifiedMetricRow[],
+  current: readonly IdentifiedMetricRow[],
+): MetricDelta[] {
+  const before = new Map(previous.map((row) => [row.id, row]))
+  const after = new Map(current.map((row) => [row.id, row]))
+  const changed = current.flatMap((row) => {
+    const old = before.get(row.id)
+    if (!old) return [{ id: row.id, epubChapters: row.epubChapters, detected: row.detected, matched: row.matched }]
+    const epubChapters = row.epubChapters - old.epubChapters
+    const detected = row.detected - old.detected
+    const matched = row.matched - old.matched
+    return epubChapters === 0 && detected === 0 && matched === 0
+      ? []
+      : [{ id: row.id, epubChapters, detected, matched }]
+  })
+  for (const row of previous) {
+    if (!after.has(row.id)) changed.push({
+      id: row.id,
+      epubChapters: -row.epubChapters,
+      detected: -row.detected,
+      matched: -row.matched,
+    })
+  }
+  return changed
+}
+
+export interface GuardRejection {
+  rule: string
+  count: number
+  reason: 'below-min' | 'above-max'
+}
+
+/** Parse the controlled weak-rule warnings without exposing them as API. */
+export function parseGuardRejection(message: string): GuardRejection | undefined {
+  const below = message.match(/^rule (\S+) matched (\d+) line\(s\), below /)
+  if (below) return { rule: below[1], count: Number(below[2]), reason: 'below-min' }
+  const above = message.match(/^rule (\S+) claimed (\d+) break\(s\), above /)
+  if (above) return { rule: above[1], count: Number(above[2]), reason: 'above-max' }
+  return undefined
+}
