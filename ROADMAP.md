@@ -173,11 +173,10 @@ preview ergonomics continue after this release.
 
 ## Next (unscheduled, demand-driven)
 
-- [ ] Continue Phase 3 onward in the [post-review product-truth and text-quality
-      plan](docs/PLAN-review-improvements.md).
-- [ ] Benchmark tracking in CI (fail on large regressions).
-- [ ] Grow the fixture corpus with edge-case books (RTL, vertical text,
-      image-heavy, fixed-layout).
+- [ ] Execute the [post-0.12 product quality, performance, and 1.0 evidence
+      plan](docs/PLAN-post-0.12.md): splitter/preview quality, Markdown truth,
+      corpus/reader diversity, performance tracking, release verification,
+      and consumer dogfood.
 - [ ] Optional full HTML5 entity table as a separate opt-in module.
 - [ ] Streaming/incremental parse API for very large single documents.
 - [ ] Font deobfuscation (IDPF/Adobe), CFI locators, media overlays —

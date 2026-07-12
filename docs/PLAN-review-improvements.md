@@ -1,6 +1,8 @@
 # Plan: post-review product truth, text quality, and reproducible validation
 
-Status: IN PROGRESS — Phases 1-2 complete (2026-07-11); Phase 3 in progress. This plan turns the adversarial project review
+Status: 0.12 EXECUTION RECORD — Phases 1-2 and the first Phase 3 evidence pass
+shipped in 0.12.0. Remaining work is superseded by
+`docs/PLAN-post-0.12.md`. This plan turns the adversarial project review
 into executable work. It does not authorize a 1.0 release; the owner still
 makes that call. Execute phases in order unless a phase explicitly says it
 may run independently. Every large phase ends with the review workflow in
