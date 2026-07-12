@@ -20,13 +20,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-        with:
-          standalone: true
       - uses: actions/setup-node@v6
         with:
           node-version: 24
-          cache: pnpm
+      - run: corepack enable pnpm
       - run: pnpm install --frozen-lockfile
       - name: Mutational fuzz (10 min)
         run: FUZZ_TIME_MS=${{ github.event.inputs.timeMs || '600000' }} FUZZ_SEED=${{ github.event.inputs.seed || '22297' }} pnpm verify:fuzz

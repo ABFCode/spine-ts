@@ -13,14 +13,11 @@ jobs:
         node: ['22.13', '24']
     steps:
       - uses: actions/checkout@v7
-      # Reads the exact version from package.json#packageManager.
-      - uses: pnpm/action-setup@v6
-        with:
-          standalone: true
       - uses: actions/setup-node@v6
         with:
           node-version: ${{ matrix.node }}
-          cache: pnpm
+      # Corepack reads the exact version from package.json#packageManager.
+      - run: corepack enable pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - run: pnpm typecheck
@@ -37,13 +34,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-        with:
-          standalone: true
       - uses: actions/setup-node@v6
         with:
           node-version: 24
-          cache: pnpm
+      - run: corepack enable pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - uses: oven-sh/setup-bun@v2
@@ -58,13 +52,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-        with:
-          standalone: true
       - uses: actions/setup-node@v6
         with:
           node-version: 24
-          cache: pnpm
+      - run: corepack enable pnpm
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -84,13 +75,10 @@ jobs:
     continue-on-error: true
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-        with:
-          standalone: true
       - uses: actions/setup-node@v6
         with:
           node-version: 24
-          cache: pnpm
+      - run: corepack enable pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - name: Browser/worker benchmark (system Chrome)
