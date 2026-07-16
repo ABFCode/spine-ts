@@ -2,7 +2,7 @@
 // internal build plan. All hrefs are archive-root-relative (the same
 // convention the parser emits), so bookToSpec output plugs straight in.
 import { SpineError } from '../errors'
-import { contentTypeFromHref, isExternalHref, stableId } from '../util'
+import { contentTypeFromHref, isExternalHref, posixClean, stableId } from '../util'
 import type { Block, Warning, WarningCode } from '../types'
 
 export interface WriteMetaValue {
@@ -449,11 +449,17 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
   const containerEntries: ContainerEntrySpec[] = []
   for (const item of spec.containerEntries ?? []) {
     const lower = item.href.toLowerCase()
+    if (item.href.includes('\\') || posixClean(item.href) !== item.href) {
+      invalid(`container entry path must be a clean archive path: ${item.href}`)
+    }
     if (!lower.startsWith('meta-inf/') || lower === 'meta-inf/container.xml') {
       invalid(`container entry must be below META-INF and cannot replace container.xml: ${item.href}`)
     }
     if (lower === 'meta-inf/encryption.xml') {
       invalid('use encryptionXml for META-INF/encryption.xml')
+    }
+    if (lower === 'meta-inf/signatures.xml' || lower === 'meta-inf/manifest.xml') {
+      invalid(`${item.href} cannot be authored because writeEpub does not create valid signatures/hashes`)
     }
     if (!item.bytes) invalid(`container entry ${item.href} has no bytes`)
     if (seenHrefs.has(item.href)) {
@@ -517,12 +523,13 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
   // OPF relationship attributes reference manifest IDs. The public model
   // uses hrefs so callers never depend on generated IDs; every target must
   // resolve to another chapter/resource that will actually be packaged.
+  const manifestHrefs = new Set([...flat, ...resources].map((item) => item.href))
   for (const item of [...flat, ...resources]) {
     for (const [kind, href] of [
       ['fallback', item.fallbackHref],
       ['media-overlay', item.mediaOverlayHref],
     ] as const) {
-      if (href && !seenHrefs.has(href)) {
+      if (href && !manifestHrefs.has(href)) {
         throw new SpineError(
           'unresolved_reference',
           `${kind} target ${href} is not among chapters or resources`,

@@ -182,6 +182,23 @@ describe('bookToSpec relationship fidelity', () => {
     )
   })
 
+  it('rejects unsafe container paths and non-manifest relationship targets', () => {
+    const unsafePath = bookToSpec(sourceBook(), { preserveDocumentXhtml: true })
+    unsafePath.containerEntries = [
+      { href: 'META-INF/../content.opf', bytes: new Uint8Array([1]) },
+    ]
+    expect(() => writeEpub(unsafePath)).toThrow(/clean archive path/)
+
+    const invalidRelationship = bookToSpec(sourceBook(), {
+      preserveDocumentXhtml: true,
+    })
+    invalidRelationship.chapters[0].fallbackHref =
+      'META-INF/com.apple.ibooks.display-options.xml'
+    expect(() => writeEpub(invalidRelationship)).toThrow(
+      /fallback target .* is not among chapters or resources/,
+    )
+  })
+
   it('retains external stylesheets without requiring an archive resource', () => {
     const source = XHTML.replace(
       '</head>',
