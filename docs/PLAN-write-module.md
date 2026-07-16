@@ -166,8 +166,8 @@ export interface WriteMetadata {
 
 export interface ChapterSpec {
   title: string
-  /** Block[] (canonical), an XHTML body string, or plain text (auto-paragraphized on blank lines) */
-  content: Block[] | { xhtml: string } | { text: string }
+  /** Blocks, XHTML text/bytes, or plain text (auto-paragraphized on blank lines) */
+  content: Block[] | { xhtml: string } | { xhtmlBytes: Uint8Array } | { text: string }
   href?: string                     // default text/chNNNNN.xhtml
   language?: string; dir?: 'ltr'|'rtl'
   cssHrefs?: string[]               // stylesheet links for this doc

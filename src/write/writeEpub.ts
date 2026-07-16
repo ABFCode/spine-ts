@@ -57,6 +57,19 @@ function chapterXhtml(
   return blocksToXhtml(wrapped, opts)
 }
 
+function chapterBytes(
+  chapter: ResolvedChapter,
+  language: string,
+  pretty: boolean,
+  viewport?: { width: number; height: number },
+  target: 'epub3' | 'epub3+ncx' | 'epub2' = 'epub3',
+): Uint8Array {
+  if (!Array.isArray(chapter.content) && 'xhtmlBytes' in chapter.content) {
+    return chapter.content.xhtmlBytes
+  }
+  return strToU8(chapterXhtml(chapter, language, pretty, viewport, target))
+}
+
 /** Build a complete EPUB archive from the spec. Throws SpineError('invalid_spec'|...) on bad input. */
 export function writeEpub(input: EpubSpec): Uint8Array<ArrayBuffer> {
   const spec = resolveSpec(input)
@@ -108,7 +121,7 @@ export function writeEpub(input: EpubSpec): Uint8Array<ArrayBuffer> {
   }
   for (const ch of spec.chapters) {
     files[ch.href] = entry(
-      strToU8(chapterXhtml(ch, spec.metadata.language, spec.prettyPrint, spec.viewport, spec.target)),
+      chapterBytes(ch, spec.metadata.language, spec.prettyPrint, spec.viewport, spec.target),
     )
   }
   // stable resource ordering for deterministic output

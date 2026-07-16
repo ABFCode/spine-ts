@@ -71,6 +71,8 @@ interface WriteMetadata {
 type ChapterContent = Block[] | {
     xhtml: string;
 } | {
+    xhtmlBytes: Uint8Array;
+} | {
     text: string;
 };
 interface InlineStyleSpec {
