@@ -2,7 +2,7 @@
 // preserves the parser bundle boundary while bookToSpec can still recover
 // attachment metadata before rebuilding a document through the Block model.
 import { walkHtml } from '../tokenizer'
-import { posixDir, resolvePath } from '../util'
+import { isExternalHref, posixClean, posixDir, resolvePath } from '../util'
 
 export interface DocumentMetadata {
   language?: string
@@ -12,13 +12,27 @@ export interface DocumentMetadata {
   stylesheetHrefs: string[]
   viewport?: string
   inlineStyles: { css: string; media?: string; type?: string }[]
+  /** Source uses a legacy XHTML 1.0/1.1 doctype that cannot pass through to EPUB3. */
+  legacyXhtml: boolean
   /** Elements outside Spine's semantic Block model. */
   unmodeledFeatures: string[]
 }
 
+function hasLegacyXhtmlDoctype(source: string): boolean {
+  // The declaration belongs at the start of the document. Bound the scan so
+  // hostile input cannot turn format detection into an unbounded search.
+  const prefix = source.slice(0, 4096).toLowerCase()
+  const start = prefix.indexOf('<!doctype')
+  if (start === -1) return false
+  const end = prefix.indexOf('>', start + 9)
+  if (end === -1) return false
+  const declaration = prefix.slice(start, end)
+  return declaration.includes('xhtml 1.0') || declaration.includes('xhtml 1.1')
+}
+
 export function extractDocumentMetadata(source: string, baseHref = ''): DocumentMetadata {
   const baseDir = baseHref ? posixDir(baseHref) : ''
-  const stylesheetHrefs: string[] = []
+  const stylesheetRefs: string[] = []
   const seen = new Set<string>()
   let language: string | undefined
   let dir: DocumentMetadata['dir']
@@ -28,10 +42,12 @@ export function extractDocumentMetadata(source: string, baseHref = ''): Document
   let activeStyle: DocumentMetadata['inlineStyles'][number] | undefined
   const unmodeled = new Set<string>()
   const unmodeledTags = new Set([
-    'audio', 'canvas', 'embed', 'form', 'iframe', 'input', 'math', 'object',
-    'picture', 'script', 'select', 'source', 'svg', 'textarea', 'track', 'video',
+    'audio', 'base', 'canvas', 'embed', 'form', 'iframe', 'input', 'math', 'object',
+    'noscript', 'picture', 'script', 'select', 'source', 'svg', 'template', 'textarea',
+    'track', 'video',
   ])
   let inHead = false
+  let documentBase: string | undefined
 
   walkHtml(source, {
     onStart(tag, attrs) {
@@ -48,10 +64,15 @@ export function extractDocumentMetadata(source: string, baseHref = ''): Document
         return
       }
       if (!inHead) return
+      if (tag === 'base' && documentBase === undefined && attrs.href) {
+        documentBase = attrs.href
+        return
+      }
       if (tag === 'meta' && (attrs.name ?? '').toLowerCase() === 'viewport') {
         viewport = attrs.content || undefined
         return
       }
+      if (tag === 'meta') return
       if (tag === 'style') {
         activeStyle = {
           css: '',
@@ -67,11 +88,7 @@ export function extractDocumentMetadata(source: string, baseHref = ''): Document
         .filter(Boolean)
       const href = attrs.href ?? ''
       if (!rels.includes('stylesheet') || href === '') return
-      const resolved = baseHref && !href.startsWith('#') ? resolvePath(baseDir, href) : href
-      if (!seen.has(resolved)) {
-        seen.add(resolved)
-        stylesheetHrefs.push(resolved)
-      }
+      stylesheetRefs.push(href)
     },
     onEnd(tag) {
       if (tag === 'style' && activeStyle) {
@@ -85,6 +102,32 @@ export function extractDocumentMetadata(source: string, baseHref = ''): Document
     },
   })
 
+  const resolveDocumentHref = (href: string): string => {
+    if (isExternalHref(href) || href.startsWith('#')) return href
+    if (documentBase && isExternalHref(documentBase)) {
+      try {
+        return new URL(href, documentBase).href
+      } catch {
+        return href
+      }
+    }
+    if (href.startsWith('/')) return posixClean(href.slice(1))
+    if (!documentBase) return baseHref ? resolvePath(baseDir, href) : href
+    const resolvedBase = documentBase.startsWith('/')
+      ? posixClean(documentBase.slice(1))
+      : resolvePath(baseDir, documentBase)
+    const effectiveDir = documentBase.endsWith('/') ? resolvedBase : posixDir(resolvedBase)
+    return resolvePath(effectiveDir, href)
+  }
+
+  const stylesheetHrefs: string[] = []
+  for (const href of stylesheetRefs) {
+    const resolved = resolveDocumentHref(href)
+    if (seen.has(resolved)) continue
+    seen.add(resolved)
+    stylesheetHrefs.push(resolved)
+  }
+
   return {
     language,
     dir,
@@ -92,6 +135,7 @@ export function extractDocumentMetadata(source: string, baseHref = ''): Document
     stylesheetHrefs,
     viewport,
     inlineStyles,
+    legacyXhtml: hasLegacyXhtmlDoctype(source),
     unmodeledFeatures: [...unmodeled],
   }
 }

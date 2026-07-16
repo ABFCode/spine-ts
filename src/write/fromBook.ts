@@ -3,7 +3,7 @@
 // in the blocks (already archive-resolved by the parser) stays valid in
 // the rebuilt archive. writeEpub(bookToSpec(parse(broken))) is the
 // normalizer: a cleaned, valid EPUB with the same content.
-import { contentTypeFromHref } from '../util'
+import { contentTypeFromHref, isExternalHref } from '../util'
 import type { Book } from '../book'
 import { parseXhtmlBlocks } from '../xhtml'
 import { extractDocumentMetadata } from './documentMetadata'
@@ -46,15 +46,24 @@ function tocEntries(items: TOCItem[]): TocEntrySpec[] {
 }
 
 export interface BookToSpecOptions {
-  /** copy non-content resources (images, fonts, css) into the spec (default true) */
+  /**
+   * Copy non-spine manifest resources (images, fonts, CSS, auxiliary XHTML)
+   * into the spec (default true). False deliberately removes internal
+   * stylesheet relationships from normalized documents, manifest
+   * relationships to omitted resources, and encryption metadata whose
+   * targets were omitted. Raw source documents can still contain references
+   * to removed resources; callers using both options must repair those.
+   */
   includeResources?: boolean
   /**
    * Keep each complete source XHTML/HTML document instead of normalizing it
    * through the Block model. Use this for surgical EPUB transforms that must
    * retain markup Spine does not model (MathML, inline SVG, media, scripts,
    * publisher-specific head metadata). True preserves every document; false
-   * normalizes every document. By default Spine preserves documents with
-   * unmodeled features and normalizes documents the Block model can retain.
+   * normalizes every document. By default Spine preserves EPUB3-compatible
+   * documents with unmodeled features and normalizes documents the Block
+   * model can retain. Legacy XHTML is normalized so it remains valid in the
+   * generated EPUB3 package.
    */
   preserveDocumentXhtml?: boolean
   /** Reports deliberate drops such as invalidated digital signatures. */
@@ -63,6 +72,7 @@ export interface BookToSpecOptions {
 
 export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
   const meta = book.metadata
+  const includeResources = opts?.includeResources !== false
   const relationshipHref = (id: string | undefined): string | undefined =>
     id ? book.manifest.get(id)?.path || undefined : undefined
   const containerEntries = [] as { href: string; bytes: Uint8Array }[]
@@ -110,8 +120,12 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
   // the nav/ncx (regenerated), or the OPF itself
   const resources: ResourceSpec[] = []
   const spinePaths = new Set(book.spine.map((item) => item.href).filter(Boolean))
+  const includedRelationshipHref = (id: string | undefined): string | undefined => {
+    const href = relationshipHref(id)
+    return includeResources || (href !== undefined && spinePaths.has(href)) ? href : undefined
+  }
   let coverHref: string | undefined
-  if (opts?.includeResources !== false) {
+  if (includeResources) {
     for (const item of book.manifest.values()) {
       const path = item.path
       if (!path) continue
@@ -152,6 +166,7 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
     .filter((item) => item.href)
     .map((item, i) => {
       const document = book.openTextResource(item.href)
+      const documentBytes = book.openResource(item.href)
       const documentMetadata = document ? extractDocumentMetadata(document, item.href) : undefined
       const manifestItem = book.manifest.get(item.idRef)
       const unmodeledProperties = new Set(['mathml', 'scripted', 'svg'])
@@ -162,7 +177,9 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
       const uniqueUnmodeled = [...new Set(unmodeled)]
       const preserveDocument =
         opts?.preserveDocumentXhtml === true ||
-        (opts?.preserveDocumentXhtml === undefined && uniqueUnmodeled.length > 0)
+        (opts?.preserveDocumentXhtml === undefined &&
+          uniqueUnmodeled.length > 0 &&
+          documentMetadata?.legacyXhtml !== true)
       if (!preserveDocument && uniqueUnmodeled.length > 0) {
         const warning: Warning = {
           code: 'content',
@@ -175,8 +192,8 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
       return {
         title: titleByHref.get(item.href) ?? `Section ${i + 1}`,
         content:
-          preserveDocument && document !== undefined
-            ? { xhtml: document }
+          preserveDocument && documentBytes !== undefined
+            ? { xhtmlBytes: documentBytes }
             : document !== undefined
               ? parseXhtmlBlocks(document, { baseHref: item.href, blockAttributes: true })
               : book.blocksByHref(item.href),
@@ -184,15 +201,17 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
         language: documentMetadata?.language,
         dir: documentMetadata?.dir,
         epubPrefix: documentMetadata?.epubPrefix,
-        cssHrefs: documentMetadata?.stylesheetHrefs,
+        cssHrefs: documentMetadata?.stylesheetHrefs.filter(
+          (href) => includeResources || isExternalHref(href),
+        ),
         viewport: documentMetadata?.viewport,
         inlineStyles: documentMetadata?.inlineStyles,
         manifestProperties: preserveDocument
           ? manifestItem?.properties
           : manifestItem?.properties.filter((property) => !unmodeledProperties.has(property)),
         spineProperties: item.properties,
-        fallbackHref: relationshipHref(manifestItem?.fallbackId),
-        mediaOverlayHref: relationshipHref(manifestItem?.mediaOverlayId),
+        fallbackHref: includedRelationshipHref(manifestItem?.fallbackId),
+        mediaOverlayHref: includedRelationshipHref(manifestItem?.mediaOverlayId),
         linear: item.linear,
         excludeFromToc: true, // the real TOC is supplied explicitly below
       }
@@ -235,7 +254,9 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
     packagePrefix: book.packagePrefix || undefined,
     packageLanguage: book.packageLanguage || undefined,
     packageDir: book.packageDir || undefined,
-    encryptionXml: book.openResource('META-INF/encryption.xml'),
+    encryptionXml: includeResources
+      ? book.openResource('META-INF/encryption.xml')
+      : undefined,
     containerEntries: containerEntries.length > 0 ? containerEntries : undefined,
   }
 }

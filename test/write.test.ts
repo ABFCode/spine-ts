@@ -478,10 +478,16 @@ describe('bookToSpec document fidelity', () => {
   })
 
   it('optionally passes complete source documents through without losing unmodeled markup', () => {
-    const spec = bookToSpec(parse(source), { preserveDocumentXhtml: true })
-    expect(spec.chapters[0].content).toEqual({ xhtml: fullDocument })
+    const original = parse(source)
+    const spec = bookToSpec(original, { preserveDocumentXhtml: true })
+    expect(spec.chapters[0].content).toEqual({
+      xhtmlBytes: original.openResource('text/chapter.xhtml'),
+    })
     const rewritten = parse(writeEpub(spec))
     expect(rewritten.openTextResource('text/chapter.xhtml')).toBe(fullDocument)
+    expect(rewritten.openResource('text/chapter.xhtml')).toEqual(
+      original.openResource('text/chapter.xhtml'),
+    )
   })
 })
 

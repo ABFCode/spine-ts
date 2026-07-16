@@ -2,7 +2,7 @@
 // internal build plan. All hrefs are archive-root-relative (the same
 // convention the parser emits), so bookToSpec output plugs straight in.
 import { SpineError } from '../errors'
-import { contentTypeFromHref, isExternalHref, posixClean, stableId } from '../util'
+import { contentTypeFromHref, isExternalHref, posixClean, splitHrefAnchor, stableId } from '../util'
 import type { Block, Warning, WarningCode } from '../types'
 
 export interface WriteMetaValue {
@@ -85,7 +85,11 @@ export interface WriteMetadata {
   properties?: Record<string, string | string[]>
 }
 
-export type ChapterContent = Block[] | { xhtml: string } | { text: string }
+export type ChapterContent =
+  | Block[]
+  | { xhtml: string }
+  | { xhtmlBytes: Uint8Array }
+  | { text: string }
 
 export interface InlineStyleSpec {
   css: string
@@ -394,6 +398,35 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
     onWarning?.({ code, message, path })
   }
 
+  const target = spec.options?.target ?? 'epub3+ncx'
+  const writerEntries = new Set([
+    'mimetype',
+    'META-INF/container.xml',
+    'content.opf',
+    ...(target !== 'epub2' ? ['nav.xhtml'] : []),
+    ...(target !== 'epub3' ? ['toc.ncx'] : []),
+  ])
+  const validateArchivePath = (href: string, kind: string, allowMetaInf = false) => {
+    if (
+      href === '' ||
+      href.includes('\\') ||
+      /[\u0000-\u001f\u007f]/u.test(href) ||
+      href.includes('?') ||
+      href.includes('#') ||
+      href.startsWith('/') ||
+      href === '..' ||
+      href.startsWith('../') ||
+      posixClean(href) !== href
+    ) {
+      invalid(`${kind} path must be a clean archive path: ${href}`)
+    }
+    if (isExternalHref(href)) invalid(`${kind} path must be inside the archive: ${href}`)
+    if (!allowMetaInf && href.toLowerCase().startsWith('meta-inf/')) {
+      invalid(`${kind} path cannot use the reserved META-INF directory: ${href}`)
+    }
+    if (writerEntries.has(href)) invalid(`${kind} path is owned by writeEpub: ${href}`)
+  }
+
   // chapters: assign hrefs, flatten the tree into spine order
   const flat: ResolvedChapter[] = []
   const seenHrefs = new Set<string>()
@@ -406,6 +439,7 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
     auto++
     const href = c.href ?? `text/ch${String(auto).padStart(5, '0')}.xhtml`
     if (!/\.x?html?$/i.test(href)) invalid(`chapter href must end in .xhtml/.html/.htm: ${href}`)
+    validateArchivePath(href, 'chapter')
     if (seenHrefs.has(href)) {
       throw new SpineError('duplicate_href', `duplicate archive path: ${href}`)
     }
@@ -438,6 +472,7 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
   const resources: ResourceSpec[] = []
   for (const r of spec.resources ?? []) {
     if (!r.href) invalid('resource.href is required')
+    validateArchivePath(r.href, 'resource')
     if (!r.bytes) invalid(`resource ${r.href} has no bytes`)
     if (seenHrefs.has(r.href)) {
       throw new SpineError('duplicate_href', `duplicate archive path: ${r.href}`)
@@ -449,9 +484,7 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
   const containerEntries: ContainerEntrySpec[] = []
   for (const item of spec.containerEntries ?? []) {
     const lower = item.href.toLowerCase()
-    if (item.href.includes('\\') || posixClean(item.href) !== item.href) {
-      invalid(`container entry path must be a clean archive path: ${item.href}`)
-    }
+    validateArchivePath(item.href, 'container entry', true)
     if (!lower.startsWith('meta-inf/') || lower === 'meta-inf/container.xml') {
       invalid(`container entry must be below META-INF and cannot replace container.xml: ${item.href}`)
     }
@@ -476,6 +509,7 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
       const mediaType = spec.cover.mediaType ?? 'image/jpeg'
       const ext = mediaType === 'image/png' ? 'png' : mediaType === 'image/gif' ? 'gif' : 'jpg'
       coverHref = spec.cover.href ?? `images/cover.${ext}`
+      validateArchivePath(coverHref, 'cover')
       if (seenHrefs.has(coverHref)) {
         // cover.bytes is the authoritative claimant of its own path: a
         // colliding IMAGE resource (e.g. the source cover surviving
@@ -497,6 +531,7 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
       }
     } else if (spec.cover.href) {
       coverHref = spec.cover.href
+      validateArchivePath(coverHref, 'cover')
       if (!resources.some((r) => r.href === coverHref)) {
         throw new SpineError(
           'unresolved_reference',
@@ -510,8 +545,16 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
 
   // css referenced by chapters must exist
   for (const ch of flat) {
+    // A complete source document is copied verbatim; cssHrefs is descriptive
+    // metadata in that mode and is not used to generate its <head>.
+    const rawDocument =
+      !Array.isArray(ch.content) &&
+      ('xhtmlBytes' in ch.content ||
+        ('xhtml' in ch.content && /<html[\s>]/i.test(ch.content.xhtml)))
+    if (rawDocument) continue
     for (const css of ch.cssHrefs) {
-      if (!isExternalHref(css) && !resources.some((r) => r.href === css)) {
+      const [cssPath] = splitHrefAnchor(css)
+      if (!isExternalHref(css) && !resources.some((r) => r.href === cssPath)) {
         throw new SpineError(
           'unresolved_reference',
           `chapter "${ch.title}" links stylesheet ${css} which is not among resources`,
@@ -570,7 +613,12 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
         'urn:spine:' +
         stableId(
           canonicalJson(metadata),
-          ...flat.map((c) => c.href + ':' + canonicalJson(c.content)),
+          ...flat.map((c) =>
+            c.href + ':' +
+            (!Array.isArray(c.content) && 'xhtmlBytes' in c.content
+              ? bytesFingerprint(c.content.xhtmlBytes)
+              : canonicalJson(c.content)),
+          ),
           ...resources.map((r) => r.href + ':' + (r.mediaType ?? '') + ':' + bytesFingerprint(r.bytes)),
         ).slice(3),
     }
@@ -600,7 +648,7 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
     toc: spec.toc,
     landmarks: spec.landmarks ?? [],
     pageList: spec.pageList ?? [],
-    target: spec.options?.target ?? 'epub3+ncx',
+    target,
     deterministic,
     prettyPrint: spec.options?.prettyPrint !== false,
     compressionLevel: spec.options?.compressionLevel ?? 6,

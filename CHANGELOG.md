@@ -19,9 +19,15 @@
 ### Changed
 
 - `bookToSpec` now automatically retains complete source documents when they
-  contain features outside the semantic `Block[]` model. Callers can still
-  force all-document preservation or normalization explicitly; forced lossy
-  normalization reports a `content` warning.
+  contain features outside the semantic `Block[]` model and are compatible
+  with the generated EPUB3 package. Raw documents retain their original bytes,
+  including UTF-16 encodings. Legacy XHTML is normalized rather than copied
+  into an invalid EPUB3 package. Callers can still force all-document
+  preservation or normalization explicitly; forced lossy normalization
+  reports a `content` warning.
+- Writer validation now rejects unsafe archive paths, collisions with
+  writer-owned package/navigation entries, and OPF relationships that do not
+  target output manifest items.
 
 ## 0.13.0 - 2026-07-11
 

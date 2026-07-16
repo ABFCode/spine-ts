@@ -43,7 +43,7 @@ npm install @abfcode/spine
   html5lib conformance, property-based laws, generative + mutational fuzzing,
   a hostile-input suite (zip bombs, ReDoS, entity expansion), golden corpora,
   differential-vs-jsdom, generated round-trips, warning-free epubcheck, a
-  3,000-chapter scale harness, and a **wild corpus of 64 real books** parsed
+  3,000-chapter scale harness, and a **wild corpus of 65 real books** parsed
   end-to-end with committed diffable results. Mutation-tested (StrykerJS) and
   perf/memory-regression-tracked. See [Verification](#verification).
 
