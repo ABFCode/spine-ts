@@ -40,6 +40,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.14
       - name: Bun smoke
         run: bun scripts/smoke.mjs
       - uses: denoland/setup-deno@v2
