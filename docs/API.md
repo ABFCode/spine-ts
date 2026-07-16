@@ -13,9 +13,12 @@ browsers, Web Workers, Electron renderer/main, Bun, Deno, and edge runtimes.
 The only runtime dependency is `fflate`.
 
 Lower-level entry points are exported for advanced use: `tokenize(source,
-sink)` / `walkHtml(source, events)` for raw token streams, and
+sink)` / `walkHtml(source, events)` for raw token streams,
 `parseXhtmlBlocks(source)` to turn one (X)HTML document into blocks without
-an EPUB around it.
+an EPUB around it, and `extractDocumentMetadata(source, baseHref?)` to retain
+document language/direction, linked stylesheets, inline styles, and viewport
+metadata during a rewrite. `extractStylesheetHrefs` is its stylesheet-only
+convenience wrapper; `DocumentMetadata` is the returned shape.
 
 ## Stability contract
 
@@ -140,6 +143,8 @@ degrade to the fallback scaffolding.
 | `resolveAnchor(href)` | `AnchorRef` for `path#id`, `#id`, or `id` (computes default chunking on first use) |
 | `cover()` | `{ href, contentType, bytes }` or undefined |
 | `openResource(href)` | raw bytes for any archive path |
+| `openTextResource(href)` | decoded text for any archive path (EPUB BOM handling included) |
+| `entryNames()` | archive entry paths, for relationship/container audits |
 | `blocksInRange(start, end)` | all blocks in `[start, end)` chapter coordinates — the canonical chapter slicer |
 | `anchors` / `rootfilePath` / `basePath` | the resolved anchor map and where the OPF lives (informational) |
 | `pageProgression` | `'ltr' \| 'rtl' \| 'default'` reading direction |
@@ -375,6 +380,21 @@ const normalizedBytes = writeEpub(spec)
 list, reading direction, and refined metadata. The result is a clean,
 deterministic normalizer for malformed-but-readable books.
 
+By default, content documents are normalized through Spine's semantic
+`Block[]` model. This keeps `bookToSpec`'s established malformed-EPUB repair
+behavior and preserves modeled text/structure plus document styling metadata.
+For a surgical metadata/resource edit where arbitrary source markup must
+remain byte-for-byte intact, opt in explicitly:
+
+```ts
+const faithfulSpec = bookToSpec(book, { preserveDocumentXhtml: true })
+```
+
+That mode retains CSS attachments, MathML, inline SVG, media, scripts, and
+publisher-specific head/body markup. It can also retain invalid legacy XHTML,
+so it is a fidelity tool, not a normalizer; validate the result for the chosen
+EPUB target.
+
 **Metadata layering**: each simple field (`title`, `description`,
 `publisher`, `date`, `rights`, `language`, `series`) is authoritative for
 the PRIMARY entry of its refined array (`titles[]`, `descriptions[]`, …,
@@ -486,6 +506,7 @@ fails if an export is missing from this file).
 | `Chapter`, `ChapterPosition`, `ChapterOptions`, `ChapterTitleSource` | chapters and the tiling coordinates |
 | `titleFromFilename` | last-resort chapter title from an href |
 | `parseXhtmlBlocks` | one (X)HTML document → blocks, no EPUB needed |
+| `extractDocumentMetadata`, `extractStylesheetHrefs`, `DocumentMetadata` | relationship-bearing document metadata for faithful rewrites |
 | `tokenize`, `walkHtml`, `TokenSink`, `TokenizeOptions` | the raw streaming tokenizer |
 | `posixClean`, `posixJoin`, `posixDir`, `resolvePath`, `isExternalHref`, `contentTypeFromHref` | href/path utilities (archive-path convention) |
 | `SpineError`, `SpineErrorCode`, `isSpineError` | typed errors |
@@ -497,7 +518,7 @@ fails if an export is missing from this file).
 | --- | --- |
 | `writeEpub`, `EpubSpec` | spec → EPUB bytes |
 | `WriteMetadata`, `WriteTitle`, `WritePerson`, `WriteMetaValue`, `WriteIdentifier`, `WriteCollection` | the writable metadata layers |
-| `ChapterSpec`, `ChapterContent`, `ResourceSpec`, `CoverSpec`, `TocEntrySpec`, `WriteOptions` | the rest of the spec |
+| `ChapterSpec`, `ChapterContent`, `ResourceSpec`, `CoverSpec`, `TocEntrySpec`, `InlineStyleSpec`, `ContainerEntrySpec`, `WriteOptions` | the rest of the spec, including safe `META-INF`/container attachments |
 | `bookToSpec`, `BookToSpecOptions` | parsed Book → spec (parse-modify-write) |
 | `blocksToXhtml`, `XhtmlWriterOptions` | blocks → XHTML document/fragment |
 | `textToParagraphBlocks` | plain text → paragraph blocks (the `{ text }` chapter interpretation) |

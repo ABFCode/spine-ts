@@ -18,6 +18,10 @@ export interface OpfData {
   spineToc: string
   coverId: string
   version: string
+  /** Raw EPUB3 package `prefix` declaration. */
+  packagePrefix: string
+  packageLanguage: string
+  packageDir: 'ltr' | 'rtl' | 'auto' | ''
   /** Reading direction from the spine's page-progression-direction. */
   pageProgression: 'ltr' | 'rtl' | 'default'
 }
@@ -90,10 +94,19 @@ export function parseOpf(
     spineToc: '',
     coverId: '',
     version: '',
+    packagePrefix: '',
+    packageLanguage: '',
+    packageDir: '',
     pageProgression: 'default',
   }
 
   data.version = (attr(pkg, 'version') || '').trim()
+  data.packagePrefix = (attr(pkg, 'prefix') || '').trim()
+  data.packageLanguage = (attr(pkg, 'lang') || '').trim()
+  const packageDir = (attr(pkg, 'dir') || '').trim().toLowerCase()
+  if (packageDir === 'ltr' || packageDir === 'rtl' || packageDir === 'auto') {
+    data.packageDir = packageDir
+  }
 
   let calibreSeries = ''
   let calibreSeriesIndex = ''
@@ -247,6 +260,8 @@ export function parseOpf(
         href: attr(el, 'href'),
         mediaType: attr(el, 'media-type'),
         properties: splitProps(attr(el, 'properties')),
+        fallbackId: attr(el, 'fallback') || undefined,
+        mediaOverlayId: attr(el, 'media-overlay') || undefined,
         path: '',
       }
       if (item.id) manifest.set(item.id, item)

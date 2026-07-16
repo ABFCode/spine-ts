@@ -10,11 +10,12 @@
 import { escapeText, escapeAttr, attrs } from './escape'
 import { isExternalHref } from '../util'
 import type { Block, Inline, StyleFlag, Table, TableCell, Figure } from '../types'
+import type { InlineStyleSpec } from './model'
 
 export interface XhtmlWriterOptions {
   title?: string
   language?: string
-  dir?: 'ltr' | 'rtl'
+  dir?: 'ltr' | 'rtl' | 'auto'
   /** stylesheet hrefs; archive-relative when baseHref is set (relativized like content refs) */
   cssHrefs?: string[]
   /** emit only the body content (no doctype/html/head wrapper) */
@@ -32,6 +33,10 @@ export interface XhtmlWriterOptions {
   baseHref?: string
   /** viewport meta (REQUIRED by fixed-layout documents) */
   viewport?: { width: number; height: number }
+  /** Raw viewport meta content; takes precedence over `viewport`. */
+  viewportContent?: string
+  /** Inline CSS emitted after viewport metadata and before linked stylesheets. */
+  inlineStyles?: InlineStyleSpec[]
 }
 
 /** Plain text → paragraph blocks: blank-line separated, whitespace collapsed.
@@ -316,18 +321,28 @@ export function blocksToXhtml(blocks: Block[], opts?: XhtmlWriterOptions): strin
   const css = (opts?.cssHrefs ?? [])
     .map((href) => `<link rel="stylesheet" type="text/css" href="${escapeAttr(ctx.rel(href))}"/>`)
     .join(pretty ? '\n' : '')
+  const inlineCss = (opts?.inlineStyles ?? [])
+    .map((style) => {
+      const type = style.type ? ` type="${escapeAttr(style.type)}"` : ''
+      const media = style.media ? ` media="${escapeAttr(style.media)}"` : ''
+      return `<style${type}${media}>${style.css}</style>`
+    })
+    .join(pretty ? '\n' : '')
   const nl = pretty ? '\n' : ''
   const doctype = epub2
     ? '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd">'
     : '<!DOCTYPE html>'
-  const viewport = opts?.viewport
-    ? `<meta name="viewport" content="width=${opts.viewport.width}, height=${opts.viewport.height}"/>${nl}`
+  const viewportContent =
+    opts?.viewportContent ??
+    (opts?.viewport ? `width=${opts.viewport.width}, height=${opts.viewport.height}` : undefined)
+  const viewport = viewportContent
+    ? `<meta name="viewport" content="${escapeAttr(viewportContent)}"/>${nl}`
     : ''
   return (
     `<?xml version="1.0" encoding="UTF-8"?>${nl}` +
     `${doctype}${nl}` +
     `<html xmlns="http://www.w3.org/1999/xhtml"${epubNs}${langAttrs}${dirAttr}>${nl}` +
-    `<head>${nl}<title>${escapeText(opts?.title ?? '')}</title>${nl}${viewport}${css}${css ? nl : ''}</head>${nl}` +
+    `<head>${nl}<title>${escapeText(opts?.title ?? '')}</title>${nl}${viewport}${inlineCss}${inlineCss ? nl : ''}${css}${css ? nl : ''}</head>${nl}` +
     `<body>${nl}${body}${nl}</body>${nl}` +
     `</html>${nl}`
   )

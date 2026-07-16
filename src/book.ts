@@ -94,6 +94,10 @@ export class Book {
   anchors = new Map<string, AnchorRef>()
   rootfilePath = ''
   basePath = ''
+  /** Raw EPUB3 package `prefix` declaration. */
+  packagePrefix = ''
+  packageLanguage = ''
+  packageDir: 'ltr' | 'rtl' | 'auto' | '' = ''
   private anchorsById = new Map<string, AnchorRef>()
   private anchorsResolved = false
   private archive: Archive
@@ -119,6 +123,17 @@ export class Book {
   openResource(href: string): Uint8Array<ArrayBuffer> | undefined {
     if (!href) return undefined
     return this.archive.bytes(this.cleanHref(href))
+  }
+
+  /** Decode any text resource with EPUB BOM handling (UTF-8/UTF-16). */
+  openTextResource(href: string): string | undefined {
+    if (!href) return undefined
+    return this.archive.text(this.cleanHref(href))
+  }
+
+  /** Archive entry names as stored in the source EPUB (read-only snapshot). */
+  entryNames(): string[] {
+    return [...this.archive.names]
   }
 
   /**
@@ -406,6 +421,9 @@ export function parse(bytes: Uint8Array, opts?: Partial<Config>): Book {
       spineToc: '',
       coverId: '',
       version: '',
+      packagePrefix: '',
+      packageLanguage: '',
+      packageDir: '',
       pageProgression: 'default',
     }
   }
@@ -415,6 +433,9 @@ export function parse(bytes: Uint8Array, opts?: Partial<Config>): Book {
   book.metadata = opf.metadata
   book.manifest = opf.manifest
   book.spine = opf.spine
+  book.packagePrefix = opf.packagePrefix
+  book.packageLanguage = opf.packageLanguage
+  book.packageDir = opf.packageDir
   book.pageProgression = opf.pageProgression
 
   for (const [id, item] of book.manifest) {

@@ -20,6 +20,106 @@ export interface BlockParserOptions {
   blockAttributes?: boolean
 }
 
+export interface DocumentMetadata {
+  /** Root html language (`xml:lang` preferred over `lang`). */
+  language?: string
+  /** Root html writing direction. */
+  dir?: 'ltr' | 'rtl' | 'auto'
+  /** Archive-root-relative stylesheet paths, or unchanged external URLs. */
+  stylesheetHrefs: string[]
+  /** Raw viewport `content`, since valid values are not limited to dimensions. */
+  viewport?: string
+  /** Inline style elements carried by the document head. */
+  inlineStyles: { css: string; media?: string; type?: string }[]
+  /** Elements outside Spine's semantic Block model. */
+  unmodeledFeatures: string[]
+}
+
+/**
+ * Relationship-bearing metadata from one XHTML/HTML document. Stylesheet
+ * paths use the same archive-root-relative convention as parsed image/link
+ * references. Order is preserved and duplicate hrefs are collapsed.
+ */
+export function extractDocumentMetadata(source: string, baseHref = ''): DocumentMetadata {
+  const baseDir = baseHref ? posixDir(baseHref) : ''
+  const found: string[] = []
+  const seen = new Set<string>()
+  let language: string | undefined
+  let dir: DocumentMetadata['dir']
+  let viewport: string | undefined
+  const inlineStyles: DocumentMetadata['inlineStyles'] = []
+  let activeStyle: DocumentMetadata['inlineStyles'][number] | undefined
+  const unmodeled = new Set<string>()
+  const unmodeledTags = new Set([
+    'audio', 'canvas', 'embed', 'form', 'iframe', 'input', 'math', 'object',
+    'picture', 'script', 'select', 'source', 'svg', 'textarea', 'track', 'video',
+  ])
+  let inHead = false
+  walkHtml(source, {
+    onStart(tag, attrs) {
+      if (unmodeledTags.has(tag) || tag.includes(':')) unmodeled.add(tag)
+      if (tag === 'html') {
+        language = attrs['xml:lang'] || attrs.lang || undefined
+        const value = (attrs.dir ?? '').toLowerCase()
+        if (value === 'ltr' || value === 'rtl' || value === 'auto') dir = value
+        return
+      }
+      if (tag === 'head') {
+        inHead = true
+        return
+      }
+      if (!inHead) return
+      if (tag === 'meta' && (attrs.name ?? '').toLowerCase() === 'viewport') {
+        viewport = attrs.content || undefined
+        return
+      }
+      if (tag === 'style') {
+        activeStyle = {
+          css: '',
+          media: attrs.media || undefined,
+          type: attrs.type || undefined,
+        }
+        return
+      }
+      if (tag !== 'link') return
+      const rels = (attrs.rel ?? '')
+        .toLowerCase()
+        .split(/[\t\n\r\f ]+/u)
+        .filter(Boolean)
+      const href = attrs.href ?? ''
+      if (!rels.includes('stylesheet') || href === '') return
+      const resolved = baseHref && !href.startsWith('#') ? resolvePath(baseDir, href) : href
+      if (!seen.has(resolved)) {
+        seen.add(resolved)
+        found.push(resolved)
+      }
+    },
+    onEnd(tag) {
+      if (tag === 'style' && activeStyle) {
+        inlineStyles.push(activeStyle)
+        activeStyle = undefined
+      }
+      if (tag === 'head') inHead = false
+    },
+    onText(raw) {
+      if (activeStyle) activeStyle.css += raw
+    },
+  })
+  return {
+    language,
+    dir,
+    stylesheetHrefs: found,
+    viewport,
+    inlineStyles,
+    unmodeledFeatures: [...unmodeled],
+  }
+}
+
+/** Stylesheet-only convenience wrapper around `extractDocumentMetadata`. */
+export function extractStylesheetHrefs(source: string, baseHref = ''): string[] {
+  return extractDocumentMetadata(source, baseHref).stylesheetHrefs
+}
+
 /** Collapse the 5 ASCII whitespace chars to single spaces + trim (matches Go collapseWhitespace). */
 export function collapseWhitespace(s: string): string {
   return s.replace(/[\t\n\r\f ]+/g, ' ').trim()

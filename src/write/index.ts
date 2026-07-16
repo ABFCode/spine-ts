@@ -18,6 +18,8 @@ export type {
   WriteCollection,
   ChapterSpec,
   ChapterContent,
+  InlineStyleSpec,
+  ContainerEntrySpec,
   ResourceSpec,
   CoverSpec,
   TocEntrySpec,

@@ -152,8 +152,30 @@ export function buildOpf(spec: ResolvedSpec): string {
   if (spec.target !== 'epub3') {
     manifest.push(`<item id="ncx" href="${NCX_HREF}" media-type="application/x-dtbncx+xml"/>`)
   }
+  const idByHref = new Map<string, string>()
+  spec.chapters.forEach((ch, i) => idByHref.set(ch.href, `ch${i + 1}`))
+  spec.resources.forEach((r, i) =>
+    idByHref.set(r.href, r.href === spec.coverHref ? 'cover-image' : `res${i + 1}`),
+  )
+  const relationshipAttrs = (item: {
+    fallbackHref?: string
+    mediaOverlayHref?: string
+  }): string => {
+    const fallback = item.fallbackHref ? idByHref.get(item.fallbackHref) : undefined
+    const mediaOverlay = item.mediaOverlayHref ? idByHref.get(item.mediaOverlayHref) : undefined
+    return (
+      (fallback ? ` fallback="${escapeAttr(fallback)}"` : '') +
+      (!epub2 && mediaOverlay ? ` media-overlay="${escapeAttr(mediaOverlay)}"` : '')
+    )
+  }
   spec.chapters.forEach((ch, i) => {
-    manifest.push(`<item id="ch${i + 1}" href="${escapeAttr(ch.href)}" media-type="application/xhtml+xml"/>`)
+    const propAttr =
+      !epub2 && ch.manifestProperties.length > 0
+        ? ` properties="${escapeAttr(ch.manifestProperties.join(' '))}"`
+        : ''
+    manifest.push(
+      `<item id="ch${i + 1}" href="${escapeAttr(ch.href)}" media-type="application/xhtml+xml"${propAttr}${relationshipAttrs(ch)}/>`,
+    )
   })
   spec.resources.forEach((r, i) => {
     const id = r.href === spec.coverHref ? 'cover-image' : `res${i + 1}`
@@ -161,23 +183,27 @@ export function buildOpf(spec: ResolvedSpec): string {
     if (r.href === spec.coverHref && !props.includes('cover-image')) props.push('cover-image')
     const propAttr = !epub2 && props.length > 0 ? ` properties="${escapeAttr(props.join(' '))}"` : ''
     const mediaType = r.mediaType || contentTypeFromHref(r.href) || 'application/octet-stream'
-    manifest.push(`<item id="${id}" href="${escapeAttr(r.href)}" media-type="${escapeAttr(mediaType)}"${propAttr}/>`)
+    manifest.push(
+      `<item id="${id}" href="${escapeAttr(r.href)}" media-type="${escapeAttr(mediaType)}"${propAttr}${relationshipAttrs(r)}/>`,
+    )
   })
 
   // ── spine ──
   const spineAttrs =
     (spec.target !== 'epub3' ? ' toc="ncx"' : '') +
     (!epub2 && m.pageProgression ? ` page-progression-direction="${m.pageProgression}"` : '')
-  const spine = spec.chapters.map(
-    (ch, i) => `<itemref idref="ch${i + 1}"${ch.linear ? '' : ' linear="no"'}/>`,
-  )
+  const spine = spec.chapters.map((ch, i) => {
+    const props = ch.spineProperties.join(' ')
+    const propAttr = !epub2 && props ? ` properties="${escapeAttr(props)}"` : ''
+    return `<itemref idref="ch${i + 1}"${ch.linear ? '' : ' linear="no"'}${propAttr}/>`
+  })
 
   const indent = (arr: string[]) => arr.map((s) => pad + pad + s).join(nl)
   const version = epub2 ? '2.0' : '3.0'
   const opfNamespace = epub2 ? ' xmlns:opf="http://www.idpf.org/2007/opf"' : ''
   return (
     `<?xml version="1.0" encoding="UTF-8"?>${nl}` +
-    `<package xmlns="http://www.idpf.org/2007/opf" xmlns:dc="http://purl.org/dc/elements/1.1/"${opfNamespace} version="${version}" unique-identifier="uid">${nl}` +
+    `<package xmlns="http://www.idpf.org/2007/opf" xmlns:dc="http://purl.org/dc/elements/1.1/"${opfNamespace} version="${version}" unique-identifier="uid"${!epub2 && spec.packagePrefix ? ` prefix="${escapeAttr(spec.packagePrefix)}"` : ''}${spec.packageLanguage ? ` xml:lang="${escapeAttr(spec.packageLanguage)}"` : ''}${spec.packageDir ? ` dir="${spec.packageDir}"` : ''}>${nl}` +
     `${pad}<metadata>${nl}${metadataXml}${nl}${pad}</metadata>${nl}` +
     `${pad}<manifest>${nl}${indent(manifest)}${nl}${pad}</manifest>${nl}` +
     `${pad}<spine${spineAttrs}>${nl}${indent(spine)}${nl}${pad}</spine>${nl}` +

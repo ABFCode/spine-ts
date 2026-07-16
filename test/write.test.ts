@@ -400,6 +400,52 @@ describe('bookToSpec normalizer (whole corpus)', async () => {
   }
 })
 
+describe('bookToSpec document fidelity', () => {
+  const fullDocument = `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="ja">
+<head><title>Rich chapter</title><link rel="stylesheet" type="text/css" href="../styles/book.css"/></head>
+<body><section epub:type="chapter"><p>Text <math xmlns="http://www.w3.org/1998/Math/MathML"><mi>x</mi></math></p><svg xmlns="http://www.w3.org/2000/svg"><text>chart</text></svg><audio src="../media/sample.mp3">fallback</audio></section></body>
+</html>`
+  const source = writeEpub({
+    metadata: { title: 'Document fidelity', language: 'ja' },
+    chapters: [
+      {
+        title: 'Rich chapter',
+        href: 'text/chapter.xhtml',
+        content: { xhtml: fullDocument },
+      },
+    ],
+    resources: [
+      {
+        href: 'styles/book.css',
+        bytes: new TextEncoder().encode('body { line-height: 1.6 }'),
+        mediaType: 'text/css',
+      },
+      {
+        href: 'media/sample.mp3',
+        bytes: new Uint8Array([1, 2, 3]),
+        mediaType: 'audio/mpeg',
+      },
+    ],
+  })
+
+  it('carries document stylesheet references into the normalized chapter spec', () => {
+    const spec = bookToSpec(parse(source))
+    expect(spec.chapters[0].cssHrefs).toEqual(['styles/book.css'])
+    const rewritten = parse(writeEpub(spec))
+    const xhtml = rewritten.openTextResource('text/chapter.xhtml')
+    expect(xhtml).toContain('href="../styles/book.css"')
+  })
+
+  it('optionally passes complete source documents through without losing unmodeled markup', () => {
+    const spec = bookToSpec(parse(source), { preserveDocumentXhtml: true })
+    expect(spec.chapters[0].content).toEqual({ xhtml: fullDocument })
+    const rewritten = parse(writeEpub(spec))
+    expect(rewritten.openTextResource('text/chapter.xhtml')).toBe(fullDocument)
+  })
+})
+
 // R3.6 (docs/R3-data-model-review.md): a set simple metadata field is
 // authoritative for the PRIMARY refined entry; the rest of the refined
 // array survives. The Librium double-override workaround becomes obsolete.

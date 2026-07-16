@@ -75,8 +75,13 @@ const bytes = writeEpub({
   ],
 })
 
-// Clean and rewrite an existing book:
+// Clean and normalize an existing book:
 const normalized = writeEpub(bookToSpec(parse(existingBytes)))
+
+// Or retain complete source XHTML for a surgical package/resource edit:
+const faithful = writeEpub(bookToSpec(parse(existingBytes), {
+  preserveDocumentXhtml: true,
+}))
 ```
 
 Output is deterministic by default. EPUB3+NCX, nav-only EPUB3, and EPUB2 are

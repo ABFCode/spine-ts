@@ -59,6 +59,10 @@ interface ManifestItem {
     mediaType: string;
     properties: string[];
 
+    fallbackId?: string;
+
+    mediaOverlayId?: string;
+
     path: string;
 }
 interface SpineItem {
@@ -269,6 +273,10 @@ declare class Book {
     anchors: Map<string, AnchorRef>;
     rootfilePath: string;
     basePath: string;
+
+    packagePrefix: string;
+    packageLanguage: string;
+    packageDir: 'ltr' | 'rtl' | 'auto' | '';
     private anchorsById;
     private anchorsResolved;
     private archive;
@@ -280,6 +288,10 @@ declare class Book {
     warn(code: WarningCode, message: string, path?: string): void;
     private cleanHref;
     openResource(href: string): Uint8Array<ArrayBuffer> | undefined;
+
+    openTextResource(href: string): string | undefined;
+
+    entryNames(): string[];
 
     blocksInRange(start: ChapterPosition, end: ChapterPosition): Block[];
     blocks(spineIndex: number): Block[];

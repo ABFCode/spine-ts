@@ -42,6 +42,8 @@ function chapterXhtml(
     baseHref: chapter.href,
     prettyPrint: pretty,
     viewport,
+    viewportContent: chapter.viewport,
+    inlineStyles: chapter.inlineStyles,
     target: target === 'epub2' ? ('epub2' as const) : ('epub3' as const),
   }
   const blocks = chapterBlocks(chapter)
@@ -89,6 +91,12 @@ export function writeEpub(input: EpubSpec): Uint8Array<ArrayBuffer> {
     // MUST be first and stored (uncompressed), per OCF
     mimetype: [strToU8('application/epub+zip'), { level: 0, mtime }],
     'META-INF/container.xml': entry(strToU8(CONTAINER_XML)),
+  }
+  if (spec.encryptionXml) {
+    files['META-INF/encryption.xml'] = entry(spec.encryptionXml)
+  }
+  for (const item of [...spec.containerEntries].sort((a, b) => (a.href < b.href ? -1 : 1))) {
+    files[item.href] = entry(item.bytes)
   }
   files[OPF_PATH] = entry(strToU8(buildOpf(spec)))
   if (spec.target !== 'epub2') {
