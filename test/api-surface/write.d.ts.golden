@@ -8,6 +8,8 @@ interface XhtmlWriterOptions {
     language?: string;
     dir?: 'ltr' | 'rtl' | 'auto';
 
+    epubPrefix?: string;
+
     cssHrefs?: string[];
 
     bodyOnly?: boolean;
@@ -47,6 +49,8 @@ declare function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec;
 interface DocumentMetadata {
     language?: string;
     dir?: 'ltr' | 'rtl' | 'auto';
+
+    epubPrefix?: string;
     stylesheetHrefs: string[];
     viewport?: string;
     inlineStyles: {

@@ -1,7 +1,13 @@
 import { describe, it, expect } from 'vitest'
 import { strFromU8 } from 'fflate'
 import { parse, isSpineError, flattenToc } from '../src/index'
-import { writeEpub, blocksToXhtml, bookToSpec, relativizeHref } from '../src/write/index'
+import {
+  writeEpub,
+  blocksToXhtml,
+  bookToSpec,
+  extractDocumentMetadata,
+  relativizeHref,
+} from '../src/write/index'
 import { parseXhtmlBlocks } from '../src/xhtml'
 import { blocksToText } from '../src/chunk'
 import type { Block } from '../src/types'
@@ -391,6 +397,39 @@ describe('bookToSpec normalizer (whole corpus)', async () => {
       // blocks are carried over verbatim, so the models must be deep-equal
       for (let i = 0; i < original.spine.length; i++) {
         expect(rebuilt.blocks(i), `spine ${i} blocks`).toEqual(original.blocks(i))
+        const originalItem = original.spine[i]
+        const rebuiltItem = rebuilt.spine[i]
+        const originalDocument = original.openTextResource(originalItem.href)
+        const rebuiltDocument = rebuilt.openTextResource(rebuiltItem.href)
+        expect(originalDocument, `spine ${i} source document`).toBeDefined()
+        expect(rebuiltDocument, `spine ${i} rebuilt document`).toBeDefined()
+        const originalAttachments = extractDocumentMetadata(originalDocument!, originalItem.href)
+        const rebuiltAttachments = extractDocumentMetadata(rebuiltDocument!, rebuiltItem.href)
+        expect(rebuiltAttachments.stylesheetHrefs, `spine ${i} stylesheet links`).toEqual(
+          originalAttachments.stylesheetHrefs,
+        )
+        expect(rebuiltAttachments.inlineStyles, `spine ${i} inline styles`).toEqual(
+          originalAttachments.inlineStyles,
+        )
+        expect(rebuiltAttachments.viewport, `spine ${i} viewport`).toBe(
+          originalAttachments.viewport,
+        )
+        expect(rebuiltAttachments.language, `spine ${i} document language`).toBe(
+          originalAttachments.language,
+        )
+        expect(rebuiltAttachments.dir, `spine ${i} document direction`).toBe(
+          originalAttachments.dir,
+        )
+        expect(rebuiltAttachments.epubPrefix, `spine ${i} epub prefix`).toBe(
+          originalAttachments.epubPrefix,
+        )
+        expect(rebuiltItem.properties, `spine ${i} itemref properties`).toEqual(
+          originalItem.properties,
+        )
+        expect(
+          rebuilt.manifest.get(rebuiltItem.idRef)?.properties,
+          `spine ${i} manifest properties`,
+        ).toEqual(original.manifest.get(originalItem.idRef)?.properties)
       }
       const chOrig = original.chapters()
       const chNew = rebuilt.chapters()
