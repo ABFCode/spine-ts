@@ -18,9 +18,10 @@
 
 ### Changed
 
-- Semantic `Block[]` normalization remains the default for `bookToSpec`.
-  Complete-document pass-through is opt-in because it intentionally retains
-  invalid legacy XHTML as well as valid publisher-specific markup.
+- `bookToSpec` now automatically retains complete source documents when they
+  contain features outside the semantic `Block[]` model. Callers can still
+  force all-document preservation or normalization explicitly; forced lossy
+  normalization reports a `content` warning.
 
 ## 0.13.0 - 2026-07-11
 

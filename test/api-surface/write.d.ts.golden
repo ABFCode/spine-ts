@@ -44,4 +44,20 @@ interface BookToSpecOptions {
 }
 declare function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec;
 
-export { type BookToSpecOptions, type ChapterContent, type ChapterSpec, type ContainerEntrySpec, type CoverSpec, type EpubSpec, type InlineStyleSpec, type ResourceSpec, type TocEntrySpec, type Warning, type WarningCode, type WriteCollection, type WriteIdentifier, type WriteMetaValue, type WriteMetadata, type WriteOptions, type WritePerson, type WriteTitle, type XhtmlWriterOptions, blocksToXhtml, bookToSpec, relativizeHref, textToParagraphBlocks, writeEpub };
+interface DocumentMetadata {
+    language?: string;
+    dir?: 'ltr' | 'rtl' | 'auto';
+    stylesheetHrefs: string[];
+    viewport?: string;
+    inlineStyles: {
+        css: string;
+        media?: string;
+        type?: string;
+    }[];
+
+    unmodeledFeatures: string[];
+}
+declare function extractDocumentMetadata(source: string, baseHref?: string): DocumentMetadata;
+declare function extractStylesheetHrefs(source: string, baseHref?: string): string[];
+
+export { type BookToSpecOptions, type ChapterContent, type ChapterSpec, type ContainerEntrySpec, type CoverSpec, type DocumentMetadata, type EpubSpec, type InlineStyleSpec, type ResourceSpec, type TocEntrySpec, type Warning, type WarningCode, type WriteCollection, type WriteIdentifier, type WriteMetaValue, type WriteMetadata, type WriteOptions, type WritePerson, type WriteTitle, type XhtmlWriterOptions, blocksToXhtml, bookToSpec, extractDocumentMetadata, extractStylesheetHrefs, relativizeHref, textToParagraphBlocks, writeEpub };

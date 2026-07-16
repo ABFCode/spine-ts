@@ -100,6 +100,8 @@ export interface ChapterSpec {
   href?: string
   language?: string
   dir?: 'ltr' | 'rtl' | 'auto'
+  /** Raw XHTML `epub:prefix` declaration for epub:type vocabularies. */
+  epubPrefix?: string
   /** stylesheet hrefs (archive-relative) linked from this document */
   cssHrefs?: string[]
   /** raw document viewport meta content */
@@ -217,6 +219,7 @@ export interface ResolvedChapter {
   content: ChapterContent
   language?: string
   dir?: 'ltr' | 'rtl' | 'auto'
+  epubPrefix?: string
   cssHrefs: string[]
   viewport?: string
   inlineStyles: InlineStyleSpec[]
@@ -413,6 +416,7 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
       content: c.content,
       language: c.language,
       dir: c.dir,
+      epubPrefix: c.epubPrefix,
       cssHrefs: c.cssHrefs ?? [],
       viewport: c.viewport,
       inlineStyles: c.inlineStyles ?? [],

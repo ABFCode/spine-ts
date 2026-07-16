@@ -5,7 +5,8 @@
 // normalizer: a cleaned, valid EPUB with the same content.
 import { contentTypeFromHref } from '../util'
 import type { Book } from '../book'
-import { extractDocumentMetadata, parseXhtmlBlocks } from '../xhtml'
+import { parseXhtmlBlocks } from '../xhtml'
+import { extractDocumentMetadata } from './documentMetadata'
 import type { MetaValue, TOCItem, Warning } from '../types'
 import type {
   EpubSpec,
@@ -51,8 +52,9 @@ export interface BookToSpecOptions {
    * Keep each complete source XHTML/HTML document instead of normalizing it
    * through the Block model. Use this for surgical EPUB transforms that must
    * retain markup Spine does not model (MathML, inline SVG, media, scripts,
-   * publisher-specific head metadata). Default false so bookToSpec remains a
-   * normalizer; surgical callers must opt in explicitly.
+   * publisher-specific head metadata). True preserves every document; false
+   * normalizes every document. By default Spine preserves documents with
+   * unmodeled features and normalizes documents the Block model can retain.
    */
   preserveDocumentXhtml?: boolean
   /** Reports deliberate drops such as invalidated digital signatures. */
@@ -158,7 +160,9 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
         ...(manifestItem?.properties.filter((property) => unmodeledProperties.has(property)) ?? []),
       ]
       const uniqueUnmodeled = [...new Set(unmodeled)]
-      const preserveDocument = opts?.preserveDocumentXhtml === true
+      const preserveDocument =
+        opts?.preserveDocumentXhtml === true ||
+        (opts?.preserveDocumentXhtml === undefined && uniqueUnmodeled.length > 0)
       if (!preserveDocument && uniqueUnmodeled.length > 0) {
         const warning: Warning = {
           code: 'content',
@@ -179,6 +183,7 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
         href: item.href,
         language: documentMetadata?.language,
         dir: documentMetadata?.dir,
+        epubPrefix: documentMetadata?.epubPrefix,
         cssHrefs: documentMetadata?.stylesheetHrefs,
         viewport: documentMetadata?.viewport,
         inlineStyles: documentMetadata?.inlineStyles,

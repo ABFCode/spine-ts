@@ -16,6 +16,8 @@ export interface XhtmlWriterOptions {
   title?: string
   language?: string
   dir?: 'ltr' | 'rtl' | 'auto'
+  /** Raw XHTML `epub:prefix` declaration for epub:type vocabularies. */
+  epubPrefix?: string
   /** stylesheet hrefs; archive-relative when baseHref is set (relativized like content refs) */
   cssHrefs?: string[]
   /** emit only the body content (no doctype/html/head wrapper) */
@@ -313,11 +315,17 @@ export function blocksToXhtml(blocks: Block[], opts?: XhtmlWriterOptions): strin
   const body = serializeBlocksCtx(blocks, ctx)
   if (opts?.bodyOnly) return body
 
-  const epubNs = !epub2 && usesEpubType(blocks) ? ' xmlns:epub="http://www.idpf.org/2007/ops"' : ''
+  const epubNs =
+    !epub2 && (usesEpubType(blocks) || opts?.epubPrefix)
+      ? ' xmlns:epub="http://www.idpf.org/2007/ops"'
+      : ''
   const langAttrs = opts?.language
     ? ` lang="${escapeAttr(opts.language)}" xml:lang="${escapeAttr(opts.language)}"`
     : ''
   const dirAttr = opts?.dir ? ` dir="${opts.dir}"` : ''
+  const prefixAttr = opts?.epubPrefix
+    ? ` epub:prefix="${escapeAttr(opts.epubPrefix)}"`
+    : ''
   const css = (opts?.cssHrefs ?? [])
     .map((href) => `<link rel="stylesheet" type="text/css" href="${escapeAttr(ctx.rel(href))}"/>`)
     .join(pretty ? '\n' : '')
@@ -341,7 +349,7 @@ export function blocksToXhtml(blocks: Block[], opts?: XhtmlWriterOptions): strin
   return (
     `<?xml version="1.0" encoding="UTF-8"?>${nl}` +
     `${doctype}${nl}` +
-    `<html xmlns="http://www.w3.org/1999/xhtml"${epubNs}${langAttrs}${dirAttr}>${nl}` +
+    `<html xmlns="http://www.w3.org/1999/xhtml"${epubNs}${langAttrs}${dirAttr}${prefixAttr}>${nl}` +
     `<head>${nl}<title>${escapeText(opts?.title ?? '')}</title>${nl}${viewport}${inlineCss}${inlineCss ? nl : ''}${css}${css ? nl : ''}</head>${nl}` +
     `<body>${nl}${body}${nl}</body>${nl}` +
     `</html>${nl}`

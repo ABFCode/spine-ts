@@ -30,7 +30,7 @@ const OPF = `<?xml version="1.0" encoding="UTF-8"?>
 
 const XHTML = `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="ko" dir="rtl">
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="ko" dir="rtl" epub:prefix="z: https://example.com/z#">
 <head>
   <title>관계</title>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
@@ -68,12 +68,13 @@ function sourceBook(extras: Record<string, string | Uint8Array> = {}) {
 
 describe('bookToSpec relationship fidelity', () => {
   it('preserves document, manifest, and spine attachment metadata', () => {
-    const spec = bookToSpec(sourceBook(), { preserveDocumentXhtml: true })
+    const spec = bookToSpec(sourceBook())
     const chapter = spec.chapters[0]
     expect(chapter).toMatchObject({
       href: 'OEBPS/text/chapter.xhtml',
       language: 'ko',
       dir: 'rtl',
+      epubPrefix: 'z: https://example.com/z#',
       cssHrefs: ['OEBPS/styles/book.css'],
       viewport: 'width=device-width, initial-scale=1',
       inlineStyles: [

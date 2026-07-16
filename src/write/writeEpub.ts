@@ -38,6 +38,7 @@ function chapterXhtml(
     title: chapter.title,
     language: chapter.language ?? language,
     dir: chapter.dir,
+    epubPrefix: chapter.epubPrefix,
     cssHrefs: chapter.cssHrefs,
     baseHref: chapter.href,
     prettyPrint: pretty,

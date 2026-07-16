@@ -20,28 +20,6 @@ interface BlockParserOptions {
 
     blockAttributes?: boolean;
 }
-interface DocumentMetadata {
-
-    language?: string;
-
-    dir?: 'ltr' | 'rtl' | 'auto';
-
-    stylesheetHrefs: string[];
-
-    viewport?: string;
-
-    inlineStyles: {
-        css: string;
-        media?: string;
-        type?: string;
-    }[];
-
-    unmodeledFeatures: string[];
-}
-
-declare function extractDocumentMetadata(source: string, baseHref?: string): DocumentMetadata;
-
-declare function extractStylesheetHrefs(source: string, baseHref?: string): string[];
 
 declare function parseXhtmlBlocks(source: string, opts?: BlockParserOptions): Block[];
 
@@ -89,4 +67,4 @@ declare const ErrNoRootfile: SpineError;
 declare const ErrMalformedOPF: SpineError;
 declare const ErrNoSpine: SpineError;
 
-export { AnchorRef, Block, BlockKind, Book, Chapter, ChapterOptions, ChapterPosition, ChapterTitleSource, Chunk, ChunkingMode, ChunkingOptions, Collection, type Config, Cover, CoverInfo, DEFAULT_TEXT_OPTIONS, type DocumentMetadata, ErrEmptyInput, ErrInvalidZip, ErrMalformedOPF, ErrMissingContainer, ErrNoRootfile, ErrNoSpine, type FallbackPolicy, Figure, FlatTOCItem, Identifier, Inline, InlineKind, ManifestItem, MetaValue, Metadata, STYLE_FLAGS, SpineError, SpineErrorCode, SpineItem, StyleFlag, TOCItem, Table, TableCell, TableRow, TextOptions, type TokenSink, type TokenizeOptions, VERSION, Warning, WarningCode, blockToText, blocksToText, contentTypeFromHref, extractDocumentMetadata, extractStylesheetHrefs, flattenToc, isExternalHref, isSpineError, parse, parseXhtmlBlocks, posixClean, posixDir, posixJoin, resolvePath, resolveTextOptions, titleFromFilename, tokenize, walkHtml };
+export { AnchorRef, Block, BlockKind, Book, Chapter, ChapterOptions, ChapterPosition, ChapterTitleSource, Chunk, ChunkingMode, ChunkingOptions, Collection, type Config, Cover, CoverInfo, DEFAULT_TEXT_OPTIONS, ErrEmptyInput, ErrInvalidZip, ErrMalformedOPF, ErrMissingContainer, ErrNoRootfile, ErrNoSpine, type FallbackPolicy, Figure, FlatTOCItem, Identifier, Inline, InlineKind, ManifestItem, MetaValue, Metadata, STYLE_FLAGS, SpineError, SpineErrorCode, SpineItem, StyleFlag, TOCItem, Table, TableCell, TableRow, TextOptions, type TokenSink, type TokenizeOptions, VERSION, Warning, WarningCode, blockToText, blocksToText, contentTypeFromHref, flattenToc, isExternalHref, isSpineError, parse, parseXhtmlBlocks, posixClean, posixDir, posixJoin, resolvePath, resolveTextOptions, titleFromFilename, tokenize, walkHtml };

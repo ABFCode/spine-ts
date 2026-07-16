@@ -12,13 +12,12 @@ No DOM, no setup: parsing runs on an in-tree streaming tokenizer
 browsers, Web Workers, Electron renderer/main, Bun, Deno, and edge runtimes.
 The only runtime dependency is `fflate`.
 
-Lower-level entry points are exported for advanced use: `tokenize(source,
-sink)` / `walkHtml(source, events)` for raw token streams,
-`parseXhtmlBlocks(source)` to turn one (X)HTML document into blocks without
-an EPUB around it, and `extractDocumentMetadata(source, baseHref?)` to retain
-document language/direction, linked stylesheets, inline styles, and viewport
-metadata during a rewrite. `extractStylesheetHrefs` is its stylesheet-only
-convenience wrapper; `DocumentMetadata` is the returned shape.
+Lower-level parser entry points are exported for advanced use:
+`tokenize(source, sink)` / `walkHtml(source, events)` for raw token streams and
+`parseXhtmlBlocks(source)` to turn one (X)HTML document into blocks without an
+EPUB around it. The writer subpath exports `extractDocumentMetadata(source,
+baseHref?)`, its `DocumentMetadata` shape, and the stylesheet-only
+`extractStylesheetHrefs` convenience wrapper.
 
 ## Stability contract
 
@@ -380,20 +379,24 @@ const normalizedBytes = writeEpub(spec)
 list, reading direction, and refined metadata. The result is a clean,
 deterministic normalizer for malformed-but-readable books.
 
-By default, content documents are normalized through Spine's semantic
-`Block[]` model. This keeps `bookToSpec`'s established malformed-EPUB repair
-behavior and preserves modeled text/structure plus document styling metadata.
-For a surgical metadata/resource edit where arbitrary source markup must
-remain byte-for-byte intact, opt in explicitly:
+By default, `bookToSpec` normalizes documents Spine's semantic `Block[]` model
+can represent and automatically preserves complete source XHTML for documents
+containing MathML, inline SVG, media, scripts, forms, custom elements, or the
+equivalent EPUB manifest flags. This keeps ordinary malformed-EPUB repair
+while preventing rich documents from being silently flattened.
+
+For a surgical metadata/resource edit where every source document must remain
+byte-for-byte intact, opt in explicitly:
 
 ```ts
 const faithfulSpec = bookToSpec(book, { preserveDocumentXhtml: true })
 ```
 
-That mode retains CSS attachments, MathML, inline SVG, media, scripts, and
-publisher-specific head/body markup. It can also retain invalid legacy XHTML,
-so it is a fidelity tool, not a normalizer; validate the result for the chosen
-EPUB target.
+Pass `{ preserveDocumentXhtml: false }` to force every document through the
+Block model. A `content` warning is added to the source Book and sent to
+`BookToSpecOptions.onWarning` for each document with unmodeled features. The
+all-preserve mode can retain invalid legacy XHTML, so validate it for the
+chosen EPUB target.
 
 **Metadata layering**: each simple field (`title`, `description`,
 `publisher`, `date`, `rights`, `language`, `series`) is authoritative for
@@ -506,7 +509,6 @@ fails if an export is missing from this file).
 | `Chapter`, `ChapterPosition`, `ChapterOptions`, `ChapterTitleSource` | chapters and the tiling coordinates |
 | `titleFromFilename` | last-resort chapter title from an href |
 | `parseXhtmlBlocks` | one (X)HTML document → blocks, no EPUB needed |
-| `extractDocumentMetadata`, `extractStylesheetHrefs`, `DocumentMetadata` | relationship-bearing document metadata for faithful rewrites |
 | `tokenize`, `walkHtml`, `TokenSink`, `TokenizeOptions` | the raw streaming tokenizer |
 | `posixClean`, `posixJoin`, `posixDir`, `resolvePath`, `isExternalHref`, `contentTypeFromHref` | href/path utilities (archive-path convention) |
 | `SpineError`, `SpineErrorCode`, `isSpineError` | typed errors |
@@ -519,6 +521,7 @@ fails if an export is missing from this file).
 | `writeEpub`, `EpubSpec` | spec → EPUB bytes |
 | `WriteMetadata`, `WriteTitle`, `WritePerson`, `WriteMetaValue`, `WriteIdentifier`, `WriteCollection` | the writable metadata layers |
 | `ChapterSpec`, `ChapterContent`, `ResourceSpec`, `CoverSpec`, `TocEntrySpec`, `InlineStyleSpec`, `ContainerEntrySpec`, `WriteOptions` | the rest of the spec, including safe `META-INF`/container attachments |
+| `extractDocumentMetadata`, `extractStylesheetHrefs`, `DocumentMetadata` | writer-only document attachment/feature scan |
 | `bookToSpec`, `BookToSpecOptions` | parsed Book → spec (parse-modify-write) |
 | `blocksToXhtml`, `XhtmlWriterOptions` | blocks → XHTML document/fragment |
 | `textToParagraphBlocks` | plain text → paragraph blocks (the `{ text }` chapter interpretation) |
