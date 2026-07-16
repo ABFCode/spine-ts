@@ -91,7 +91,9 @@ describe('bookToSpec relationship fidelity', () => {
     expect(spec.containerEntries).toEqual([
       expect.objectContaining({ href: 'META-INF/com.apple.ibooks.display-options.xml' }),
     ])
-    expect(chapter.content).toEqual({ xhtml: XHTML })
+    expect(chapter.content).toEqual({
+      xhtmlBytes: sourceBook().openResource('OEBPS/text/chapter.xhtml'),
+    })
     expect(spec.resources).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
@@ -197,6 +199,18 @@ describe('bookToSpec relationship fidelity', () => {
     expect(() => writeEpub(invalidRelationship)).toThrow(
       /fallback target .* is not among chapters or resources/,
     )
+
+    const unsafeResource = bookToSpec(sourceBook(), { preserveDocumentXhtml: true })
+    unsafeResource.resources!.push({
+      href: '../escaped.css',
+      bytes: new Uint8Array([1]),
+      mediaType: 'text/css',
+    })
+    expect(() => writeEpub(unsafeResource)).toThrow(/resource path must be a clean archive path/)
+
+    const writerCollision = bookToSpec(sourceBook(), { preserveDocumentXhtml: true })
+    writerCollision.chapters[0].href = 'nav.xhtml'
+    expect(() => writeEpub(writerCollision)).toThrow(/chapter path is owned by writeEpub/)
   })
 
   it('retains external stylesheets without requiring an archive resource', () => {
@@ -230,5 +244,79 @@ describe('bookToSpec relationship fidelity', () => {
       'https://example.com/theme.css',
     ])
     expect(() => writeEpub(spec)).not.toThrow()
+  })
+
+  it('treats base href as unmodeled and resolves its stylesheet attachment', () => {
+    const source = XHTML.replace(
+      '<head>',
+      '<head><base href="../shared/"/>',
+    ).replace('../styles/book.css', 'theme.css')
+    const book = sourceBook({
+      'OEBPS/text/chapter.xhtml': source,
+      'OEBPS/shared/theme.css': '.lead {}',
+    })
+    const spec = bookToSpec(book)
+    expect(spec.chapters[0].content).toEqual({
+      xhtmlBytes: book.openResource('OEBPS/text/chapter.xhtml'),
+    })
+    expect(spec.chapters[0].cssHrefs).toEqual(['OEBPS/shared/theme.css'])
+    expect(() => writeEpub(spec)).not.toThrow()
+
+    const warnings: string[] = []
+    bookToSpec(book, {
+      preserveDocumentXhtml: false,
+      onWarning: (warning) => warnings.push(warning.message),
+    })
+    expect(warnings).toEqual([expect.stringContaining('base')])
+  })
+
+  it('normalizes legacy XHTML instead of auto-copying it into an EPUB3 package', () => {
+    const legacy = XHTML.replace(
+      '<!DOCTYPE html>',
+      '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd">',
+    )
+    const book = sourceBook({ 'OEBPS/text/chapter.xhtml': legacy })
+    const warnings: string[] = []
+    const spec = bookToSpec(book, {
+      onWarning: (warning) => warnings.push(warning.message),
+    })
+    expect(Array.isArray(spec.chapters[0].content)).toBe(true)
+    expect(warnings).toEqual([expect.stringContaining('semantic normalization drops')])
+    const rewritten = parse(writeEpub(spec))
+    expect(rewritten.openTextResource('OEBPS/text/chapter.xhtml')).not.toContain('XHTML 1.1')
+  })
+
+  it('can deliberately omit manifest resources without an accidental relationship throw', () => {
+    const spec = bookToSpec(sourceBook(), {
+      includeResources: false,
+      preserveDocumentXhtml: false,
+    })
+    expect(spec.resources).toEqual([])
+    expect(spec.chapters[0].cssHrefs).toEqual([])
+    expect(spec.chapters[0].mediaOverlayHref).toBeUndefined()
+    expect(spec.encryptionXml).toBeUndefined()
+    expect(() => writeEpub(spec)).not.toThrow()
+  })
+
+  it('validates a stylesheet resource independently of its fragment', () => {
+    const spec = bookToSpec(sourceBook(), { preserveDocumentXhtml: false })
+    spec.chapters[0].cssHrefs = ['OEBPS/styles/book.css#night']
+    expect(() => writeEpub(spec)).not.toThrow()
+  })
+
+  it('preserves raw UTF-16 XHTML bytes instead of creating an encoding mismatch', () => {
+    const utf16 = XHTML.replace('encoding="UTF-8"', 'encoding="UTF-16"')
+    const bytes = new Uint8Array(2 + utf16.length * 2)
+    bytes[0] = 0xff
+    bytes[1] = 0xfe
+    for (let i = 0; i < utf16.length; i++) {
+      const code = utf16.charCodeAt(i)
+      bytes[2 + i * 2] = code & 0xff
+      bytes[3 + i * 2] = code >> 8
+    }
+    const book = sourceBook({ 'OEBPS/text/chapter.xhtml': bytes })
+    const rewritten = parse(writeEpub(bookToSpec(book, { preserveDocumentXhtml: true })))
+    expect(rewritten.openResource('OEBPS/text/chapter.xhtml')).toEqual(bytes)
+    expect(rewritten.openTextResource('OEBPS/text/chapter.xhtml')).toContain('<title>관계</title>')
   })
 })

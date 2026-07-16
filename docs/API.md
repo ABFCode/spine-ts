@@ -380,10 +380,18 @@ list, reading direction, and refined metadata. The result is a clean,
 deterministic normalizer for malformed-but-readable books.
 
 By default, `bookToSpec` normalizes documents Spine's semantic `Block[]` model
-can represent and automatically preserves complete source XHTML for documents
-containing MathML, inline SVG, media, scripts, forms, custom elements, or the
-equivalent EPUB manifest flags. This keeps ordinary malformed-EPUB repair
-while preventing rich documents from being silently flattened.
+can represent and automatically preserves complete EPUB3-compatible source
+XHTML for documents containing MathML, inline SVG, media, scripts, forms,
+custom elements, or the equivalent EPUB manifest flags. This keeps ordinary
+malformed-EPUB repair while preventing rich documents from being silently
+flattened.
+
+The semantic path reconstructs stylesheet hrefs, inline CSS, viewport,
+language, and direction, but it does not model every possible head element or
+stylesheet-link attribute (for example generator metadata, alternate-style
+titles, or link-level media queries). Use all-document preservation when those
+details are authoritative. That mode retains source bytes exactly, so it can
+also retain invalid EPUB2-era XHTML when targeting EPUB3; validate the result.
 
 For a surgical metadata/resource edit where every source document must remain
 byte-for-byte intact, opt in explicitly:

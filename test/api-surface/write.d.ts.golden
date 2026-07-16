@@ -59,6 +59,8 @@ interface DocumentMetadata {
         type?: string;
     }[];
 
+    legacyXhtml: boolean;
+
     unmodeledFeatures: string[];
 }
 declare function extractDocumentMetadata(source: string, baseHref?: string): DocumentMetadata;
