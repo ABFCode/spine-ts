@@ -5,7 +5,9 @@
 // normalizer: a cleaned, valid EPUB with the same content.
 import { contentTypeFromHref } from '../util'
 import type { Book } from '../book'
-import type { MetaValue, TOCItem } from '../types'
+import { parseXhtmlBlocks } from '../xhtml'
+import { extractDocumentMetadata } from './documentMetadata'
+import type { MetaValue, TOCItem, Warning } from '../types'
 import type {
   EpubSpec,
   TocEntrySpec,
@@ -46,10 +48,41 @@ function tocEntries(items: TOCItem[]): TocEntrySpec[] {
 export interface BookToSpecOptions {
   /** copy non-content resources (images, fonts, css) into the spec (default true) */
   includeResources?: boolean
+  /**
+   * Keep each complete source XHTML/HTML document instead of normalizing it
+   * through the Block model. Use this for surgical EPUB transforms that must
+   * retain markup Spine does not model (MathML, inline SVG, media, scripts,
+   * publisher-specific head metadata). True preserves every document; false
+   * normalizes every document. By default Spine preserves documents with
+   * unmodeled features and normalizes documents the Block model can retain.
+   */
+  preserveDocumentXhtml?: boolean
+  /** Reports deliberate drops such as invalidated digital signatures. */
+  onWarning?: (warning: Warning) => void
 }
 
 export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
   const meta = book.metadata
+  const relationshipHref = (id: string | undefined): string | undefined =>
+    id ? book.manifest.get(id)?.path || undefined : undefined
+  const containerEntries = [] as { href: string; bytes: Uint8Array }[]
+  for (const href of book.entryNames()) {
+    const lower = href.toLowerCase()
+    if (!lower.startsWith('meta-inf/') || lower === 'meta-inf/container.xml') continue
+    if (lower === 'meta-inf/encryption.xml') continue
+    // Repacking changes archive bytes and therefore invalidates both OCF
+    // signatures and hash manifests. Never copy a stale authenticity claim.
+    if (lower === 'meta-inf/signatures.xml' || lower === 'meta-inf/manifest.xml') {
+      opts?.onWarning?.({
+        code: 'resource',
+        message: `${href} was not preserved because rewriting invalidates its signatures/hashes`,
+        path: href,
+      })
+      continue
+    }
+    const bytes = book.openResource(href)
+    if (bytes) containerEntries.push({ href, bytes })
+  }
 
   const titles: WriteTitle[] = meta.titles.map((t) => ({
     value: t.value,
@@ -76,19 +109,28 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
   // resources: everything in the manifest that is not a content document,
   // the nav/ncx (regenerated), or the OPF itself
   const resources: ResourceSpec[] = []
+  const spinePaths = new Set(book.spine.map((item) => item.href).filter(Boolean))
   let coverHref: string | undefined
   if (opts?.includeResources !== false) {
     for (const item of book.manifest.values()) {
       const path = item.path
       if (!path) continue
       const mediaType = (item.mediaType || contentTypeFromHref(path)).toLowerCase()
-      if (mediaType.includes('xhtml') || mediaType.includes('html')) continue
+      if (spinePaths.has(path)) continue
+      if (item.properties.includes('nav')) continue
       if (mediaType === 'application/x-dtbncx+xml') continue
       if (path.toLowerCase().endsWith('.opf')) continue
       const bytes = book.openResource(path)
       if (!bytes) continue
       const properties = item.properties.filter((p) => p !== 'cover-image' && p !== 'nav')
-      resources.push({ href: path, bytes, mediaType: item.mediaType || undefined, properties })
+      resources.push({
+        href: path,
+        bytes,
+        mediaType: item.mediaType || undefined,
+        properties,
+        fallbackHref: relationshipHref(item.fallbackId),
+        mediaOverlayHref: relationshipHref(item.mediaOverlayId),
+      })
     }
     if (meta.coverHref && resources.some((r) => r.href === meta.coverHref)) {
       coverHref = meta.coverHref
@@ -108,13 +150,53 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
 
   const chapters = book.spine
     .filter((item) => item.href)
-    .map((item, i) => ({
-      title: titleByHref.get(item.href) ?? `Section ${i + 1}`,
-      content: book.blocksByHref(item.href),
-      href: item.href,
-      linear: item.linear,
-      excludeFromToc: true, // the real TOC is supplied explicitly below
-    }))
+    .map((item, i) => {
+      const document = book.openTextResource(item.href)
+      const documentMetadata = document ? extractDocumentMetadata(document, item.href) : undefined
+      const manifestItem = book.manifest.get(item.idRef)
+      const unmodeledProperties = new Set(['mathml', 'scripted', 'svg'])
+      const unmodeled = [
+        ...(documentMetadata?.unmodeledFeatures ?? []),
+        ...(manifestItem?.properties.filter((property) => unmodeledProperties.has(property)) ?? []),
+      ]
+      const uniqueUnmodeled = [...new Set(unmodeled)]
+      const preserveDocument =
+        opts?.preserveDocumentXhtml === true ||
+        (opts?.preserveDocumentXhtml === undefined && uniqueUnmodeled.length > 0)
+      if (!preserveDocument && uniqueUnmodeled.length > 0) {
+        const warning: Warning = {
+          code: 'content',
+          message: `semantic normalization drops unmodeled document features: ${uniqueUnmodeled.join(', ')}`,
+          path: item.href,
+        }
+        book.warn(warning.code, warning.message, warning.path)
+        opts?.onWarning?.(warning)
+      }
+      return {
+        title: titleByHref.get(item.href) ?? `Section ${i + 1}`,
+        content:
+          preserveDocument && document !== undefined
+            ? { xhtml: document }
+            : document !== undefined
+              ? parseXhtmlBlocks(document, { baseHref: item.href, blockAttributes: true })
+              : book.blocksByHref(item.href),
+        href: item.href,
+        language: documentMetadata?.language,
+        dir: documentMetadata?.dir,
+        epubPrefix: documentMetadata?.epubPrefix,
+        cssHrefs: documentMetadata?.stylesheetHrefs,
+        viewport: documentMetadata?.viewport,
+        inlineStyles: documentMetadata?.inlineStyles,
+        manifestProperties: preserveDocument
+          ? manifestItem?.properties
+          : manifestItem?.properties.filter((property) => !unmodeledProperties.has(property)),
+        spineProperties: item.properties,
+        fallbackHref: relationshipHref(manifestItem?.fallbackId),
+        mediaOverlayHref: relationshipHref(manifestItem?.mediaOverlayId),
+        linear: item.linear,
+        excludeFromToc: true, // the real TOC is supplied explicitly below
+      }
+    })
 
   return {
     metadata: {
@@ -150,5 +232,10 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
     toc: tocEntries(book.toc),
     landmarks: tocEntries(book.landmarks),
     pageList: tocEntries(book.pageList),
+    packagePrefix: book.packagePrefix || undefined,
+    packageLanguage: book.packageLanguage || undefined,
+    packageDir: book.packageDir || undefined,
+    encryptionXml: book.openResource('META-INF/encryption.xml'),
+    containerEntries: containerEntries.length > 0 ? containerEntries : undefined,
   }
 }

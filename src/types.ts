@@ -71,6 +71,10 @@ export interface ManifestItem {
   href: string
   mediaType: string
   properties: string[]
+  /** Manifest item id referenced by the OPF `fallback` attribute. */
+  fallbackId?: string
+  /** Manifest item id referenced by the EPUB3 `media-overlay` attribute. */
+  mediaOverlayId?: string
   /** Archive-root-relative canonical path (what `Book.openResource` takes). */
   path: string
 }

@@ -2,7 +2,7 @@
 // internal build plan. All hrefs are archive-root-relative (the same
 // convention the parser emits), so bookToSpec output plugs straight in.
 import { SpineError } from '../errors'
-import { contentTypeFromHref, stableId } from '../util'
+import { contentTypeFromHref, isExternalHref, posixClean, stableId } from '../util'
 import type { Block, Warning, WarningCode } from '../types'
 
 export interface WriteMetaValue {
@@ -87,15 +87,35 @@ export interface WriteMetadata {
 
 export type ChapterContent = Block[] | { xhtml: string } | { text: string }
 
+export interface InlineStyleSpec {
+  css: string
+  media?: string
+  type?: string
+}
+
 export interface ChapterSpec {
   title: string
   content: ChapterContent
   /** archive path; default text/chNNNNN.xhtml */
   href?: string
   language?: string
-  dir?: 'ltr' | 'rtl'
+  dir?: 'ltr' | 'rtl' | 'auto'
+  /** Raw XHTML `epub:prefix` declaration for epub:type vocabularies. */
+  epubPrefix?: string
   /** stylesheet hrefs (archive-relative) linked from this document */
   cssHrefs?: string[]
+  /** raw document viewport meta content */
+  viewport?: string
+  /** Inline CSS retained from this document's head. */
+  inlineStyles?: InlineStyleSpec[]
+  /** EPUB3 manifest properties for this content document. */
+  manifestProperties?: string[]
+  /** EPUB3 spine itemref properties (page-spread-*, rendition:* overrides). */
+  spineProperties?: string[]
+  /** Archive href of this manifest item's fallback target. */
+  fallbackHref?: string
+  /** Archive href of this chapter's media-overlay document. */
+  mediaOverlayHref?: string
   /** nested TOC entries below this chapter */
   tocChildren?: ChapterSpec[]
   excludeFromToc?: boolean
@@ -109,6 +129,16 @@ export interface ResourceSpec {
   mediaType?: string
   /** extra manifest properties */
   properties?: string[]
+  /** Archive href of this manifest item's fallback target. */
+  fallbackHref?: string
+  /** Archive href of this resource's media-overlay document. */
+  mediaOverlayHref?: string
+}
+
+export interface ContainerEntrySpec {
+  /** Path below META-INF; container.xml/encryption.xml are managed separately. */
+  href: string
+  bytes: Uint8Array
 }
 
 export interface CoverSpec {
@@ -164,6 +194,20 @@ export interface EpubSpec {
   toc?: TocEntrySpec[]
   landmarks?: TocEntrySpec[]
   pageList?: TocEntrySpec[]
+  /** Raw EPUB3 package `prefix` declaration for custom property vocabularies. */
+  packagePrefix?: string
+  /** Inherited language on the OPF package element. */
+  packageLanguage?: string
+  /** Inherited direction on the OPF package element. */
+  packageDir?: 'ltr' | 'rtl' | 'auto'
+  /**
+   * Raw `META-INF/encryption.xml` bytes. `bookToSpec` supplies this when the
+   * source uses font obfuscation or encrypted non-content resources, keeping
+   * those archive bytes attached to their encryption metadata.
+   */
+  encryptionXml?: Uint8Array
+  /** Additional OCF container metadata retained below META-INF. */
+  containerEntries?: ContainerEntrySpec[]
   options?: WriteOptions
 }
 
@@ -174,8 +218,15 @@ export interface ResolvedChapter {
   href: string
   content: ChapterContent
   language?: string
-  dir?: 'ltr' | 'rtl'
+  dir?: 'ltr' | 'rtl' | 'auto'
+  epubPrefix?: string
   cssHrefs: string[]
+  viewport?: string
+  inlineStyles: InlineStyleSpec[]
+  manifestProperties: string[]
+  spineProperties: string[]
+  fallbackHref?: string
+  mediaOverlayHref?: string
   linear: boolean
   inToc: boolean
   tocChildren: ResolvedChapter[]
@@ -196,6 +247,11 @@ export interface ResolvedSpec {
   prettyPrint: boolean
   compressionLevel: number
   viewport?: { width: number; height: number }
+  packagePrefix?: string
+  packageLanguage?: string
+  packageDir?: 'ltr' | 'rtl' | 'auto'
+  encryptionXml?: Uint8Array
+  containerEntries: ContainerEntrySpec[]
   warn: (code: WarningCode, message: string, path?: string) => void
 }
 
@@ -360,7 +416,14 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
       content: c.content,
       language: c.language,
       dir: c.dir,
+      epubPrefix: c.epubPrefix,
       cssHrefs: c.cssHrefs ?? [],
+      viewport: c.viewport,
+      inlineStyles: c.inlineStyles ?? [],
+      manifestProperties: c.manifestProperties ?? [],
+      spineProperties: c.spineProperties ?? [],
+      fallbackHref: c.fallbackHref,
+      mediaOverlayHref: c.mediaOverlayHref,
       linear: c.linear !== false,
       inToc: c.excludeFromToc !== true,
       tocChildren: [],
@@ -381,6 +444,29 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
     }
     seenHrefs.add(r.href)
     resources.push({ ...r, mediaType: r.mediaType || contentTypeFromHref(r.href) })
+  }
+
+  const containerEntries: ContainerEntrySpec[] = []
+  for (const item of spec.containerEntries ?? []) {
+    const lower = item.href.toLowerCase()
+    if (item.href.includes('\\') || posixClean(item.href) !== item.href) {
+      invalid(`container entry path must be a clean archive path: ${item.href}`)
+    }
+    if (!lower.startsWith('meta-inf/') || lower === 'meta-inf/container.xml') {
+      invalid(`container entry must be below META-INF and cannot replace container.xml: ${item.href}`)
+    }
+    if (lower === 'meta-inf/encryption.xml') {
+      invalid('use encryptionXml for META-INF/encryption.xml')
+    }
+    if (lower === 'meta-inf/signatures.xml' || lower === 'meta-inf/manifest.xml') {
+      invalid(`${item.href} cannot be authored because writeEpub does not create valid signatures/hashes`)
+    }
+    if (!item.bytes) invalid(`container entry ${item.href} has no bytes`)
+    if (seenHrefs.has(item.href)) {
+      throw new SpineError('duplicate_href', `duplicate archive path: ${item.href}`)
+    }
+    seenHrefs.add(item.href)
+    containerEntries.push(item)
   }
 
   // cover
@@ -425,10 +511,28 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
   // css referenced by chapters must exist
   for (const ch of flat) {
     for (const css of ch.cssHrefs) {
-      if (!resources.some((r) => r.href === css)) {
+      if (!isExternalHref(css) && !resources.some((r) => r.href === css)) {
         throw new SpineError(
           'unresolved_reference',
           `chapter "${ch.title}" links stylesheet ${css} which is not among resources`,
+        )
+      }
+    }
+  }
+
+  // OPF relationship attributes reference manifest IDs. The public model
+  // uses hrefs so callers never depend on generated IDs; every target must
+  // resolve to another chapter/resource that will actually be packaged.
+  const manifestHrefs = new Set([...flat, ...resources].map((item) => item.href))
+  for (const item of [...flat, ...resources]) {
+    for (const [kind, href] of [
+      ['fallback', item.fallbackHref],
+      ['media-overlay', item.mediaOverlayHref],
+    ] as const) {
+      if (href && !manifestHrefs.has(href)) {
+        throw new SpineError(
+          'unresolved_reference',
+          `${kind} target ${href} is not among chapters or resources`,
         )
       }
     }
@@ -484,6 +588,11 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
     metadata: { ...materializeRefined(metadata, language), language, modified },
     identifier,
     viewport,
+    packagePrefix: spec.packagePrefix,
+    packageLanguage: spec.packageLanguage,
+    packageDir: spec.packageDir,
+    encryptionXml: spec.encryptionXml,
+    containerEntries,
     chapters: flat,
     chapterTree,
     resources,

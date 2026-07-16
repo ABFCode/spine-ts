@@ -1,7 +1,13 @@
 import { describe, it, expect } from 'vitest'
 import { strFromU8 } from 'fflate'
 import { parse, isSpineError, flattenToc } from '../src/index'
-import { writeEpub, blocksToXhtml, bookToSpec, relativizeHref } from '../src/write/index'
+import {
+  writeEpub,
+  blocksToXhtml,
+  bookToSpec,
+  extractDocumentMetadata,
+  relativizeHref,
+} from '../src/write/index'
 import { parseXhtmlBlocks } from '../src/xhtml'
 import { blocksToText } from '../src/chunk'
 import type { Block } from '../src/types'
@@ -391,6 +397,39 @@ describe('bookToSpec normalizer (whole corpus)', async () => {
       // blocks are carried over verbatim, so the models must be deep-equal
       for (let i = 0; i < original.spine.length; i++) {
         expect(rebuilt.blocks(i), `spine ${i} blocks`).toEqual(original.blocks(i))
+        const originalItem = original.spine[i]
+        const rebuiltItem = rebuilt.spine[i]
+        const originalDocument = original.openTextResource(originalItem.href)
+        const rebuiltDocument = rebuilt.openTextResource(rebuiltItem.href)
+        expect(originalDocument, `spine ${i} source document`).toBeDefined()
+        expect(rebuiltDocument, `spine ${i} rebuilt document`).toBeDefined()
+        const originalAttachments = extractDocumentMetadata(originalDocument!, originalItem.href)
+        const rebuiltAttachments = extractDocumentMetadata(rebuiltDocument!, rebuiltItem.href)
+        expect(rebuiltAttachments.stylesheetHrefs, `spine ${i} stylesheet links`).toEqual(
+          originalAttachments.stylesheetHrefs,
+        )
+        expect(rebuiltAttachments.inlineStyles, `spine ${i} inline styles`).toEqual(
+          originalAttachments.inlineStyles,
+        )
+        expect(rebuiltAttachments.viewport, `spine ${i} viewport`).toBe(
+          originalAttachments.viewport,
+        )
+        expect(rebuiltAttachments.language, `spine ${i} document language`).toBe(
+          originalAttachments.language,
+        )
+        expect(rebuiltAttachments.dir, `spine ${i} document direction`).toBe(
+          originalAttachments.dir,
+        )
+        expect(rebuiltAttachments.epubPrefix, `spine ${i} epub prefix`).toBe(
+          originalAttachments.epubPrefix,
+        )
+        expect(rebuiltItem.properties, `spine ${i} itemref properties`).toEqual(
+          originalItem.properties,
+        )
+        expect(
+          rebuilt.manifest.get(rebuiltItem.idRef)?.properties,
+          `spine ${i} manifest properties`,
+        ).toEqual(original.manifest.get(originalItem.idRef)?.properties)
       }
       const chOrig = original.chapters()
       const chNew = rebuilt.chapters()
@@ -398,6 +437,52 @@ describe('bookToSpec normalizer (whole corpus)', async () => {
       expect(chNew.map((c) => c.text)).toEqual(chOrig.map((c) => c.text))
     })
   }
+})
+
+describe('bookToSpec document fidelity', () => {
+  const fullDocument = `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="ja">
+<head><title>Rich chapter</title><link rel="stylesheet" type="text/css" href="../styles/book.css"/></head>
+<body><section epub:type="chapter"><p>Text <math xmlns="http://www.w3.org/1998/Math/MathML"><mi>x</mi></math></p><svg xmlns="http://www.w3.org/2000/svg"><text>chart</text></svg><audio src="../media/sample.mp3">fallback</audio></section></body>
+</html>`
+  const source = writeEpub({
+    metadata: { title: 'Document fidelity', language: 'ja' },
+    chapters: [
+      {
+        title: 'Rich chapter',
+        href: 'text/chapter.xhtml',
+        content: { xhtml: fullDocument },
+      },
+    ],
+    resources: [
+      {
+        href: 'styles/book.css',
+        bytes: new TextEncoder().encode('body { line-height: 1.6 }'),
+        mediaType: 'text/css',
+      },
+      {
+        href: 'media/sample.mp3',
+        bytes: new Uint8Array([1, 2, 3]),
+        mediaType: 'audio/mpeg',
+      },
+    ],
+  })
+
+  it('carries document stylesheet references into the normalized chapter spec', () => {
+    const spec = bookToSpec(parse(source))
+    expect(spec.chapters[0].cssHrefs).toEqual(['styles/book.css'])
+    const rewritten = parse(writeEpub(spec))
+    const xhtml = rewritten.openTextResource('text/chapter.xhtml')
+    expect(xhtml).toContain('href="../styles/book.css"')
+  })
+
+  it('optionally passes complete source documents through without losing unmodeled markup', () => {
+    const spec = bookToSpec(parse(source), { preserveDocumentXhtml: true })
+    expect(spec.chapters[0].content).toEqual({ xhtml: fullDocument })
+    const rewritten = parse(writeEpub(spec))
+    expect(rewritten.openTextResource('text/chapter.xhtml')).toBe(fullDocument)
+  })
 })
 
 // R3.6 (docs/R3-data-model-review.md): a set simple metadata field is

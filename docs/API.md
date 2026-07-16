@@ -12,10 +12,12 @@ No DOM, no setup: parsing runs on an in-tree streaming tokenizer
 browsers, Web Workers, Electron renderer/main, Bun, Deno, and edge runtimes.
 The only runtime dependency is `fflate`.
 
-Lower-level entry points are exported for advanced use: `tokenize(source,
-sink)` / `walkHtml(source, events)` for raw token streams, and
-`parseXhtmlBlocks(source)` to turn one (X)HTML document into blocks without
-an EPUB around it.
+Lower-level parser entry points are exported for advanced use:
+`tokenize(source, sink)` / `walkHtml(source, events)` for raw token streams and
+`parseXhtmlBlocks(source)` to turn one (X)HTML document into blocks without an
+EPUB around it. The writer subpath exports `extractDocumentMetadata(source,
+baseHref?)`, its `DocumentMetadata` shape, and the stylesheet-only
+`extractStylesheetHrefs` convenience wrapper.
 
 ## Stability contract
 
@@ -140,6 +142,8 @@ degrade to the fallback scaffolding.
 | `resolveAnchor(href)` | `AnchorRef` for `path#id`, `#id`, or `id` (computes default chunking on first use) |
 | `cover()` | `{ href, contentType, bytes }` or undefined |
 | `openResource(href)` | raw bytes for any archive path |
+| `openTextResource(href)` | decoded text for any archive path (EPUB BOM handling included) |
+| `entryNames()` | archive entry paths, for relationship/container audits |
 | `blocksInRange(start, end)` | all blocks in `[start, end)` chapter coordinates — the canonical chapter slicer |
 | `anchors` / `rootfilePath` / `basePath` | the resolved anchor map and where the OPF lives (informational) |
 | `pageProgression` | `'ltr' \| 'rtl' \| 'default'` reading direction |
@@ -375,6 +379,25 @@ const normalizedBytes = writeEpub(spec)
 list, reading direction, and refined metadata. The result is a clean,
 deterministic normalizer for malformed-but-readable books.
 
+By default, `bookToSpec` normalizes documents Spine's semantic `Block[]` model
+can represent and automatically preserves complete source XHTML for documents
+containing MathML, inline SVG, media, scripts, forms, custom elements, or the
+equivalent EPUB manifest flags. This keeps ordinary malformed-EPUB repair
+while preventing rich documents from being silently flattened.
+
+For a surgical metadata/resource edit where every source document must remain
+byte-for-byte intact, opt in explicitly:
+
+```ts
+const faithfulSpec = bookToSpec(book, { preserveDocumentXhtml: true })
+```
+
+Pass `{ preserveDocumentXhtml: false }` to force every document through the
+Block model. A `content` warning is added to the source Book and sent to
+`BookToSpecOptions.onWarning` for each document with unmodeled features. The
+all-preserve mode can retain invalid legacy XHTML, so validate it for the
+chosen EPUB target.
+
 **Metadata layering**: each simple field (`title`, `description`,
 `publisher`, `date`, `rights`, `language`, `series`) is authoritative for
 the PRIMARY entry of its refined array (`titles[]`, `descriptions[]`, …,
@@ -497,7 +520,8 @@ fails if an export is missing from this file).
 | --- | --- |
 | `writeEpub`, `EpubSpec` | spec → EPUB bytes |
 | `WriteMetadata`, `WriteTitle`, `WritePerson`, `WriteMetaValue`, `WriteIdentifier`, `WriteCollection` | the writable metadata layers |
-| `ChapterSpec`, `ChapterContent`, `ResourceSpec`, `CoverSpec`, `TocEntrySpec`, `WriteOptions` | the rest of the spec |
+| `ChapterSpec`, `ChapterContent`, `ResourceSpec`, `CoverSpec`, `TocEntrySpec`, `InlineStyleSpec`, `ContainerEntrySpec`, `WriteOptions` | the rest of the spec, including safe `META-INF`/container attachments |
+| `extractDocumentMetadata`, `extractStylesheetHrefs`, `DocumentMetadata` | writer-only document attachment/feature scan |
 | `bookToSpec`, `BookToSpecOptions` | parsed Book → spec (parse-modify-write) |
 | `blocksToXhtml`, `XhtmlWriterOptions` | blocks → XHTML document/fragment |
 | `textToParagraphBlocks` | plain text → paragraph blocks (the `{ text }` chapter interpretation) |

@@ -8,6 +8,8 @@ export { blocksToXhtml, relativizeHref, textToParagraphBlocks } from './xhtmlWri
 export type { XhtmlWriterOptions } from './xhtmlWriter'
 export { bookToSpec } from './fromBook'
 export type { BookToSpecOptions } from './fromBook'
+export { extractDocumentMetadata, extractStylesheetHrefs } from './documentMetadata'
+export type { DocumentMetadata } from './documentMetadata'
 export type {
   EpubSpec,
   WriteMetadata,
@@ -18,6 +20,8 @@ export type {
   WriteCollection,
   ChapterSpec,
   ChapterContent,
+  InlineStyleSpec,
+  ContainerEntrySpec,
   ResourceSpec,
   CoverSpec,
   TocEntrySpec,

@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.14.0 - 2026-07-16
+
+### Added
+
+- Opt-in complete source-document preservation in `bookToSpec` for EPUB
+  transforms that must retain source content documents, including
+  MathML, inline SVG, media, scripts, and publisher-specific markup.
+- Document relationship preservation across `bookToSpec` and `writeEpub`:
+  linked and inline stylesheets, language/direction, viewport content,
+  content-manifest and spine properties, fallbacks, media overlays, package
+  prefix/language/direction, non-spine resources, container metadata, and
+  font-obfuscation encryption metadata.
+- `Book.openTextResource`, `extractDocumentMetadata`, and
+  `extractStylesheetHrefs` for explicit text-resource and document-attachment
+  workflows.
+
+### Changed
+
+- `bookToSpec` now automatically retains complete source documents when they
+  contain features outside the semantic `Block[]` model. Callers can still
+  force all-document preservation or normalization explicitly; forced lossy
+  normalization reports a `content` warning.
+
 ## 0.13.0 - 2026-07-11
 
 The Node 24 and current-toolchain release. Runtime parser, writer, and text-

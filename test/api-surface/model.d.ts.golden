@@ -73,15 +73,34 @@ type ChapterContent = Block[] | {
 } | {
     text: string;
 };
+interface InlineStyleSpec {
+    css: string;
+    media?: string;
+    type?: string;
+}
 interface ChapterSpec {
     title: string;
     content: ChapterContent;
 
     href?: string;
     language?: string;
-    dir?: 'ltr' | 'rtl';
+    dir?: 'ltr' | 'rtl' | 'auto';
+
+    epubPrefix?: string;
 
     cssHrefs?: string[];
+
+    viewport?: string;
+
+    inlineStyles?: InlineStyleSpec[];
+
+    manifestProperties?: string[];
+
+    spineProperties?: string[];
+
+    fallbackHref?: string;
+
+    mediaOverlayHref?: string;
 
     tocChildren?: ChapterSpec[];
     excludeFromToc?: boolean;
@@ -94,6 +113,15 @@ interface ResourceSpec {
     mediaType?: string;
 
     properties?: string[];
+
+    fallbackHref?: string;
+
+    mediaOverlayHref?: string;
+}
+interface ContainerEntrySpec {
+
+    href: string;
+    bytes: Uint8Array;
 }
 interface CoverSpec {
 
@@ -143,7 +171,17 @@ interface EpubSpec {
     toc?: TocEntrySpec[];
     landmarks?: TocEntrySpec[];
     pageList?: TocEntrySpec[];
+
+    packagePrefix?: string;
+
+    packageLanguage?: string;
+
+    packageDir?: 'ltr' | 'rtl' | 'auto';
+
+    encryptionXml?: Uint8Array;
+
+    containerEntries?: ContainerEntrySpec[];
     options?: WriteOptions;
 }
 
-export { ResourceSpec as a, WriteIdentifier as c, WriteOptions as d, WritePerson as f, EpubSpec as i, WriteMetaValue as l, ChapterSpec as n, TocEntrySpec as o, WriteTitle as p, CoverSpec as r, WriteCollection as s, ChapterContent as t, WriteMetadata as u };
+export { EpubSpec as a, TocEntrySpec as c, WriteMetaValue as d, WriteMetadata as f, WriteTitle as h, CoverSpec as i, WriteCollection as l, WritePerson as m, ChapterSpec as n, InlineStyleSpec as o, WriteOptions as p, ContainerEntrySpec as r, ResourceSpec as s, ChapterContent as t, WriteIdentifier as u };
