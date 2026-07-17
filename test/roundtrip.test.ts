@@ -414,6 +414,7 @@ function predict(blocks: MBlock[]): PBlock[] {
     }
   }
   visit(blocks)
+  if (pending.length > 0) emit({ kind: 'paragraph', tokens: [] }, [], false)
   return out
 }
 

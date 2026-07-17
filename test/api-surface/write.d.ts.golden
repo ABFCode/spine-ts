@@ -1,5 +1,5 @@
 import { F as WarningCode, P as Warning, o as Block, t as Book } from './book.js';
-import { a as EpubSpec, c as TocEntrySpec, d as WriteMetaValue, f as WriteMetadata, h as WriteTitle, i as CoverSpec, l as WriteCollection, m as WritePerson, n as ChapterSpec, o as InlineStyleSpec, p as WriteOptions, r as ContainerEntrySpec, s as ResourceSpec, t as ChapterContent, u as WriteIdentifier } from './model.js';
+import { _ as WriteTitle, a as DocumentLinkSpec, c as InlineStyleSpec, d as WriteCollection, f as WriteIdentifier, g as WritePerson, h as WriteOptions, i as CoverSpec, l as ResourceSpec, m as WriteMetadata, n as ChapterSpec, o as DocumentMetaSpec, p as WriteMetaValue, r as ContainerEntrySpec, s as EpubSpec, t as ChapterContent, u as TocEntrySpec } from './model.js';
 
 declare function writeEpub(input: EpubSpec): Uint8Array<ArrayBuffer>;
 
@@ -9,6 +9,12 @@ interface XhtmlWriterOptions {
     dir?: 'ltr' | 'rtl' | 'auto';
 
     epubPrefix?: string;
+    documentTitle?: string;
+    htmlAttributes?: Record<string, string>;
+    headAttributes?: Record<string, string>;
+    bodyAttributes?: Record<string, string>;
+    headMetadata?: DocumentMetaSpec[];
+    headLinks?: DocumentLinkSpec[];
 
     cssHrefs?: string[];
 
@@ -51,12 +57,35 @@ interface DocumentMetadata {
     dir?: 'ltr' | 'rtl' | 'auto';
 
     epubPrefix?: string;
+    documentTitle?: string;
+    htmlAttributes: Record<string, string>;
+    headAttributes: Record<string, string>;
+    bodyAttributes: Record<string, string>;
+    headMetadata: {
+        name?: string;
+        property?: string;
+        httpEquiv?: string;
+        content?: string;
+        refines?: string;
+        scheme?: string;
+        attributes?: Record<string, string>;
+    }[];
+    headLinks: {
+        href: string;
+        rel?: string;
+        media?: string;
+        type?: string;
+        title?: string;
+        attributes?: Record<string, string>;
+    }[];
     stylesheetHrefs: string[];
     viewport?: string;
     inlineStyles: {
         css: string;
         media?: string;
         type?: string;
+        title?: string;
+        attributes?: Record<string, string>;
     }[];
 
     legacyXhtml: boolean;
@@ -66,4 +95,4 @@ interface DocumentMetadata {
 declare function extractDocumentMetadata(source: string, baseHref?: string): DocumentMetadata;
 declare function extractStylesheetHrefs(source: string, baseHref?: string): string[];
 
-export { type BookToSpecOptions, type ChapterContent, type ChapterSpec, type ContainerEntrySpec, type CoverSpec, type DocumentMetadata, type EpubSpec, type InlineStyleSpec, type ResourceSpec, type TocEntrySpec, type Warning, type WarningCode, type WriteCollection, type WriteIdentifier, type WriteMetaValue, type WriteMetadata, type WriteOptions, type WritePerson, type WriteTitle, type XhtmlWriterOptions, blocksToXhtml, bookToSpec, extractDocumentMetadata, extractStylesheetHrefs, relativizeHref, textToParagraphBlocks, writeEpub };
+export { type BookToSpecOptions, type ChapterContent, type ChapterSpec, type ContainerEntrySpec, type CoverSpec, type DocumentLinkSpec, type DocumentMetaSpec, type DocumentMetadata, type EpubSpec, type InlineStyleSpec, type ResourceSpec, type TocEntrySpec, type Warning, type WarningCode, type WriteCollection, type WriteIdentifier, type WriteMetaValue, type WriteMetadata, type WriteOptions, type WritePerson, type WriteTitle, type XhtmlWriterOptions, blocksToXhtml, bookToSpec, extractDocumentMetadata, extractStylesheetHrefs, relativizeHref, textToParagraphBlocks, writeEpub };

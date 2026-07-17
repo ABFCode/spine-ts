@@ -9,8 +9,9 @@
 // model says so, not because of markup spacing.
 import { escapeText, escapeAttr, attrs } from './escape'
 import { isExternalHref } from '../util'
+import { SpineError } from '../errors'
 import type { Block, Inline, StyleFlag, Table, TableCell, Figure } from '../types'
-import type { InlineStyleSpec } from './model'
+import type { DocumentLinkSpec, DocumentMetaSpec, InlineStyleSpec } from './model'
 
 export interface XhtmlWriterOptions {
   title?: string
@@ -18,6 +19,12 @@ export interface XhtmlWriterOptions {
   dir?: 'ltr' | 'rtl' | 'auto'
   /** Raw XHTML `epub:prefix` declaration for epub:type vocabularies. */
   epubPrefix?: string
+  documentTitle?: string
+  htmlAttributes?: Record<string, string>
+  headAttributes?: Record<string, string>
+  bodyAttributes?: Record<string, string>
+  headMetadata?: DocumentMetaSpec[]
+  headLinks?: DocumentLinkSpec[]
   /** stylesheet hrefs; archive-relative when baseHref is set (relativized like content refs) */
   cssHrefs?: string[]
   /** emit only the body content (no doctype/html/head wrapper) */
@@ -83,6 +90,20 @@ interface Ctx {
   pretty: boolean
   rel: (href: string) => string
   epub2: boolean
+}
+
+function extraAttrs(values: Record<string, string> | undefined, owned: string[] = []): string {
+  const managed = new Set(owned)
+  for (const name of Object.keys(values ?? {})) {
+    const lower = name.toLowerCase()
+    if (lower.includes(':') && lower !== 'xml:space') {
+      throw new SpineError('invalid_spec', `invalid epub spec: attribute name is not safe XML: ${name}`)
+    }
+    if (managed.has(lower)) {
+      throw new SpineError('invalid_spec', `invalid epub spec: attribute ${name} is managed by blocksToXhtml`)
+    }
+  }
+  return attrs(Object.entries(values ?? {}))
 }
 
 // Canonical nesting, innermost first (parser accepts any order). The
@@ -151,6 +172,7 @@ function blockAttrPairs(block: Block, ctx: Ctx): [string, string | undefined][] 
     ['lang', block.attrs?.lang],
     ['xml:lang', block.attrs?.lang],
     ['dir', block.attrs?.dir],
+    ['style', block.attrs?.style],
   ]
 }
 
@@ -326,14 +348,28 @@ export function blocksToXhtml(blocks: Block[], opts?: XhtmlWriterOptions): strin
   const prefixAttr = opts?.epubPrefix
     ? ` epub:prefix="${escapeAttr(opts.epubPrefix)}"`
     : ''
-  const css = (opts?.cssHrefs ?? [])
-    .map((href) => `<link rel="stylesheet" type="text/css" href="${escapeAttr(ctx.rel(href))}"/>`)
+  const headLinks = [...(opts?.headLinks ?? [])]
+  for (const href of opts?.cssHrefs ?? []) {
+    if (!headLinks.some((link) => link.href === href && (link.rel ?? '').split(/\s+/u).includes('stylesheet'))) {
+      headLinks.push({ href, rel: 'stylesheet', type: 'text/css' })
+    }
+  }
+  const css = headLinks
+    .map((link) => `<link${attrs([
+      ['rel', link.rel],
+      ['type', link.type],
+      ['media', link.media],
+      ['title', link.title],
+      ['href', ctx.rel(link.href)],
+    ])}${extraAttrs(link.attributes, ['href', 'rel', 'media', 'type', 'title'])}/>`)
     .join(pretty ? '\n' : '')
   const inlineCss = (opts?.inlineStyles ?? [])
     .map((style) => {
       const type = style.type ? ` type="${escapeAttr(style.type)}"` : ''
       const media = style.media ? ` media="${escapeAttr(style.media)}"` : ''
-      return `<style${type}${media}>${style.css}</style>`
+      const title = style.title ? ` title="${escapeAttr(style.title)}"` : ''
+      const extra = extraAttrs(style.attributes, ['media', 'type', 'title'])
+      return `<style${type}${media}${title}${extra}>${style.css}</style>`
     })
     .join(pretty ? '\n' : '')
   const nl = pretty ? '\n' : ''
@@ -346,12 +382,25 @@ export function blocksToXhtml(blocks: Block[], opts?: XhtmlWriterOptions): strin
   const viewport = viewportContent
     ? `<meta name="viewport" content="${escapeAttr(viewportContent)}"/>${nl}`
     : ''
+  const metadata = (opts?.headMetadata ?? [])
+    .map((meta) => `<meta${attrs([
+      ['name', meta.name],
+      ['property', meta.property],
+      ['http-equiv', meta.httpEquiv],
+      ['content', meta.content],
+      ['refines', meta.refines],
+      ['scheme', meta.scheme],
+    ])}${extraAttrs(meta.attributes, ['name', 'property', 'http-equiv', 'content', 'refines', 'scheme'])}/>`)
+    .join(nl)
+  const htmlAttributes = extraAttrs(opts?.htmlAttributes, ['lang', 'xml:lang', 'dir', 'epub:prefix'])
+  const headAttributes = extraAttrs(opts?.headAttributes)
+  const bodyAttributes = extraAttrs(opts?.bodyAttributes)
   return (
     `<?xml version="1.0" encoding="UTF-8"?>${nl}` +
     `${doctype}${nl}` +
-    `<html xmlns="http://www.w3.org/1999/xhtml"${epubNs}${langAttrs}${dirAttr}${prefixAttr}>${nl}` +
-    `<head>${nl}<title>${escapeText(opts?.title ?? '')}</title>${nl}${viewport}${inlineCss}${inlineCss ? nl : ''}${css}${css ? nl : ''}</head>${nl}` +
-    `<body>${nl}${body}${nl}</body>${nl}` +
+    `<html xmlns="http://www.w3.org/1999/xhtml"${epubNs}${langAttrs}${dirAttr}${prefixAttr}${htmlAttributes}>${nl}` +
+    `<head${headAttributes}>${nl}<title>${escapeText(opts?.documentTitle ?? opts?.title ?? '')}</title>${nl}${viewport}${metadata}${metadata ? nl : ''}${inlineCss}${inlineCss ? nl : ''}${css}${css ? nl : ''}</head>${nl}` +
+    `<body${bodyAttributes}>${nl}${body}${nl}</body>${nl}` +
     `</html>${nl}`
   )
 }

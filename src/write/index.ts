@@ -21,6 +21,8 @@ export type {
   ChapterSpec,
   ChapterContent,
   InlineStyleSpec,
+  DocumentLinkSpec,
+  DocumentMetaSpec,
   ContainerEntrySpec,
   ResourceSpec,
   CoverSpec,

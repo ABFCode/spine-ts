@@ -36,8 +36,10 @@ const XHTML = `<?xml version="1.0" encoding="UTF-8"?>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <style type="text/css" media="screen">.lead { text-indent: 1em }</style>
   <link rel="alternate stylesheet" href="../styles/book.css"/>
+  <link rel="alternate" href="#lead"/>
+  <link rel="alternate" href="chapter.xhtml?mode=reader#lead"/>
 </head>
-<body><p class="lead" lang="ko" dir="rtl">본문</p></body>
+<body><p id="lead" class="lead" lang="ko" dir="rtl">본문</p></body>
 </html>`
 
 function sourceBook(extras: Record<string, string | Uint8Array> = {}) {
@@ -293,14 +295,28 @@ describe('bookToSpec relationship fidelity', () => {
     })
     expect(spec.resources).toEqual([])
     expect(spec.chapters[0].cssHrefs).toEqual([])
+    expect(spec.chapters[0].headLinks?.map((link) => link.href)).toEqual([
+      '#lead',
+      'OEBPS/text/chapter.xhtml?mode=reader#lead',
+    ])
     expect(spec.chapters[0].mediaOverlayHref).toBeUndefined()
     expect(spec.encryptionXml).toBeUndefined()
     expect(() => writeEpub(spec)).not.toThrow()
   })
 
+  it('falls back safely when a spine document is missing from the archive', () => {
+    const book = parse(makeZip({
+      mimetype: 'application/epub+zip',
+      'META-INF/container.xml': CONTAINER_XML,
+      'OEBPS/content.opf': OPF,
+    }))
+    const spec = bookToSpec(book, { preserveDocumentXhtml: true })
+    expect(spec.chapters[0].content).toEqual([])
+  })
+
   it('validates a stylesheet resource independently of its fragment', () => {
     const spec = bookToSpec(sourceBook(), { preserveDocumentXhtml: false })
-    spec.chapters[0].cssHrefs = ['OEBPS/styles/book.css#night']
+    spec.chapters[0].cssHrefs = ['OEBPS/styles/book.css?theme=night#night']
     expect(() => writeEpub(spec)).not.toThrow()
   })
 

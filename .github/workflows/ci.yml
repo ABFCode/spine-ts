@@ -20,6 +20,8 @@ jobs:
       - run: pnpm typecheck
       - run: node scripts/check-parser-size.mjs
       - run: pnpm test
+      - name: Independent EPUB fidelity oracle (committed real books)
+        run: pnpm verify:fidelity
       - name: ReDoS audit (src regexes)
         run: pnpm verify:redos
       - name: Node smoke (dist)
@@ -67,6 +69,18 @@ jobs:
           key: epubcheck-5.3.0
       - run: pnpm install --frozen-lockfile
       - run: pnpm conformance
+
+  fidelity-render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm install --global corepack@0.35.0 && corepack enable pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Rendered stylesheet parity and negative control (real Chrome)
+        run: pnpm verify:fidelity:render
 
   # The perf numbers are validated in the primary deployment environment (a
   # module Worker in real Chromium), not just Node. Informational: never

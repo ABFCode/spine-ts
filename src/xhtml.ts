@@ -84,8 +84,8 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
   let listDepth = 0
   const styleDepth: Record<StyleFlag, number> = { emph: 0, strong: 0, code: 0, sub: 0, sup: 0 }
   // One entry per open <a>; href '' for anchor-only <a name> so pops balance.
-  const linkStack: { href: string; epubType?: string }[] = []
-  const topLink = (): { href: string; epubType?: string } | null =>
+  const linkStack: { href: string; epubType?: string; hadContent: boolean }[] = []
+  const topLink = (): { href: string; epubType?: string; hadContent: boolean } | null =>
     linkStack.length > 0 ? linkStack[linkStack.length - 1] : null
   // epub:type context (footnote/endnote/noteref...): nearest enclosing value.
   // sameTagDepth counts nested same-name elements WITHOUT their own
@@ -141,7 +141,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
   const trimEdgeSpaces = (inlines: Inline[]) => {
     while (inlines.length > 0) {
       const first = inlines[0]
-      if (first.kind === 'image') break
+      if (first.kind === 'image' || (first.kind === 'link' && !first.text)) break
       const t = (first.text ?? '').replace(/^ +/, '')
       if (t === '') {
         inlines.shift()
@@ -152,7 +152,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
     }
     while (inlines.length > 0) {
       const last = inlines[inlines.length - 1]
-      if (last.kind === 'image') break
+      if (last.kind === 'image' || (last.kind === 'link' && !last.text)) break
       const t = trimTrailing(last.text ?? '', ' ')
       if (t === '') {
         inlines.pop()
@@ -228,15 +228,18 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
   const keepAttrs = opts?.blockAttributes === true
   const applyBlockAttrs = (attrs: Record<string, string>) => {
     if (!keepAttrs || !cur) return
-    const a: { class?: string; lang?: string; dir?: string } = {}
+    const a: { class?: string; lang?: string; dir?: string; style?: string } = {}
     if (attrs['class']) a.class = attrs['class']
     const lang = attrs['lang'] ?? attrs['xml:lang']
     if (lang) a.lang = lang
     if (attrs['dir']) a.dir = attrs['dir']
-    if (a.class !== undefined || a.lang !== undefined || a.dir !== undefined) cur.attrs = a
+    if (attrs['style']) a.style = attrs['style']
+    if (a.class || a.lang || a.dir || a.style) cur.attrs = a
   }
 
   const addInline = (inline: Inline) => {
+    const link = topLink()
+    if (link?.href) link.hadContent = true
     const cell = topCell()
     if (cell) {
       cell.inlines.push(inline)
@@ -349,7 +352,9 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
         if (!cur) ensureBlock('paragraph', 0)
         const img: Inline = { kind: 'image', src: resolveRef(attrs['src'] ?? ''), alt: attrs['alt'] ?? '' }
         const imgLink = topLink()
-        if (imgLink && imgLink.href !== '') img.href = imgLink.href
+        if (imgLink && imgLink.href !== '') {
+          img.href = imgLink.href
+        }
         addInline(img)
         break
       }
@@ -357,6 +362,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
         linkStack.push({
           href: attrs['href'] ? resolveRef(attrs['href']) : '',
           epubType: attrs['epub:type'],
+          hadContent: false,
         })
         break
       case 'em':
@@ -482,7 +488,18 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
         listDepth = listStack.length
         break
       case 'a':
-        if (linkStack.length > 0) linkStack.pop()
+        if (linkStack.length > 0) {
+          const link = linkStack.pop()!
+          if (link.href !== '' && !link.hadContent) {
+            if (!cur) ensureBlock('paragraph', 0)
+            addInline({
+              kind: 'link',
+              text: '',
+              href: link.href,
+              epubType: link.epubType,
+            })
+          }
+        }
         break
       case 'em':
       case 'i':
@@ -564,6 +581,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
     onEnd,
     onText,
     finish: () => {
+      if (pendingAnchors.length > 0) ensureBlock('paragraph', 0)
       flush()
       return blocks
     },

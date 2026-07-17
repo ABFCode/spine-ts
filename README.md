@@ -221,14 +221,15 @@ current Chrome 149 / Node 24 run, Worker heavy-extraction times were
 
 ## Verification
 
-The fast suite (`pnpm test`) plus the ReDoS audit and Node/Bun/Deno smoke run
-in CI on every change. The heavier lanes below are **local, on-demand audit
-tools** — each has a command and a committed baseline, so a maintainer runs
-them when touching the relevant area and reviews the result as a git diff:
+The fast suite (`pnpm test`), independent six-book EPUB relationship oracle,
+real-Chrome rendered-fidelity check, ReDoS audit, package consumer, and
+Node/Bun/Deno smoke run in CI on every change. Heavier lanes have a command and
+a committed baseline; the full writer-fidelity corpus also runs weekly:
 
 | lane | command | what it guards |
 | --- | --- | --- |
-| Wild corpus | `pnpm verify:corpus` | 64 real books parsed end-to-end; committed diffable per-book results |
+| Wild corpus | `pnpm verify:corpus` | 65 real books parsed end-to-end; committed diffable per-book results |
+| Writer fidelity | `pnpm verify:fidelity`, `pnpm verify:fidelity:corpus -- --epubcheck`, `pnpm verify:fidelity:render` | independent raw relationship graph, first- and second-pass preservation, external EPUBCheck, computed-style and pixel parity, and controls that must fail when a stylesheet is detached |
 | Splitter oracle | `pnpm verify:splitter` | text-splitter precision/recall vs the same books' EPUB chapters |
 | Mutational fuzz | `pnpm verify:fuzz` | mutated EPUB bytes (zip surgery) must only ever throw typed errors (also a nightly CI run) |
 | ReDoS audit | `pnpm verify:redos` | every source regex checked for catastrophic backtracking (in CI) |
@@ -237,6 +238,8 @@ them when touching the relevant area and reviews the result as a git diff:
 
 Baselines for the corpus, splitter, mutation score, and perf/memory are
 committed under `corpus/`, so a regression shows up as a reviewable diff.
+`pnpm verify:release` runs the complete local release matrix; see the
+[writer release checklist](docs/write-release-checklist.md).
 
 ## Status & stability
 

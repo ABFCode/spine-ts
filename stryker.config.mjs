@@ -11,9 +11,12 @@
 // Core-first: the default mutate set targets the modules the phase reviews
 // kept finding real bugs near — zip, tokenizer, opf/toc fallbacks, the
 // splitter, and resolveSpec validation. Widen with STRYKER_ALL=1.
-const core = process.env.STRYKER_ALL
-  ? ['src/**/*.ts']
-  : [
+const requested = process.env.STRYKER_FILES?.split(',').map((file) => file.trim()).filter(Boolean)
+const core = requested?.length
+  ? requested
+  : process.env.STRYKER_ALL
+    ? ['src/**/*.ts']
+    : [
       'src/zip.ts',
       'src/container.ts',
       'src/opf.ts',
@@ -22,7 +25,11 @@ const core = process.env.STRYKER_ALL
       'src/read/text/split.ts',
       'src/read/text/rules.ts',
       'src/read/text/input.ts',
+      'src/xhtml.ts',
+      'src/write/documentMetadata.ts',
+      'src/write/fromBook.ts',
       'src/write/model.ts',
+      'src/write/xhtmlWriter.ts',
     ]
 
 /** @type {import('@stryker-mutator/api/core').PartialStrykerOptions} */
@@ -43,7 +50,8 @@ export default {
   // LOCAL/on-demand audit (~30 min on a many-core box), not a CI lane, so it
   // runs the full mutant set; STRYKER_FAST=1 skips static mutants for a quick
   // look (won't match the committed baseline, which is full).
-  concurrency: Math.max(1, (await import('node:os')).cpus().length - 1),
+  concurrency: Number(process.env.STRYKER_CONCURRENCY) ||
+    Math.max(1, (await import('node:os')).cpus().length - 1),
   ignoreStatic: process.env.STRYKER_FAST === '1',
   incremental: true,
   incrementalFile: '.stryker-tmp/incremental.json',

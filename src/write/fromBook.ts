@@ -167,11 +167,11 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
     .map((item, i) => {
       const document = book.openTextResource(item.href)
       const documentBytes = book.openResource(item.href)
-      const documentMetadata = document ? extractDocumentMetadata(document, item.href) : undefined
+      const documentMetadata = extractDocumentMetadata(document ?? '', item.href)
       const manifestItem = book.manifest.get(item.idRef)
       const unmodeledProperties = new Set(['mathml', 'scripted', 'svg'])
       const unmodeled = [
-        ...(documentMetadata?.unmodeledFeatures ?? []),
+        ...documentMetadata.unmodeledFeatures,
         ...(manifestItem?.properties.filter((property) => unmodeledProperties.has(property)) ?? []),
       ]
       const uniqueUnmodeled = [...new Set(unmodeled)]
@@ -179,7 +179,7 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
         opts?.preserveDocumentXhtml === true ||
         (opts?.preserveDocumentXhtml === undefined &&
           uniqueUnmodeled.length > 0 &&
-          documentMetadata?.legacyXhtml !== true)
+          !documentMetadata.legacyXhtml)
       if (!preserveDocument && uniqueUnmodeled.length > 0) {
         const warning: Warning = {
           code: 'content',
@@ -198,14 +198,24 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
               ? parseXhtmlBlocks(document, { baseHref: item.href, blockAttributes: true })
               : book.blocksByHref(item.href),
         href: item.href,
-        language: documentMetadata?.language,
-        dir: documentMetadata?.dir,
-        epubPrefix: documentMetadata?.epubPrefix,
-        cssHrefs: documentMetadata?.stylesheetHrefs.filter(
+        language: documentMetadata.language,
+        dir: documentMetadata.dir,
+        epubPrefix: documentMetadata.epubPrefix,
+        documentTitle: documentMetadata.documentTitle,
+        htmlAttributes: documentMetadata.htmlAttributes,
+        headAttributes: documentMetadata.headAttributes,
+        bodyAttributes: documentMetadata.bodyAttributes,
+        headMetadata: documentMetadata.headMetadata,
+        headLinks: documentMetadata.headLinks.filter((link) => {
+          if (includeResources || isExternalHref(link.href) || link.href.startsWith('#')) return true
+          const path = link.href.split(/[?#]/u)[0]
+          return spinePaths.has(path)
+        }),
+        cssHrefs: documentMetadata.stylesheetHrefs.filter(
           (href) => includeResources || isExternalHref(href),
         ),
-        viewport: documentMetadata?.viewport,
-        inlineStyles: documentMetadata?.inlineStyles,
+        viewport: documentMetadata.viewport,
+        inlineStyles: documentMetadata.inlineStyles,
         manifestProperties: preserveDocument
           ? manifestItem?.properties
           : manifestItem?.properties.filter((property) => !unmodeledProperties.has(property)),
@@ -258,5 +268,6 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
       ? book.openResource('META-INF/encryption.xml')
       : undefined,
     containerEntries: containerEntries.length > 0 ? containerEntries : undefined,
+    options: book.packageVersion.startsWith('2') ? { target: 'epub2' } : undefined,
   }
 }
