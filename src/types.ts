@@ -191,8 +191,8 @@ export interface Block {
   anchors?: string[]
   /** Nearest enclosing epub:type value (e.g. 'footnote', 'endnote'). */
   epubType?: string
-  /** class/lang/dir of the block's element — only with `blockAttributes: true`. */
-  attrs?: { class?: string; lang?: string; dir?: string }
+  /** class/lang/dir/style of the block's element — only with `blockAttributes: true`. */
+  attrs?: { class?: string; lang?: string; dir?: string; style?: string }
 }
 
 /**

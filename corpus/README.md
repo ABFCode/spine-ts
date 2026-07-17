@@ -10,17 +10,26 @@ can't (docs/PLAN-hardening-1.0.md §4).
 - `results/<source>.txt` — one deterministic line per book, **committed and
   diffable**. A spine change that alters any book's output shows up here as a
   git diff — the closest thing to a synthetic bug report.
+- `results/fidelity.json` — source hashes plus a feature census and first-/
+  second-pass writer relationship results for all 65 books. Committed and
+  diffable.
 
 ## Use
 
-This is a **local, on-demand** audit — not a CI lane. Run it when you change
-the parser and review the results diff before a release; the committed
-`results/*.txt` is the regression net.
+The parser baseline is local/on-demand. The writer-fidelity audit has a fast
+six-book pull-request gate and a complete weekly/manual CI lane; run the full
+gate locally for writer changes and releases. Always review committed baseline
+diffs rather than accepting them mechanically.
 
 ```sh
 node scripts/corpus-fetch.mjs        # download the manifest from Project Gutenberg (polite, resumable)
 pnpm verify:corpus                   # parse all, check invariants, compare to baseline
 UPDATE_CORPUS=1 pnpm verify:corpus   # regenerate the baseline after a reviewed change
+pnpm verify:fidelity                 # fast six-book, two-pass relationship audit
+pnpm verify:fidelity:corpus          # all 65 books, compare to fidelity baseline
+pnpm verify:fidelity:corpus -- --epubcheck # validate both passes externally
+pnpm verify:fidelity:render          # computed-style + pixel parity in real Chrome
+pnpm verify:fidelity:corpus -- --update    # reviewed fidelity-baseline update
 ```
 
 An empty cache fails loudly (exit non-zero), never a vacuous pass.
@@ -39,7 +48,7 @@ spine behavior change to review.
 
 Project Gutenberg's `cache/epub` endpoint serves **modern, regenerated
 EPUB3** — clean, warning-free. So the current corpus is a strong *regression*
-net (it pins exactly what spine does today across 52 real books) but a weak
+net (it pins exactly what spine does today across 65 real books) but a weak
 *leniency* net: it rarely exercises the malformed-XML / missing-container /
 broken-OPF recovery paths, because these books aren't broken. Growing toward
 messier sources (older third-party EPUBs, `.epub.noimages` variants, and the
@@ -61,7 +70,8 @@ detected breaks real?) and per-rule match rates over the absolute recall.
 ## Mutation testing (§8)
 
 `pnpm verify:mutation` runs StrykerJS over the core modules (zip, container,
-opf, toc, fallback, the splitter, resolveSpec) — it rewrites `src/` with small
+opf, toc, fallback, the splitter, parser, document metadata, and writer
+normalization/serialization) — it rewrites `src/` with small
 mutations and reports which the test suite fails to catch. Surviving mutants
 are test blind spots. `node scripts/mutation-baseline.mjs` distills the large
 report into a committed, diffable `corpus/mutation-baseline.json` (per-file
@@ -69,7 +79,9 @@ score + survivor counts). It ratchets, it does not gate: a score DROP (a
 mutant that newly survives) is a reviewable regression; `UPDATE_MUTATION=1`
 accepts improvements. Widen beyond core with `STRYKER_ALL=1`; `STRYKER_FAST=1`
 skips static mutants for a quick look. Local/on-demand (~30 min on a many-core
-box) — the committed baseline is the reference.
+box) — the committed baseline is the reference. Use
+`STRYKER_FILES=src/xhtml.ts,src/write/fromBook.ts` to focus a review and
+`STRYKER_CONCURRENCY=4` to bound workers on constrained machines.
 
 ## Perf + memory (§9)
 

@@ -1,5 +1,5 @@
 import { F as WarningCode, P as Warning, t as Book } from './book.js';
-import { a as EpubSpec, f as WriteMetadata, p as WriteOptions } from './model.js';
+import { h as WriteOptions, m as WriteMetadata, s as EpubSpec } from './model.js';
 
 type TextInput = string | Uint8Array | TextPart[];
 interface TextPart {

@@ -122,6 +122,7 @@ interface Block {
         class?: string;
         lang?: string;
         dir?: string;
+        style?: string;
     };
 }
 
@@ -273,6 +274,8 @@ declare class Book {
     anchors: Map<string, AnchorRef>;
     rootfilePath: string;
     basePath: string;
+
+    packageVersion: string;
 
     packagePrefix: string;
     packageLanguage: string;

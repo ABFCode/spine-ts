@@ -386,11 +386,12 @@ custom elements, or the equivalent EPUB manifest flags. This keeps ordinary
 malformed-EPUB repair while preventing rich documents from being silently
 flattened.
 
-The semantic path reconstructs stylesheet hrefs, inline CSS, viewport,
-language, and direction, but it does not model every possible head element or
-stylesheet-link attribute (for example generator metadata, alternate-style
-titles, or link-level media queries). Use all-document preservation when those
-details are authoritative. That mode retains source bytes exactly, so it can
+The semantic path reconstructs the document title; html/head/body attributes;
+head metadata and link relationships (represented by `DocumentMetaSpec` and
+`DocumentLinkSpec`); linked and inline CSS; viewport; language; and direction.
+Features that cannot be emitted safely—such as a base URL or publisher-prefixed
+attributes whose namespace declaration cannot be retained—select raw document
+preservation automatically. That mode retains source bytes exactly, so it can
 also retain invalid EPUB2-era XHTML when targeting EPUB3; validate the result.
 
 For a surgical metadata/resource edit where every source document must remain
@@ -528,7 +529,7 @@ fails if an export is missing from this file).
 | --- | --- |
 | `writeEpub`, `EpubSpec` | spec → EPUB bytes |
 | `WriteMetadata`, `WriteTitle`, `WritePerson`, `WriteMetaValue`, `WriteIdentifier`, `WriteCollection` | the writable metadata layers |
-| `ChapterSpec`, `ChapterContent`, `ResourceSpec`, `CoverSpec`, `TocEntrySpec`, `InlineStyleSpec`, `ContainerEntrySpec`, `WriteOptions` | the rest of the spec, including safe `META-INF`/container attachments |
+| `ChapterSpec`, `ChapterContent`, `ResourceSpec`, `CoverSpec`, `TocEntrySpec`, `InlineStyleSpec`, `DocumentLinkSpec`, `DocumentMetaSpec`, `ContainerEntrySpec`, `WriteOptions` | the rest of the spec, including document-head relationships and safe `META-INF`/container attachments |
 | `extractDocumentMetadata`, `extractStylesheetHrefs`, `DocumentMetadata` | writer-only document attachment/feature scan |
 | `bookToSpec`, `BookToSpecOptions` | parsed Book → spec (parse-modify-write) |
 | `blocksToXhtml`, `XhtmlWriterOptions` | blocks → XHTML document/fragment |

@@ -69,13 +69,17 @@
     "verify:redos": "node scripts/redos-audit.mjs",
     "corpus:fetch": "node scripts/corpus-fetch.mjs",
     "verify:corpus": "tsx scripts/corpus-run.ts",
+    "verify:fidelity": "tsx scripts/fidelity-audit.ts --fixtures",
+    "verify:fidelity:corpus": "tsx scripts/fidelity-audit.ts --corpus",
+    "verify:fidelity:render": "pnpm build >/dev/null && node scripts/fidelity-render.mjs",
     "verify:splitter": "tsx scripts/splitter-oracle.ts",
     "verify:fuzz": "tsx scripts/fuzz-mutate.ts",
     "verify:mutation": "stryker run",
     "verify:perf": "tsx scripts/perf-baseline.ts",
     "verify:memory": "pnpm build >/dev/null && node --expose-gc scripts/memory-harness.mjs",
     "verify:scale": "pnpm build >/dev/null && node scripts/scale-check.mjs",
-    "verify:package": "pnpm build && node scripts/check-packed-package.mjs"
+    "verify:package": "pnpm build && node scripts/check-packed-package.mjs",
+    "verify:release": "node scripts/release-verify.mjs"
   },
   "dependencies": {
     "fflate": "^0.8.3"
@@ -88,6 +92,7 @@
     "jsdom": "^29.1.1",
     "playwright-core": "^1.61.1",
     "recheck": "^4.5.0",
+    "saxes": "^6.0.0",
     "tsdown": "^0.22.5",
     "tsup": "^8.5.1",
     "tsx": "^4.23.0",

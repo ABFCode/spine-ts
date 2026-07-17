@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { parse, parseXhtmlBlocks } from '../src/index'
 import { parseOpf } from '../src/opf'
-import { simpleEpub } from './helpers'
+import { blocksToXhtml, bookToSpec, extractDocumentMetadata } from '../src/write/index'
+import { simpleEpub, simpleOpf } from './helpers'
 
 describe('metadata.properties bag', () => {
   const OPF = `<?xml version="1.0"?>
@@ -76,7 +77,7 @@ describe('blockAttributes opt-in', () => {
   const CHAPTER = `<?xml version="1.0"?>
 <html xmlns="http://www.w3.org/1999/xhtml"><head><title>T</title></head>
 <body>
-  <p class="verse indented" lang="fr" dir="rtl">Un texte.</p>
+  <p class="verse indented" lang="fr" dir="rtl" style="text-indent: 2em">Un texte.</p>
   <h2 class="chapter-title">Heading</h2>
   <p>bare paragraph</p>
 </body></html>`
@@ -86,10 +87,15 @@ describe('blockAttributes opt-in', () => {
     expect(book.blocks(0)[0].attrs).toBeUndefined()
   })
 
-  it('captures class/lang/dir when enabled', () => {
+  it('captures class/lang/dir/style when enabled', () => {
     const book = parse(simpleEpub({ 'OEBPS/chapter1.xhtml': CHAPTER }), { blockAttributes: true })
     const blocks = book.blocks(0)
-    expect(blocks[0].attrs).toEqual({ class: 'verse indented', lang: 'fr', dir: 'rtl' })
+    expect(blocks[0].attrs).toEqual({
+      class: 'verse indented',
+      lang: 'fr',
+      dir: 'rtl',
+      style: 'text-indent: 2em',
+    })
     expect(blocks[1].attrs).toEqual({ class: 'chapter-title' })
     expect(blocks[2].attrs).toBeUndefined()
   })
@@ -100,5 +106,65 @@ describe('blockAttributes opt-in', () => {
       { blockAttributes: true },
     )
     expect(blocks[0].attrs).toEqual({ lang: 'de' })
+  })
+
+  it('round-trips retained block style attributes through the writer', () => {
+    const parsed = parseXhtmlBlocks(CHAPTER, { blockAttributes: true })
+    const rewritten = blocksToXhtml(parsed, { title: 'T' })
+    expect(parseXhtmlBlocks(rewritten, { blockAttributes: true })[0].attrs).toEqual({
+      class: 'verse indented',
+      lang: 'fr',
+      dir: 'rtl',
+      style: 'text-indent: 2em',
+    })
+  })
+})
+
+describe('package version fidelity', () => {
+  it('retains EPUB2 as the writer target during parse-to-spec normalization', () => {
+    const book = parse(
+      simpleEpub({
+        'OEBPS/content.opf': simpleOpf().replace('version="3.0"', 'version="2.0"'),
+      }),
+    )
+    expect(book.packageVersion).toBe('2.0')
+    expect(bookToSpec(book).options?.target).toBe('epub2')
+  })
+})
+
+describe('document attribute namespace safety', () => {
+  it('routes undeclared prefixed source attributes to raw preservation', () => {
+    const metadata = extractDocumentMetadata(`
+      <html xmlns="http://www.w3.org/1999/xhtml" xmlns:vendor="https://example.test/vendor"
+        vendor:root="yes"><head vendor:head="yes"><title>T</title>
+        <meta name="x" content="y" vendor:meta="yes"/></head>
+        <body vendor:body="yes"><p>Text</p></body></html>
+    `)
+    expect(metadata.unmodeledFeatures).toEqual(expect.arrayContaining([
+      'html attributes',
+      'head attributes',
+      'meta attributes',
+      'body attributes',
+    ]))
+    expect(metadata.htmlAttributes).toEqual({})
+    expect(metadata.headAttributes).toEqual({})
+    expect(metadata.bodyAttributes).toEqual({})
+    expect(metadata.headMetadata[0].attributes).toBeUndefined()
+  })
+
+  it('rejects unsafe attribute names on the direct XHTML writer surface', () => {
+    expect(() => blocksToXhtml([], {
+      htmlAttributes: { 'bad" onclick="x': 'value' },
+    })).toThrowError(/attribute name is not safe XML/u)
+    expect(() => blocksToXhtml([], {
+      bodyAttributes: { 'vendor:flag': 'value' },
+    })).toThrowError(/attribute name is not safe XML/u)
+    expect(() => blocksToXhtml([], {
+      bodyAttributes: { 'epub:type': 'bodymatter' },
+    })).toThrowError(/attribute name is not safe XML/u)
+    expect(() => blocksToXhtml([], {
+      language: 'en',
+      htmlAttributes: { lang: 'fr' },
+    })).toThrowError(/managed by blocksToXhtml/u)
   })
 })

@@ -1,6 +1,25 @@
 # Plan: the hardening milestone — every solo-buildable verification avenue, before 1.0
 
-Status: COMPLETE (all nine phases landed 2026-07-09, each with a review
+Status: ORIGINAL NINE PHASES COMPLETE; POST-MILESTONE FIDELITY ADDENDUM ACTIVE.
+
+The 2026-07-16 writer audit exposed an important blind spot in the original
+definition of “round trip”: the archive could retain a CSS resource while the
+rewritten XHTML lost the `<link rel="stylesheet">` that attached it. A
+second-pass fixpoint, parse counts, text hashes, and EPUBCheck can all remain
+green after that first lossy rewrite. The old suite was broad, but it did not
+have an implementation-independent first-pass relationship oracle.
+
+The addendum closes that class of failure with a raw-ZIP/XML fingerprint that
+does not import Spine's parser/model; source-to-first and first-to-second
+comparisons over 65 public-domain books; a committed feature inventory;
+mutation-style controls that intentionally remove links, metadata, attributes,
+IDs/fragment targets, manifest/spine relations, bytes, and encryption metadata; and real-Chrome
+computed-style/pixel comparisons. The fast subset blocks pull requests, the
+full corpus runs weekly with EPUBCheck on both generated passes, and
+`pnpm verify:release` is the release gate. These checks remain dev-only so the
+runtime dependency and parser-performance boundaries are unchanged.
+
+Historical status: COMPLETE (all nine phases landed 2026-07-09, each with a review
 workflow before commit). What it found and fixed in SHIPPED behavior, phase
 by phase: a non-deterministic writer identifier (H2, key-order leaked into
 bytes); a DEFLATE-bomb that could truncate data-descriptor books to empty

@@ -56,7 +56,7 @@ export interface Config {
   chunking: ChunkingOptions
   rootfilePath?: string
   fallbacks: FallbackPolicy
-  /** Populate `block.attrs` (class/lang/dir) from content elements. */
+  /** Populate `block.attrs` (class/lang/dir/style) from content elements. */
   blockAttributes?: boolean
   /**
    * Hard ceiling, in bytes, on the inflated size of any single zip entry.
@@ -94,6 +94,8 @@ export class Book {
   anchors = new Map<string, AnchorRef>()
   rootfilePath = ''
   basePath = ''
+  /** Raw OPF package version, such as `2.0` or `3.0`. */
+  packageVersion = ''
   /** Raw EPUB3 package `prefix` declaration. */
   packagePrefix = ''
   packageLanguage = ''
@@ -433,6 +435,7 @@ export function parse(bytes: Uint8Array, opts?: Partial<Config>): Book {
   book.metadata = opf.metadata
   book.manifest = opf.manifest
   book.spine = opf.spine
+  book.packageVersion = opf.version
   book.packagePrefix = opf.packagePrefix
   book.packageLanguage = opf.packageLanguage
   book.packageDir = opf.packageDir

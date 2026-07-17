@@ -39,15 +39,19 @@ function blocksViaDomWalk(source: string): Block[] {
 // occurrence before comparing.
 function dedupeAnchors(blocks: Block[]): Block[] {
   const seen = new Set<string>()
-  return blocks.map((b) => {
-    if (!b.anchors || b.anchors.length === 0) return b
-    const anchors = b.anchors.filter((a) => {
-      if (seen.has(a)) return false
-      seen.add(a)
-      return true
+  return blocks
+    .map((b) => {
+      if (!b.anchors || b.anchors.length === 0) return b
+      const anchors = b.anchors.filter((a) => {
+        if (seen.has(a)) return false
+        seen.add(a)
+        return true
+      })
+      return { ...b, anchors }
     })
-    return { ...b, anchors }
-  })
+    // A cloned trailing anchor can become an anchor-only block before this
+    // normalization; remove it if every cloned id was just de-duplicated.
+    .filter((b) => (b.anchors?.length ?? 0) > 0 || (b.inlines?.length ?? 0) > 0 || b.table || b.figure)
 }
 
 describe('tokenizer vs DOMParser differential (corpus)', () => {

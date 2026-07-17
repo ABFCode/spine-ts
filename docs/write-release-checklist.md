@@ -4,14 +4,23 @@ Use this checklist for every minor release that changes `@abfcode/spine/write`.
 
 ## Automated
 
-- [ ] `pnpm build`
-- [ ] `pnpm test`
-- [ ] `node scripts/check-parser-size.mjs`
-- [ ] `pnpm conformance` (epubcheck 5.3.0, warnings fail)
-- [ ] `node scripts/smoke.mjs`
+- [ ] `pnpm verify:release` completes without skipped or unexplained failures
+- [ ] Independent fast fingerprint gate passes and its negative controls still
+      fail for detached relationships (`pnpm verify:fidelity` + `pnpm test`)
+- [ ] All 65 corpus books preserve the relationship graph on the first and
+      second rewrite; EPUBCheck 5.3.0 passes both outputs with warnings fatal
+- [ ] Real Chrome preserves computed styles and pixels, and detects the
+      deliberately detached-stylesheet mutant (`pnpm verify:fidelity:render`)
+- [ ] Performance, memory, and scale gates pass without loosening baselines
+- [ ] Stryker's writer/parser report has been reviewed (focus changed ranges
+      with `STRYKER_FILES` when a whole-module pass is impractical); new
+      survivors are explained or converted into tests before release
 - [ ] Bun and Deno smoke jobs green in CI
 - [ ] Changed-file control-byte sweep reports zero bytes
-- [ ] `npm pack --dry-run` contains both parser and writer declarations/bundles
+- [ ] Packed-package TypeScript consumer and Node runtime smoke pass
+- [ ] Exact commit's required GitHub CI is green; scheduled fidelity state is
+      green or has been manually dispatched and watched for this commit
+- [ ] No unexplained diff in `corpus/results/fidelity.json` or other baselines
 
 ## Manual reader smoke
 

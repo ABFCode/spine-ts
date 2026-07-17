@@ -1,0 +1,43 @@
+name: EPUB fidelity corpus
+
+# Heavy relationship-graph and external-conformance lane. The cache freezes
+# downloaded public-domain bytes for a given manifest revision; upstream
+# re-renders are reviewed only when the corpus manifest/cache key changes.
+on:
+  schedule:
+    - cron: '0 5 * * 1' # weekly Monday 05:00 UTC
+  workflow_dispatch:
+
+jobs:
+  fidelity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm install --global corepack@0.35.0 && corepack enable pnpm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: actions/cache@v6
+        with:
+          path: .epubcheck
+          key: epubcheck-5.3.0
+      - uses: actions/cache@v6
+        with:
+          path: corpus/cache
+          key: fidelity-corpus-${{ hashFiles('corpus/manifest.json') }}
+      - run: pnpm install --frozen-lockfile
+      - name: Fetch missing public-domain corpus books
+        run: pnpm corpus:fetch
+      - name: Prepare pinned EPUBCheck and validate conformance matrix
+        run: pnpm conformance
+      - name: Two-pass relationship audit and EPUBCheck for every corpus book
+        run: pnpm verify:fidelity:corpus -- --epubcheck
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: epub-fidelity-results
+          path: .fidelity-results/corpus.json

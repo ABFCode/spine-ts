@@ -1,5 +1,36 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- A writer-fidelity gate that fingerprints raw EPUB package, spine, manifest,
+  metadata, document-head, resource, reference, and encryption relationships
+  without importing Spine's parser or model. It compares both the first and
+  second rewrite, inventories the 65-book corpus, and includes deliberately
+  broken negative controls that prove the gate can fail.
+- A real-Chrome rendered-output check that compares computed styles and pixels
+  before and after normalization, plus a detached-stylesheet negative control.
+  The fast oracle and Chrome check block pull requests; the complete corpus is
+  audited weekly with EPUBCheck on both rewrite passes.
+- `pnpm verify:release`, the canonical local release gate covering correctness,
+  fidelity, conformance, performance, memory, scale, packaging, and runtime
+  smoke checks.
+
+### Changed
+
+- Normalized documents now retain their title; html, head, and body attributes;
+  arbitrary head metadata and links; richer inline-style attributes; and empty
+  hyperlinks such as page markers. Trailing anchor-only targets are no longer
+  dropped, and queried/fragmented head links validate against their underlying
+  archive path. Retained block attributes now include inline `style` when
+  `blockAttributes` is enabled.
+- Parse-to-writer normalization retains the source package major version, so an
+  EPUB2 input remains an EPUB2 writer target.
+- Normalization routes undeclared prefixed document attributes to raw
+  preservation, and both writer entry points reject unsafe or unbound attribute
+  names rather than emitting invalid XML.
+
 ## 0.14.0 - 2026-07-16
 
 ### Added

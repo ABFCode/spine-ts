@@ -13,7 +13,9 @@
 //     shared core chunk). NOTE the historical 50,000 figure guarded only
 //     index.js and had been near-vacuous since the writer split the shared
 //     chunk out; 0.8.0 passed it with 2 bytes to spare while the real
-//     closure was already 85KB.
+//     closure was already 85KB. The 2026-07 fidelity pass added 660
+//     unminified bytes for package-version, block-style, and empty-link
+//     preservation; the measured closure moved from 91,807 to 92,467 bytes.
 import { readFileSync } from 'node:fs'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -64,7 +66,7 @@ const bytes = files.reduce((sum, f) => sum + meta.outputs[f].bytes, 0)
 // legitimate parser features (ruby suppression, ReDoS-safe helpers,
 // canonical serialization) grow it, so it's bumped deliberately with headroom
 // rather than tracking every KB. Baseline at the 1.0-hardening work: ~88KB.
-const maxBytes = 92_000
+const maxBytes = 93_000
 if (bytes > maxBytes) {
   throw new Error(
     `parser entry closure is ${bytes} bytes (${files.join(', ')}); limit is ${maxBytes}`,

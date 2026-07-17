@@ -2,7 +2,7 @@
 // internal build plan. All hrefs are archive-root-relative (the same
 // convention the parser emits), so bookToSpec output plugs straight in.
 import { SpineError } from '../errors'
-import { contentTypeFromHref, isExternalHref, posixClean, splitHrefAnchor, stableId } from '../util'
+import { contentTypeFromHref, isExternalHref, posixClean, stableId } from '../util'
 import type { Block, Warning, WarningCode } from '../types'
 
 export interface WriteMetaValue {
@@ -95,6 +95,27 @@ export interface InlineStyleSpec {
   css: string
   media?: string
   type?: string
+  title?: string
+  attributes?: Record<string, string>
+}
+
+export interface DocumentLinkSpec {
+  href: string
+  rel?: string
+  media?: string
+  type?: string
+  title?: string
+  attributes?: Record<string, string>
+}
+
+export interface DocumentMetaSpec {
+  name?: string
+  property?: string
+  httpEquiv?: string
+  content?: string
+  refines?: string
+  scheme?: string
+  attributes?: Record<string, string>
 }
 
 export interface ChapterSpec {
@@ -106,6 +127,16 @@ export interface ChapterSpec {
   dir?: 'ltr' | 'rtl' | 'auto'
   /** Raw XHTML `epub:prefix` declaration for epub:type vocabularies. */
   epubPrefix?: string
+  /** Source document title; defaults to the TOC/chapter title. */
+  documentTitle?: string
+  /** Additional safe attributes retained on the html/head/body elements. */
+  htmlAttributes?: Record<string, string>
+  headAttributes?: Record<string, string>
+  bodyAttributes?: Record<string, string>
+  /** Non-viewport metadata retained from the source document head. */
+  headMetadata?: DocumentMetaSpec[]
+  /** Link relationships retained from the source document head. */
+  headLinks?: DocumentLinkSpec[]
   /** stylesheet hrefs (archive-relative) linked from this document */
   cssHrefs?: string[]
   /** raw document viewport meta content */
@@ -224,6 +255,12 @@ export interface ResolvedChapter {
   language?: string
   dir?: 'ltr' | 'rtl' | 'auto'
   epubPrefix?: string
+  documentTitle?: string
+  htmlAttributes: Record<string, string>
+  headAttributes: Record<string, string>
+  bodyAttributes: Record<string, string>
+  headMetadata: DocumentMetaSpec[]
+  headLinks: DocumentLinkSpec[]
   cssHrefs: string[]
   viewport?: string
   inlineStyles: InlineStyleSpec[]
@@ -263,6 +300,31 @@ const DETERMINISTIC_MODIFIED = '2000-01-01T00:00:00Z'
 
 function invalid(message: string): never {
   throw new SpineError('invalid_spec', `invalid epub spec: ${message}`)
+}
+
+const XML_ATTRIBUTE = /^[A-Za-z_][A-Za-z0-9_.:-]*$/u
+
+function validateDocumentAttributes(
+  values: Record<string, string> | undefined,
+  kind: string,
+  owned: Set<string>,
+): Record<string, string> {
+  const out: Record<string, string> = {}
+  for (const [name, value] of Object.entries(values ?? {})) {
+    const lower = name.toLowerCase()
+    if (
+      !XML_ATTRIBUTE.test(name) ||
+      lower === 'xmlns' ||
+      lower.startsWith('xmlns:') ||
+      (lower.includes(':') && lower !== 'xml:space')
+    ) {
+      invalid(`${kind} attribute name is not safe XML: ${name}`)
+    }
+    if (owned.has(lower)) invalid(`${kind} attribute ${name} is managed by writeEpub`)
+    if (typeof value !== 'string') invalid(`${kind} attribute ${name} must be a string`)
+    out[name] = value
+  }
+  return out
 }
 
 /** Key-order-insensitive stringify for identifier derivation: two specs
@@ -451,9 +513,40 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
       language: c.language,
       dir: c.dir,
       epubPrefix: c.epubPrefix,
+      documentTitle: c.documentTitle,
+      htmlAttributes: validateDocumentAttributes(
+        c.htmlAttributes,
+        'html',
+        new Set(['lang', 'xml:lang', 'dir', 'epub:prefix']),
+      ),
+      headAttributes: validateDocumentAttributes(c.headAttributes, 'head', new Set()),
+      bodyAttributes: validateDocumentAttributes(c.bodyAttributes, 'body', new Set()),
+      headMetadata: (c.headMetadata ?? []).map((meta) => ({
+        ...meta,
+        attributes: validateDocumentAttributes(
+          meta.attributes,
+          'head meta',
+          new Set(['name', 'property', 'http-equiv', 'content', 'refines', 'scheme']),
+        ),
+      })),
+      headLinks: (c.headLinks ?? []).map((link) => ({
+        ...link,
+        attributes: validateDocumentAttributes(
+          link.attributes,
+          'head link',
+          new Set(['href', 'rel', 'media', 'type', 'title']),
+        ),
+      })),
       cssHrefs: c.cssHrefs ?? [],
       viewport: c.viewport,
-      inlineStyles: c.inlineStyles ?? [],
+      inlineStyles: (c.inlineStyles ?? []).map((style) => ({
+        ...style,
+        attributes: validateDocumentAttributes(
+          style.attributes,
+          'head style',
+          new Set(['media', 'type', 'title']),
+        ),
+      })),
       manifestProperties: c.manifestProperties ?? [],
       spineProperties: c.spineProperties ?? [],
       fallbackHref: c.fallbackHref,
@@ -553,11 +646,26 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
         ('xhtml' in ch.content && /<html[\s>]/i.test(ch.content.xhtml)))
     if (rawDocument) continue
     for (const css of ch.cssHrefs) {
-      const [cssPath] = splitHrefAnchor(css)
+      const cssPath = css.split(/[?#]/u)[0]
       if (!isExternalHref(css) && !resources.some((r) => r.href === cssPath)) {
         throw new SpineError(
           'unresolved_reference',
           `chapter "${ch.title}" links stylesheet ${css} which is not among resources`,
+        )
+      }
+    }
+    for (const link of ch.headLinks) {
+      if (!link.href) invalid(`chapter "${ch.title}" has a head link without href`)
+      const linkPath = link.href.split(/[?#]/u)[0]
+      if (
+        linkPath &&
+        !isExternalHref(link.href) &&
+        linkPath !== ch.href &&
+        ![...flat, ...resources].some((item) => item.href === linkPath)
+      ) {
+        throw new SpineError(
+          'unresolved_reference',
+          `chapter "${ch.title}" head link ${link.href} is not among chapters or resources`,
         )
       }
     }

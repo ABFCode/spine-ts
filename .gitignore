@@ -10,6 +10,7 @@ dist/
 .bench-fixtures/
 corpus/cache/
 .fuzz-findings/
+.fidelity-results/
 .stryker-tmp/
 corpus/mutation/report.html
 corpus/mutation/report.json

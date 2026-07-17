@@ -79,6 +79,25 @@ interface InlineStyleSpec {
     css: string;
     media?: string;
     type?: string;
+    title?: string;
+    attributes?: Record<string, string>;
+}
+interface DocumentLinkSpec {
+    href: string;
+    rel?: string;
+    media?: string;
+    type?: string;
+    title?: string;
+    attributes?: Record<string, string>;
+}
+interface DocumentMetaSpec {
+    name?: string;
+    property?: string;
+    httpEquiv?: string;
+    content?: string;
+    refines?: string;
+    scheme?: string;
+    attributes?: Record<string, string>;
 }
 interface ChapterSpec {
     title: string;
@@ -89,6 +108,16 @@ interface ChapterSpec {
     dir?: 'ltr' | 'rtl' | 'auto';
 
     epubPrefix?: string;
+
+    documentTitle?: string;
+
+    htmlAttributes?: Record<string, string>;
+    headAttributes?: Record<string, string>;
+    bodyAttributes?: Record<string, string>;
+
+    headMetadata?: DocumentMetaSpec[];
+
+    headLinks?: DocumentLinkSpec[];
 
     cssHrefs?: string[];
 
@@ -186,4 +215,4 @@ interface EpubSpec {
     options?: WriteOptions;
 }
 
-export { EpubSpec as a, TocEntrySpec as c, WriteMetaValue as d, WriteMetadata as f, WriteTitle as h, CoverSpec as i, WriteCollection as l, WritePerson as m, ChapterSpec as n, InlineStyleSpec as o, WriteOptions as p, ContainerEntrySpec as r, ResourceSpec as s, ChapterContent as t, WriteIdentifier as u };
+export { WriteTitle as _, DocumentLinkSpec as a, InlineStyleSpec as c, WriteCollection as d, WriteIdentifier as f, WritePerson as g, WriteOptions as h, CoverSpec as i, ResourceSpec as l, WriteMetadata as m, ChapterSpec as n, DocumentMetaSpec as o, WriteMetaValue as p, ContainerEntrySpec as r, EpubSpec as s, ChapterContent as t, TocEntrySpec as u };
