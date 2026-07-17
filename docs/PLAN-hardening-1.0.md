@@ -1,6 +1,7 @@
 # Plan: the hardening milestone — every solo-buildable verification avenue, before 1.0
 
-Status: ORIGINAL NINE PHASES COMPLETE; POST-MILESTONE FIDELITY ADDENDUM ACTIVE.
+Status: ORIGINAL NINE PHASES COMPLETE; POST-MILESTONE FIDELITY ADDENDUM SHIPPED
+IN 0.15.0.
 
 The 2026-07-16 writer audit exposed an important blind spot in the original
 definition of “round trip”: the archive could retain a CSS resource while the
@@ -9,7 +10,7 @@ second-pass fixpoint, parse counts, text hashes, and EPUBCheck can all remain
 green after that first lossy rewrite. The old suite was broad, but it did not
 have an implementation-independent first-pass relationship oracle.
 
-The addendum closes that class of failure with a raw-ZIP/XML fingerprint that
+The addendum closed that class of failure with a raw-ZIP/XML fingerprint that
 does not import Spine's parser/model; source-to-first and first-to-second
 comparisons over 65 public-domain books; a committed feature inventory;
 mutation-style controls that intentionally remove links, metadata, attributes,

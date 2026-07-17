@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.15.0 - 2026-07-16
+
+The independent-fidelity release. This release turns the blind spot found in
+0.14.0 into a permanent set of implementation-independent, two-pass, rendered,
+and deliberately adversarial release gates.
 
 ### Added
 
