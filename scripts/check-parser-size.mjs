@@ -13,9 +13,10 @@
 //     shared core chunk). NOTE the historical 50,000 figure guarded only
 //     index.js and had been near-vacuous since the writer split the shared
 //     chunk out; 0.8.0 passed it with 2 bytes to spare while the real
-//     closure was already 85KB. The 2026-07 fidelity pass added 660
-//     unminified bytes for package-version, block-style, and empty-link
-//     preservation; the measured closure moved from 91,807 to 92,467 bytes.
+//     closure was already 85KB. The 2026-07 fidelity pass added 726
+//     unminified bytes for package-version, block-style, empty-link, and
+//     trailing-anchor preservation; the closure moved from 91,807 to 92,533
+//     bytes.
 import { readFileSync } from 'node:fs'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
