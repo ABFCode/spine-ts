@@ -15,10 +15,11 @@ does not import Spine's parser/model; source-to-first and first-to-second
 comparisons over 65 public-domain books; a committed feature inventory;
 mutation-style controls that intentionally remove links, metadata, attributes,
 IDs/fragment targets, manifest/spine relations, bytes, and encryption metadata; and real-Chrome
-computed-style/pixel comparisons. The fast subset blocks pull requests, the
-full corpus runs weekly with EPUBCheck on both generated passes, and
-`pnpm verify:release` is the release gate. These checks remain dev-only so the
-runtime dependency and parser-performance boundaries are unchanged.
+computed-style/pixel comparisons. The fast subset blocks pull requests; the
+full corpus runs locally and in manually dispatched release CI with EPUBCheck
+on both generated passes; and `pnpm verify:release` is the local release gate.
+These checks remain dev-only so the runtime dependency and parser-performance
+boundaries are unchanged.
 
 Historical status: COMPLETE (all nine phases landed 2026-07-09, each with a review
 workflow before commit). What it found and fixed in SHIPPED behavior, phase
@@ -33,9 +34,9 @@ blanked documents after an unclosed <rt> (H6). Plus: an API-surface snapshot
 decision record (H7), a StrykerJS mutation baseline at 74.79% with the weak
 modules (fallback 44%, resolveSpec 53%) flagged for ratcheting (H8), and
 perf-ratio + memory (leak/lazy-zip/envelope) regression lanes (H9). Suite
-grew from ~2,746 to 2,789 tests; every heavy lane has its own verify:*
-command and scheduled CI. 1.0 is now a separate go/no-go using H1's surface
-snapshot for the freeze audit.
+grew from ~2,746 to 2,789 tests; every heavy lane has its own `verify:*`
+command and selected lanes have manually dispatched release CI. 1.0 is now a
+separate go/no-go using H1's surface snapshot for the freeze audit.
 
 Original plan preserved below as the execution record. This is the road to
 1.0: spine is the core dependency of our other products, and this milestone

@@ -1,13 +1,20 @@
 name: CI
 
 on:
-  push:
-    branches: [main]
   pull_request:
+  workflow_dispatch:
+
+# Pull requests run only the core correctness/package gate. The four expensive
+# compatibility jobs remain available as an intentional release check without
+# being repeated for every PR update and merge commit.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v6
@@ -32,7 +39,9 @@ jobs:
   # "Runs anywhere" is a tested claim: the same smoke script must pass on
   # every runtime, importing the built dist with zero setup.
   runtimes:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v6
@@ -52,7 +61,9 @@ jobs:
       - name: Deno smoke
         run: deno run --allow-read scripts/smoke.mjs
   epubcheck:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v6
@@ -71,7 +82,9 @@ jobs:
       - run: pnpm conformance
 
   fidelity-render:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v6
@@ -86,7 +99,9 @@ jobs:
   # module Worker in real Chromium), not just Node. Informational: never
   # blocks a merge.
   bench-browser:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     continue-on-error: true
     steps:
       - uses: actions/checkout@v7

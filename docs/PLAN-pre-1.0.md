@@ -132,9 +132,9 @@ which subpaths are stable vs experimental; Node/runtime support statement.
 - New formats (AZW3/MOBI/FB2/markdown) — R3 only proves the model can host
   them; building them stays pull-driven, post-1.0.
 - Async/streaming parse APIs — additive later, not a freeze concern.
-- Re-litigating the CI architecture (settled: CI gate + nightly fuzz, manual
-  owner npm publish after release verification; heavy lanes are local audit
-  tools).
+- Re-litigating the CI architecture (settled: core pull-request gate, manually
+  dispatched release/compatibility/fuzz gates, and manual owner npm publish
+  after release verification; heavy lanes are also local audit tools).
 
 ## Definition of done
 

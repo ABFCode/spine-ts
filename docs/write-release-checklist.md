@@ -15,11 +15,12 @@ Use this checklist for every minor release that changes `@abfcode/spine/write`.
 - [ ] Stryker's writer/parser report has been reviewed (focus changed ranges
       with `STRYKER_FILES` when a whole-module pass is impractical); new
       survivors are explained or converted into tests before release
-- [ ] Bun and Deno smoke jobs green in CI
+- [ ] Manually dispatch `CI` on the exact release commit; Bun, Deno,
+      EPUBCheck, real-Chrome, and browser-performance jobs are green
 - [ ] Changed-file control-byte sweep reports zero bytes
 - [ ] Packed-package TypeScript consumer and Node runtime smoke pass
-- [ ] Exact commit's required GitHub CI is green; scheduled fidelity state is
-      green or has been manually dispatched and watched for this commit
+- [ ] Manually dispatch `EPUB fidelity corpus` on the exact release commit and
+      watch the complete two-pass/EPUBCheck job to a green conclusion
 - [ ] No unexplained diff in `corpus/results/fidelity.json` or other baselines
 
 ## Manual reader smoke
