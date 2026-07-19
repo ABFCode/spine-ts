@@ -1,11 +1,9 @@
 name: fuzz
 
-# Heavy lane — never blocks a PR. Nightly mutational fuzzing of the binary/zip
-# attack surface at a fixed iteration count (deterministic seed), with any
-# minimized finding uploaded as an artifact. Deep runs are local (FUZZ_ITERS).
+# Manual heavy lane for release and parser/zip changes. Repeating the same
+# deterministic seed every night consumed minutes without new code or inputs.
+# Deep exploratory runs remain local through FUZZ_ITERS/FUZZ_TIME_MS.
 on:
-  schedule:
-    - cron: '0 4 * * *' # nightly 04:00 UTC
   workflow_dispatch:
     inputs:
       timeMs:
@@ -18,6 +16,7 @@ on:
 jobs:
   mutate:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v6

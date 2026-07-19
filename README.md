@@ -221,17 +221,19 @@ current Chrome 149 / Node 24 run, Worker heavy-extraction times were
 
 ## Verification
 
-The fast suite (`pnpm test`), independent six-book EPUB relationship oracle,
-real-Chrome rendered-fidelity check, ReDoS audit, package consumer, and
-Node/Bun/Deno smoke run in CI on every change. Heavier lanes have a command and
-a committed baseline; the full writer-fidelity corpus also runs weekly:
+Pull requests run the fast suite, independent six-book EPUB relationship
+oracle, ReDoS audit, Node smoke, and packed-package consumer. Cross-runtime,
+EPUBCheck, real-Chrome rendering, browser performance, and the complete
+writer-fidelity corpus are manually dispatched for releases or relevant
+changes. Every lane remains available locally, and heavier lanes have a
+committed baseline:
 
 | lane | command | what it guards |
 | --- | --- | --- |
 | Wild corpus | `pnpm verify:corpus` | 65 real books parsed end-to-end; committed diffable per-book results |
 | Writer fidelity | `pnpm verify:fidelity`, `pnpm verify:fidelity:corpus -- --epubcheck`, `pnpm verify:fidelity:render` | independent raw relationship graph, first- and second-pass preservation, external EPUBCheck, computed-style and pixel parity, and controls that must fail when a stylesheet is detached |
 | Splitter oracle | `pnpm verify:splitter` | text-splitter precision/recall vs the same books' EPUB chapters |
-| Mutational fuzz | `pnpm verify:fuzz` | mutated EPUB bytes (zip surgery) must only ever throw typed errors (also a nightly CI run) |
+| Mutational fuzz | `pnpm verify:fuzz` | mutated EPUB bytes (zip surgery) must only ever throw typed errors (manual CI for releases or parser/zip changes) |
 | ReDoS audit | `pnpm verify:redos` | every source regex checked for catastrophic backtracking (in CI) |
 | Mutation testing | `pnpm verify:mutation` | StrykerJS grades the tests themselves; a ratcheted baseline |
 | Performance / memory | `pnpm bench`, `pnpm bench:browser`, `pnpm verify:scale`, `pnpm verify:perf`, `pnpm verify:memory` | shipped-dist Node/Worker timings, linear scaling, book-ratio perf, no-leak / lazy-zip / heap envelopes |

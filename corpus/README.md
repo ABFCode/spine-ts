@@ -17,9 +17,9 @@ can't (docs/PLAN-hardening-1.0.md §4).
 ## Use
 
 The parser baseline is local/on-demand. The writer-fidelity audit has a fast
-six-book pull-request gate and a complete weekly/manual CI lane; run the full
-gate locally for writer changes and releases. Always review committed baseline
-diffs rather than accepting them mechanically.
+six-book pull-request gate and a complete manually dispatched CI lane; run the
+full gate locally and in CI for writer changes and releases. Always review
+committed baseline diffs rather than accepting them mechanically.
 
 ```sh
 node scripts/corpus-fetch.mjs        # download the manifest from Project Gutenberg (polite, resumable)

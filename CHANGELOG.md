@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Reduced private-repository GitHub Actions usage: pull requests now run the
+  core correctness, independent-fidelity, security, and package-consumer job;
+  cross-runtime, EPUBCheck, real-Chrome rendering, and browser-performance jobs
+  run only when CI is manually dispatched for a release.
+- Changed the deterministic fuzz and complete 65-book fidelity workflows from
+  nightly/weekly schedules to manual release or relevant-change gates. The
+  full local `pnpm verify:release` workflow is unchanged.
+- Added explicit 10-30 minute job timeouts so a hung runner cannot consume
+  GitHub's multi-hour default execution window.
+
 ## 0.15.0 - 2026-07-16
 
 The independent-fidelity release. This release turns the blind spot found in

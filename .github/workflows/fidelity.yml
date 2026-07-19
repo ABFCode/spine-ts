@@ -1,16 +1,14 @@
 name: EPUB fidelity corpus
 
-# Heavy relationship-graph and external-conformance lane. The cache freezes
-# downloaded public-domain bytes for a given manifest revision; upstream
-# re-renders are reviewed only when the corpus manifest/cache key changes.
+# Manual release and writer-change gate. Re-running frozen public-domain bytes
+# on a weekly clock consumed minutes without adding evidence between changes.
 on:
-  schedule:
-    - cron: '0 5 * * 1' # weekly Monday 05:00 UTC
   workflow_dispatch:
 
 jobs:
   fidelity:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v6
