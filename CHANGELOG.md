@@ -50,6 +50,27 @@ produces a worse book than the source:
 - Declared charsets match the UTF-8 output, and a title override no longer keeps
   the old title's sort key.
 
+Hostile and damaged files:
+
+- `maxInflatedBytes` is enforced while inflating. The whole entry was expanded
+  first, so a 1MB file could use 2GB of memory under a 1MB cap.
+- `openResource()` and `cover()` return bytes the caller owns, as documented.
+  They were the library's own copy, or a view of the input `Buffer`, and
+  transferring them to a worker emptied the book.
+- `chunks()` no longer returns `[image]` placeholders cached from an earlier call
+  that asked for them.
+- **Breaking:** a file with nothing readable in it throws `no_spine`, as
+  documented, instead of returning an empty `Book` without a warning; and a
+  `rootfilePath` that does not exist throws `no_rootfile` instead of being
+  ignored.
+- A container.xml naming a missing OPF (a wrong case or slash) falls back to the
+  OPF that is there. The title, authors, and reading order were lost.
+- Entry names in UTF-8 without the zip UTF-8 flag are read correctly.
+- Metadata named `constructor` and the like no longer crashes the parser, and
+  `&constructor;` no longer prints JavaScript source.
+- Deeply nested metadata and tables no longer overflow the stack, and stray end
+  tags no longer take quadratic time.
+
 ### Added
 
 - `Book.uniqueIdentifier`, `TOCItem.epubType`, `EpubSpec.navHref`, and

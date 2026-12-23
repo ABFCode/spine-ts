@@ -203,15 +203,8 @@ export class Book {
   chunks(opts?: ChunkingOptions): Chunk[] {
     const chunkOpts = opts ?? this.cfg.chunking
     const textOpts = resolveTextOptions(chunkOpts.text)
-    const cacheKey = [
-      chunkOpts.mode,
-      chunkOpts.maxChars ?? 4000,
-      textOpts.preserveLineBreaks,
-      textOpts.includeHeadings,
-      textOpts.headingMarkers,
-      textOpts.includeListMarkers,
-      textOpts.includeHorizontalRules,
-    ].join(':')
+    // all text options, present and future
+    const cacheKey = `${chunkOpts.mode}:${chunkOpts.maxChars ?? 4000}:${JSON.stringify(textOpts)}`
     const cached = this.chunksCache.get(cacheKey)
     if (cached) return cached
     const out: Chunk[] = []
@@ -391,6 +384,15 @@ export function parse(bytes: Uint8Array, opts?: Partial<Config>): Book {
     else throw e
   }
 
+  // A container can name an OPF that is not there (a wrong case or slash).
+  if (!cfg.rootfilePath && cfg.fallbacks.scanArchive && !rootfiles.some((p) => archive.has(p))) {
+    for (const p of rootfiles) book.warn('container', `rootfile not found: ${p}; scanning archive`, p)
+    rootfiles = findOpfs(archive)
+  }
+  if (cfg.rootfilePath && !archive.has(cfg.rootfilePath)) {
+    throw new SpineError('no_rootfile', `rootfilePath is not in the archive: ${cfg.rootfilePath}`)
+  }
+
   let rootfilePath = cfg.rootfilePath || ''
   let opf: OpfData | null = null
   if (!rootfilePath && rootfiles.length > 0) {
@@ -461,8 +463,10 @@ export function parse(bytes: Uint8Array, opts?: Partial<Config>): Book {
   if (book.manifest.size === 0 && cfg.fallbacks.scanArchive) {
     book.manifest = fallbackManifestFromArchive(archive)
   }
-  if (book.spine.length === 0 && cfg.fallbacks.inferSpine) {
+  if (!book.spine.some((s) => s.href) && cfg.fallbacks.inferSpine) {
     book.spine = fallbackSpineFromManifest(book.manifest)
+    if (book.spine.length === 0) throw ErrNoSpine
+    book.warn('spine', 'no usable reading order; using HTML files in path order', rootfilePath)
   }
 
   checkEncryption(archive, book)

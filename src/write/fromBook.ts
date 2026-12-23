@@ -216,7 +216,6 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
   const epub2 = book.packageVersion.startsWith('2')
   const chapters = spine.map((item, i): ChapterSpec => {
     const manifestItem = book.manifest.get(item.idRef)
-    const documentBytes = book.openResource(item.href)
     const common = {
       title: titleByHref.get(item.href) ?? `Section ${i + 1}`,
       href: item.href,
@@ -228,11 +227,12 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
     }
     // An image or SVG page is not a document the Block model could describe.
     const mediaType = manifestItem?.mediaType.toLowerCase() ?? ''
-    if (/^(?:image|audio|video)\//.test(mediaType) && documentBytes !== undefined) {
+    const mediaBytes = /^(?:image|audio|video)\//.test(mediaType) ? book.openResource(item.href) : undefined
+    if (mediaBytes) {
       return {
         ...common,
         mediaType,
-        content: { xhtmlBytes: documentBytes },
+        content: { xhtmlBytes: mediaBytes },
         manifestProperties: manifestItem?.properties,
       }
     }
@@ -268,7 +268,7 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
       book.warn(warning.code, warning.message, warning.path)
       opts?.onWarning?.(warning)
     }
-    const raw = preserveDocument && documentBytes !== undefined
+    const raw = preserveDocument ? book.openResource(item.href) : undefined
     const blocks =
       raw
         ? []
@@ -292,7 +292,7 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
       ...common,
       // states that an extension such as .xml is deliberate
       mediaType: /\.x?html?$/i.test(item.href) ? undefined : XHTML_TYPE,
-      content: raw ? { xhtmlBytes: documentBytes } : blocks,
+      content: raw ? { xhtmlBytes: raw } : blocks,
       language: documentMetadata.language,
       dir: documentMetadata.dir,
       epubPrefix: documentMetadata.epubPrefix,

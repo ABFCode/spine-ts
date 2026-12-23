@@ -36,8 +36,9 @@ npm install @abfcode/spine
 - **Built for real readers.** Chapters cut at TOC targets (multi-chapter
   files and file-spanning chapters both come out right), footnote/`epub:type`
   semantics, RTL direction, pre-resolved links and image paths — and the
-  block model is safe to render by construction: no innerHTML anywhere, so
-  a hostile EPUB can't smuggle `<script>` into your UI.
+  block model needs no innerHTML, so a hostile EPUB can't smuggle `<script>`
+  into your UI. (Links keep the book's own URLs: allow only the schemes you
+  support before rendering them.)
 - **Typed and verified, deeply.** TypeScript-first, stable error `code`s,
   structured warnings, and 2,800+ tests across a dozen harnesses — unit,
   html5lib conformance, property-based laws, generative + mutational fuzzing,

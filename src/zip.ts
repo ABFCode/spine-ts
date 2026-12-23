@@ -21,6 +21,8 @@ export interface ZipEntry {
 // forged one — so the cap is enforced on the actual output stream instead.
 const MAX_INFLATED_BYTES = 256 * 1024 * 1024
 
+// DEFLATE cannot expand its input further than this (258 bytes per 2 bits).
+const MAX_DEFLATE_RATIO = 1032
 
 // No TextDecoder: Hermes (React Native) and other minimal runtimes lack it,
 // and "runs anywhere" is the brand. strFromU8 (fflate) has its own fallback.
@@ -30,6 +32,18 @@ function decodeLatin1(b: Uint8Array): string {
     s += String.fromCharCode.apply(null, b.subarray(i, i + 4096) as unknown as number[])
   }
   return s
+}
+
+// Entry names are UTF-8 in any valid EPUB, but some zip tools forget to set
+// the flag that says so. Bytes that are not UTF-8 fall back to the zip default.
+function decodeName(b: Uint8Array): string {
+  try {
+    const name = strFromU8(b)
+    if (!name.includes('\ufffd')) return name
+  } catch {
+    // fflate's own decoder, used without a TextDecoder, throws on a cut-off sequence
+  }
+  return decodeLatin1(b)
 }
 
 function u16(b: Uint8Array, o: number): number {
@@ -88,7 +102,6 @@ export function readCentralDirectory(data: Uint8Array): ZipEntry[] {
   let p = cdOffset
   for (let k = 0; k < count; k++) {
     if (p + 46 > n || u32(data, p) !== CENTRAL_SIG) break
-    const flags = u16(data, p + 8)
     const method = u16(data, p + 10)
     let compressedSize = u32(data, p + 20)
     const uncompressedRaw = u32(data, p + 24)
@@ -98,7 +111,7 @@ export function readCentralDirectory(data: Uint8Array): ZipEntry[] {
     let offset = u32(data, p + 42)
 
     const nameBytes = data.subarray(p + 46, p + 46 + nameLen)
-    const name = flags & 0x0800 ? strFromU8(nameBytes) : decodeLatin1(nameBytes)
+    const name = decodeName(nameBytes)
 
     if (compressedSize === 0xffffffff || offset === 0xffffffff || uncompressedRaw === 0xffffffff) {
       // zip64 extended-information extra field: values appear in a fixed
@@ -143,13 +156,18 @@ export function readEntry(
   const start = p + 30 + nameLen + extraLen
   if (start + entry.compressedSize > data.length) return undefined
   const raw = data.subarray(start, start + entry.compressedSize)
-  if (entry.method === 0) return raw.slice()
+  if (entry.method === 0) return new Uint8Array(raw) // not slice(): a Buffer's is a view
   if (entry.method !== 8) return undefined
   // Streaming inflation with a hard output cap: unbounded inflation turns a
   // DEFLATE bomb (a small entry expanding toward gigabytes) into a memory
   // attack. The cap is enforced on the actual decompressed stream — no
-  // reliance on the (untrustworthy) declared size — so honest entries
-  // inflate in full while a bomb is abandoned the moment it overruns.
+  // reliance on the (untrustworthy) declared size. fflate expands everything
+  // it is given before calling back, so an entry large enough to overrun is
+  // fed in slices and abandoned after the one that does.
+  const slice =
+    raw.length * MAX_DEFLATE_RATIO <= maxInflated
+      ? raw.length
+      : Math.min(65536, Math.max(4096, Math.floor(maxInflated / MAX_DEFLATE_RATIO)))
   const parts: Uint8Array<ArrayBuffer>[] = []
   let total = 0
   let overflow = false
@@ -164,7 +182,11 @@ export function readEntry(
       // freshly allocated (ArrayBuffer-backed).
       parts.push(chunk as Uint8Array<ArrayBuffer>)
     })
-    inflate.push(raw, true)
+    let at = 0
+    do {
+      inflate.push(raw.subarray(at, at + slice), at + slice >= raw.length)
+      at += slice
+    } while (at < raw.length && !overflow)
   } catch {
     return undefined // corrupt bitstream
   }

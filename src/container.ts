@@ -40,8 +40,8 @@ export function decodeText(b: Uint8Array): string {
 /**
  * EPUB archive with clean-path lookup and lazy decompression: the
  * constructor only indexes the central directory; entries are inflated on
- * first access and cached. Never-touched resources (typically images) stay
- * compressed in the original buffer.
+ * access. Text is kept for the next reader; bytes are inflated afresh each
+ * time, because the caller owns them and may transfer or change them.
  */
 export class Archive {
   readonly names: string[] = []
@@ -51,8 +51,8 @@ export class Archive {
   private entryByClean = new Map<string, ZipEntry>()
   /** canonical href path -> entry, for names an href spells differently */
   private entryByCanonical = new Map<string, ZipEntry>()
-  /** decompressed bytes */
-  private cache = new Map<ZipEntry, Uint8Array<ArrayBuffer>>()
+  /** decompressed bytes of entries read as text; never handed out */
+  private textBytes = new Map<ZipEntry, Uint8Array<ArrayBuffer>>()
 
   constructor(bytes: Uint8Array, maxInflatedBytes?: number) {
     if (!bytes || bytes.byteLength === 0) throw ErrEmptyInput
@@ -86,16 +86,17 @@ export class Archive {
   bytes(p: string): Uint8Array<ArrayBuffer> | undefined {
     const entry = this.entry(p)
     if (entry === undefined) return undefined
-    const cached = this.cache.get(entry)
-    if (cached) return cached
-    const out = readEntry(this.data, entry, this.maxInflatedBytes)
-    if (out) this.cache.set(entry, out)
-    return out
+    const cached = this.textBytes.get(entry)
+    return cached ? new Uint8Array(cached) : readEntry(this.data, entry, this.maxInflatedBytes)
   }
 
   text(p: string): string | undefined {
-    const b = this.bytes(p)
-    return b === undefined ? undefined : decodeText(b)
+    const entry = this.entry(p)
+    if (entry === undefined) return undefined
+    const b = this.textBytes.get(entry) ?? readEntry(this.data, entry, this.maxInflatedBytes)
+    if (b === undefined) return undefined
+    this.textBytes.set(entry, b)
+    return decodeText(b)
   }
 }
 
