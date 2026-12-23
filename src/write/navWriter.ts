@@ -1,6 +1,6 @@
 // TOC / landmarks / page-list -> EPUB3 nav document, and -> EPUB2 NCX.
-// Both live at the archive root, so entry hrefs are archive paths verbatim.
-import { escapeText, escapeAttr } from './escape'
+// Both live at the archive root, so entry hrefs are archive paths, escaped.
+import { encodeHref, escapeText, escapeAttr } from './escape'
 import type { ResolvedSpec, ResolvedChapter, TocEntrySpec } from './model'
 
 export interface NavEntry {
@@ -44,7 +44,7 @@ function olOf(entries: NavEntry[], pad: string, nl: string, isLandmarks: boolean
       const children = olOf(e.children, pad + '  ', nl, isLandmarks)
       // the landmarks nav REQUIRES epub:type on each anchor (epubcheck RSC-005)
       const type = isLandmarks ? ` epub:type="${escapeAttr(e.epubType ?? 'bodymatter')}"` : ''
-      return `${pad}<li><a${type} href="${escapeAttr(e.href)}">${escapeText(e.label)}</a>${children ? nl + children + nl + pad : ''}</li>`
+      return `${pad}<li><a${type} href="${escapeAttr(encodeHref(e.href))}">${escapeText(e.label)}</a>${children ? nl + children + nl + pad : ''}</li>`
     })
     .join(nl)
   return `${pad.slice(2)}<ol>${nl}${lis}${nl}${pad.slice(2)}</ol>`
@@ -92,7 +92,7 @@ export function buildNcx(spec: ResolvedSpec, toc: NavEntry[]): string {
         return (
           `${pad}<navPoint id="np${id}">${nl}` +
           `${pad}  <navLabel><text>${escapeText(e.label)}</text></navLabel>${nl}` +
-          `${pad}  <content src="${escapeAttr(e.href)}"/>` +
+          `${pad}  <content src="${escapeAttr(encodeHref(e.href))}"/>` +
           (children ? nl + children : '') +
           `${nl}${pad}</navPoint>`
         )

@@ -1,5 +1,5 @@
 // Chunk generation, block→text extraction, and anchor-map building.
-import { anchorKey, isExternalHref, stableId, trimTrailing, collapseSpacesAroundNewlines } from './util'
+import { anchorKey, decodeFragment, isExternalHref, stableId, trimTrailing, collapseSpacesAroundNewlines } from './util'
 import type {
   AnchorRef,
   Block,
@@ -84,7 +84,11 @@ export function blocksToText(blocks: Block[], opts: TextOptions = DEFAULT_TEXT_O
 
 /** Extract a block's plain text. */
 export function blockToText(block: Block, opts: TextOptions = DEFAULT_TEXT_OPTIONS): string {
-  if (block.table) return tableToText(block.table, opts)
+  if (block.table) {
+    const caption = inlinesToText(block.inlines ?? [], opts)
+    const rows = tableToText(block.table, opts)
+    return caption && rows ? caption + '\n' + rows : caption || rows
+  }
   if (block.figure) return figureToText(block.figure, opts)
   if (block.kind === 'heading' && !opts.includeHeadings) return ''
   const inlines = block.inlines ?? []
@@ -215,8 +219,9 @@ export function resolveTocAnchors(
         if (isExternalHref(base)) {
           // external, skip
         } else {
-          const byKey = anchors.get(anchorKey(base, frag))
-          const byId = anchorsByID.get(frag)
+          const id = decodeFragment(frag)
+          const byKey = anchors.get(anchorKey(base, frag)) ?? anchors.get(anchorKey(base, id))
+          const byId = anchorsByID.get(frag) ?? anchorsByID.get(id)
           if (byKey) {
             item.target = { ...byKey, href: base + '#' + frag }
           } else if (byId) {

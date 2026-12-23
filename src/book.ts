@@ -19,6 +19,7 @@ import {
   contentTypeFromHref,
   splitHrefAnchor,
   anchorKey,
+  decodeFragment,
 } from './util'
 import {
   selectRootfile,
@@ -271,11 +272,14 @@ export class Book {
   resolveAnchor(href: string): AnchorRef | undefined {
     if (!this.anchorsResolved) this.chunks()
     if (href.includes('#')) {
-      const direct = this.anchors.get(href)
-      if (direct) return direct
-      const frag = href.split('#', 2)[1]
-      if (frag !== undefined) return this.anchorsById.get(frag)
-      return undefined
+      const [path, frag] = splitHrefAnchor(href)
+      const id = decodeFragment(frag)
+      return (
+        this.anchors.get(href) ??
+        this.anchors.get(anchorKey(path, id)) ??
+        this.anchorsById.get(frag) ??
+        this.anchorsById.get(id)
+      )
     }
     return this.anchors.get(href) ?? this.anchorsById.get(href)
   }

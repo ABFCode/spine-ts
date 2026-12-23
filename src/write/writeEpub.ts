@@ -76,6 +76,12 @@ function chapterBytes(
   return strToU8(chapterXhtml(chapter, language, pretty, viewport, target))
 }
 
+// Hrefs keep `#`, `?` and `:` escaped (see decodeHrefPath); zip entry names
+// hold the characters themselves.
+function entryName(href: string): string {
+  return href.replace(/%(?:23|3a|3f)/gi, (escape) => decodeURIComponent(escape))
+}
+
 /** Build a complete EPUB archive from the spec. Throws SpineError('invalid_spec'|...) on bad input. */
 export function writeEpub(input: EpubSpec): Uint8Array<ArrayBuffer> {
   const spec = resolveSpec(input)
@@ -126,13 +132,13 @@ export function writeEpub(input: EpubSpec): Uint8Array<ArrayBuffer> {
     files[NCX_HREF] = entry(strToU8(buildNcx(spec, toc)))
   }
   for (const ch of spec.chapters) {
-    files[ch.href] = entry(
+    files[entryName(ch.href)] = entry(
       chapterBytes(ch, spec.metadata.language, spec.prettyPrint, spec.viewport, spec.target),
     )
   }
   // stable resource ordering for deterministic output
   for (const r of [...spec.resources].sort((a, b) => (a.href < b.href ? -1 : 1))) {
-    files[r.href] = entry(r.bytes)
+    files[entryName(r.href)] = entry(r.bytes)
   }
 
   // fflate's typings predate generic typed arrays; zipSync's output is

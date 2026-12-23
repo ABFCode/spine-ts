@@ -7,7 +7,7 @@
 // their own separator spaces, so inlines are concatenated with NO
 // whitespace between elements — `(<i>sic</i>)` stays fused because the
 // model says so, not because of markup spacing.
-import { escapeText, escapeAttr, attrs } from './escape'
+import { encodeHref, escapeText, escapeAttr, attrs } from './escape'
 import { isExternalHref } from '../util'
 import { SpineError } from '../errors'
 import type { Block, Inline, StyleFlag, Table, TableCell, Figure } from '../types'
@@ -191,11 +191,12 @@ function serializeTable(
   blockPairs: [string, string | undefined][] | undefined,
   ctx: Ctx,
   extraAnchors = '',
+  captionText = '',
 ): string {
-  // Extra anchor markers are not valid children of <table>; they go at the
-  // start of the first cell (the parser attaches them to the table block),
-  // or into a <caption> when there are no cells.
-  let injected = extraAnchors
+  // Extra anchor markers are not valid children of <table>; they go into the
+  // <caption> if there is one, else the start of the first cell (the parser
+  // attaches them to the table block), else a <caption> of their own.
+  let injected = captionText ? '' : extraAnchors
   const rows = table.rows
     .map((row) => {
       const cells = row.cells
@@ -208,7 +209,8 @@ function serializeTable(
       return `<tr>${cells}</tr>`
     })
     .join('')
-  const caption = injected ? `<caption>${injected}</caption>` : ''
+  const captionContent = captionText ? extraAnchors + captionText : injected
+  const caption = captionContent ? `<caption>${captionContent}</caption>` : ''
   return `<table${blockPairs ? attrs(blockPairs) : ''}>${caption}${rows}</table>`
 }
 
@@ -248,7 +250,7 @@ function serializeBlock(block: Block, ctx: Ctx): string {
       return '<hr/>'
     case 'table':
       return block.table
-        ? serializeTable(block.table, pairs, ctx, extra)
+        ? serializeTable(block.table, pairs, ctx, extra, serializeInlines(block.inlines, false, ctx))
         : `<table${attrs(pairs)}>${extra ? `<caption>${extra}</caption>` : ''}</table>`
     case 'figure':
       return block.figure
@@ -331,7 +333,7 @@ export function blocksToXhtml(blocks: Block[], opts?: XhtmlWriterOptions): strin
   const baseHref = opts?.baseHref
   const ctx: Ctx = {
     pretty,
-    rel: baseHref ? (href) => relativizeHref(href, baseHref) : (href) => href,
+    rel: baseHref ? (href) => encodeHref(relativizeHref(href, baseHref)) : (href) => href,
     epub2,
   }
   const body = serializeBlocksCtx(blocks, ctx)

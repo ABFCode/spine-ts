@@ -1,7 +1,7 @@
 // Port of container.go + the zip layer (Go's zip.Reader/indexZipFiles/openZipPath),
 // backed by fflate.
 import { strFromU8 } from 'fflate'
-import { posixClean } from './util'
+import { canonicalEntryPath, posixClean } from './util'
 import { parseXmlLenient, elementsByLocal, attr } from './minidom'
 import { readCentralDirectory, readEntry, type ZipEntry } from './zip'
 import type { WarningCode } from './types'
@@ -49,8 +49,10 @@ export class Archive {
   private maxInflatedBytes?: number
   /** clean path -> central directory entry */
   private entryByClean = new Map<string, ZipEntry>()
-  /** clean path -> decompressed bytes */
-  private cache = new Map<string, Uint8Array<ArrayBuffer>>()
+  /** canonical href path -> entry, for names an href spells differently */
+  private entryByCanonical = new Map<string, ZipEntry>()
+  /** decompressed bytes */
+  private cache = new Map<ZipEntry, Uint8Array<ArrayBuffer>>()
 
   constructor(bytes: Uint8Array, maxInflatedBytes?: number) {
     if (!bytes || bytes.byteLength === 0) throw ErrEmptyInput
@@ -61,7 +63,16 @@ export class Archive {
       this.names.push(entry.name)
       const key = this.key(entry.name)
       if (!this.entryByClean.has(key)) this.entryByClean.set(key, entry)
+      const canonical = canonicalEntryPath(entry.name)
+      if (!this.entryByCanonical.has(canonical)) this.entryByCanonical.set(canonical, entry)
     }
+  }
+
+  // The exact name wins; then the percent-decoded one. Both directions occur:
+  // `my%20pic.png` for the entry `my pic.png` (correct), and packagers that
+  // store the escaped name itself.
+  private entry(p: string): ZipEntry | undefined {
+    return this.entryByClean.get(this.key(p)) ?? this.entryByCanonical.get(canonicalEntryPath(p))
   }
 
   private key(p: string): string {
@@ -69,17 +80,16 @@ export class Archive {
   }
 
   has(p: string): boolean {
-    return this.entryByClean.has(this.key(p))
+    return this.entry(p) !== undefined
   }
 
   bytes(p: string): Uint8Array<ArrayBuffer> | undefined {
-    const key = this.key(p)
-    const cached = this.cache.get(key)
-    if (cached) return cached
-    const entry = this.entryByClean.get(key)
+    const entry = this.entry(p)
     if (entry === undefined) return undefined
+    const cached = this.cache.get(entry)
+    if (cached) return cached
     const out = readEntry(this.data, entry, this.maxInflatedBytes)
-    if (out) this.cache.set(key, out)
+    if (out) this.cache.set(entry, out)
     return out
   }
 

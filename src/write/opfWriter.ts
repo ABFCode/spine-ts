@@ -1,5 +1,5 @@
 // ResolvedSpec -> OPF package document (EPUB3 with EPUB2 compat metadata).
-import { escapeText, escapeAttr } from './escape'
+import { encodeHref, escapeText, escapeAttr } from './escape'
 import { contentTypeFromHref } from '../util'
 import { metaValue } from './model'
 import type { ResolvedSpec, WriteMetaValue, WritePerson } from './model'
@@ -174,7 +174,7 @@ export function buildOpf(spec: ResolvedSpec): string {
         ? ` properties="${escapeAttr(ch.manifestProperties.join(' '))}"`
         : ''
     manifest.push(
-      `<item id="ch${i + 1}" href="${escapeAttr(ch.href)}" media-type="application/xhtml+xml"${propAttr}${relationshipAttrs(ch)}/>`,
+      `<item id="ch${i + 1}" href="${escapeAttr(encodeHref(ch.href))}" media-type="application/xhtml+xml"${propAttr}${relationshipAttrs(ch)}/>`,
     )
   })
   spec.resources.forEach((r, i) => {
@@ -184,7 +184,7 @@ export function buildOpf(spec: ResolvedSpec): string {
     const propAttr = !epub2 && props.length > 0 ? ` properties="${escapeAttr(props.join(' '))}"` : ''
     const mediaType = r.mediaType || contentTypeFromHref(r.href) || 'application/octet-stream'
     manifest.push(
-      `<item id="${id}" href="${escapeAttr(r.href)}" media-type="${escapeAttr(mediaType)}"${propAttr}${relationshipAttrs(r)}/>`,
+      `<item id="${id}" href="${escapeAttr(encodeHref(r.href))}" media-type="${escapeAttr(mediaType)}"${propAttr}${relationshipAttrs(r)}/>`,
     )
   })
 

@@ -43,6 +43,23 @@ const RUBY_RESET_TAGS = new Set([
   'figure', 'figcaption', 'section', 'article', 'aside', 'nav', 'header', 'footer', 'main', 'body',
 ])
 
+// Containers with no Block kind of their own: they only separate text. Inside
+// a run that cannot hold blocks (heading, pre) they become a line break.
+const GENERIC_BLOCK_TAGS = new Set([
+  'p', 'div', 'section', 'article', 'aside', 'nav', 'header', 'footer', 'main', 'address', 'center',
+  'dl', 'dt', 'dd', 'details', 'summary', 'dialog', 'fieldset', 'legend', 'form', 'hgroup', 'search',
+  'menu', 'dir',
+])
+
+// Every tag whose start and end bound a block of text.
+const BLOCK_TAGS = new Set([
+  ...GENERIC_BLOCK_TAGS,
+  'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li', 'blockquote', 'pre', 'hr', 'table', 'figure',
+])
+
+// Figure content that is a block in its own right rather than caption text.
+const FIGURE_BREAKOUT_TAGS = new Set(['pre', 'blockquote', 'table'])
+
 function atoiSafe(v: string): number {
   let n = 0
   for (const ch of v.trim()) {
@@ -81,7 +98,6 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
   let cur: Block | null = null
   let pendingAnchors: string[] = []
   const listStack: ListState[] = []
-  let listDepth = 0
   const styleDepth: Record<StyleFlag, number> = { emph: 0, strong: 0, code: 0, sub: 0, sup: 0 }
   // One entry per open <a>; href '' for anchor-only <a name> so pops balance.
   const linkStack: { href: string; epubType?: string; hadContent: boolean }[] = []
@@ -127,13 +143,22 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
     table: Table
     row: TableRow | null
     cell: TableCell | null
+    /** The cell this table sits in, for content outside its own cells. */
+    outerCell: TableCell | null
   }
   const tableStack: TableCtx[] = []
   const topTable = (): TableCtx | null =>
     tableStack.length > 0 ? tableStack[tableStack.length - 1] : null
-  const topCell = (): TableCell | null => topTable()?.cell ?? null
+  // Innermost OPEN cell: a nested table's caption belongs to the cell around it.
+  const topCell = (): TableCell | null => topTable()?.cell ?? topTable()?.outerCell ?? null
   let currentFigure: Figure | null = null
   let inFigcaption = false
+  let figureDepth = 0
+  // Open FIGURE_BREAKOUT_TAGS inside a figure: their content is ordinary blocks.
+  let figureSuspended = 0
+  // A block boundary was crossed inside a run that cannot be split (cell,
+  // caption, heading, pre): the next content starts on a new line.
+  let pendingBreak = false
 
   // Drop boundary spaces at the edges of an inline run. Only plain ' ' is
   // trimmed (never '\n' from <br> or preserved pre whitespace), so this only
@@ -186,6 +211,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
   }
 
   const flush = () => {
+    pendingBreak = false
     if (!cur) return
     if (cur.inlines) {
       mergeInlineRuns(cur.inlines, cur.kind === 'pre')
@@ -204,19 +230,82 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
     cur = null
   }
 
-  const ensureBlock = (kind: BlockKind, level: number) => {
-    if (!cur || cur.kind !== kind || (kind === 'heading' && (cur.level ?? 0) !== level)) {
-      flush()
-      cur = { kind, inlines: [], anchors: [] }
-      if (kind === 'heading') cur.level = level
-      if (epubTypeStack.length > 0) {
-        cur.epubType = epubTypeStack[epubTypeStack.length - 1].value
-      }
-      if (pendingAnchors.length > 0) {
-        cur.anchors!.push(...pendingAnchors)
-        pendingAnchors = []
+  const openBlock = (kind: BlockKind, level = 0): Block => {
+    flush()
+    const block: Block = { kind, inlines: [], anchors: pendingAnchors }
+    pendingAnchors = []
+    if (kind === 'heading') block.level = level
+    if (epubTypeStack.length > 0) {
+      block.epubType = epubTypeStack[epubTypeStack.length - 1].value
+    }
+    cur = block
+    return block
+  }
+
+  const closeFigure = () => {
+    if (currentFigure) {
+      mergeInlineRuns(currentFigure.caption, false)
+      trimEdgeSpaces(currentFigure.caption)
+    }
+    flush()
+    currentFigure = null
+    inFigcaption = false
+    if (figureDepth === 0) figureSuspended = 0
+  }
+
+  const openFigure = () => {
+    closeFigure()
+    currentFigure = { images: [], caption: [] }
+    openBlock('figure').figure = currentFigure
+  }
+
+  const isEmptyFigure = (figure: Figure | null): boolean =>
+    figure !== null && figure.images.length === 0 && figure.caption.length === 0
+
+  /** A block for content that arrives without an element that names one. */
+  const ensureBlock = () => {
+    if (cur) return
+    if (figureDepth > 0 && figureSuspended === 0) openFigure()
+    else openBlock(blockQuoteDepth > 0 ? 'blockquote' : 'paragraph')
+  }
+
+  // Drop the open block, which never received content; its ids move to the next.
+  const dissolve = () => {
+    pendingAnchors = cur?.anchors ?? [] // ids only wait here while no block is open
+    cur = null
+  }
+
+  /**
+   * Cross a block-level tag. Ends the open block, unless the parser is inside
+   * something that cannot be split; returns true in that case, meaning the
+   * tag must not open a block of its own.
+   */
+  const boundary = (tag: string, start: boolean): boolean => {
+    const inTable = tableStack.length > 0
+    const breakout = figureDepth > 0 && !inFigcaption && !inTable && FIGURE_BREAKOUT_TAGS.has(tag)
+    if (inTable || (currentFigure && !breakout)) {
+      pendingBreak = true
+      return true
+    }
+    if (breakout && start) {
+      figureSuspended++
+      if (isEmptyFigure(currentFigure)) dissolve()
+      closeFigure()
+      return false
+    }
+    const blank = cur?.inlines?.length === 0
+    if (cur && GENERIC_BLOCK_TAGS.has(tag)) {
+      // `<li><p>` and `<h1><p>`: the item or heading is the block
+      if (blank && (cur.kind === 'list_item' || cur.kind === 'heading')) return true
+      // a <p> after heading text means the heading was never closed
+      if (cur.kind === 'pre' || (cur.kind === 'heading' && tag !== 'p')) {
+        pendingBreak = true
+        return true
       }
     }
+    if (start && blank && cur?.kind === 'list_item') dissolve()
+    flush()
+    return false
   }
 
   const addAnchor = (id: string) => {
@@ -237,35 +326,46 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
     if (a.class || a.lang || a.dir || a.style) cur.attrs = a
   }
 
+  // Turn a crossed boundary into the '\n' run <br> would have produced.
+  const breakLine = () => {
+    pendingBreak = false
+    const run = targetInlines()
+    const last = run?.[run.length - 1]
+    if (!run || !last) return
+    if (last.kind !== 'image') {
+      if (preDepth === 0) last.text = trimTrailing(last.text ?? '', ' ')
+      if (last.text?.endsWith('\n')) return
+    }
+    run.push({ kind: 'text', text: '\n' })
+  }
+
   const addInline = (inline: Inline) => {
     const link = topLink()
     if (link?.href) link.hadContent = true
-    const cell = topCell()
-    if (cell) {
-      cell.inlines.push(inline)
+    if (currentFigure && inline.kind === 'image' && !inFigcaption && tableStack.length === 0) {
+      currentFigure.images.push(inline)
       return
     }
-    if (currentFigure) {
-      if (inline.kind === 'image' && !inFigcaption) currentFigure.images.push(inline)
-      else currentFigure.caption.push(inline)
-      return
-    }
-    if (cur) cur.inlines!.push(inline)
+    if (pendingBreak) breakLine()
+    targetInlines()?.push(inline)
   }
 
-  // The inline run a text node would be appended to (mirrors addInline's routing).
+  // The inline run content is appended to. Table content outside any cell is
+  // caption text and stays with the table block, even inside a figure.
   const targetInlines = (): Inline[] | null => {
     const cell = topCell()
     if (cell) return cell.inlines
-    if (currentFigure) return currentFigure.caption
-    if (cur) return cur.inlines ?? null
-    return null
+    if (currentFigure && tableStack.length === 0) return currentFigure.caption
+    return cur?.inlines ?? null
   }
 
   const addInlineText = (text: string, preserve: boolean) => {
     let clean = text
-    if (!preserve) {
+    if (preserve) {
+      if (clean.startsWith('\n')) pendingBreak = false
+    } else {
       clean = collapseWhitespaceNoTrim(text)
+      if (pendingBreak && clean.startsWith(' ')) clean = clean.slice(1)
       if (clean.startsWith(' ')) {
         // A leading space only separates this run from a previous inline: drop
         // it at the start of a run, or when the previous inline already ends
@@ -298,11 +398,15 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
     }
     if (skipDepth > 0) return
     updateRuby(tag, true)
+    // Before the ids: an id on this element names what follows, not the block
+    // that was still open.
+    const contained = BLOCK_TAGS.has(tag) && boundary(tag, true)
 
     if (attrs['id']) addAnchor(attrs['id'])
     if (attrs['name']) addAnchor(attrs['name'])
     if (attrs['epub:type']) {
       epubTypeStack.push({ tag, value: attrs['epub:type'], sameTagDepth: 0 })
+      if (contained && cur?.kind === 'list_item') cur.epubType = attrs['epub:type']
     } else {
       const top = epubTypeStack[epubTypeStack.length - 1]
       if (top && top.tag === tag) top.sameTagDepth++
@@ -310,8 +414,8 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
 
     switch (tag) {
       case 'p':
-        if (blockQuoteDepth > 0) ensureBlock('blockquote', blockQuoteDepth)
-        else ensureBlock('paragraph', 0)
+        if (!contained) openBlock(blockQuoteDepth > 0 ? 'blockquote' : 'paragraph')
+        else if (cur?.kind !== 'list_item' || cur.attrs) break
         applyBlockAttrs(attrs)
         break
       case 'h1':
@@ -320,18 +424,22 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
       case 'h4':
       case 'h5':
       case 'h6':
-        ensureBlock('heading', Number(tag[1]))
+        if (contained) break
+        openBlock('heading', Number(tag[1]))
         applyBlockAttrs(attrs)
         break
-      case 'li':
-        if (listStack.length > 0) listStack[listStack.length - 1].index++
-        ensureBlock('list_item', listDepth)
+      case 'li': {
+        const list = listStack[listStack.length - 1]
+        if (list) list.index++
+        if (contained) break
+        const item = openBlock('list_item')
         applyBlockAttrs(attrs)
-        if (cur && listStack.length > 0) {
-          cur.ordered = listStack[listStack.length - 1].ordered
-          cur.listIndex = listStack[listStack.length - 1].index
+        if (list) {
+          item.ordered = list.ordered
+          item.listIndex = list.index
         }
         break
+      }
       case 'ul':
       case 'ol': {
         const ordered = tag === 'ol'
@@ -341,15 +449,14 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
           if (start <= 0) start = 1
         }
         listStack.push({ ordered, index: start - 1 })
-        listDepth = listStack.length
         break
       }
       case 'br':
-        if (!cur) ensureBlock('paragraph', 0)
+        ensureBlock()
         addInline({ kind: 'text', text: '\n' })
         break
       case 'img': {
-        if (!cur) ensureBlock('paragraph', 0)
+        ensureBlock()
         const img: Inline = { kind: 'image', src: resolveRef(attrs['src'] ?? ''), alt: attrs['alt'] ?? '' }
         const imgLink = topLink()
         if (imgLink && imgLink.href !== '') {
@@ -384,16 +491,16 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
         break
       case 'pre':
         preDepth++
-        ensureBlock('pre', 0)
+        if (contained) break
+        openBlock('pre')
         applyBlockAttrs(attrs)
         break
       case 'code':
         styleDepth.code++
-        if (!cur) ensureBlock('paragraph', 0)
+        ensureBlock()
         break
       case 'hr':
-        flush()
-        blocks.push({ kind: 'hr' })
+        if (!contained) blocks.push({ kind: 'hr' })
         break
       case 'table': {
         const top = topTable()
@@ -401,15 +508,15 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
           // Table inside a cell: attach to the cell, keep parsing into it.
           const nested: Table = { rows: [] }
           ;(top.cell.tables ??= []).push(nested)
-          tableStack.push({ table: nested, row: null, cell: null })
+          tableStack.push({ table: nested, row: null, cell: null, outerCell: top.cell })
         } else if (top) {
           // Table nested outside any cell (malformed): continue in the outer one.
-          tableStack.push({ table: top.table, row: null, cell: null })
+          tableStack.push({ table: top.table, row: null, cell: null, outerCell: top.outerCell })
         } else {
-          ensureBlock('table', 0)
+          const table: Table = { rows: [] }
+          openBlock('table').table = table
           applyBlockAttrs(attrs)
-          if (!cur!.table) cur!.table = { rows: [] }
-          tableStack.push({ table: cur!.table, row: null, cell: null })
+          tableStack.push({ table, row: null, cell: null, outerCell: null })
         }
         break
       }
@@ -439,24 +546,30 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
           if (rowspan > 1) cell.rowspan = rowspan
           top.row.cells.push(cell)
           top.cell = cell
+          pendingBreak = false
         }
         break
       }
       case 'figure':
-        ensureBlock('figure', 0)
+        if (tableStack.length > 0) break // part of the cell
+        figureDepth++
+        if (isEmptyFigure(currentFigure)) break // a wrapper around this one
+        openFigure()
         applyBlockAttrs(attrs)
-        if (!cur!.figure) cur!.figure = { images: [], caption: [] }
-        currentFigure = cur!.figure
         break
       case 'figcaption':
-        if (!cur || cur.kind !== 'figure') {
-          ensureBlock('figure', 0)
-          if (!cur!.figure) cur!.figure = { images: [], caption: [] }
-        }
-        currentFigure = cur!.figure!
-        inFigcaption = true
+        if (currentFigure || tableStack.length > 0) pendingBreak = true
+        else openFigure()
+        if (tableStack.length === 0) inFigcaption = true
+        break
+      case 'caption':
+        pendingBreak = true
         break
     }
+  }
+
+  const resumeFigure = () => {
+    if (figureSuspended > 0 && !inFigcaption && tableStack.length === 0) figureSuspended--
   }
 
   const onEnd = (tag: string) => {
@@ -471,27 +584,18 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
       if (topEt.sameTagDepth > 0) topEt.sameTagDepth--
       else epubTypeStack.pop()
     }
+    // tables and figures close themselves below
+    if (BLOCK_TAGS.has(tag) && tag !== 'table' && tag !== 'figure') boundary(tag, false)
     switch (tag) {
-      case 'p':
-      case 'li':
-      case 'h1':
-      case 'h2':
-      case 'h3':
-      case 'h4':
-      case 'h5':
-      case 'h6':
-        flush()
-        break
       case 'ul':
       case 'ol':
         if (listStack.length > 0) listStack.pop()
-        listDepth = listStack.length
         break
       case 'a':
         if (linkStack.length > 0) {
           const link = linkStack.pop()!
           if (link.href !== '' && !link.hadContent) {
-            if (!cur) ensureBlock('paragraph', 0)
+            ensureBlock()
             addInline({
               kind: 'link',
               text: '',
@@ -517,18 +621,24 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
         break
       case 'blockquote':
         if (blockQuoteDepth > 0) blockQuoteDepth--
-        if (cur && cur.kind === 'blockquote') flush()
+        resumeFigure()
         break
       case 'pre':
         if (preDepth > 0) preDepth--
-        if (cur && cur.kind === 'pre') flush()
+        resumeFigure()
         break
       case 'code':
         if (styleDepth.code > 0) styleDepth.code--
         break
       case 'table':
         tableStack.pop()
-        if (tableStack.length === 0 && cur && cur.kind === 'table') flush()
+        if (tableStack.length > 0) {
+          pendingBreak = true
+          break
+        }
+        flush()
+        resumeFigure()
+        pendingBreak = currentFigure !== null
         break
       case 'td':
       case 'th': {
@@ -537,6 +647,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
           mergeInlineRuns(top.cell.inlines, false)
           trimEdgeSpaces(top.cell.inlines)
           top.cell = null
+          pendingBreak = false
         }
         break
       }
@@ -546,16 +657,18 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
         break
       }
       case 'figure':
-        if (currentFigure) {
-          mergeInlineRuns(currentFigure.caption, false)
-          trimEdgeSpaces(currentFigure.caption)
-        }
-        if (cur && cur.kind === 'figure') flush()
-        currentFigure = null
-        inFigcaption = false
+        if (tableStack.length > 0) break
+        if (figureDepth > 0) figureDepth--
+        closeFigure()
         break
       case 'figcaption':
+        pendingBreak = true
+        if (tableStack.length > 0) break
         inFigcaption = false
+        if (figureDepth === 0) closeFigure() // no enclosing figure to end it
+        break
+      case 'caption':
+        pendingBreak = true
         break
     }
   }
@@ -569,10 +682,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
       if (cur || topCell() || currentFigure) addInlineText(raw, false)
       return
     }
-    if (!cur) {
-      if (blockQuoteDepth > 0) ensureBlock('blockquote', blockQuoteDepth)
-      else ensureBlock('paragraph', 0)
-    }
+    ensureBlock()
     addInlineText(raw, preDepth > 0)
   }
 
@@ -581,8 +691,8 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
     onEnd,
     onText,
     finish: () => {
-      if (pendingAnchors.length > 0) ensureBlock('paragraph', 0)
-      flush()
+      if (pendingAnchors.length > 0) openBlock('paragraph')
+      closeFigure()
       return blocks
     },
   }

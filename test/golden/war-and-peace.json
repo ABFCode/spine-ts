@@ -20,7 +20,7 @@
       "CHAPTER V",
       "CHAPTER VI"
     ],
-    "textSha1": "00f69ed4699954357aa815f51979e3e628f865e9"
+    "textSha1": "5ca16c286e69bdf597ae339a319762a5574c6250"
   },
   "warnings": [],
   "spineLength": 367,
@@ -1951,8 +1951,8 @@
       "href": "OEBPS/5181035024980665104_2600-h-365.htm.html#pg-footer-heading"
     }
   ],
-  "chunkCount": 11741,
-  "fullTextSha1": "00f69ed4699954357aa815f51979e3e628f865e9",
+  "chunkCount": 11787,
+  "fullTextSha1": "5ca16c286e69bdf597ae339a319762a5574c6250",
   "sections": [
     {
       "href": "OEBPS/wrap0000.html",
@@ -1965,14 +1965,14 @@
     },
     {
       "href": "OEBPS/5181035024980665104_2600-h-0.htm.html",
-      "blockCount": 16,
+      "blockCount": 18,
       "kinds": {
         "heading": 4,
-        "paragraph": 9,
+        "paragraph": 11,
         "hr": 2,
         "table": 1
       },
-      "textSha1": "511b59169a0e67d1a0b21658506f22083fb5f857",
+      "textSha1": "eb74009902df6353974ed79c51faec15dc20650a",
       "sample": "The Project Gutenberg eBook of War and Peace\n\nThis eBook is for the use of anyone anywhere in the Un"
     },
     {
@@ -3827,12 +3827,12 @@
     },
     {
       "href": "OEBPS/5181035024980665104_2600-h-186.htm.html",
-      "blockCount": 18,
+      "blockCount": 19,
       "kinds": {
         "heading": 1,
-        "paragraph": 17
+        "paragraph": 18
       },
-      "textSha1": "b8afcb76aaf46b5dafa9012cddcdf9d6ea72f5cd",
+      "textSha1": "ceb915fc8066a467fe204b4d11c9be8741173110",
       "sample": "CHAPTER XIX\n\nFrom the day when Pierre, after leaving the Rostóvs’ with Natásha’s grateful look fresh"
     },
     {
@@ -4137,12 +4137,12 @@
     },
     {
       "href": "OEBPS/5181035024980665104_2600-h-217.htm.html",
-      "blockCount": 27,
+      "blockCount": 28,
       "kinds": {
         "heading": 1,
-        "paragraph": 26
+        "paragraph": 27
       },
-      "textSha1": "5d16b23e14df1a1589fee9c7430907bcc90751a3",
+      "textSha1": "c37ccc4ef81c06e5bbee0358aca7c4537d61345a",
       "sample": "CHAPTER XXVII\n\nOn the twenty-fifth of August, so his historians tell us, Napoleon spent the whole da"
     },
     {
@@ -5617,13 +5617,14 @@
     },
     {
       "href": "OEBPS/5181035024980665104_2600-h-365.htm.html",
-      "blockCount": 22,
+      "blockCount": 65,
       "kinds": {
         "heading": 2,
-        "paragraph": 16,
+        "paragraph": 58,
+        "blockquote": 1,
         "list_item": 4
       },
-      "textSha1": "aafc84b63035592cbd8950202e2111535d8012dd",
+      "textSha1": "35485716164f249414ea1ac2a3151935be8b8d5c",
       "sample": "CHAPTER XII\n\nFrom the time the law of Copernicus was discovered and proved, the mere recognition of "
     }
   ]

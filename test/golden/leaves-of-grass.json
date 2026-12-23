@@ -20,7 +20,7 @@
       "To a Historian",
       "To Thee Old Cause"
     ],
-    "textSha1": "8b881c9bf5e5e372e7f4dd1d89ba54068dc3d6b1"
+    "textSha1": "36a09a17ad24bbee3db041354482e43cab9801c5"
   },
   "warnings": [],
   "spineLength": 379,
@@ -1916,8 +1916,8 @@
       "href": "OEBPS/4415953213239441802_1322-h-377.htm.html#pg-footer-heading"
     }
   ],
-  "chunkCount": 812,
-  "fullTextSha1": "8b881c9bf5e5e372e7f4dd1d89ba54068dc3d6b1",
+  "chunkCount": 879,
+  "fullTextSha1": "36a09a17ad24bbee3db041354482e43cab9801c5",
   "sections": [
     {
       "href": "OEBPS/wrap0000.html",
@@ -1930,14 +1930,14 @@
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-0.htm.html",
-      "blockCount": 14,
+      "blockCount": 16,
       "kinds": {
         "heading": 4,
-        "paragraph": 8,
+        "paragraph": 10,
         "table": 1,
         "hr": 1
       },
-      "textSha1": "cc9ca67e5df779c67f40440abbad2883dd5c4bc4",
+      "textSha1": "3d2dafce6a659785635466baddd5977b96e07838",
       "sample": "The Project Gutenberg eBook of Leaves of Grass\n\nThis eBook is for the use of anyone anywhere in the "
     },
     {
@@ -2202,11 +2202,11 @@
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-27.htm.html",
-      "blockCount": 1,
+      "blockCount": 2,
       "kinds": {
-        "paragraph": 1
+        "paragraph": 2
       },
-      "textSha1": "614aa75897cc4b6b6efaa3ab2977f8f82670a87a",
+      "textSha1": "5e249aa275a807b0115a58a30baf12c192156080",
       "sample": "42\n  A call in the midst of the crowd,\n  My own voice, orotund sweeping and final.\n\n  Come my childr"
     },
     {
@@ -2951,12 +2951,12 @@
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-102.htm.html",
-      "blockCount": 3,
+      "blockCount": 4,
       "kinds": {
         "heading": 1,
-        "paragraph": 2
+        "paragraph": 3
       },
-      "textSha1": "2fcd6c1a0f4e361cce8a70f99875c709eff2a77f",
+      "textSha1": "58ca3b81db25a3b404575217f032538b0829f19f",
       "sample": "BOOK XVIII\n\nA Broadway Pageant\n\n1\n  Over the Western sea hither from Niphon come,\n  Courteous, the s"
     },
     {
@@ -3121,12 +3121,12 @@
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-119.htm.html",
-      "blockCount": 3,
+      "blockCount": 4,
       "kinds": {
         "heading": 1,
-        "paragraph": 2
+        "paragraph": 3
       },
-      "textSha1": "5b7441c55be08b41ac7a50a3537c405e54bde7e5",
+      "textSha1": "722ff442aa138660d49ed162a708c04e572bfec8",
       "sample": "Thoughts\n\nOf ownership—as if one fit to own things could not at pleasure enter\n      upon all, and i"
     },
     {
@@ -3391,12 +3391,12 @@
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-146.htm.html",
-      "blockCount": 2,
+      "blockCount": 3,
       "kinds": {
         "heading": 1,
-        "paragraph": 1
+        "paragraph": 2
       },
-      "textSha1": "ccb49e214958970bfce453754bd69fa1078f9519",
+      "textSha1": "896ec8baa291d2015b06635010a3f369b236a075",
       "sample": "Song of the Banner at Daybreak\n\nPoet:\n  O A new song, a free song,\n  Flapping, flapping, flapping, f"
     },
     {
@@ -3781,12 +3781,12 @@
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-185.htm.html",
-      "blockCount": 3,
+      "blockCount": 4,
       "kinds": {
         "heading": 1,
-        "paragraph": 2
+        "paragraph": 3
       },
-      "textSha1": "a828a5b86399e65c13200c06db9379052923739d",
+      "textSha1": "1dae3142cf7a9b69755219a18f3c636991bea574",
       "sample": "BOOK XXII. MEMORIES OF PRESIDENT LINCOLN\n\nWhen Lilacs Last in the Dooryard Bloom’d\n\n1\n  When lilacs "
     },
     {
@@ -3821,12 +3821,12 @@
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-189.htm.html",
-      "blockCount": 3,
+      "blockCount": 4,
       "kinds": {
         "heading": 1,
-        "paragraph": 2
+        "paragraph": 3
       },
-      "textSha1": "d44d3bb874eb49ebffc65972b3ee5bb6a6745086",
+      "textSha1": "c21a7cdd3dceca42fff81d1339579540e4f38d2a",
       "sample": "BOOK XXIII\n\nBy Blue Ontario’s Shore\n\nBy blue Ontario’s shore,\n  As I mused of these warlike days and"
     },
     {
@@ -4151,22 +4151,22 @@
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-222.htm.html",
-      "blockCount": 2,
+      "blockCount": 3,
       "kinds": {
         "heading": 1,
-        "paragraph": 1
+        "paragraph": 2
       },
-      "textSha1": "b39310e251e2645265696ba25e3178b354ce2b35",
+      "textSha1": "f5b181267f738832af7ba62004eae7f0c52ea9b9",
       "sample": "The Ox-Tamer\n\nIn a far-away northern county in the placid pastoral region,\n  Lives my farmer friend,"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-223.htm.html",
-      "blockCount": 2,
+      "blockCount": 3,
       "kinds": {
         "heading": 1,
-        "paragraph": 1
+        "paragraph": 2
       },
-      "textSha1": "0167d8204be2bcc0035356f4f71ab170ba03aedf",
+      "textSha1": "4221ec4428ca79c417bf721402ebe0180dbc59c3",
       "sample": "Wandering at Morn\n\nWandering at morn,\n  Emerging from the night from gloomy thoughts, thee in my tho"
     },
     {
@@ -4201,22 +4201,22 @@
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-227.htm.html",
-      "blockCount": 3,
+      "blockCount": 4,
       "kinds": {
         "heading": 1,
-        "paragraph": 2
+        "paragraph": 3
       },
-      "textSha1": "3faa2e4aa0168ec5019c5c199c1a7129fe185d99",
+      "textSha1": "fe2e107c1151e83881ce434f391d34b15cecf4a6",
       "sample": "BOOK XXV\n\nProud Music of the Storm\n\n1\n  Proud music of the storm,\n  Blast that careers so free, whis"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-228.htm.html",
-      "blockCount": 3,
+      "blockCount": 4,
       "kinds": {
         "heading": 1,
-        "paragraph": 2
+        "paragraph": 3
       },
-      "textSha1": "bfed69551b54d12599fb36b42fa1b083862f19d6",
+      "textSha1": "ed5476819ca9a8d45d2b03bddcd6e312220c4a91",
       "sample": "BOOK XXVI\n\nPassage to India\n\n1\n  Singing my days,\n  Singing the great achievements of the present,\n "
     },
     {
@@ -4251,12 +4251,12 @@
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-232.htm.html",
-      "blockCount": 3,
+      "blockCount": 4,
       "kinds": {
         "heading": 1,
-        "paragraph": 2
+        "paragraph": 3
       },
-      "textSha1": "b1c902330be614d097713532e7cda930a9f27d29",
+      "textSha1": "284784758684178f10b1769cb246bb5bdf766008",
       "sample": "BOOK XXIX\n\nTo Think of Time\n\n1\n  To think of time—of all that retrospection,\n  To think of to-day, a"
     },
     {
@@ -4481,12 +4481,12 @@
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-255.htm.html",
-      "blockCount": 2,
+      "blockCount": 3,
       "kinds": {
         "heading": 1,
-        "paragraph": 1
+        "paragraph": 2
       },
-      "textSha1": "2da072803c0ba035b1c16cdb521a2ac34eb41d68",
+      "textSha1": "84f169a1e4e7aeee9db1efb58613f89f9905f3f3",
       "sample": "The Mystic Trumpeter\n\n1\n  Hark, some wild trumpeter, some strange musician,\n  Hovering unseen in air"
     },
     {
@@ -4631,12 +4631,12 @@
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-270.htm.html",
-      "blockCount": 2,
+      "blockCount": 4,
       "kinds": {
         "heading": 1,
-        "paragraph": 1
+        "paragraph": 3
       },
-      "textSha1": "e5412cbd5fcf25c14d858eeb7d4dfe92fd6b3793",
+      "textSha1": "c2d2873c4d2407274faee4546ea8109a72d4ce7a",
       "sample": "Thick-Sprinkled Bunting\n\nThick-sprinkled bunting! flag of stars!\n  Long yet your road, fateful flag—"
     },
     {
@@ -5011,12 +5011,12 @@
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-308.htm.html",
-      "blockCount": 3,
+      "blockCount": 11,
       "kinds": {
         "heading": 1,
-        "paragraph": 2
+        "paragraph": 10
       },
-      "textSha1": "826e7a389f65f949b11598fd17550005fcf17d0a",
+      "textSha1": "d48efc074cb1bd4c77e823f2d82d416de8cb0659",
       "sample": "Halcyon Days\n\nNot from successful love alone,\n  Nor wealth, nor honor’d middle age, nor victories of"
     },
     {
@@ -5701,13 +5701,14 @@
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-377.htm.html",
-      "blockCount": 9,
+      "blockCount": 53,
       "kinds": {
         "heading": 2,
-        "paragraph": 3,
+        "paragraph": 46,
+        "blockquote": 1,
         "list_item": 4
       },
-      "textSha1": "3c7ff310d724dc762c2ad826d6a964d26709a996",
+      "textSha1": "73883b72c069e6485eee449fc852b5c44bef5d49",
       "sample": "Good-Bye My Fancy!\n\nGood-bye my Fancy!\n  Farewell dear mate, dear love!\n  I’m going away, I know not"
     }
   ]
