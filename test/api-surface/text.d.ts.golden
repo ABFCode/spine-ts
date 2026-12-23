@@ -1,5 +1,5 @@
-import { F as WarningCode, P as Warning, t as Book } from './book.js';
-import { h as WriteOptions, m as WriteMetadata, s as EpubSpec } from './model.js';
+import { Book, Warning, WarningCode } from './book.js';
+import { EpubSpec, WriteMetadata, WriteOptions } from './model.js';
 
 type TextInput = string | Uint8Array | TextPart[];
 interface TextPart {
@@ -8,7 +8,6 @@ interface TextPart {
     text?: string;
     bytes?: Uint8Array;
 }
-
 interface HeadingRule {
 
     name: string;
@@ -26,9 +25,8 @@ interface HeadingRule {
     maxMatches?: number;
 }
 
-declare const MD_HEADING_RULE: HeadingRule;
-declare const BUILTIN_RULES: readonly HeadingRule[];
-
+export declare const MD_HEADING_RULE: HeadingRule;
+export declare const BUILTIN_RULES: readonly HeadingRule[];
 type ChapterMode = 'heuristic' | 'headings' | 'blank-runs' | 'per-part' | 'none' | {
     match: RegExp;
 };
@@ -54,7 +52,7 @@ interface TextIngestOptions {
 
     write?: WriteOptions;
 }
-declare function textToSpec(input: TextInput, opts?: TextIngestOptions): EpubSpec;
+export declare function textToSpec(input: TextInput, opts?: TextIngestOptions): EpubSpec;
 
 interface Segment {
 
@@ -68,8 +66,7 @@ interface Segment {
     level?: number;
 }
 
-declare function textToEpub(input: TextInput, opts?: TextIngestOptions): Uint8Array<ArrayBuffer>;
+export declare function textToEpub(input: TextInput, opts?: TextIngestOptions): Uint8Array<ArrayBuffer>;
 
-declare function textToBook(input: TextInput, opts?: TextIngestOptions): Book;
-
-export { BUILTIN_RULES, type ChapterMode, type HeadingRule, MD_HEADING_RULE, type Segment, type TextIngestOptions, type TextInput, type TextPart, type Warning, type WarningCode, textToBook, textToEpub, textToSpec };
+export declare function textToBook(input: TextInput, opts?: TextIngestOptions): Book;
+export type { ChapterMode, HeadingRule, Segment, TextIngestOptions, TextInput, TextPart, Warning, WarningCode };

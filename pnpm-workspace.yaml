@@ -1,15 +1,13 @@
 allowBuilds:
   esbuild: true
 
-minimumReleaseAgeExclude:
-  - tsdown@0.22.5
-
+# Security floors for Stryker's exact-pinned transitive dependencies (dev only).
 overrides:
-  esbuild: 0.28.1
-  qs: 6.15.3
+  minimatch@10: ^11.0.8
+  qs: ^6.16.1
 
 # Compatibility hold, not an unattended stale dependency: Node declarations
 # track the supported Node major instead of current Node.
-updateConfig:
-  ignoreDependencies:
+update:
+  ignoreDeps:
     - '@types/node'

@@ -58,8 +58,8 @@ const java = findOnPath('java')
 result(false, Boolean(java), 'Java', java ? `${version(java, ['-version']) ?? 'available'} at ${java}` : 'absent; pnpm conformance will skip locally')
 
 const epubcheckCache = process.env.EPUBCHECK_CACHE || join(root, '.epubcheck')
-const epubcheckJar = join(epubcheckCache, 'epubcheck-5.3.0', 'epubcheck.jar')
-result(false, existsSync(epubcheckJar), 'epubcheck', existsSync(epubcheckJar) ? `cached at ${epubcheckJar}` : `not cached; pnpm conformance downloads 5.3.0 into ${epubcheckCache}`)
+const epubcheckJar = join(epubcheckCache, 'epubcheck-5.4.0', 'epubcheck.jar')
+result(false, existsSync(epubcheckJar), 'epubcheck', existsSync(epubcheckJar) ? `cached at ${epubcheckJar}` : `not cached; pnpm conformance downloads 5.4.0 into ${epubcheckCache}`)
 
 const chromium = findChromium()
 result(false, Boolean(chromium), 'Chromium', chromium ?? 'not found; set SPINE_CHROME=/path/to/chrome for pnpm bench:browser')

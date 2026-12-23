@@ -11,18 +11,18 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - run: npm install --global corepack@0.35.0 && corepack enable pnpm
-      - uses: actions/setup-java@v5
+      - run: npm install --global corepack@0.37.0 && corepack enable pnpm
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '25'
       - uses: actions/cache@v6
         with:
           path: .epubcheck
-          key: epubcheck-5.3.0
+          key: epubcheck-5.4.0
       - uses: actions/cache@v6
         with:
           path: corpus/cache

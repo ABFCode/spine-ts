@@ -19,10 +19,10 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - run: npm install --global corepack@0.35.0 && corepack enable pnpm
+      - run: npm install --global corepack@0.37.0 && corepack enable pnpm
       - run: pnpm install --frozen-lockfile
       - name: Mutational fuzz (10 min)
         run: FUZZ_TIME_MS=${{ github.event.inputs.timeMs || '600000' }} FUZZ_SEED=${{ github.event.inputs.seed || '22297' }} pnpm verify:fuzz
