@@ -60,6 +60,9 @@ const BLOCK_TAGS = new Set([
 // Figure content that is a block in its own right rather than caption text.
 const FIGURE_BREAKOUT_TAGS = new Set(['pre', 'blockquote', 'table'])
 
+// Everything that reads a table recurses into its cells' tables.
+const MAX_TABLE_DEPTH = 100
+
 function atoiSafe(v: string): number {
   let n = 0
   for (const ch of v.trim()) {
@@ -504,13 +507,14 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
         break
       case 'table': {
         const top = topTable()
-        if (top && top.cell) {
+        if (top && top.cell && tableStack.length < MAX_TABLE_DEPTH) {
           // Table inside a cell: attach to the cell, keep parsing into it.
           const nested: Table = { rows: [] }
           ;(top.cell.tables ??= []).push(nested)
           tableStack.push({ table: nested, row: null, cell: null, outerCell: top.cell })
         } else if (top) {
-          // Table nested outside any cell (malformed): continue in the outer one.
+          // Nested outside any cell (malformed), or absurdly deep: continue in
+          // the outer one.
           tableStack.push({ table: top.table, row: null, cell: null, outerCell: top.outerCell })
         } else {
           const table: Table = { rows: [] }

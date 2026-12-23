@@ -172,7 +172,7 @@ export function decodeEntities(s: string, inAttribute = false, xmlStrict = false
       continue
     }
     const hasSemi = j < n && s[j] === ';'
-    if (hasSemi && NAMED_ENTITIES[name] !== undefined) {
+    if (hasSemi && Object.hasOwn(NAMED_ENTITIES, name)) {
       out += NAMED_ENTITIES[name]
       i = j + 1
       continue
@@ -230,7 +230,7 @@ export function findUnknownEntities(source: string): string[] {
   NAMED_REF.lastIndex = 0
   while ((m = NAMED_REF.exec(source)) !== null) {
     const name = m[1]
-    if (NAMED_ENTITIES[name] === undefined && !seen.has(name)) {
+    if (!Object.hasOwn(NAMED_ENTITIES, name) && !seen.has(name)) {
       seen.add(name)
       out.push(name)
     }

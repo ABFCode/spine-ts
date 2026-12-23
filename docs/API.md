@@ -80,15 +80,16 @@ degraded-but-parseable input succeeds with entries in `book.warnings`.
 ```ts
 interface Config {
   chunking: ChunkingOptions          // default { mode: 'paragraph', maxChars: 4000 }
-  rootfilePath?: string              // force a specific OPF
+  rootfilePath?: string              // force a specific OPF; throws no_rootfile if absent
   fallbacks: FallbackPolicy          // all true by default
   blockAttributes?: boolean          // populate block.attrs (class/lang/dir); default false
-  maxInflatedBytes?: number          // per-entry DEFLATE-bomb cap; default 256 MiB
+  maxInflatedBytes?: number          // per-entry DEFLATE-bomb cap; default 256 MiB.
+                                     // Enforced while inflating: lower it for untrusted uploads
 }
 
 interface FallbackPolicy {
-  scanArchive: boolean     // no/broken container.xml: find *.opf / *.xhtml by scanning
-  inferSpine: boolean      // empty spine: use HTML manifest items in path order
+  scanArchive: boolean     // no/broken container.xml, or it names a missing OPF: scan for *.opf / *.xhtml
+  inferSpine: boolean      // no usable spine: use HTML manifest items in path order
   generateTOC: boolean     // empty TOC: derive one from heading blocks
   generateMetadata: boolean // missing title/cover: pull from the first document
 }
@@ -103,9 +104,9 @@ All thrown errors are `SpineError` instances with a stable `code`:
 | `empty_input` | zero-length input |
 | `invalid_zip` | not a zip archive (original error in `cause`) |
 | `missing_container` | no META-INF/container.xml (only thrown when `scanArchive` is off) |
-| `malformed_container` | container.xml unparseable even after sanitization |
-| `no_rootfile` | no OPF found anywhere |
-| `no_spine` | nothing readable to build a spine from |
+| `malformed_container` | container.xml unparseable even after sanitization (only thrown when `scanArchive` is off) |
+| `no_rootfile` | `rootfilePath` is not in the archive, or container.xml names no OPF and `scanArchive` is off |
+| `no_spine` | nothing readable: no reading order and no HTML documents to infer one from (not thrown when `inferSpine` is off) |
 | `drm_encrypted` | spine documents are DRM-encrypted |
 | `invalid_spec` | writer: the `EpubSpec` is malformed (missing title, no chapters, ...) |
 | `duplicate_href` | writer: two spec entries claim the same archive path |
@@ -203,6 +204,10 @@ internal link `href` values are already archive-relative
 `:` and `/` stay escaped), and the writer escapes them again. External URLs pass through untouched;
 `isExternalHref(href)` is the supported way to tell the two apart.
 (`parseXhtmlBlocks(source)` without a `baseHref` leaves references raw.)
+
+**Links are untrusted**: an external href is whatever the book says, including
+`javascript:`. Allow only the schemes you mean to support (`https:`, `http:`,
+`mailto:`) before putting one in a page.
 
 **Unmodeled content (defined behavior)**: MathML, SVG, and audio/video are
 not modeled — their text content (math identifiers/operators, SVG labels,
@@ -552,7 +557,7 @@ fails if an export is missing from this file).
 | `tokenize`, `walkHtml`, `TokenSink`, `TokenizeOptions` | the raw streaming tokenizer |
 | `posixClean`, `posixJoin`, `posixDir`, `resolvePath`, `isExternalHref`, `contentTypeFromHref` | href/path utilities (archive-path convention) |
 | `SpineError`, `SpineErrorCode`, `isSpineError` | typed errors |
-| `ErrEmptyInput`, `ErrInvalidZip`, `ErrMissingContainer`, `ErrNoRootfile`, `ErrMalformedOPF`, `ErrNoSpine` | prebuilt error instances (identity-comparable) |
+| `ErrEmptyInput`, `ErrInvalidZip`, `ErrMissingContainer`, `ErrNoRootfile`, `ErrMalformedOPF`, `ErrNoSpine` | prebuilt error instances. Most errors carry their own message and are not identical to these; test with `isSpineError(e, code)` |
 
 ### `@abfcode/spine/write`
 

@@ -41,6 +41,9 @@ export function parseXmlLenient(source: string): XmlTree {
 
   let root: XElement | null = null
   const stack: XElement[] = []
+  // How many open elements have each name, so a stray end tag is known to be
+  // one without searching the stack.
+  const open = new Map<string, number>()
 
   tokenize(
     source,
@@ -59,17 +62,22 @@ export function parseXmlLenient(source: string): XmlTree {
         } else {
           stack[stack.length - 1].children.push(el)
         }
-        if (!selfClosing && (stack.length > 0 || el === root)) stack.push(el)
+        if (!selfClosing && (stack.length > 0 || el === root)) {
+          stack.push(el)
+          open.set(name, (open.get(name) ?? 0) + 1)
+        }
       },
       endTag(name) {
-        for (let k = stack.length - 1; k >= 0; k--) {
-          if (stack[k].name === name) {
-            if (k !== stack.length - 1) errors.push(`mismatched end tag: ${name}`)
-            stack.length = k
-            return
-          }
+        if (!open.get(name)) {
+          errors.push(`stray end tag: ${name}`)
+          return
         }
-        errors.push(`stray end tag: ${name}`)
+        if (stack[stack.length - 1].name !== name) errors.push(`mismatched end tag: ${name}`)
+        for (;;) {
+          const closed = stack.pop()!.name
+          open.set(closed, open.get(closed)! - 1)
+          if (closed === name) return
+        }
       },
       text(data) {
         if (stack.length > 0) stack[stack.length - 1].textParts.push(data)
@@ -100,20 +108,26 @@ export function childrenByLocal(el: XElement, local: string): XElement[] {
   return el.children.filter((c) => c.local === local)
 }
 
+// Depth-first, `el` included. Not recursive: nesting depth is the document's
+// choice, and the call stack is not.
+function* walk(el: XElement): Generator<XElement, void, undefined> {
+  const pending = [el]
+  for (let e = pending.pop(); e; e = pending.pop()) {
+    yield e
+    for (let i = e.children.length - 1; i >= 0; i--) pending.push(e.children[i])
+  }
+}
+
 /** Depth-first descendants (including `el`) whose local name matches. */
 export function elementsByLocal(el: XElement, local: string): XElement[] {
   const out: XElement[] = []
-  const visit = (e: XElement) => {
-    if (e.local === local) out.push(e)
-    for (const c of e.children) visit(c)
-  }
-  visit(el)
+  for (const e of walk(el)) if (e.local === local) out.push(e)
   return out
 }
 
 /** Deep text content: direct text parts, then descendants'. */
 export function textOf(el: XElement): string {
-  let s = el.textParts.join('')
-  for (const c of el.children) s += textOf(c)
+  let s = ''
+  for (const e of walk(el)) s += e.textParts.join('')
   return s
 }

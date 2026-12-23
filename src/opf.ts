@@ -50,7 +50,8 @@ export function emptyMetadata(): Metadata {
     modified: '',
     collections: [],
     coverHref: '',
-    properties: {},
+    // keyed by names from the file, so `constructor` must not find anything
+    properties: Object.create(null) as Record<string, string[]>,
   }
 }
 

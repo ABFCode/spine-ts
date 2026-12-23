@@ -242,7 +242,7 @@ declare class Archive {
 
     private entryByCanonical;
 
-    private cache;
+    private textBytes;
     constructor(bytes: Uint8Array, maxInflatedBytes?: number);
     private entry;
     private key;
