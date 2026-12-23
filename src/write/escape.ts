@@ -2,6 +2,7 @@
 // XML-required characters — never named entities (EPUB3 XHTML forbids them
 // beyond the predefined five).
 import { SpineError } from '../errors'
+import { isExternalHref } from '../util'
 
 const XML_ATTRIBUTE = /^[A-Za-z_][A-Za-z0-9_.:-]*$/u
 const OWNED_PREFIXED_ATTRIBUTES = new Set(['epub:type', 'xml:lang', 'xml:space'])
@@ -37,4 +38,17 @@ export function attrs(pairs: [string, string | undefined][]): string {
     out += ` ${name}="${escapeAttr(value)}"`
   }
   return out
+}
+
+/**
+ * Escape the path of a canonical href for use in markup: the inverse of
+ * decodeHrefPath. Existing escapes and the fragment are kept as they are.
+ */
+export function encodeHref(href: string): string {
+  if (isExternalHref(href)) return href
+  const hash = href.indexOf('#')
+  const path = hash === -1 ? href : href.slice(0, hash)
+  const encoded = path.replace(/%(?![0-9a-f]{2})|[\u0000-\u0020"<>\\^`{|}\u007f]/gi, (c) =>
+    '%' + c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0'))
+  return hash === -1 ? encoded : encoded + href.slice(hash)
 }

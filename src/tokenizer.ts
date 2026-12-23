@@ -27,6 +27,12 @@ const RAWTEXT = new Set(['script', 'style', 'xmp', 'iframe', 'noembed', 'noframe
 // RCDATA: no tags, but character references apply.
 const RCDATA = new Set(['title', 'textarea'])
 
+// Case-insensitive end-tag finders, searched against the ORIGINAL source.
+// Offsets from `source.toLowerCase()` are not valid in `source`: 'İ' (U+0130)
+// lowercases to two code units, shifting everything after it. Without the `u`
+// flag, `i` never folds a non-ASCII character onto an ASCII one.
+const RAW_END = new Map([...RAWTEXT, ...RCDATA].map((name) => [name, new RegExp('</' + name, 'gi')]))
+
 const NUL = String.fromCharCode(0)
 const REPLACEMENT = String.fromCharCode(0xfffd)
 
@@ -197,13 +203,11 @@ export function tokenize(source: string, sink: TokenSink, opts?: TokenizeOptions
 
   function readRawContent(from: number, name: string, decode: boolean): number {
     // scan for </name followed by whitespace, '/', or '>'
-    const needle = '</' + name
-    let j = from
-    const lower = source.toLowerCase()
-    while (j < n) {
-      const at = lower.indexOf(needle, j)
-      if (at === -1) break
-      const after = at + needle.length
+    const endTag = RAW_END.get(name)!
+    endTag.lastIndex = from
+    for (let m = endTag.exec(source); m; m = endTag.exec(source)) {
+      const at = m.index
+      const after = endTag.lastIndex
       const c = after < n ? source.charCodeAt(after) : -1
       if (c === -1 || isWs(c) || c === 47 || c === 62) {
         emitText(source.slice(from, at), decode)
@@ -211,7 +215,6 @@ export function tokenize(source: string, sink: TokenSink, opts?: TokenizeOptions
         sink.endTag(name)
         return gt === -1 ? n : gt + 1
       }
-      j = at + 1
     }
     emitText(source.slice(from), decode)
     return n

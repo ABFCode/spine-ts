@@ -4,8 +4,7 @@ import { Archive } from './container'
 import { parseOpf, type OpfData } from './opf'
 import { walkHtml } from './tokenizer'
 import { collapseWhitespace } from './xhtml'
-import { posixClean } from './util'
-import { stableId } from './util'
+import { canonicalEntryPath, stableId } from './util'
 import type { ManifestItem, SpineItem } from './types'
 
 export function scoreOpf(data: OpfData | null): number {
@@ -60,7 +59,7 @@ export function fallbackManifestFromArchive(archive: Archive): Map<string, Manif
     })
     .sort()
   for (const p of paths) {
-    const clean = posixClean(p.replace(/^\//, ''))
+    const clean = canonicalEntryPath(p)
     const id = 'item_' + stableId(clean)
     items.set(id, {
       id,

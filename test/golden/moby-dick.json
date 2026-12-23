@@ -20,7 +20,7 @@
       "CHAPTER 2. The Carpet-Bag.",
       "CHAPTER 3. The Spouter-Inn."
     ],
-    "textSha1": "2b29d8a22aefbd0386b898327119795113ded821"
+    "textSha1": "f7116d5df2a182e887a15cac4fda2631be9d7f4c"
   },
   "warnings": [],
   "spineLength": 28,
@@ -756,8 +756,8 @@
       "href": "OEBPS/8047383309311746791_2701-h-26.htm.html#pg-footer-heading"
     }
   ],
-  "chunkCount": 2817,
-  "fullTextSha1": "2b29d8a22aefbd0386b898327119795113ded821",
+  "chunkCount": 2879,
+  "fullTextSha1": "f7116d5df2a182e887a15cac4fda2631be9d7f4c",
   "sections": [
     {
       "href": "OEBPS/wrap0000.html",
@@ -770,15 +770,15 @@
     },
     {
       "href": "OEBPS/8047383309311746791_2701-h-0.htm.html",
-      "blockCount": 241,
+      "blockCount": 255,
       "kinds": {
         "heading": 8,
-        "paragraph": 89,
+        "paragraph": 103,
         "hr": 2,
         "blockquote": 141,
         "table": 1
       },
-      "textSha1": "634d8ca453d859d1745d2ce2d3ebf0c04c5dc8b9",
+      "textSha1": "ebd96aebc7171fdc06cbcf21b5157ec77ffe2bc9",
       "sample": "The Project Gutenberg eBook of Moby Dick; Or, The Whale\n\nThis eBook is for the use of anyone anywher"
     },
     {
@@ -793,12 +793,12 @@
     },
     {
       "href": "OEBPS/8047383309311746791_2701-h-2.htm.html",
-      "blockCount": 82,
+      "blockCount": 83,
       "kinds": {
-        "paragraph": 76,
+        "paragraph": 77,
         "heading": 6
       },
-      "textSha1": "495be50f65dc85ce53c8aaf5e0f94fbf11f84495",
+      "textSha1": "3e1aec7bb51edd0c129a1851593cc7da19989156",
       "sample": "CHAPTER 4. The Counterpane.\n\nUpon waking next morning about daylight, I found Queequeg’s arm thrown "
     },
     {
@@ -823,12 +823,12 @@
     },
     {
       "href": "OEBPS/8047383309311746791_2701-h-5.htm.html",
-      "blockCount": 95,
+      "blockCount": 96,
       "kinds": {
-        "paragraph": 88,
+        "paragraph": 89,
         "heading": 7
       },
-      "textSha1": "5ec74f2681d86c4a17634abc3f9cf361a073d566",
+      "textSha1": "119315e5a5c32101817eba8c11a80d5549799b52",
       "sample": "CHAPTER 22. Merry Christmas.\n\nAt length, towards noon, upon the final dismissal of the ship’s rigger"
     },
     {
@@ -843,32 +843,32 @@
     },
     {
       "href": "OEBPS/8047383309311746791_2701-h-7.htm.html",
-      "blockCount": 93,
+      "blockCount": 94,
       "kinds": {
-        "paragraph": 89,
+        "paragraph": 90,
         "heading": 4
       },
-      "textSha1": "37c0c0597a3b8aa82d6336966eec27b1d5f3099b",
+      "textSha1": "6cbc166dcdf8ec2d348930c6032e90d10ca10b77",
       "sample": "CHAPTER 33. The Specksnyder.\n\nConcerning the officers of the whale-craft, this seems as good a place"
     },
     {
       "href": "OEBPS/8047383309311746791_2701-h-8.htm.html",
-      "blockCount": 135,
+      "blockCount": 138,
       "kinds": {
-        "paragraph": 129,
+        "paragraph": 132,
         "heading": 6
       },
-      "textSha1": "0d47820b1512aa576657288015d7fa3ddd5e6f44",
+      "textSha1": "3988eb47bba8e37710a89db1b12167816580caf7",
       "sample": "CHAPTER 37. Sunset.\n\nThe cabin; by the stern windows; Ahab sitting alone, and gazing out.\n\nI leave a"
     },
     {
       "href": "OEBPS/8047383309311746791_2701-h-9.htm.html",
-      "blockCount": 84,
+      "blockCount": 85,
       "kinds": {
-        "paragraph": 79,
+        "paragraph": 80,
         "heading": 5
       },
-      "textSha1": "5c1c1397ce526c7f4bb7c37be8bdbb199d56a2fa",
+      "textSha1": "130c900c6e7939ef8e64364a47ac1c0cf4e93f08",
       "sample": "CHAPTER 43. Hark!\n\n“HIST! Did you hear that noise, Cabaco?”\n\nIt was the middle-watch: a fair moonlig"
     },
     {
@@ -993,12 +993,12 @@
     },
     {
       "href": "OEBPS/8047383309311746791_2701-h-22.htm.html",
-      "blockCount": 140,
+      "blockCount": 141,
       "kinds": {
-        "paragraph": 133,
+        "paragraph": 134,
         "heading": 7
       },
-      "textSha1": "03ae1b7a986684d47f068013f81921ba43d1790a",
+      "textSha1": "1c33b63f75e17b28a62679eb9e277c02f567f52c",
       "sample": "CHAPTER 113. The Forge.\n\nWith matted beard, and swathed in a bristling shark-skin apron, about mid-d"
     },
     {
@@ -1033,13 +1033,14 @@
     },
     {
       "href": "OEBPS/8047383309311746791_2701-h-26.htm.html",
-      "blockCount": 13,
+      "blockCount": 56,
       "kinds": {
-        "paragraph": 6,
+        "paragraph": 48,
         "heading": 3,
+        "blockquote": 1,
         "list_item": 4
       },
-      "textSha1": "884fb653f17069ba44568b11db4997100ff6bba5",
+      "textSha1": "57f6f03fe81143dffdb9bbf28aa74aa1dfef22bb",
       "sample": "Epilogue\n\n“AND I ONLY AM ESCAPED ALONE TO TELL THEE” Job.\n\nThe drama’s done. Why then here does any "
     }
   ]

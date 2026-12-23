@@ -2,6 +2,34 @@
 
 ## Unreleased
 
+### Fixed
+
+Content that was silently lost, joined, or attributed to the wrong chapter.
+Extracted text and block counts change for most books; re-parse stored output.
+
+- Percent-encoded hrefs now resolve. A chapter or image referenced as
+  `Chapter%201.xhtml` and stored as `Chapter 1.xhtml` came out empty or
+  missing, and DRM on such a chapter went undetected. Archive paths in parsed
+  output are decoded; the writer escapes them in markup.
+- A `İ` in a document's `<title>` no longer swallows the rest of the chapter.
+- Block-level elements without a block kind of their own (`div`, `dt`, `dd`,
+  `section`, …), nested lists, and quotes now end the text before them:
+  `<div>One.</div><div>Two.</div>` was `One.Two.`.
+- Blocks inside a table cell, caption, or heading are separated by a line break
+  instead of being joined, and no longer split the table.
+- An `id` names the content that follows it. In books with text in `<div>`s,
+  that text could land in the next chapter.
+- `<li><p>…</p></li>` is one list item; it was an empty item plus a paragraph,
+  which left popup footnotes blank.
+- Table captions are included in extracted text and in rewritten documents.
+- Code listings and quotes inside a `<figure>` are blocks, not caption text, and
+  a `<figcaption>` outside any figure no longer absorbs the rest of the document.
+
+### Added
+
+- An independent text oracle: every fixture, and randomly nested markup, must
+  yield the same lines as a DOM reading that shares no code with the parser.
+
 ### Changed
 
 - Reduced private-repository GitHub Actions usage: pull requests now run the

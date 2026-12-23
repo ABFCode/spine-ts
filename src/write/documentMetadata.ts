@@ -2,7 +2,7 @@
 // preserves the parser bundle boundary while bookToSpec can still recover
 // attachment metadata before rebuilding a document through the Block model.
 import { walkHtml } from '../tokenizer'
-import { isExternalHref, posixClean, posixDir, resolvePath } from '../util'
+import { isExternalHref, posixDir, resolvePath } from '../util'
 
 export interface DocumentMetadata {
   language?: string
@@ -232,11 +232,9 @@ export function extractDocumentMetadata(source: string, baseHref = ''): Document
         return href
       }
     }
-    if (href.startsWith('/')) return posixClean(href.slice(1))
+    if (href.startsWith('/')) return resolvePath('', href)
     if (!documentBase) return baseHref ? resolvePath(baseDir, href) : href
-    const resolvedBase = documentBase.startsWith('/')
-      ? posixClean(documentBase.slice(1))
-      : resolvePath(baseDir, documentBase)
+    const resolvedBase = resolvePath(documentBase.startsWith('/') ? '' : baseDir, documentBase)
     const effectiveDir = documentBase.endsWith('/') ? resolvedBase : posixDir(resolvedBase)
     return resolvePath(effectiveDir, href)
   }

@@ -20,7 +20,7 @@
       "Chapter 1",
       "Chapter 2"
     ],
-    "textSha1": "4b14c1e9bbff92d7e4aa4c129fb353d1d06f3736"
+    "textSha1": "e3ce7de106f32a43abb51cfa138acbe810be0289"
   },
   "warnings": [],
   "spineLength": 31,
@@ -186,8 +186,8 @@
       "href": "OEBPS/8687221241995638950_84-h-29.htm.html#pg-footer-heading"
     }
   ],
-  "chunkCount": 811,
-  "fullTextSha1": "4b14c1e9bbff92d7e4aa4c129fb353d1d06f3736",
+  "chunkCount": 855,
+  "fullTextSha1": "e3ce7de106f32a43abb51cfa138acbe810be0289",
   "sections": [
     {
       "href": "OEBPS/wrap0000.html",
@@ -200,13 +200,13 @@
     },
     {
       "href": "OEBPS/8687221241995638950_84-h-0.htm.html",
-      "blockCount": 12,
+      "blockCount": 14,
       "kinds": {
         "heading": 4,
-        "paragraph": 7,
+        "paragraph": 9,
         "hr": 1
       },
-      "textSha1": "85deee23e582c0b773c356a12e453bb7ee650a30",
+      "textSha1": "42de4de8ff23da548c52f8609ee6de2aa7507979",
       "sample": "The Project Gutenberg eBook of Frankenstein; or, the modern prometheus\n\nThis eBook is for the use of"
     },
     {
@@ -491,13 +491,14 @@
     },
     {
       "href": "OEBPS/8687221241995638950_84-h-29.htm.html",
-      "blockCount": 91,
+      "blockCount": 134,
       "kinds": {
         "heading": 2,
-        "paragraph": 85,
+        "paragraph": 127,
+        "blockquote": 1,
         "list_item": 4
       },
-      "textSha1": "f276087a04d7ffb7bf37f90054d6e571e9591943",
+      "textSha1": "96b9f4a5f20404e1fcc4a6dbb73ec259cfc23ad4",
       "sample": "Chapter 24\n\nMy present situation was one in which all voluntary thought was swallowed up and lost. I"
     }
   ]

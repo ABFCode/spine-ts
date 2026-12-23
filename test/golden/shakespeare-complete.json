@@ -20,7 +20,7 @@
       "SCENE: Partly in France, and partly in Tuscany.",
       "ACT I"
     ],
-    "textSha1": "d8cb49865660ef619b86266bfc2891692f5cedca"
+    "textSha1": "415c766b6e24cddce8ef493be4582567791b5dd1"
   },
   "warnings": [],
   "spineLength": 279,
@@ -5871,8 +5871,8 @@
       "href": "OEBPS/4346578504460111725_100-h-277.htm.html#pg-footer-heading"
     }
   ],
-  "chunkCount": 40622,
-  "fullTextSha1": "d8cb49865660ef619b86266bfc2891692f5cedca",
+  "chunkCount": 40666,
+  "fullTextSha1": "415c766b6e24cddce8ef493be4582567791b5dd1",
   "sections": [
     {
       "href": "OEBPS/wrap0000.html",
@@ -5885,13 +5885,13 @@
     },
     {
       "href": "OEBPS/4346578504460111725_100-h-0.htm.html",
-      "blockCount": 10,
+      "blockCount": 12,
       "kinds": {
         "heading": 3,
-        "paragraph": 6,
+        "paragraph": 8,
         "hr": 1
       },
-      "textSha1": "6b4bd4d6c4f19acf51939a32f24e9a0f056a80ec",
+      "textSha1": "5df771e74702f4131ed13c4f934acb80bd0d9760",
       "sample": "The Project Gutenberg eBook of The Complete Works of William Shakespeare\n\nThis eBook is for the use "
     },
     {
@@ -8723,14 +8723,15 @@
     },
     {
       "href": "OEBPS/4346578504460111725_100-h-277.htm.html",
-      "blockCount": 8,
+      "blockCount": 51,
       "kinds": {
-        "paragraph": 3,
+        "paragraph": 45,
         "heading": 1,
+        "blockquote": 1,
         "list_item": 4
       },
-      "textSha1": "810a50202a63de585f1726a18d2f92c874d48b02",
-      "sample": "*** END OF THE PROJECT GUTENBERG EBOOK THE COMPLETE WORKS OF WILLIAM SHAKESPEARE *** Updated edition"
+      "textSha1": "72899c97cefb533b580226c1f623b941cfef7643",
+      "sample": "*** END OF THE PROJECT GUTENBERG EBOOK THE COMPLETE WORKS OF WILLIAM SHAKESPEARE ***\n\nUpdated editio"
     }
   ]
 }

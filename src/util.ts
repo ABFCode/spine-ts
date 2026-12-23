@@ -53,14 +53,49 @@ export function isExternalHref(href: string): boolean {
   return SCHEME_RE.test(href)
 }
 
-/** Port of resolvePath(base, href) — resolves an href against a base dir, keeping any #fragment. */
+/**
+ * Percent-decode the path of an internal href, so `my%20pic.png` names the
+ * archive entry `my pic.png`. Escaped `#`, `?`, `:` and `/` stay escaped:
+ * decoding them would change how the resulting href string itself parses
+ * (`%23` would start a fragment, `javascript%3A` would become a scheme).
+ * Invalid escapes leave the path as written.
+ */
+export function decodeHrefPath(path: string): string {
+  if (!path.includes('%')) return path
+  try {
+    return path
+      .split(/(%23|%3f|%3a|%2f)/i)
+      .map((part, i) => (i % 2 === 1 ? part.toUpperCase() : decodeURIComponent(part)))
+      .join('')
+  } catch {
+    return path
+  }
+}
+
+/** The canonical (href-form) path of an archive entry name; see decodeHrefPath. */
+export function canonicalEntryPath(name: string): string {
+  const escaped = name.replace(/[#?:]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase())
+  return posixClean(decodeHrefPath(escaped.replace(/^\//, '')))
+}
+
+/** Fragment as an element id: hrefs escape it, `id` attributes do not. */
+export function decodeFragment(fragment: string): string {
+  if (!fragment.includes('%')) return fragment
+  try {
+    return decodeURIComponent(fragment)
+  } catch {
+    return fragment
+  }
+}
+
+/** Port of resolvePath(base, href) — resolves an href against a base dir, percent-decoding its path and keeping any #fragment. */
 export function resolvePath(base: string, href: string): string {
   if (href === '') return ''
   if (isExternalHref(href)) return href
   const hashIdx = href.indexOf('#')
   let ref = hashIdx === -1 ? href : href.slice(0, hashIdx)
   const frag = hashIdx === -1 ? '' : href.slice(hashIdx)
-  ref = ref.replace(/^\//, '')
+  ref = decodeHrefPath(ref).replace(/^\//, '')
   if (base === '.' || base === '/') base = ''
   if (base === '') return ref === '' ? frag : posixClean(ref) + frag
   if (ref === '') return posixClean(base) + frag

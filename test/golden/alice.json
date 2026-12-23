@@ -20,7 +20,7 @@
       "CHAPTER V. Advice from a Caterpillar",
       "CHAPTER VI. Pig and Pepper"
     ],
-    "textSha1": "ec05996896c38084b658fb404bf0c7f313237685"
+    "textSha1": "c2a117f810d1812f69d3b9a12ae966154f7e567a"
   },
   "warnings": [],
   "spineLength": 15,
@@ -106,8 +106,8 @@
       "href": "OEBPS/229714655232534212_11-h-13.htm.html#pg-footer-heading"
     }
   ],
-  "chunkCount": 808,
-  "fullTextSha1": "ec05996896c38084b658fb404bf0c7f313237685",
+  "chunkCount": 854,
+  "fullTextSha1": "c2a117f810d1812f69d3b9a12ae966154f7e567a",
   "sections": [
     {
       "href": "OEBPS/wrap0000.html",
@@ -120,14 +120,14 @@
     },
     {
       "href": "OEBPS/229714655232534212_11-h-0.htm.html",
-      "blockCount": 13,
+      "blockCount": 14,
       "kinds": {
         "heading": 5,
-        "paragraph": 6,
+        "paragraph": 7,
         "hr": 1,
         "table": 1
       },
-      "textSha1": "3a320f7956bd4c4d7b81d8af776b1459f183abd1",
+      "textSha1": "a868dfc72b55b122ef8513fd682c18cc1982ebe3",
       "sample": "The Project Gutenberg eBook of Alice's Adventures in Wonderland\n\nThis ebook is for the use of anyone"
     },
     {
@@ -142,22 +142,22 @@
     },
     {
       "href": "OEBPS/229714655232534212_11-h-2.htm.html",
-      "blockCount": 25,
+      "blockCount": 26,
       "kinds": {
         "heading": 1,
-        "paragraph": 24
+        "paragraph": 25
       },
-      "textSha1": "59f4c9de2e48926f65231a79fbff70e081e94897",
+      "textSha1": "2d271a66f3d79da01b88c6589a4346271f0c3658",
       "sample": "CHAPTER II.\nThe Pool of Tears\n\n“Curiouser and curiouser!” cried Alice (she was so much surprised, th"
     },
     {
       "href": "OEBPS/229714655232534212_11-h-3.htm.html",
-      "blockCount": 48,
+      "blockCount": 49,
       "kinds": {
         "heading": 1,
-        "paragraph": 47
+        "paragraph": 48
       },
-      "textSha1": "3c840032f41e66242f2eb885b7cb11bd6af9ddde",
+      "textSha1": "a3c358ae99bbad80c8b140c3c7b6517c891827a9",
       "sample": "CHAPTER III.\nA Caucus-Race and a Long Tale\n\nThey were indeed a queer-looking party that assembled on"
     },
     {
@@ -253,14 +253,15 @@
     },
     {
       "href": "OEBPS/229714655232534212_11-h-13.htm.html",
-      "blockCount": 8,
+      "blockCount": 51,
       "kinds": {
-        "paragraph": 3,
+        "paragraph": 45,
         "heading": 1,
+        "blockquote": 1,
         "list_item": 4
       },
-      "textSha1": "2301de7deb5cb90745eb82bf944827d534183db8",
-      "sample": "*** END OF THE PROJECT GUTENBERG EBOOK ALICE'S ADVENTURES IN WONDERLAND *** Updated editions will re"
+      "textSha1": "3da96726bb32a18a15bb9c0671344a662005603f",
+      "sample": "*** END OF THE PROJECT GUTENBERG EBOOK ALICE'S ADVENTURES IN WONDERLAND ***\n\nUpdated editions will r"
     }
   ]
 }

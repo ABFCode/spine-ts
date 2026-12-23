@@ -238,8 +238,11 @@ declare class Archive {
 
     private entryByClean;
 
+    private entryByCanonical;
+
     private cache;
     constructor(bytes: Uint8Array, maxInflatedBytes?: number);
+    private entry;
     private key;
     has(p: string): boolean;
     bytes(p: string): Uint8Array<ArrayBuffer> | undefined;

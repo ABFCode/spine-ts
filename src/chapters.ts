@@ -8,7 +8,7 @@
 // - 'spine': one chapter per spine document.
 import { blocksToText, blockToText, resolveTextOptions } from './chunk'
 import { flattenToc } from './toc'
-import { isExternalHref, posixClean, posixExt, splitHrefAnchor } from './util'
+import { decodeFragment, isExternalHref, posixClean, posixExt, splitHrefAnchor } from './util'
 import type {
   Block,
   Chapter,
@@ -129,7 +129,7 @@ function tocCutPoints(src: ChapterSource, maxDepth: number): CutPoint[] {
 
   // id -> blockIndex maps, built lazily per spine item.
   const anchorCache = new Map<number, Map<string, number>>()
-  const anchorBlock = (si: number, id: string): number => {
+  const anchorBlock = (si: number, id: string): number | undefined => {
     let map = anchorCache.get(si)
     if (!map) {
       map = new Map<string, number>()
@@ -140,7 +140,7 @@ function tocCutPoints(src: ChapterSource, maxDepth: number): CutPoint[] {
       })
       anchorCache.set(si, map)
     }
-    return map.get(id) ?? 0
+    return map.get(id)
   }
 
   const points = new Map<string, CutPoint>()
@@ -151,7 +151,7 @@ function tocCutPoints(src: ChapterSource, maxDepth: number): CutPoint[] {
     const si = byHref.get(base)
     if (si === undefined) continue
     const frag = splitHrefAnchor(item.href)[1]
-    const bi = frag ? anchorBlock(si, frag) : 0
+    const bi = frag ? anchorBlock(si, frag) ?? anchorBlock(si, decodeFragment(frag)) ?? 0 : 0
     const key = `${si}:${bi}`
     const existing = points.get(key)
     // Duplicate targets keep the SHALLOWEST entry: when a deep subsection

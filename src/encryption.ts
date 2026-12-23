@@ -3,7 +3,7 @@
 // affect content parsing. Real DRM encrypts spine documents, which makes the
 // book unreadable — that case must fail loudly, not produce garbage.
 import { parseXmlLenient, elementsByLocal, attr } from './minidom'
-import { posixClean } from './util'
+import { decodeHrefPath, posixClean } from './util'
 import type { Archive } from './container'
 
 export const ENCRYPTION_PATH = 'META-INF/encryption.xml'
@@ -36,13 +36,7 @@ export function parseEncryption(archive: Archive): EncryptedEntry[] {
       .map((el) => attr(el, 'URI'))
       .find((v) => v !== '') ?? ''
     if (uri) {
-      let decoded = uri
-      try {
-        decoded = decodeURIComponent(uri)
-      } catch {
-        // keep the raw URI when percent-decoding fails
-      }
-      out.push({ uri: posixClean(decoded.replace(/^\//, '')), algorithm })
+      out.push({ uri: posixClean(decodeHrefPath(uri).replace(/^\//, '')), algorithm })
     }
   }
   return out

@@ -197,7 +197,9 @@ becomes a `'\n'` text inline.
 **Resolved references**: when blocks come from a `Book`, image `src` and
 internal link `href` values are already archive-relative
 (`OEBPS/images/map.png`, `OEBPS/text/ch2.xhtml#s2`) — pass them straight to
-`openResource()` / `resolveAnchor()`. External URLs pass through untouched;
+`openResource()` / `resolveAnchor()`. Paths are percent-decoded: a source
+`my%20pic.png` reads as `my pic.png`, the archive entry's name (only `#`, `?`,
+`:` and `/` stay escaped), and the writer escapes them again. External URLs pass through untouched;
 `isExternalHref(href)` is the supported way to tell the two apart.
 (`parseXhtmlBlocks(source)` without a `baseHref` leaves references raw.)
 
@@ -220,7 +222,14 @@ books (manga, Arabic, Hebrew), `'ltr'` when declared, `'default'` otherwise.
 **Cache invalidation**: the package exports `VERSION`; store it alongside
 parsed output and re-parse when it changes.
 
-Nested tables attach to the containing cell (`cell.tables`). `colspan` /
+**Block boundaries**: every block-level element (`div`, `dt`, `dd`, `section`,
+…) ends the text before it, so text in adjacent containers is never joined.
+Where the model holds a single run — a cell, caption, heading, or `<pre>` —
+the boundary becomes a `'\n'` text inline, like `<br>`. The first paragraph of
+`<li><p>…</p></li>` is the list item itself; later ones are paragraphs.
+
+A table's `<caption>` is the table block's `inlines`, and leads its extracted
+text. Nested tables attach to the containing cell (`cell.tables`). `colspan` /
 `rowspan` are set only when > 1.
 
 **Element attributes (opt-in)**: with `parse(bytes, { blockAttributes: true })`,
