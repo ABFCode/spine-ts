@@ -4,12 +4,10 @@ import { contentTypeFromHref } from '../util'
 import { metaValue } from './model'
 import type { ResolvedSpec, WriteMetaValue, WritePerson } from './model'
 
-// The OPF, nav, and NCX live at the archive ROOT so manifest/nav hrefs are
+// The OPF lives at the archive ROOT so manifest hrefs are
 // archive-root-relative — exactly the convention of spec hrefs and of the
 // paths the parser emits. No path translation anywhere.
 export const OPF_PATH = 'content.opf'
-export const NAV_HREF = 'nav.xhtml'
-export const NCX_HREF = 'toc.ncx'
 
 function person(p: string | WritePerson): WritePerson {
   return typeof p === 'string' ? { name: p } : p
@@ -148,9 +146,9 @@ export function buildOpf(spec: ResolvedSpec): string {
 
   // ── manifest ──
   const manifest: string[] = []
-  if (!epub2) manifest.push(`<item id="nav" href="${NAV_HREF}" media-type="application/xhtml+xml" properties="nav"/>`)
+  if (!epub2) manifest.push(`<item id="nav" href="${escapeAttr(encodeHref(spec.navHref))}" media-type="application/xhtml+xml" properties="nav"/>`)
   if (spec.target !== 'epub3') {
-    manifest.push(`<item id="ncx" href="${NCX_HREF}" media-type="application/x-dtbncx+xml"/>`)
+    manifest.push(`<item id="ncx" href="${escapeAttr(encodeHref(spec.ncxHref))}" media-type="application/x-dtbncx+xml"/>`)
   }
   const idByHref = new Map<string, string>()
   spec.chapters.forEach((ch, i) => idByHref.set(ch.href, `ch${i + 1}`))
@@ -174,7 +172,7 @@ export function buildOpf(spec: ResolvedSpec): string {
         ? ` properties="${escapeAttr(ch.manifestProperties.join(' '))}"`
         : ''
     manifest.push(
-      `<item id="ch${i + 1}" href="${escapeAttr(encodeHref(ch.href))}" media-type="application/xhtml+xml"${propAttr}${relationshipAttrs(ch)}/>`,
+      `<item id="ch${i + 1}" href="${escapeAttr(encodeHref(ch.href))}" media-type="${escapeAttr(ch.mediaType)}"${propAttr}${relationshipAttrs(ch)}/>`,
     )
   })
   spec.resources.forEach((r, i) => {

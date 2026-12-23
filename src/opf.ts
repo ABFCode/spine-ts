@@ -17,6 +17,8 @@ export interface OpfData {
   spine: SpineItem[]
   spineToc: string
   coverId: string
+  /** Value of the dc:identifier the package names as its unique-identifier. */
+  uniqueIdentifier: string
   version: string
   /** Raw EPUB3 package `prefix` declaration. */
   packagePrefix: string
@@ -93,6 +95,7 @@ export function parseOpf(
     spine,
     spineToc: '',
     coverId: '',
+    uniqueIdentifier: '',
     version: '',
     packagePrefix: '',
     packageLanguage: '',
@@ -249,6 +252,9 @@ export function parseOpf(
       }
     }
   }
+
+  const uniqueId = attr(pkg, 'unique-identifier').trim()
+  data.uniqueIdentifier = (uniqueId && identifierTargets.get(uniqueId)?.value) || ''
 
   // ---- manifest ----
   const manifestEl = childByLocal(pkg, 'manifest')

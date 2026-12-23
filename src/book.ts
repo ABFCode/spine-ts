@@ -95,6 +95,9 @@ export class Book {
   anchors = new Map<string, AnchorRef>()
   rootfilePath = ''
   basePath = ''
+  /** The identifier the package declares as its own ('' when it names none);
+   *  other entries of `metadata.identifiers` may be ISBNs and the like. */
+  uniqueIdentifier = ''
   /** Raw OPF package version, such as `2.0` or `3.0`. */
   packageVersion = ''
   /** Raw EPUB3 package `prefix` declaration. */
@@ -426,6 +429,7 @@ export function parse(bytes: Uint8Array, opts?: Partial<Config>): Book {
       spine: [],
       spineToc: '',
       coverId: '',
+      uniqueIdentifier: '',
       version: '',
       packagePrefix: '',
       packageLanguage: '',
@@ -439,6 +443,7 @@ export function parse(bytes: Uint8Array, opts?: Partial<Config>): Book {
   book.metadata = opf.metadata
   book.manifest = opf.manifest
   book.spine = opf.spine
+  book.uniqueIdentifier = opf.uniqueIdentifier
   book.packageVersion = opf.version
   book.packagePrefix = opf.packagePrefix
   book.packageLanguage = opf.packageLanguage
@@ -475,6 +480,19 @@ export function parse(bytes: Uint8Array, opts?: Partial<Config>): Book {
       book.pageList = nav.pageList
     } catch (e) {
       book.warn('toc', String(e), tocPath)
+    }
+  }
+  // An NCX holds no landmarks or page list; the EPUB3 nav beside it may, and
+  // also stands in for an NCX that is missing or empty.
+  const navPath = [...book.manifest.values()].find((i) => i.properties.includes('nav'))?.path
+  if (navPath && navPath !== tocPath) {
+    try {
+      const nav = parseToc(archive, navPath, (c, m, p) => book.warn(c, m, p))
+      if (book.toc.length === 0) book.toc = nav.toc
+      book.landmarks = nav.landmarks
+      book.pageList = nav.pageList
+    } catch (e) {
+      book.warn('toc', String(e), navPath)
     }
   }
   if (book.toc.length === 0 && cfg.fallbacks.generateTOC) {

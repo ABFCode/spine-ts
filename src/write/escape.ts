@@ -4,17 +4,25 @@
 import { SpineError } from '../errors'
 import { isExternalHref } from '../util'
 
-const XML_ATTRIBUTE = /^[A-Za-z_][A-Za-z0-9_.:-]*$/u
+export const XML_ATTRIBUTE = /^[A-Za-z_][A-Za-z0-9_.:-]*$/u
 const OWNED_PREFIXED_ATTRIBUTES = new Set(['epub:type', 'xml:lang', 'xml:space'])
 
+// Characters XML 1.0 cannot contain in any form, escaped or not. One of them
+// makes the whole document unreadable, and none of them is visible text.
+const ILLEGAL_XML = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g
+
+export function stripIllegalXml(s: string): string {
+  return s.replace(ILLEGAL_XML, '')
+}
+
 export function escapeText(s: string): string {
-  if (!/[&<>]/.test(s)) return s
-  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  if (!/[&<>\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/.test(s)) return s
+  return stripIllegalXml(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 }
 
 export function escapeAttr(s: string): string {
-  if (!/[&<>"]/.test(s)) return s
-  return s
+  if (!/[&<>"\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/.test(s)) return s
+  return stripIllegalXml(s)
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')

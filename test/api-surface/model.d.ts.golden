@@ -103,6 +103,8 @@ export interface ChapterSpec {
     content: ChapterContent;
 
     href?: string;
+
+    mediaType?: string;
     language?: string;
     dir?: 'ltr' | 'rtl' | 'auto';
 
@@ -201,6 +203,8 @@ export interface EpubSpec {
     toc?: TocEntrySpec[];
     landmarks?: TocEntrySpec[];
     pageList?: TocEntrySpec[];
+
+    navHref?: string;
 
     packagePrefix?: string;
 

@@ -1,7 +1,7 @@
 // Orchestration: EpubSpec -> Uint8Array (a valid EPUB3 archive).
 import { zipSync, strToU8, type Zippable, type ZipOptions } from 'fflate'
-import { blocksToXhtml, textToParagraphBlocks } from './xhtmlWriter'
-import { buildOpf, OPF_PATH, NAV_HREF, NCX_HREF } from './opfWriter'
+import { blockInlines, blocksToXhtml, textToParagraphBlocks } from './xhtmlWriter'
+import { buildOpf, OPF_PATH } from './opfWriter'
 import { buildTocEntries, buildNavDoc, buildNcx } from './navWriter'
 import { resolveSpec, type EpubSpec, type ResolvedChapter } from './model'
 import { parseXhtmlBlocks } from '../xhtml'
@@ -91,21 +91,23 @@ export function writeEpub(input: EpubSpec): Uint8Array<ArrayBuffer> {
     spec.warn('toc', 'no TOC entries (all chapters excluded); readers will show an empty contents list')
   }
 
-  // referenced-image sanity: warn when Block content references an image
-  // that is neither a supplied resource nor external
+  // Block references that lead nowhere: readers show a broken image or a dead
+  // link, and a chapter removed from a parsed book leaves both behind.
   const resourceHrefs = new Set(spec.resources.map((r) => r.href))
+  const linkable = new Set([...resourceHrefs, ...spec.chapters.map((c) => c.href), spec.navHref])
   for (const ch of spec.chapters) {
-    const blocks = chapterBlocks(ch)
-    if (!blocks) continue
-    for (const b of blocks) {
-      for (const inline of [...(b.inlines ?? []), ...(b.figure?.images ?? [])]) {
-        if (inline.kind !== 'image') continue
-        const src = inline.src ?? ''
-        if (src === '' || isExternalHref(src)) continue
-        if (!resourceHrefs.has(src)) {
-          spec.warn('resource', `image ${src} referenced by "${ch.title}" is not among resources`, ch.href)
-        }
+    const dead = new Set<string>()
+    for (const inline of blockInlines(chapterBlocks(ch) ?? [])) {
+      const src = inline.kind === 'image' ? (inline.src ?? '') : ''
+      if (src !== '' && !isExternalHref(src) && !resourceHrefs.has(src)) {
+        spec.warn('resource', `image ${src} referenced by "${ch.title}" is not among resources`, ch.href)
       }
+      const href = inline.href ?? ''
+      const path = href.split(/[?#]/u)[0]
+      if (path !== '' && !isExternalHref(href) && !linkable.has(path)) dead.add(path)
+    }
+    for (const path of dead) {
+      spec.warn('content', `"${ch.title}" links to ${path}, which is not in the book`, ch.href)
     }
   }
 
@@ -126,10 +128,10 @@ export function writeEpub(input: EpubSpec): Uint8Array<ArrayBuffer> {
   }
   files[OPF_PATH] = entry(strToU8(buildOpf(spec)))
   if (spec.target !== 'epub2') {
-    files[NAV_HREF] = entry(strToU8(buildNavDoc(spec, toc)))
+    files[entryName(spec.navHref)] = entry(strToU8(buildNavDoc(spec, toc)))
   }
   if (spec.target !== 'epub3') {
-    files[NCX_HREF] = entry(strToU8(buildNcx(spec, toc)))
+    files[spec.ncxHref] = entry(strToU8(buildNcx(spec, toc)))
   }
   for (const ch of spec.chapters) {
     files[entryName(ch.href)] = entry(

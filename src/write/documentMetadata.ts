@@ -2,6 +2,7 @@
 // preserves the parser bundle boundary while bookToSpec can still recover
 // attachment metadata before rebuilding a document through the Block model.
 import { walkHtml } from '../tokenizer'
+import { XML_ATTRIBUTE } from './escape'
 import { isExternalHref, posixDir, resolvePath } from '../util'
 
 export interface DocumentMetadata {
@@ -86,6 +87,7 @@ export function extractDocumentMetadata(source: string, baseHref = ''): Document
       Object.entries(attrs).filter(
         ([name]) =>
           !omitted.has(name) &&
+          XML_ATTRIBUTE.test(name) && // a stray quote parses as a name
           name !== 'xmlns' &&
           !name.startsWith('xmlns:') &&
           !name.includes(':'),

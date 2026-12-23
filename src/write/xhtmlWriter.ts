@@ -7,7 +7,7 @@
 // their own separator spaces, so inlines are concatenated with NO
 // whitespace between elements — `(<i>sic</i>)` stays fused because the
 // model says so, not because of markup spacing.
-import { encodeHref, escapeText, escapeAttr, attrs } from './escape'
+import { encodeHref, escapeText, escapeAttr, attrs, stripIllegalXml } from './escape'
 import { isExternalHref } from '../util'
 import { SpineError } from '../errors'
 import type { Block, Inline, StyleFlag, Table, TableCell, Figure } from '../types'
@@ -69,7 +69,7 @@ export function relativizeHref(target: string, baseHref: string): string {
   const path = hash === -1 ? target : target.slice(0, hash)
   const frag = hash === -1 ? '' : target.slice(hash)
   if (path === '') return target // pure fragment
-  if (path === baseHref) return frag || target // same-document
+  if (path === baseHref) return frag || path.slice(path.lastIndexOf('/') + 1) // same document
   const baseParts = baseHref.split('/')
   baseParts.pop() // drop filename
   const targetParts = path.split('/')
@@ -84,6 +84,26 @@ export function relativizeHref(target: string, baseHref: string): string {
   const ups = baseParts.length - common
   const rel = '../'.repeat(ups) + targetParts.slice(common).join('/')
   return rel + frag
+}
+
+/** Every inline in the blocks, wherever it sits: cells, captions, figures. */
+export function* blockInlines(blocks: Block[]): Generator<Inline, void, undefined> {
+  function* table(t: Table): Generator<Inline, void, undefined> {
+    for (const row of t.rows) {
+      for (const cell of row.cells) {
+        yield* cell.inlines
+        for (const nested of cell.tables ?? []) yield* table(nested)
+      }
+    }
+  }
+  for (const b of blocks) {
+    yield* b.inlines ?? []
+    if (b.table) yield* table(b.table)
+    if (b.figure) {
+      yield* b.figure.images
+      yield* b.figure.caption
+    }
+  }
 }
 
 interface Ctx {
@@ -316,16 +336,6 @@ function serializeBlocksCtx(blocks: Block[], ctx: Ctx): string {
   return out.join(sep)
 }
 
-function usesEpubType(blocks: Block[]): boolean {
-  return blocks.some(
-    (b) =>
-      b.epubType !== undefined ||
-      (b.inlines ?? []).some((i) => i.epubType !== undefined) ||
-      b.table?.rows.some((r) => r.cells.some((c) => c.inlines.some((i) => i.epubType !== undefined))) ||
-      b.figure?.caption.some((i) => i.epubType !== undefined),
-  )
-}
-
 /** Serialize blocks into a complete (or body-only) XHTML document. */
 export function blocksToXhtml(blocks: Block[], opts?: XhtmlWriterOptions): string {
   const pretty = opts?.prettyPrint !== false
@@ -340,14 +350,14 @@ export function blocksToXhtml(blocks: Block[], opts?: XhtmlWriterOptions): strin
   if (opts?.bodyOnly) return body
 
   const epubNs =
-    !epub2 && (usesEpubType(blocks) || opts?.epubPrefix)
+    !epub2 && (body.includes(' epub:type="') || opts?.epubPrefix)
       ? ' xmlns:epub="http://www.idpf.org/2007/ops"'
       : ''
   const langAttrs = opts?.language
     ? ` lang="${escapeAttr(opts.language)}" xml:lang="${escapeAttr(opts.language)}"`
     : ''
   const dirAttr = opts?.dir ? ` dir="${opts.dir}"` : ''
-  const prefixAttr = opts?.epubPrefix
+  const prefixAttr = !epub2 && opts?.epubPrefix
     ? ` epub:prefix="${escapeAttr(opts.epubPrefix)}"`
     : ''
   const headLinks = [...(opts?.headLinks ?? [])]
@@ -371,7 +381,7 @@ export function blocksToXhtml(blocks: Block[], opts?: XhtmlWriterOptions): strin
       const media = style.media ? ` media="${escapeAttr(style.media)}"` : ''
       const title = style.title ? ` title="${escapeAttr(style.title)}"` : ''
       const extra = extraAttrs(style.attributes, ['media', 'type', 'title'])
-      return `<style${type}${media}${title}${extra}>${style.css}</style>`
+      return `<style${type}${media}${title}${extra}>${stripIllegalXml(style.css)}</style>`
     })
     .join(pretty ? '\n' : '')
   const nl = pretty ? '\n' : ''

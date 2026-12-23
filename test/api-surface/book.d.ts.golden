@@ -77,6 +77,8 @@ export interface TOCItem {
     label: string;
 
     href: string;
+
+    epubType?: string;
     children: TOCItem[];
     target?: AnchorRef;
 }
@@ -276,6 +278,8 @@ export declare class Book {
     anchors: Map<string, AnchorRef>;
     rootfilePath: string;
     basePath: string;
+
+    uniqueIdentifier: string;
 
     packageVersion: string;
 

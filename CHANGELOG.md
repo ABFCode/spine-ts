@@ -25,8 +25,35 @@ Extracted text and block counts change for most books; re-parse stored output.
 - Code listings and quotes inside a `<figure>` are blocks, not caption text, and
   a `<figcaption>` outside any figure no longer absorbs the rest of the document.
 
+Rewriting a readable book (`bookToSpec` + `writeEpub`) no longer throws or
+produces a worse book than the source:
+
+- A contents page in the reading order stays a chapter; it threw, or left two
+  nav documents. The generated nav takes the source nav's path, so links to it
+  keep working.
+- Links to missing stylesheets, files the manifest forgot, repeated manifest or
+  spine entries, missing fallbacks, and SVG or `.xml` spine items are repaired
+  with a warning instead of throwing.
+- Replacing a cover no longer throws when a document links the old image as its
+  icon.
+- The package's own identifier is kept when it is not listed first. The book
+  changed identity, and fonts obfuscated with that identifier became garbage.
+- Landmarks and page lists survive, with their types. They were not read at all
+  from books that also carry an NCX, which includes every book Spine wrote.
+- Unlinked contents headings (`<span>Part One</span>`) are kept.
+- Characters XML cannot contain are removed; one made the file unreadable, as in
+  a text file ending in a DOS Ctrl-Z.
+- A link from a document to itself, `<a id="x" name="x">`, `epub:type` inside
+  nested tables, and `epub:prefix` in EPUB2 no longer produce invalid markup.
+- Inline SVG cover pages in EPUB2 books are kept instead of blanked.
+- Contents entries for removed chapters are dropped, and links to them reported.
+- Declared charsets match the UTF-8 output, and a title override no longer keeps
+  the old title's sort key.
+
 ### Added
 
+- `Book.uniqueIdentifier`, `TOCItem.epubType`, `EpubSpec.navHref`, and
+  `ChapterSpec.mediaType`.
 - An independent text oracle: every fixture, and randomly nested markup, must
   yield the same lines as a DOM reading that shares no code with the parser.
 

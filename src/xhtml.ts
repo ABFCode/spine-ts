@@ -403,7 +403,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
     const contained = BLOCK_TAGS.has(tag) && boundary(tag, true)
 
     if (attrs['id']) addAnchor(attrs['id'])
-    if (attrs['name']) addAnchor(attrs['name'])
+    if (attrs['name'] && attrs['name'] !== attrs['id']) addAnchor(attrs['name'])
     if (attrs['epub:type']) {
       epubTypeStack.push({ tag, value: attrs['epub:type'], sameTagDepth: 0 })
       if (contained && cur?.kind === 'list_item') cur.epubType = attrs['epub:type']

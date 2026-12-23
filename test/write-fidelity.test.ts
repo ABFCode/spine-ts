@@ -211,8 +211,8 @@ describe('bookToSpec relationship fidelity', () => {
     expect(() => writeEpub(unsafeResource)).toThrow(/resource path must be a clean archive path/)
 
     const writerCollision = bookToSpec(sourceBook(), { preserveDocumentXhtml: true })
-    writerCollision.chapters[0].href = 'nav.xhtml'
-    expect(() => writeEpub(writerCollision)).toThrow(/chapter path is owned by writeEpub/)
+    writerCollision.resources!.push({ href: 'content.opf', bytes: new Uint8Array([1]) })
+    expect(() => writeEpub(writerCollision)).toThrow(/resource path is owned by writeEpub/)
   })
 
   it('retains external stylesheets without requiring an archive resource', () => {
@@ -269,7 +269,7 @@ describe('bookToSpec relationship fidelity', () => {
       preserveDocumentXhtml: false,
       onWarning: (warning) => warnings.push(warning.message),
     })
-    expect(warnings).toEqual([expect.stringContaining('base')])
+    expect(warnings).toContainEqual(expect.stringContaining('base'))
   })
 
   it('normalizes legacy XHTML instead of auto-copying it into an EPUB3 package', () => {
