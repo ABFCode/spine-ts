@@ -123,6 +123,9 @@ export interface ChapterSpec {
   content: ChapterContent
   /** archive path; default text/chNNNNN.xhtml */
   href?: string
+  /** Manifest media type; default application/xhtml+xml. Anything else (an
+   *  SVG page) needs its complete source as `{ xhtmlBytes }`. */
+  mediaType?: string
   language?: string
   dir?: 'ltr' | 'rtl' | 'auto'
   /** Raw XHTML `epub:prefix` declaration for epub:type vocabularies. */
@@ -186,7 +189,8 @@ export interface CoverSpec {
 
 export interface TocEntrySpec {
   label: string
-  /** archive href, optionally with #fragment */
+  /** archive href, optionally with #fragment; '' for a heading that only
+   *  groups its children */
   href: string
   /** required semantics for landmarks entries (e.g. 'bodymatter', 'toc',
    *  'cover'); defaults to 'bodymatter' there. Ignored for the TOC nav. */
@@ -229,6 +233,9 @@ export interface EpubSpec {
   toc?: TocEntrySpec[]
   landmarks?: TocEntrySpec[]
   pageList?: TocEntrySpec[]
+  /** Archive path of the generated EPUB3 nav document; default nav.xhtml.
+   *  `bookToSpec` keeps the source's path so links to it still work. */
+  navHref?: string
   /** Raw EPUB3 package `prefix` declaration for custom property vocabularies. */
   packagePrefix?: string
   /** Inherited language on the OPF package element. */
@@ -251,6 +258,7 @@ export interface EpubSpec {
 export interface ResolvedChapter {
   title: string
   href: string
+  mediaType: string
   content: ChapterContent
   language?: string
   dir?: 'ltr' | 'rtl' | 'auto'
@@ -280,6 +288,8 @@ export interface ResolvedSpec {
   chapterTree: ResolvedChapter[]   // nested, for the TOC
   resources: ResourceSpec[]
   coverHref?: string
+  navHref: string
+  ncxHref: string
   toc?: TocEntrySpec[]
   landmarks: TocEntrySpec[]
   pageList: TocEntrySpec[]
@@ -387,7 +397,8 @@ function applySimpleOverrides(m: WriteMetadata): WriteMetadata {
     if (at === -1) {
       out.titles = [{ value: out.title, type: 'main' }, ...out.titles]
     } else {
-      out.titles = out.titles.map((t, i) => (i === at ? { ...t, value: out.title } : t))
+      // the sort key belonged to the title being replaced
+      out.titles = out.titles.map((t, i) => (i === at ? { ...t, value: out.title, fileAs: undefined } : t))
     }
   }
   const overrideFirst = <T extends string | WriteMetaValue>(
@@ -446,6 +457,21 @@ function materializeRefined(m: WriteMetadata, language: string): WriteMetadata {
   return out
 }
 
+/** A normalized relative path that can name a zip entry. */
+export function isArchivePath(href: string): boolean {
+  return (
+    href !== '' &&
+    !/[\\?#\u0000-\u001f\u007f]/u.test(href) &&
+    !href.startsWith('/') &&
+    href !== '..' &&
+    !href.startsWith('../') &&
+    posixClean(href) === href &&
+    !isExternalHref(href)
+  )
+}
+
+export const XHTML_TYPE = 'application/xhtml+xml'
+
 export function resolveSpec(spec: EpubSpec): ResolvedSpec {
   if (!spec || typeof spec !== 'object') invalid('spec must be an object')
   if (!spec.metadata || !spec.metadata.title || spec.metadata.title.trim() === '') {
@@ -461,28 +487,10 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
   }
 
   const target = spec.options?.target ?? 'epub3+ncx'
-  const writerEntries = new Set([
-    'mimetype',
-    'META-INF/container.xml',
-    'content.opf',
-    ...(target !== 'epub2' ? ['nav.xhtml'] : []),
-    ...(target !== 'epub3' ? ['toc.ncx'] : []),
-  ])
+  const writerEntries = new Set(['mimetype', 'META-INF/container.xml', 'content.opf'])
   const validateArchivePath = (href: string, kind: string, allowMetaInf = false) => {
-    if (
-      href === '' ||
-      href.includes('\\') ||
-      /[\u0000-\u001f\u007f]/u.test(href) ||
-      href.includes('?') ||
-      href.includes('#') ||
-      href.startsWith('/') ||
-      href === '..' ||
-      href.startsWith('../') ||
-      posixClean(href) !== href
-    ) {
-      invalid(`${kind} path must be a clean archive path: ${href}`)
-    }
     if (isExternalHref(href)) invalid(`${kind} path must be inside the archive: ${href}`)
+    if (!isArchivePath(href)) invalid(`${kind} path must be a clean archive path: ${href}`)
     if (!allowMetaInf && href.toLowerCase().startsWith('meta-inf/')) {
       invalid(`${kind} path cannot use the reserved META-INF directory: ${href}`)
     }
@@ -500,7 +508,14 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
     }
     auto++
     const href = c.href ?? `text/ch${String(auto).padStart(5, '0')}.xhtml`
-    if (!/\.x?html?$/i.test(href)) invalid(`chapter href must end in .xhtml/.html/.htm: ${href}`)
+    // a stated media type vouches for an unusual extension
+    if (!c.mediaType && !/\.x?html?$/i.test(href)) {
+      invalid(`chapter href must end in .xhtml/.html/.htm: ${href}`)
+    }
+    const mediaType = c.mediaType ?? XHTML_TYPE
+    if (mediaType !== XHTML_TYPE && (Array.isArray(c.content) || !('xhtmlBytes' in c.content))) {
+      invalid(`chapter ${href} of type ${mediaType} needs its source as xhtmlBytes`)
+    }
     validateArchivePath(href, 'chapter')
     if (seenHrefs.has(href)) {
       throw new SpineError('duplicate_href', `duplicate archive path: ${href}`)
@@ -509,6 +524,7 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
     const resolved: ResolvedChapter = {
       title: c.title,
       href,
+      mediaType,
       content: c.content,
       language: c.language,
       dir: c.dir,
@@ -636,6 +652,37 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
     }
   }
 
+  // The generated navigation documents give way to the book's own files: a
+  // contents page in the spine is a chapter like any other.
+  const free = (href: string): string => {
+    const dot = href.lastIndexOf('.')
+    let name = href
+    for (let i = 1; seenHrefs.has(name); i++) name = `${href.slice(0, dot)}-${i}${href.slice(dot)}`
+    seenHrefs.add(name)
+    return name
+  }
+  if (spec.navHref !== undefined) {
+    validateArchivePath(spec.navHref, 'nav')
+    if (!/\.x?html?$/i.test(spec.navHref)) invalid(`navHref must end in .xhtml/.html/.htm: ${spec.navHref}`)
+  }
+  const navHref = target === 'epub2' ? '' : free(spec.navHref ?? 'nav.xhtml')
+  const ncxHref = target === 'epub3' ? '' : free('toc.ncx')
+
+  // A navigation entry pointing at a file that is not in the book is an error
+  // in every reader; one with children is still a useful heading.
+  const linkable = new Set([...flat, ...resources].map((item) => item.href))
+  if (navHref) linkable.add(navHref)
+  const liveEntries = (entries: TocEntrySpec[], kind: string): TocEntrySpec[] =>
+    entries.flatMap((entry) => {
+      const children = liveEntries(entry.children ?? [], kind)
+      const path = entry.href.split(/[?#]/u)[0]
+      const dead = path !== '' && !isExternalHref(entry.href) && !linkable.has(path)
+      if (dead) warn('toc', `${kind} entry "${entry.label}" points to ${path}, which is not in the book`, path)
+      if (!dead && entry.href) return [{ ...entry, children }]
+      if (children.length === 0) return []
+      return entry.label && kind === 'contents' ? [{ ...entry, href: '', children }] : children
+    })
+
   // css referenced by chapters must exist
   for (const ch of flat) {
     // A complete source document is copied verbatim; cssHrefs is descriptive
@@ -654,21 +701,17 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
         )
       }
     }
-    for (const link of ch.headLinks) {
+    ch.headLinks = ch.headLinks.filter((link) => {
       if (!link.href) invalid(`chapter "${ch.title}" has a head link without href`)
       const linkPath = link.href.split(/[?#]/u)[0]
-      if (
-        linkPath &&
-        !isExternalHref(link.href) &&
-        linkPath !== ch.href &&
-        ![...flat, ...resources].some((item) => item.href === linkPath)
-      ) {
-        throw new SpineError(
-          'unresolved_reference',
-          `chapter "${ch.title}" head link ${link.href} is not among chapters or resources`,
-        )
-      }
-    }
+      if (!linkPath || isExternalHref(link.href) || linkable.has(linkPath)) return true
+      const message = `chapter "${ch.title}" head link ${link.href} is not among chapters or resources`
+      if (/\bstylesheet\b/i.test(link.rel ?? '')) throw new SpineError('unresolved_reference', message)
+      // An icon or similar: replacing the cover of a parsed book strands one
+      // in every document that pointed at the old image.
+      warn('resource', `${message}; dropped`, ch.href)
+      return false
+    })
   }
 
   // OPF relationship attributes reference manifest IDs. The public model
@@ -753,9 +796,11 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
     chapterTree,
     resources,
     coverHref,
-    toc: spec.toc,
-    landmarks: spec.landmarks ?? [],
-    pageList: spec.pageList ?? [],
+    navHref,
+    ncxHref,
+    toc: spec.toc && liveEntries(spec.toc, 'contents'),
+    landmarks: liveEntries(spec.landmarks ?? [], 'landmark'),
+    pageList: liveEntries(spec.pageList ?? [], 'page list'),
     target,
     deterministic,
     prettyPrint: spec.options?.prettyPrint !== false,

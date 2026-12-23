@@ -110,6 +110,14 @@ function parseNav(htmlText: string): NavData {
   let navType: NavKind = 'unknown'
   let inLink = false
   let linkBuf = ''
+  // Text of an <li> outside any link: the label of a heading such as
+  // `<li><span>Part One</span><ol>…`.
+  let headingBuf = ''
+  const labelHeading = () => {
+    if (curItem && !curItem.href && !curItem.label) {
+      curItem.label = headingBuf.replace(/[\t\n\r\f ]+/g, ' ').trim()
+    }
+  }
 
   const root = (): TOCItem[] =>
     navType === 'landmarks' ? landmarks : navType === 'pageList' ? pageList : toc
@@ -127,6 +135,7 @@ function parseNav(htmlText: string): NavData {
     switch (tag) {
       case 'ol':
       case 'ul':
+        labelHeading()
         if (curItem) stack.push(curItem.children)
         else if (stack.length >= 1) stack.push(stack[stack.length - 1])
         break
@@ -135,11 +144,13 @@ function parseNav(htmlText: string): NavData {
         const item: TOCItem = { id: '', label: '', href: '', children: [] }
         list.push(item)
         curItem = item
+        headingBuf = ''
         break
       }
       case 'a':
         if (curItem) {
           curItem.href = attrs['href'] ?? ''
+          if (attrs['epub:type']) curItem.epubType = attrs['epub:type']
           inLink = true
           linkBuf = ''
         }
@@ -162,6 +173,7 @@ function parseNav(htmlText: string): NavData {
         if (stack.length > 1) stack.pop()
         break
       case 'li':
+        labelHeading()
         curItem = null
         break
       case 'a':
@@ -176,6 +188,7 @@ function parseNav(htmlText: string): NavData {
 
   const onText = (t: string) => {
     if (inLink) linkBuf += t
+    else headingBuf += t
   }
 
   walkHtml(htmlText, { onStart, onEnd, onText })

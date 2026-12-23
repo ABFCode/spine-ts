@@ -1,6 +1,8 @@
 // TOC / landmarks / page-list -> EPUB3 nav document, and -> EPUB2 NCX.
-// Both live at the archive root, so entry hrefs are archive paths, escaped.
+// Entry hrefs are archive paths: the NCX lives at the root and uses them as
+// they are, the nav document relativizes them against its own path.
 import { encodeHref, escapeText, escapeAttr } from './escape'
+import { relativizeHref } from './xhtmlWriter'
 import type { ResolvedSpec, ResolvedChapter, TocEntrySpec } from './model'
 
 export interface NavEntry {
@@ -37,25 +39,28 @@ export function buildTocEntries(spec: ResolvedSpec): NavEntry[] {
   return spec.toc ? fromSpecEntries(spec.toc) : fromChapters(spec.chapterTree)
 }
 
-function olOf(entries: NavEntry[], pad: string, nl: string, isLandmarks: boolean): string {
+function olOf(entries: NavEntry[], pad: string, nl: string, isLandmarks: boolean, navHref: string): string {
   if (entries.length === 0) return ''
   const lis = entries
     .map((e) => {
-      const children = olOf(e.children, pad + '  ', nl, isLandmarks)
+      const children = olOf(e.children, pad + '  ', nl, isLandmarks, navHref)
       // the landmarks nav REQUIRES epub:type on each anchor (epubcheck RSC-005)
       const type = isLandmarks ? ` epub:type="${escapeAttr(e.epubType ?? 'bodymatter')}"` : ''
-      return `${pad}<li><a${type} href="${escapeAttr(encodeHref(e.href))}">${escapeText(e.label)}</a>${children ? nl + children + nl + pad : ''}</li>`
+      const label = e.href
+        ? `<a${type} href="${escapeAttr(encodeHref(relativizeHref(e.href, navHref)))}">${escapeText(e.label)}</a>`
+        : `<span>${escapeText(e.label)}</span>`
+      return `${pad}<li>${label}${children ? nl + children + nl + pad : ''}</li>`
     })
     .join(nl)
   return `${pad.slice(2)}<ol>${nl}${lis}${nl}${pad.slice(2)}</ol>`
 }
 
-function navSection(type: string, heading: string, entries: NavEntry[], nl: string): string {
+function navSection(type: string, heading: string, entries: NavEntry[], nl: string, navHref: string): string {
   if (entries.length === 0) return ''
   return (
     `<nav epub:type="${type}"${type === 'toc' ? ' id="toc"' : ''}>${nl}` +
     `<h1>${escapeText(heading)}</h1>${nl}` +
-    olOf(entries, '  ', nl, type === 'landmarks') +
+    olOf(entries, '  ', nl, type === 'landmarks', navHref) +
     `${nl}</nav>`
   )
 }
@@ -65,9 +70,9 @@ export function buildNavDoc(spec: ResolvedSpec, toc: NavEntry[]): string {
   const landmarks = fromSpecEntries(spec.landmarks)
   const pageList = fromSpecEntries(spec.pageList)
   const sections = [
-    navSection('toc', 'Contents', toc, nl),
-    navSection('landmarks', 'Landmarks', landmarks, nl),
-    navSection('page-list', 'Pages', pageList, nl),
+    navSection('toc', 'Contents', toc, nl, spec.navHref),
+    navSection('landmarks', 'Landmarks', landmarks, nl, spec.navHref),
+    navSection('page-list', 'Pages', pageList, nl, spec.navHref),
   ]
     .filter(Boolean)
     .join(nl)
@@ -84,6 +89,8 @@ export function buildNavDoc(spec: ResolvedSpec, toc: NavEntry[]): string {
 export function buildNcx(spec: ResolvedSpec, toc: NavEntry[]): string {
   const nl = spec.prettyPrint ? '\n' : ''
   let counter = 0
+  // an NCX entry must have a target: a heading borrows its first child's
+  const target = (e: NavEntry): string => e.href || (e.children.length > 0 ? target(e.children[0]) : '')
   const points = (entries: NavEntry[], pad: string): string =>
     entries
       .map((e) => {
@@ -92,7 +99,7 @@ export function buildNcx(spec: ResolvedSpec, toc: NavEntry[]): string {
         return (
           `${pad}<navPoint id="np${id}">${nl}` +
           `${pad}  <navLabel><text>${escapeText(e.label)}</text></navLabel>${nl}` +
-          `${pad}  <content src="${escapeAttr(encodeHref(e.href))}"/>` +
+          `${pad}  <content src="${escapeAttr(encodeHref(target(e)))}"/>` +
           (children ? nl + children : '') +
           `${nl}${pad}</navPoint>`
         )

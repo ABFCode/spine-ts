@@ -133,7 +133,8 @@ degrade to the fallback scaffolding.
 | `metadata` | title/titles, authors/creators, identifiers, language(s), publisher(s), dates, series (+ index, incl. calibre:series fallback), subjects, rights, descriptions, collections, `coverHref`, and `properties` — every unmapped OPF `<meta property>` (rendition:* fixed-layout, schema:accessibility*, ...) keyed by property |
 | `spine` | reading order: `{ idRef, href, linear, properties }` |
 | `manifest` | `Map<id, ManifestItem>` with archive-resolved `path` |
-| `toc` / `landmarks` / `pageList` | normalized `TOCItem` trees |
+| `toc` / `landmarks` / `pageList` | normalized `TOCItem` trees; `href` is `''` for a heading that only groups its children, `epubType` names what a landmark is |
+| `uniqueIdentifier` | the identifier the package declares as its own (`metadata.identifiers` may also hold ISBNs and the like) |
 | `warnings` | `{ code, message, path }` non-fatal issues; `code` is the typed `WarningCode` union (additions are semver-minor — default-handle unknown codes) |
 | `blocks(spineIndex)` | structured `Block[]` for one document (cached) |
 | `blocksByHref(href)` | same, by archive path |
@@ -355,7 +356,8 @@ The default target is `'epub3+ncx'` for broad reader compatibility.
 `options.target` also accepts `'epub3'` (nav only) and `'epub2'` (OPF
 2.0, NCX, XHTML 1.1). Other options control deterministic output, pretty
 printing, compression, fixed-layout viewport dimensions, accessibility
-metadata sugar, and warning delivery through `onWarning`.
+metadata sugar, and warning delivery through `onWarning`. Characters XML cannot
+contain (U+0000, U+001A, …) are removed from everything the writer generates.
 
 ### Block serialization
 
@@ -387,6 +389,26 @@ const normalizedBytes = writeEpub(spec)
 `bookToSpec` retains spine documents, resources, cover, TOC/landmarks/page
 list, reading direction, and refined metadata. The result is a clean,
 deterministic normalizer for malformed-but-readable books.
+
+It repairs rather than throws, and reports each repair to
+`BookToSpecOptions.onWarning`: files the manifest forgot are added, links and
+relationships to missing files are dropped, and repeated manifest or spine
+entries are collapsed. Specs written by hand get no such leniency; `writeEpub`
+throws on a dangling stylesheet or duplicate path.
+
+The generated contents document takes the source's path (`spec.navHref`), so
+links to it keep working. If a chapter occupies that path, as when a visible
+contents page is part of the reading order, the generated one is renamed.
+
+After removing or renaming a chapter, `writeEpub` drops contents, landmark, and
+page-list entries for files no longer in the book and warns about links in the
+text that still point to them.
+
+The source's unique identifier stays first in `metadata.identifiers`. Replacing
+it gives the book a new identity and breaks embedded fonts obfuscated with it.
+
+A spine item that is not a document (an SVG page) is kept as `{ xhtmlBytes }`
+with its `mediaType`.
 
 By default, `bookToSpec` normalizes documents Spine's semantic `Block[]` model
 can represent and automatically preserves complete EPUB3-compatible source

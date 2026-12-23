@@ -17,7 +17,9 @@
 //     unminified bytes for package-version, block-style, empty-link, and
 //     trailing-anchor preservation; the closure moved from 91,807 to 92,533
 //     bytes. The 2026-12 lost-text fixes (block boundaries, percent-encoded
-//     paths) added 4,367 more, to 96,900: 0.7KB minified and gzipped.
+//     paths) added 4,367 more, to 96,900: 0.7KB minified and gzipped. The
+//     rewriting fixes that followed read the nav's landmarks, entry types, and
+//     unlinked headings and the unique identifier, for 1,412 more: 98,312.
 import { readFileSync } from 'node:fs'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -68,7 +70,7 @@ const bytes = files.reduce((sum, f) => sum + meta.outputs[f].bytes, 0)
 // legitimate parser features (ruby suppression, ReDoS-safe helpers,
 // canonical serialization) grow it, so it's bumped deliberately with headroom
 // rather than tracking every KB. Baseline at the 1.0-hardening work: ~88KB.
-const maxBytes = 98_000
+const maxBytes = 99_000
 if (bytes > maxBytes) {
   throw new Error(
     `parser entry closure is ${bytes} bytes (${files.join(', ')}); limit is ${maxBytes}`,

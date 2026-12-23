@@ -90,8 +90,11 @@ export interface SpineItem {
 export interface TOCItem {
   id: string
   label: string
-  /** Archive-root-relative canonical path; may carry a #fragment. */
+  /** Archive-root-relative canonical path; may carry a #fragment. Empty for
+   *  a heading that only groups its children. */
   href: string
+  /** `epub:type` of the entry's link; names what a landmark is ('cover', …). */
+  epubType?: string
   children: TOCItem[]
   target?: AnchorRef
 }
