@@ -1,4 +1,4 @@
-interface Metadata {
+export interface Metadata {
     title: string;
     titles: MetaValue[];
     authors: string[];
@@ -22,21 +22,21 @@ interface Metadata {
 
     properties: Record<string, string[]>;
 }
-interface CoverInfo {
+export interface CoverInfo {
     href: string;
     contentType: string;
 }
-interface Cover extends CoverInfo {
+export interface Cover extends CoverInfo {
 
     bytes: Uint8Array<ArrayBuffer>;
 }
-interface Identifier {
+export interface Identifier {
     id: string;
     scheme: string;
     value: string;
     type: string;
 }
-interface MetaValue {
+export interface MetaValue {
     id: string;
     value: string;
     language: string;
@@ -46,13 +46,13 @@ interface MetaValue {
     displaySeq: number;
     refinements: Record<string, string>;
 }
-interface Collection {
+export interface Collection {
     id: string;
     name: string;
     type: string;
     position: string;
 }
-interface ManifestItem {
+export interface ManifestItem {
     id: string;
 
     href: string;
@@ -65,14 +65,14 @@ interface ManifestItem {
 
     path: string;
 }
-interface SpineItem {
+export interface SpineItem {
     idRef: string;
 
     href: string;
     linear: boolean;
     properties: string[];
 }
-interface TOCItem {
+export interface TOCItem {
     id: string;
     label: string;
 
@@ -80,7 +80,7 @@ interface TOCItem {
     children: TOCItem[];
     target?: AnchorRef;
 }
-interface FlatTOCItem {
+export interface FlatTOCItem {
     id: string;
     label: string;
     href: string;
@@ -88,7 +88,7 @@ interface FlatTOCItem {
     parent: number;
     target?: AnchorRef;
 }
-interface AnchorRef {
+export interface AnchorRef {
     spineIndex: number;
     blockIndex: number;
     chunkId: string;
@@ -96,17 +96,17 @@ interface AnchorRef {
     href: string;
 }
 
-type WarningCode = 'container' | 'opf' | 'spine' | 'toc' | 'metadata' | 'content' | 'entity' | 'resource' | 'drm' | 'viewport' | 'boilerplate_stripped' | 'chapter_break' | 'no_chapter_breaks' | 'empty_part' | 'title_defaulted' | 'title_derived' | 'truncated_utf16' | 'weak_rule_skipped';
-interface Warning {
+export type WarningCode = 'container' | 'opf' | 'spine' | 'toc' | 'metadata' | 'content' | 'entity' | 'resource' | 'drm' | 'viewport' | 'boilerplate_stripped' | 'chapter_break' | 'no_chapter_breaks' | 'empty_part' | 'title_defaulted' | 'title_derived' | 'truncated_utf16' | 'weak_rule_skipped';
+export interface Warning {
     code: WarningCode;
     message: string;
     path: string;
 }
 
-type BlockKind = 'paragraph' | 'heading' | 'list_item' | 'blockquote' | 'pre' | 'hr' | 'table' | 'figure';
+export type BlockKind = 'paragraph' | 'heading' | 'list_item' | 'blockquote' | 'pre' | 'hr' | 'table' | 'figure';
 
-type InlineKind = 'text' | 'link' | 'image';
-interface Block {
+export type InlineKind = 'text' | 'link' | 'image';
+export interface Block {
     kind: BlockKind;
     level?: number;
     ordered?: boolean;
@@ -126,9 +126,9 @@ interface Block {
     };
 }
 
-declare const STYLE_FLAGS: readonly ['emph', 'strong', 'code', 'sub', 'sup'];
-type StyleFlag = (typeof STYLE_FLAGS)[number];
-interface Inline {
+export declare const STYLE_FLAGS: readonly ['emph', 'strong', 'code', 'sub', 'sup'];
+export type StyleFlag = (typeof STYLE_FLAGS)[number];
+export interface Inline {
     kind: InlineKind;
     text?: string;
 
@@ -146,13 +146,13 @@ interface Inline {
 
     epubType?: string;
 }
-interface Table {
+export interface Table {
     rows: TableRow[];
 }
-interface TableRow {
+export interface TableRow {
     cells: TableCell[];
 }
-interface TableCell {
+export interface TableCell {
     inlines: Inline[];
     header?: boolean;
 
@@ -161,12 +161,12 @@ interface TableCell {
 
     tables?: Table[];
 }
-interface Figure {
+export interface Figure {
     images: Inline[];
     caption: Inline[];
 }
 
-interface TextOptions {
+export interface TextOptions {
 
     preserveLineBreaks: boolean;
 
@@ -180,16 +180,16 @@ interface TextOptions {
 
     imagePlaceholder: string;
 }
-type ChunkingMode = 'paragraph' | 'size';
-interface ChunkingOptions {
+export type ChunkingMode = 'paragraph' | 'size';
+export interface ChunkingOptions {
     mode: ChunkingMode;
 
     maxChars?: number;
 
     text?: Partial<TextOptions>;
 }
-type ChapterTitleSource = 'auto' | 'toc' | 'heading' | 'filename' | 'none';
-interface ChapterOptions {
+export type ChapterTitleSource = 'auto' | 'toc' | 'heading' | 'filename' | 'none';
+export interface ChapterOptions {
 
     granularity?: 'toc' | 'spine';
 
@@ -200,11 +200,11 @@ interface ChapterOptions {
     text?: Partial<TextOptions>;
 }
 
-interface ChapterPosition {
+export interface ChapterPosition {
     spineIndex: number;
     blockIndex: number;
 }
-interface Chapter {
+export interface Chapter {
     index: number;
     title: string;
 
@@ -218,7 +218,7 @@ interface Chapter {
     end: ChapterPosition;
     text: string;
 }
-interface Chunk {
+export interface Chunk {
     id: string;
     text: string;
     href: string;
@@ -245,14 +245,13 @@ declare class Archive {
     bytes(p: string): Uint8Array<ArrayBuffer> | undefined;
     text(p: string): string | undefined;
 }
-
-interface FallbackPolicy {
+export interface FallbackPolicy {
     scanArchive: boolean;
     inferSpine: boolean;
     generateTOC: boolean;
     generateMetadata: boolean;
 }
-interface Config {
+export interface Config {
     chunking: ChunkingOptions;
     rootfilePath?: string;
     fallbacks: FallbackPolicy;
@@ -261,7 +260,7 @@ interface Config {
 
     maxInflatedBytes?: number;
 }
-declare class Book {
+export declare class Book {
     metadata: Metadata;
     toc: TOCItem[];
     landmarks: TOCItem[];
@@ -314,6 +313,5 @@ declare class Book {
     fillMissingMetadata(): void;
 }
 
-declare function parse(bytes: Uint8Array, opts?: Partial<Config>): Book;
-
-export { Table as A, ManifestItem as C, SpineItem as D, STYLE_FLAGS as E, WarningCode as F, TableRow as M, TextOptions as N, StyleFlag as O, Warning as P, InlineKind as S, Metadata as T, CoverInfo as _, AnchorRef as a, Identifier as b, Chapter as c, ChapterTitleSource as d, Chunk as f, Cover as g, Collection as h, parse as i, TableCell as j, TOCItem as k, ChapterOptions as l, ChunkingOptions as m, Config as n, Block as o, ChunkingMode as p, FallbackPolicy as r, BlockKind as s, Book as t, ChapterPosition as u, Figure as v, MetaValue as w, Inline as x, FlatTOCItem as y };
+export declare function parse(bytes: Uint8Array, opts?: Partial<Config>): Book;
+export {};

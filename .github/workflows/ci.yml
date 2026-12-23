@@ -17,11 +17,11 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
       # Corepack reads the exact version from package.json#packageManager.
-      - run: npm install --global corepack@0.35.0 && corepack enable pnpm
+      - run: npm install --global corepack@0.37.0 && corepack enable pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - run: pnpm typecheck
@@ -44,15 +44,15 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - run: npm install --global corepack@0.35.0 && corepack enable pnpm
+      - run: npm install --global corepack@0.37.0 && corepack enable pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.3.14
+          bun-version: 1.5.0
       - name: Bun smoke
         run: bun scripts/smoke.mjs
       - uses: denoland/setup-deno@v2
@@ -66,18 +66,18 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - run: npm install --global corepack@0.35.0 && corepack enable pnpm
-      - uses: actions/setup-java@v5
+      - run: npm install --global corepack@0.37.0 && corepack enable pnpm
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '25'
       - uses: actions/cache@v6
         with:
           path: .epubcheck
-          key: epubcheck-5.3.0
+          key: epubcheck-5.4.0
       - run: pnpm install --frozen-lockfile
       - run: pnpm conformance
 
@@ -87,10 +87,10 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - run: npm install --global corepack@0.35.0 && corepack enable pnpm
+      - run: npm install --global corepack@0.37.0 && corepack enable pnpm
       - run: pnpm install --frozen-lockfile
       - name: Rendered stylesheet parity and negative control (real Chrome)
         run: pnpm verify:fidelity:render
@@ -105,10 +105,10 @@ jobs:
     continue-on-error: true
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - run: npm install --global corepack@0.35.0 && corepack enable pnpm
+      - run: npm install --global corepack@0.37.0 && corepack enable pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - name: Browser/worker benchmark (system Chrome)

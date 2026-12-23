@@ -5,7 +5,7 @@ export default defineConfig({
   format: ['esm'],
   // Do not spend work producing a second runtime bundle: tsup/esbuild owns
   // shipped JS and tsdown exists only for TypeScript 7 declarations.
-  dts: { emitDtsOnly: true },
+  dts: { dtsOnly: true },
   platform: 'neutral',
   target: 'es2022',
   outDir: '.dts-build',

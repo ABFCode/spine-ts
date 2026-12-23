@@ -1,6 +1,5 @@
-import { P as Warning, o as Block } from './book.js';
-
-interface WriteMetaValue {
+import { Block, Warning } from './book.js';
+export interface WriteMetaValue {
     value: string;
     language?: string;
     fileAs?: string;
@@ -9,7 +8,7 @@ interface WriteMetaValue {
     displaySeq?: number;
     properties?: Record<string, string>;
 }
-interface WritePerson {
+export interface WritePerson {
     name: string;
     fileAs?: string;
 
@@ -18,7 +17,7 @@ interface WritePerson {
     displaySeq?: number;
     properties?: Record<string, string>;
 }
-interface WriteTitle {
+export interface WriteTitle {
     value: string;
 
     type?: string;
@@ -27,17 +26,17 @@ interface WriteTitle {
     displaySeq?: number;
     properties?: Record<string, string>;
 }
-interface WriteIdentifier {
+export interface WriteIdentifier {
     value: string;
     scheme?: string;
 }
-interface WriteCollection {
+export interface WriteCollection {
     name: string;
     type?: string;
     position?: string;
 }
 
-interface WriteMetadata {
+export interface WriteMetadata {
     title: string;
     titles?: WriteTitle[];
     authors?: (string | WritePerson)[];
@@ -68,21 +67,21 @@ interface WriteMetadata {
 
     properties?: Record<string, string | string[]>;
 }
-type ChapterContent = Block[] | {
+export type ChapterContent = Block[] | {
     xhtml: string;
 } | {
     xhtmlBytes: Uint8Array;
 } | {
     text: string;
 };
-interface InlineStyleSpec {
+export interface InlineStyleSpec {
     css: string;
     media?: string;
     type?: string;
     title?: string;
     attributes?: Record<string, string>;
 }
-interface DocumentLinkSpec {
+export interface DocumentLinkSpec {
     href: string;
     rel?: string;
     media?: string;
@@ -90,7 +89,7 @@ interface DocumentLinkSpec {
     title?: string;
     attributes?: Record<string, string>;
 }
-interface DocumentMetaSpec {
+export interface DocumentMetaSpec {
     name?: string;
     property?: string;
     httpEquiv?: string;
@@ -99,7 +98,7 @@ interface DocumentMetaSpec {
     scheme?: string;
     attributes?: Record<string, string>;
 }
-interface ChapterSpec {
+export interface ChapterSpec {
     title: string;
     content: ChapterContent;
 
@@ -138,7 +137,7 @@ interface ChapterSpec {
 
     linear?: boolean;
 }
-interface ResourceSpec {
+export interface ResourceSpec {
     href: string;
     bytes: Uint8Array;
     mediaType?: string;
@@ -149,19 +148,19 @@ interface ResourceSpec {
 
     mediaOverlayHref?: string;
 }
-interface ContainerEntrySpec {
+export interface ContainerEntrySpec {
 
     href: string;
     bytes: Uint8Array;
 }
-interface CoverSpec {
+export interface CoverSpec {
 
     bytes?: Uint8Array;
     mediaType?: string;
 
     href?: string;
 }
-interface TocEntrySpec {
+export interface TocEntrySpec {
     label: string;
 
     href: string;
@@ -169,7 +168,7 @@ interface TocEntrySpec {
     epubType?: string;
     children?: TocEntrySpec[];
 }
-interface WriteOptions {
+export interface WriteOptions {
 
     target?: 'epub3' | 'epub3+ncx' | 'epub2';
 
@@ -193,7 +192,7 @@ interface WriteOptions {
         summary?: string;
     };
 }
-interface EpubSpec {
+export interface EpubSpec {
     metadata: WriteMetadata;
     chapters: ChapterSpec[];
     resources?: ResourceSpec[];
@@ -214,5 +213,3 @@ interface EpubSpec {
     containerEntries?: ContainerEntrySpec[];
     options?: WriteOptions;
 }
-
-export { WriteTitle as _, DocumentLinkSpec as a, InlineStyleSpec as c, WriteCollection as d, WriteIdentifier as f, WritePerson as g, WriteOptions as h, CoverSpec as i, ResourceSpec as l, WriteMetadata as m, ChapterSpec as n, DocumentMetaSpec as o, WriteMetaValue as p, ContainerEntrySpec as r, EpubSpec as s, ChapterContent as t, TocEntrySpec as u };

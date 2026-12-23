@@ -122,7 +122,7 @@ function mergeSummary(target: Record<string, any>, source: Record<string, any>) 
 
 function epubcheckJar() {
   return process.env.EPUBCHECK_JAR ||
-    join(root, '.epubcheck', 'epubcheck-5.3.0', 'epubcheck.jar')
+    join(root, '.epubcheck', 'epubcheck-5.4.0', 'epubcheck.jar')
 }
 
 function checkEpub(bytes: Uint8Array, name: string, temp: string) {

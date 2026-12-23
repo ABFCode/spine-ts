@@ -1,19 +1,16 @@
-import { A as Table, C as ManifestItem, D as SpineItem, E as STYLE_FLAGS, F as WarningCode, M as TableRow, N as TextOptions, O as StyleFlag, P as Warning, S as InlineKind, T as Metadata, _ as CoverInfo, a as AnchorRef, b as Identifier, c as Chapter, d as ChapterTitleSource, f as Chunk, g as Cover, h as Collection, i as parse, j as TableCell, k as TOCItem, l as ChapterOptions, m as ChunkingOptions, n as Config, o as Block, p as ChunkingMode, r as FallbackPolicy, s as BlockKind, t as Book, u as ChapterPosition, v as Figure, w as MetaValue, x as Inline, y as FlatTOCItem } from './book.js';
+import { AnchorRef, Block, BlockKind, Book, Chapter, ChapterOptions, ChapterPosition, ChapterTitleSource, Chunk, ChunkingMode, ChunkingOptions, Collection, Config, Cover, CoverInfo, FallbackPolicy, Figure, FlatTOCItem, Identifier, Inline, InlineKind, ManifestItem, MetaValue, Metadata, STYLE_FLAGS, SpineItem, StyleFlag, TOCItem, Table, TableCell, TableRow, TextOptions, Warning, WarningCode, parse } from './book.js';
+export declare const VERSION = "<version>";
 
-declare const VERSION = "<version>";
+export declare function flattenToc(items: TOCItem[]): FlatTOCItem[];
+export declare const DEFAULT_TEXT_OPTIONS: TextOptions;
 
-declare function flattenToc(items: TOCItem[]): FlatTOCItem[];
+export declare function resolveTextOptions(overrides?: Partial<TextOptions>): TextOptions;
 
-declare const DEFAULT_TEXT_OPTIONS: TextOptions;
+export declare function blocksToText(blocks: Block[], opts?: TextOptions): string;
 
-declare function resolveTextOptions(overrides?: Partial<TextOptions>): TextOptions;
+export declare function blockToText(block: Block, opts?: TextOptions): string;
 
-declare function blocksToText(blocks: Block[], opts?: TextOptions): string;
-
-declare function blockToText(block: Block, opts?: TextOptions): string;
-
-declare function titleFromFilename(href: string): string;
-
+export declare function titleFromFilename(href: string): string;
 interface BlockParserOptions {
 
     baseHref?: string;
@@ -21,8 +18,7 @@ interface BlockParserOptions {
     blockAttributes?: boolean;
 }
 
-declare function parseXhtmlBlocks(source: string, opts?: BlockParserOptions): Block[];
-
+export declare function parseXhtmlBlocks(source: string, opts?: BlockParserOptions): Block[];
 interface TokenSink {
     startTag(name: string, attrs: Record<string, string>, selfClosing: boolean): void;
     endTag(name: string): void;
@@ -34,37 +30,35 @@ interface TokenizeOptions {
 
     xml?: boolean;
 }
-declare function tokenize(source: string, sink: TokenSink, opts?: TokenizeOptions): void;
+export declare function tokenize(source: string, sink: TokenSink, opts?: TokenizeOptions): void;
 
-declare function walkHtml(source: string, events: {
+export declare function walkHtml(source: string, events: {
     onStart(tag: string, attrs: Record<string, string>): void;
     onEnd(tag: string): void;
     onText(raw: string): void;
 }): void;
 
-declare function posixClean(p: string): string;
+export declare function posixClean(p: string): string;
 
-declare function posixJoin(...parts: string[]): string;
+export declare function posixJoin(...parts: string[]): string;
 
-declare function posixDir(p: string): string;
-declare function isExternalHref(href: string): boolean;
+export declare function posixDir(p: string): string;
+export declare function isExternalHref(href: string): boolean;
 
-declare function resolvePath(base: string, href: string): string;
-declare function contentTypeFromHref(href: string): string;
-
-type SpineErrorCode = 'empty_input' | 'invalid_zip' | 'missing_container' | 'malformed_container' | 'no_rootfile' | 'malformed_opf' | 'no_spine' | 'malformed_toc' | 'drm_encrypted' | 'invalid_spec' | 'duplicate_href' | 'unresolved_reference' | 'invalid_input' | 'unsupported_encoding';
-declare class SpineError extends Error {
+export declare function resolvePath(base: string, href: string): string;
+export declare function contentTypeFromHref(href: string): string;
+export type SpineErrorCode = 'empty_input' | 'invalid_zip' | 'missing_container' | 'malformed_container' | 'no_rootfile' | 'malformed_opf' | 'no_spine' | 'malformed_toc' | 'drm_encrypted' | 'invalid_spec' | 'duplicate_href' | 'unresolved_reference' | 'invalid_input' | 'unsupported_encoding';
+export declare class SpineError extends Error {
     readonly code: SpineErrorCode;
     constructor(code: SpineErrorCode, message: string, options?: {
         cause?: unknown;
     });
 }
-declare function isSpineError(e: unknown, code?: SpineErrorCode): e is SpineError;
-declare const ErrEmptyInput: SpineError;
-declare const ErrInvalidZip: SpineError;
-declare const ErrMissingContainer: SpineError;
-declare const ErrNoRootfile: SpineError;
-declare const ErrMalformedOPF: SpineError;
-declare const ErrNoSpine: SpineError;
-
-export { AnchorRef, Block, BlockKind, Book, Chapter, ChapterOptions, ChapterPosition, ChapterTitleSource, Chunk, ChunkingMode, ChunkingOptions, Collection, type Config, Cover, CoverInfo, DEFAULT_TEXT_OPTIONS, ErrEmptyInput, ErrInvalidZip, ErrMalformedOPF, ErrMissingContainer, ErrNoRootfile, ErrNoSpine, type FallbackPolicy, Figure, FlatTOCItem, Identifier, Inline, InlineKind, ManifestItem, MetaValue, Metadata, STYLE_FLAGS, SpineError, SpineErrorCode, SpineItem, StyleFlag, TOCItem, Table, TableCell, TableRow, TextOptions, type TokenSink, type TokenizeOptions, VERSION, Warning, WarningCode, blockToText, blocksToText, contentTypeFromHref, flattenToc, isExternalHref, isSpineError, parse, parseXhtmlBlocks, posixClean, posixDir, posixJoin, resolvePath, resolveTextOptions, titleFromFilename, tokenize, walkHtml };
+export declare function isSpineError(e: unknown, code?: SpineErrorCode): e is SpineError;
+export declare const ErrEmptyInput: SpineError;
+export declare const ErrInvalidZip: SpineError;
+export declare const ErrMissingContainer: SpineError;
+export declare const ErrNoRootfile: SpineError;
+export declare const ErrMalformedOPF: SpineError;
+export declare const ErrNoSpine: SpineError;
+export { AnchorRef, Block, BlockKind, Book, Chapter, ChapterOptions, ChapterPosition, ChapterTitleSource, Chunk, ChunkingMode, ChunkingOptions, Collection, type Config, Cover, CoverInfo, type FallbackPolicy, Figure, FlatTOCItem, Identifier, Inline, InlineKind, ManifestItem, MetaValue, Metadata, STYLE_FLAGS, SpineItem, StyleFlag, TOCItem, Table, TableCell, TableRow, TextOptions, type TokenSink, type TokenizeOptions, Warning, WarningCode, parse };

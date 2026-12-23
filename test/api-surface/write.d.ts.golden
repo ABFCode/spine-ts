@@ -1,8 +1,7 @@
-import { F as WarningCode, P as Warning, o as Block, t as Book } from './book.js';
-import { _ as WriteTitle, a as DocumentLinkSpec, c as InlineStyleSpec, d as WriteCollection, f as WriteIdentifier, g as WritePerson, h as WriteOptions, i as CoverSpec, l as ResourceSpec, m as WriteMetadata, n as ChapterSpec, o as DocumentMetaSpec, p as WriteMetaValue, r as ContainerEntrySpec, s as EpubSpec, t as ChapterContent, u as TocEntrySpec } from './model.js';
+import { ChapterContent, ChapterSpec, ContainerEntrySpec, CoverSpec, DocumentLinkSpec, DocumentMetaSpec, EpubSpec, InlineStyleSpec, ResourceSpec, TocEntrySpec, WriteCollection, WriteIdentifier, WriteMetaValue, WriteMetadata, WriteOptions, WritePerson, WriteTitle } from './model.js';
+import { Block, Book, Warning, WarningCode } from './book.js';
 
-declare function writeEpub(input: EpubSpec): Uint8Array<ArrayBuffer>;
-
+export declare function writeEpub(input: EpubSpec): Uint8Array<ArrayBuffer>;
 interface XhtmlWriterOptions {
     title?: string;
     language?: string;
@@ -36,12 +35,11 @@ interface XhtmlWriterOptions {
     inlineStyles?: InlineStyleSpec[];
 }
 
-declare function textToParagraphBlocks(text: string): Block[];
+export declare function textToParagraphBlocks(text: string): Block[];
 
-declare function relativizeHref(target: string, baseHref: string): string;
+export declare function relativizeHref(target: string, baseHref: string): string;
 
-declare function blocksToXhtml(blocks: Block[], opts?: XhtmlWriterOptions): string;
-
+export declare function blocksToXhtml(blocks: Block[], opts?: XhtmlWriterOptions): string;
 interface BookToSpecOptions {
 
     includeResources?: boolean;
@@ -50,8 +48,7 @@ interface BookToSpecOptions {
 
     onWarning?: (warning: Warning) => void;
 }
-declare function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec;
-
+export declare function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec;
 interface DocumentMetadata {
     language?: string;
     dir?: 'ltr' | 'rtl' | 'auto';
@@ -92,7 +89,6 @@ interface DocumentMetadata {
 
     unmodeledFeatures: string[];
 }
-declare function extractDocumentMetadata(source: string, baseHref?: string): DocumentMetadata;
-declare function extractStylesheetHrefs(source: string, baseHref?: string): string[];
-
-export { type BookToSpecOptions, type ChapterContent, type ChapterSpec, type ContainerEntrySpec, type CoverSpec, type DocumentLinkSpec, type DocumentMetaSpec, type DocumentMetadata, type EpubSpec, type InlineStyleSpec, type ResourceSpec, type TocEntrySpec, type Warning, type WarningCode, type WriteCollection, type WriteIdentifier, type WriteMetaValue, type WriteMetadata, type WriteOptions, type WritePerson, type WriteTitle, type XhtmlWriterOptions, blocksToXhtml, bookToSpec, extractDocumentMetadata, extractStylesheetHrefs, relativizeHref, textToParagraphBlocks, writeEpub };
+export declare function extractDocumentMetadata(source: string, baseHref?: string): DocumentMetadata;
+export declare function extractStylesheetHrefs(source: string, baseHref?: string): string[];
+export type { BookToSpecOptions, ChapterContent, ChapterSpec, ContainerEntrySpec, CoverSpec, DocumentLinkSpec, DocumentMetaSpec, DocumentMetadata, EpubSpec, InlineStyleSpec, ResourceSpec, TocEntrySpec, Warning, WarningCode, WriteCollection, WriteIdentifier, WriteMetaValue, WriteMetadata, WriteOptions, WritePerson, WriteTitle, XhtmlWriterOptions };

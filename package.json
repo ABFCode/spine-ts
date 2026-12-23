@@ -1,7 +1,7 @@
 {
   "name": "@abfcode/spine",
   "version": "0.15.0",
-  "packageManager": "pnpm@11.12.0",
+  "packageManager": "pnpm@12.30.1",
   "engines": {
     "node": ">=24"
   },
@@ -82,21 +82,21 @@
     "verify:release": "node scripts/release-verify.mjs"
   },
   "dependencies": {
-    "fflate": "^0.8.3"
+    "fflate": "^0.8.4"
   },
   "devDependencies": {
-    "@stryker-mutator/core": "^9.6.1",
-    "@stryker-mutator/vitest-runner": "^9.6.1",
+    "@stryker-mutator/core": "^10.2.0",
+    "@stryker-mutator/vitest-runner": "^10.2.0",
     "@types/node": "^24.13.3",
-    "fast-check": "^4.9.0",
-    "jsdom": "^29.1.1",
-    "playwright-core": "^1.61.1",
-    "recheck": "^4.5.0",
+    "fast-check": "^5.0.1",
+    "jsdom": "^31.3.0",
+    "playwright-core": "^1.66.1",
+    "recheck": "^4.6.2",
     "saxes": "^6.0.0",
-    "tsdown": "^0.22.5",
-    "tsup": "^8.5.1",
-    "tsx": "^4.23.0",
-    "typescript": "^7.0.2",
-    "vitest": "^4.1.10"
+    "tsdown": "^0.23.11",
+    "tsup": "^9.0.0",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
   }
 }

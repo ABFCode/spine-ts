@@ -13,6 +13,13 @@
   full local `pnpm verify:release` workflow is unchanged.
 - Added explicit 10-30 minute job timeouts so a hung runner cannot consume
   GitHub's multi-hour default execution window.
+- Updated every dependency and the development toolchain: fflate 0.8.4, pnpm 12,
+  TypeScript 7.1, Vitest 5, fast-check 5, Stryker 10, tsup 9, tsdown 0.23,
+  jsdom 31, EPUBCheck 5.4.0, and current GitHub Actions. The built JavaScript is
+  byte-identical and the public declarations are equivalent; only their
+  formatting changed.
+- Property-based tests now await fast-check 5's asynchronous runner, so a
+  violated law still fails its test.
 
 ## 0.15.0 - 2026-07-16
 

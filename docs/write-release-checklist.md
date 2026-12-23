@@ -8,7 +8,7 @@ Use this checklist for every minor release that changes `@abfcode/spine/write`.
 - [ ] Independent fast fingerprint gate passes and its negative controls still
       fail for detached relationships (`pnpm verify:fidelity` + `pnpm test`)
 - [ ] All 65 corpus books preserve the relationship graph on the first and
-      second rewrite; EPUBCheck 5.3.0 passes both outputs with warnings fatal
+      second rewrite; EPUBCheck 5.4.0 passes both outputs with warnings fatal
 - [ ] Real Chrome preserves computed styles and pixels, and detects the
       deliberately detached-stylesheet mutant (`pnpm verify:fidelity:render`)
 - [ ] Performance, memory, and scale gates pass without loosening baselines

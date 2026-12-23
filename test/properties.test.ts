@@ -3,8 +3,10 @@
 // Each law names the historical bug class it exists to catch. Seeded and
 // shrinking; PBT_RUNS=5000 for deep local runs (default keeps the fast
 // suite fast).
+// fc.assert is async (fast-check 5): ALWAYS await it — an unawaited law cannot
+// fail its test.
 import { describe, it, expect } from 'vitest'
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { parse } from '../src/book'
 import { tokenize } from '../src/tokenizer'
 import { writeEpub } from '../src/write/writeEpub'
@@ -63,8 +65,8 @@ describe('property laws', () => {
   // Law 1 — the normalizer is a fixpoint. Catches: any writer/parser
   // asymmetry (the 0.8.0 whitespace-contract class of bug) — asymmetries
   // compound on the second pass instead of hiding.
-  it('normalizer fixpoint: write∘spec∘parse is idempotent after one pass', () => {
-    fc.assert(
+  it('normalizer fixpoint: write∘spec∘parse is idempotent after one pass', async () => {
+    await fc.assert(
       fc.property(specArb, (spec) => {
         const first = writeEpub(bookToSpec(parse(writeEpub(spec))))
         const second = writeEpub(bookToSpec(parse(first)))
@@ -77,8 +79,8 @@ describe('property laws', () => {
   // Law 2 — chapters partition the block stream. Catches: TOC-cut
   // bookkeeping errors (gap/overlap at cut points — the class the
   // chapter-granularity work fixed by hand at 0.3.0).
-  it('chapters partition every generated book', () => {
-    fc.assert(
+  it('chapters partition every generated book', async () => {
+    await fc.assert(
       fc.property(specArb, (spec) => {
         assertChapterPartition(parse(writeEpub(spec)))
       }),
@@ -91,8 +93,8 @@ describe('property laws', () => {
   // class fixed at 0.2.0). NOTE the 'full' reference below only reads
   // heading/paragraph inlines — extend it in lockstep if specArb ever
   // generates lists/tables/figures, or the law silently under-counts.
-  it('chunks reassemble to the full text (whitespace-insensitive)', () => {
-    fc.assert(
+  it('chunks reassemble to the full text (whitespace-insensitive)', async () => {
+    await fc.assert(
       fc.property(specArb, fc.constantFrom(50, 200, 4000), (spec, maxChars) => {
         const book = parse(writeEpub(spec))
         const chunked = book.chunks({ mode: 'size', maxChars }).map((c) => c.text).join('')
@@ -108,13 +110,13 @@ describe('property laws', () => {
   // Law 4 — splitting loses nothing and invents nothing. Catches:
   // slice-boundary errors in the engine (the consecutive-breaks and
   // front-matter classes the phase-2 review hit).
-  it('splitByRules segments + break lines reconstruct the input lines', () => {
+  it('splitByRules segments + break lines reconstruct the input lines', async () => {
     const lineArb = fc.oneof(
       { weight: 4, arbitrary: printable },
       fc.constant(''),
       fc.constantFrom('Chapter 1', 'CHAPTER IV', '# Heading', 'Epilogue', '第一章', '42.'),
     )
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(lineArb, { minLength: 1, maxLength: 40 }), (lines) => {
         fc.pre(lines.some((l) => /\S/.test(l))) // splitByRules is called post-emptiness-check
         const text = lines.join('\n')
@@ -146,13 +148,13 @@ describe('property laws', () => {
   // Phase-1 encoding review class). The arbitrary MUST be able to generate
   // \r, \r\n, and a leading BOM — fc.string()'s ascii default cannot, which
   // made the first draft of this law vacuous (review finding).
-  it('normalizeText is idempotent, CR-free, and BOM-stripping', () => {
+  it('normalizeText is idempotent, CR-free, and BOM-stripping', async () => {
     const fragment = fc.constantFrom('\r\n', '\r', '\n', '﻿', 'a', 'x y', '字', ' ', '\t')
     const crText = fc.oneof(
       fc.array(fragment, { maxLength: 40 }).map((fs) => fs.join('')),
       fc.string({ unit: 'grapheme', maxLength: 100 }),
     )
-    fc.assert(
+    await fc.assert(
       fc.property(crText, (s) => {
         const once = normalizeText(s)
         expect(normalizeText(once)).toBe(once)
@@ -167,8 +169,8 @@ describe('property laws', () => {
   // identifier-derivation bug this law FOUND while being written —
   // JSON.stringify(metadata) hashed insertion order into the identifier
   // (fixed via canonicalJson in resolveSpec).
-  it('writeEpub: same data in different key insertion order → identical bytes', () => {
-    fc.assert(
+  it('writeEpub: same data in different key insertion order → identical bytes', async () => {
+    await fc.assert(
       fc.property(specArb, (spec) => {
         const reversed: EpubSpec = JSON.parse(JSON.stringify(spec, null, 0)) // clone
         // rebuild metadata with reversed key insertion order
@@ -187,10 +189,10 @@ describe('property laws', () => {
   // Law 7 — the tokenizer terminates with bounded output on arbitrary
   // input. Catches: state-machine livelocks (the fuzz suite's founding
   // class), here as a fast law over adversarial-ish strings.
-  it('tokenizer terminates on arbitrary strings', () => {
+  it('tokenizer terminates on arbitrary strings', async () => {
     const nastyChars = fc.constantFrom('<', '>', '&', '"', "'", '/', '!', '-', '[', ']', 'a', ' ', '\n', '\t')
     const nasty = fc.array(nastyChars, { maxLength: 300 }).map((cs) => cs.join(''))
-    fc.assert(
+    await fc.assert(
       fc.property(fc.oneof(fc.string({ maxLength: 300 }), nasty), (s) => {
         let events = 0
         tokenize(s, { startTag: () => events++, endTag: () => events++, text: () => events++ })
