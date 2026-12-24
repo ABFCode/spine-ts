@@ -2,6 +2,7 @@
 // internal build plan. All hrefs are archive-root-relative (the same
 // convention the parser emits), so bookToSpec output plugs straight in.
 import { SpineError } from '../errors'
+import { extractDocumentMetadata } from './documentMetadata'
 import { contentTypeFromHref, isExternalHref, posixClean, stableId } from '../util'
 import type { Block, Warning, WarningCode } from '../types'
 
@@ -531,6 +532,23 @@ function openedPath(href: string): string {
   return path.replace(/%2f/g, '%2F')
 }
 
+/** What EPUB3 wants declared about a page that is given as XHTML. */
+function propertiesOf(content: ChapterContent): string[] {
+  if (Array.isArray(content) || !('xhtml' in content)) return []
+  const { unmodeledFeatures: features } = extractDocumentMetadata(content.xhtml)
+  const property = { svg: 'svg', math: 'mathml', script: 'scripted', form: 'scripted' }
+  return Object.entries(property).flatMap(([tag, name]) => (features.includes(tag) ? [name] : []))
+}
+
+/** What kind of picture these bytes are; JPEG if nothing says otherwise. */
+function imageType(bytes: Uint8Array): string {
+  const head = String.fromCharCode(...bytes.subarray(0, 400))
+  if (head.startsWith('\x89PNG')) return 'image/png'
+  if (head.startsWith('GIF8')) return 'image/gif'
+  if (head.startsWith('RIFF') && head.slice(8, 12) === 'WEBP') return 'image/webp'
+  return /<svg[\s>]/i.test(head) ? 'image/svg+xml' : 'image/jpeg'
+}
+
 export function resolveSpec(spec: EpubSpec): ResolvedSpec {
   if (!spec || typeof spec !== 'object') invalid('spec must be an object')
   if (!spec.metadata || !spec.metadata.title || spec.metadata.title.trim() === '') {
@@ -569,14 +587,30 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
     if (seenPaths.has(path)) throw new SpineError('duplicate_href', `duplicate archive path: ${href}`)
     seenPaths.add(path)
   }
+  // names the author chose come first, wherever they stand
+  const chosen = new Set<string>()
+  const choose = (list: ChapterSpec[]) => {
+    for (const c of list) {
+      if (typeof c.href === 'string') chosen.add(openedPath(c.href))
+      choose(c.tocChildren ?? [])
+    }
+  }
+  choose(spec.chapters)
+  for (const r of spec.resources ?? []) if (typeof r.href === 'string') chosen.add(openedPath(r.href))
   let auto = 0
+  const autoHref = (): string => {
+    for (; ; auto++) {
+      const href = `text/ch${String(auto).padStart(5, '0')}.xhtml`
+      if (!chosen.has(href)) return href
+    }
+  }
   const resolveChapter = (c: ChapterSpec): ResolvedChapter => {
     if (!c.title && c.title !== '') invalid('chapter.title is required')
     if (c.content === undefined || c.content === null) {
       invalid(`chapter "${c.title}" has no content`)
     }
     auto++
-    const href = c.href ?? `text/ch${String(auto).padStart(5, '0')}.xhtml`
+    const href = c.href ?? autoHref()
     // a stated media type vouches for an unusual extension
     if (!c.mediaType && !/\.x?html?$/i.test(href)) {
       invalid(`chapter href must end in .xhtml/.html/.htm: ${href}`)
@@ -629,7 +663,7 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
           new Set(['media', 'type', 'title']),
         ),
       })),
-      manifestProperties: c.manifestProperties ?? [],
+      manifestProperties: [...new Set([...(c.manifestProperties ?? []), ...propertiesOf(c.content)])],
       spineProperties: c.spineProperties ?? [],
       fallbackHref: c.fallbackHref,
       mediaOverlayHref: c.mediaOverlayHref,
@@ -680,12 +714,21 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
     containerEntries.push(item)
   }
 
+  // Many file systems and readers do not tell `A.xhtml` from `a.xhtml`.
+  const folded = new Map<string, string>()
+  for (const path of seenPaths) {
+    const same = path.normalize('NFC').toLowerCase()
+    const other = folded.get(same)
+    if (other !== undefined) warn('resource', `${other} and ${path} differ only in case or accents; some readers open the wrong one`, path)
+    folded.set(same, path)
+  }
+
   // cover
   let coverHref: string | undefined
   if (spec.cover) {
     if (spec.cover.bytes) {
-      const mediaType = spec.cover.mediaType ?? 'image/jpeg'
-      const ext = mediaType === 'image/png' ? 'png' : mediaType === 'image/gif' ? 'gif' : 'jpg'
+      const mediaType = spec.cover.mediaType ?? imageType(spec.cover.bytes)
+      const ext = { 'image/png': 'png', 'image/gif': 'gif', 'image/webp': 'webp', 'image/svg+xml': 'svg' }[mediaType] ?? 'jpg'
       const isImage = (r: ResourceSpec) => (r.mediaType ?? '').toLowerCase().startsWith('image/')
       // The pages show the old cover by its path, so the new one goes there.
       const place = spec.coverHref === undefined ? undefined : openedPath(spec.coverHref)

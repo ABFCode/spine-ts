@@ -77,7 +77,7 @@ describe('bookToSpec relationship fidelity', () => {
       language: 'ko',
       dir: 'rtl',
       epubPrefix: 'z: https://example.com/z#',
-      cssHrefs: ['OEBPS/styles/book.css'],
+      cssHrefs: [], // cannot say `alternate`
       viewport: 'width=device-width, initial-scale=1',
       inlineStyles: [
         { css: '.lead { text-indent: 1em }', media: 'screen', type: 'text/css' },
@@ -157,7 +157,7 @@ describe('bookToSpec relationship fidelity', () => {
       lang: 'ko',
       dir: 'rtl',
     })
-    expect(spec.chapters[0].cssHrefs).toEqual(['OEBPS/styles/book.css'])
+    expect(spec.chapters[0].headLinks!.filter((l) => l.rel?.includes('stylesheet')).map((l) => l.href)).toEqual(['OEBPS/styles/book.css'])
     expect(spec.chapters[0].inlineStyles).toEqual([
       { css: '.lead { text-indent: 1em }', media: 'screen', type: 'text/css' },
     ])
@@ -241,7 +241,7 @@ describe('bookToSpec relationship fidelity', () => {
       }),
     )
     const spec = bookToSpec(book)
-    expect(spec.chapters[0].cssHrefs).toEqual([
+    expect(spec.chapters[0].headLinks!.filter((l) => l.rel?.includes('stylesheet')).map((l) => l.href)).toEqual([
       'OEBPS/styles/book.css',
       'https://example.com/theme.css',
     ])
@@ -261,7 +261,7 @@ describe('bookToSpec relationship fidelity', () => {
     expect(spec.chapters[0].content).toEqual({
       xhtmlBytes: book.openResource('OEBPS/text/chapter.xhtml'),
     })
-    expect(spec.chapters[0].cssHrefs).toEqual(['OEBPS/shared/theme.css'])
+    expect(spec.chapters[0].headLinks!.filter((l) => l.rel?.includes('stylesheet')).map((l) => l.href)).toEqual(['OEBPS/shared/theme.css'])
     expect(() => writeEpub(spec)).not.toThrow()
 
     const warnings: string[] = []

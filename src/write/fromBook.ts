@@ -15,6 +15,7 @@ import { blockInlines } from './xhtmlWriter'
 import type { ManifestItem, MetaValue, SpineItem, TOCItem, Warning } from '../types'
 import type {
   ChapterSpec,
+  DocumentLinkSpec,
   DocumentMetaSpec,
   EpubSpec,
   TocEntrySpec,
@@ -52,6 +53,15 @@ function asUtf8(meta: DocumentMetaSpec): DocumentMetaSpec {
     return { ...meta, attributes: { ...meta.attributes, charset: 'utf-8' } }
   }
   return meta
+}
+
+/** Stylesheets in the one simple field, if that can hold them; their order counts. */
+function styleLinks(links: DocumentLinkSpec[]): { headLinks: DocumentLinkSpec[]; cssHrefs: string[] } {
+  const isStyle = (link: DocumentLinkSpec) => /(?:^|\s)stylesheet(?:\s|$)/i.test(link.rel ?? '')
+  const styles = links.filter(isStyle)
+  const plain = styles.every((link) => link.rel?.trim().toLowerCase() === 'stylesheet' && !link.media && !link.title && !link.attributes)
+  if (!plain) return { headLinks: links, cssHrefs: [] }
+  return { headLinks: links.filter((link) => !isStyle(link)), cssHrefs: [...new Set(styles.map((link) => link.href))] }
 }
 
 function tocEntries(items: TOCItem[]): TocEntrySpec[] {
@@ -333,8 +343,7 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
       headAttributes: documentMetadata.headAttributes,
       bodyAttributes: documentMetadata.bodyAttributes,
       headMetadata: documentMetadata.headMetadata.map(asUtf8),
-      headLinks: documentMetadata.headLinks.filter((link) => keepLink(link.href)),
-      cssHrefs: documentMetadata.stylesheetHrefs.filter(keepLink),
+      ...styleLinks(documentMetadata.headLinks.filter((link) => keepLink(link.href))),
       viewport: documentMetadata.viewport,
       inlineStyles: documentMetadata.inlineStyles,
       manifestProperties: preserveDocument

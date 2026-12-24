@@ -2,6 +2,7 @@
 // preserves the parser bundle boundary while bookToSpec can still recover
 // attachment metadata before rebuilding a document through the Block model.
 import { metaCharset } from '../container'
+import { decodeEntities } from '../entities'
 import { walkHtml } from '../tokenizer'
 import { XML_ATTRIBUTE } from './escape'
 import { isExternalHref, posixDir, resolvePath } from '../util'
@@ -81,6 +82,11 @@ function doctypeRange(source: string): [number, number] | undefined {
 function hasLegacyXhtmlDoctype(source: string): boolean {
   const range = doctypeRange(source)
   return range !== undefined && /xhtml 1\.[01]/i.test(source.slice(...range))
+}
+
+/** The CSS of a `<style>`, which XHTML may escape or put in a CDATA section. */
+function cssOf(raw: string): string {
+  return decodeEntities(raw.replace(/<!\[CDATA\[|\]\]>/g, ''), false, true)
 }
 
 export function extractDocumentMetadata(source: string, baseHref = ''): DocumentMetadata {
@@ -244,6 +250,7 @@ export function extractDocumentMetadata(source: string, baseHref = ''): Document
     },
     onEnd(tag) {
       if (tag === 'style' && activeStyle) {
+        activeStyle.css = cssOf(activeStyle.css)
         inlineStyles.push(activeStyle)
         activeStyle = undefined
       }

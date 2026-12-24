@@ -3,6 +3,7 @@
 // they are, the nav document relativizes them against its own path.
 import { encodeHref, escapeText, escapeAttr } from './escape'
 import { relativizeHref } from './xhtmlWriter'
+import { titleFromFilename } from '../chapters'
 import type { ResolvedSpec, ResolvedChapter, TocEntrySpec } from './model'
 
 export interface NavEntry {
@@ -12,9 +13,12 @@ export interface NavEntry {
   children: NavEntry[]
 }
 
+/** Something to click on. */
+const labelOf = (label: string, href: string): string => (label.trim() === '' ? titleFromFilename(href) || 'Untitled' : label)
+
 function fromSpecEntries(entries: TocEntrySpec[]): NavEntry[] {
   return entries.map((e) => ({
-    label: e.label,
+    label: labelOf(e.label, e.href),
     href: e.href,
     epubType: e.epubType,
     children: fromSpecEntries(e.children ?? []),
@@ -26,7 +30,7 @@ function fromChapters(chapters: ResolvedChapter[]): NavEntry[] {
   for (const ch of chapters) {
     const children = fromChapters(ch.tocChildren)
     if (ch.inToc) {
-      out.push({ label: ch.title, href: ch.href, children })
+      out.push({ label: labelOf(ch.title, ch.href), href: ch.href, children })
     } else {
       for (const child of children) out.push(child) // hoist children of hidden entries
     }
@@ -36,8 +40,16 @@ function fromChapters(chapters: ResolvedChapter[]): NavEntry[] {
 
 /** The TOC tree: explicit spec.toc wins, else derived from the chapter tree. */
 export function buildTocEntries(spec: ResolvedSpec): NavEntry[] {
-  return spec.toc ? fromSpecEntries(spec.toc) : fromChapters(spec.chapterTree)
+  const toc = spec.toc ? fromSpecEntries(spec.toc) : fromChapters(spec.chapterTree)
+  if (toc.length > 0) return toc
+  // A book must have one. All chapters when the listed ones are gone; just the
+  // start when they were all left out on purpose.
+  spec.warn('toc', 'the contents list has no entry left, which EPUB does not allow; made one from the chapters')
+  const chapters = spec.toc && spec.toc.length === 0 ? spec.chapters : spec.chapters.slice(0, 1)
+  return chapters.map((ch) => ({ label: labelOf(ch.title, ch.href), href: ch.href, children: [] }))
 }
+
+const depthOf = (entries: NavEntry[]): number => entries.reduce((max, e) => Math.max(max, 1 + depthOf(e.children)), 0)
 
 function olOf(entries: NavEntry[], pad: string, nl: string, isLandmarks: boolean, navHref: string): string {
   if (entries.length === 0) return ''
@@ -84,15 +96,24 @@ export function buildNavDoc(spec: ResolvedSpec, toc: NavEntry[]): string {
   // a type whose prefix nobody declared is an error in every reader
   const landmarks = fromSpecEntries(spec.landmarks).filter(({ epubType = '' }) => {
     const prefixes = epubType.split(/\s+/).filter((type) => type.includes(':')).map((type) => type.slice(0, type.indexOf(':')))
-    if (!prefixes.every((prefix) => known.has(prefix))) return false
+    if (!prefixes.every((prefix) => known.has(prefix))) {
+      spec.warn('toc', `landmark type "${epubType}" has a prefix the package does not declare; dropped`)
+      return false
+    }
     for (const prefix of prefixes) used.add(known.get(prefix)!)
     return true
+  })
+  // each type and place once: an entry without a type counts as `bodymatter`
+  const places = new Set<string>()
+  const distinct = landmarks.filter(({ epubType = 'bodymatter', href }) => {
+    const place = `${epubType} ${href}`
+    return !places.has(place) && places.add(place)
   })
   const prefix = used.size > 0 ? ` epub:prefix="${escapeAttr([...used].join(' '))}"` : ''
   const pageList = fromSpecEntries(spec.pageList)
   const sections = [
     navSection('toc', 'Contents', toc, nl, spec.navHref),
-    navSection('landmarks', 'Landmarks', landmarks, nl, spec.navHref),
+    navSection('landmarks', 'Landmarks', distinct, nl, spec.navHref),
     navSection('page-list', 'Pages', pageList, nl, spec.navHref),
   ]
     .filter(Boolean)
@@ -145,7 +166,7 @@ export function buildNcx(spec: ResolvedSpec, toc: NavEntry[]): string {
     `<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1">${nl}` +
     `<head>${nl}` +
     `<meta name="dtb:uid" content="${escapeAttr(spec.identifier.value)}"/>${nl}` +
-    `<meta name="dtb:depth" content="1"/>${nl}` +
+    `<meta name="dtb:depth" content="${depthOf(toc)}"/>${nl}` +
     `<meta name="dtb:totalPageCount" content="${pages.length}"/>${nl}` +
     `<meta name="dtb:maxPageNumber" content="${numbers.reduce((max, n) => Math.max(max, n), 0)}"/>${nl}` +
     `</head>${nl}` +
