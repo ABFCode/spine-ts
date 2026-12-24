@@ -4,6 +4,8 @@
 // come before weak ones. Every rule name appears in `chapter_break` warnings,
 // making each cut auditable.
 
+import { CHAPTER_WORD, CJK_CHAPTER, FRONT_BACK, NUMBERISH, PART_WORD } from '../../headingWords'
+
 export interface HeadingRule {
   /** Appears in warnings (e.g. 'chapter-word', 'cjk-chapter'). */
   name: string
@@ -30,30 +32,6 @@ export interface HeadingRule {
   maxMatches?: number
 }
 
-// Spelled-out numbers ("Chapter One", "Chapter Twenty-Two") and ordinals
-// ("Capítulo primero"). Deliberately closed lists — a bare [a-z]+ would turn
-// "Chapter and verse..." prose into a break.
-const NUM_WORD =
-  '(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|' +
-  'thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|' +
-  'thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|' +
-  'first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth)'
-const ORDINAL =
-  '(?:premi[eè]re?|deuxi[eè]me|second[eo]?|troisi[eè]me|quatri[eè]me|cinqui[eè]me|' +
-  'sixi[eè]me|septi[eè]me|huiti[eè]me|neuvi[eè]me|dixi[eè]me|' +
-  'primer[oa]?|primeir[oa]|segund[oa]|tercer[oa]?|terceir[oa]|cuart[oa]|quart[oa]|quint[oa]|' +
-  'sext[oa]|s[eé]ptim[oa]|octav[oa]|noven[oa]|d[eé]cim[oa]|' +
-  'prim[oa]|terz[oa]|sest[oa]|ottav[oa]|non[oa]|unic[oa]|[uú]ltim[oa])'
-const GERMAN_ORDINAL =
-  '(?:erste|zweite|dritte|vierte|f[uü]nfte|sechste|sieben?te|achte|neunte|zehnte|elfte|zw[oö]lfte|' +
-  '(?:drei|vier|f[uü]nf|sech|sieb|acht|neun)zehnte|\\d+\\.)[rs]?'
-// "Chapter the Last", not "Book last minute flights"
-const LAST = '(?:the\\s+)?last(?=[\\s.:—–-]*$|\\s?[.:—–]|\\s-\\s)'
-// canonical numerals only: 'd' of "part d'une" is not five hundred
-const ROMAN = '(?=[ivxlcdm])m{0,3}(?:cm|cd|d?c{0,3})(?:xc|xl|l?x{0,3})(?:ix|iv|v?i{0,4})'
-const NUMBERISH = `(?:\\d+[ºª]?|${ROMAN}|${NUM_WORD}(?:[-\\s]${NUM_WORD})*|${ORDINAL}|${LAST})(?:(?=[\\p{sc=Han}\\p{sc=Hiragana}\\p{sc=Katakana}\\p{sc=Hangul}])|(?![\\p{L}\\p{N}'’]))`
-const CHAPTER = 'chapter|ch\\.?|chapitre|chap\\.?|cap[ií]tulo|cap\\.?|capitolo|kapitel|hoofdstuk|canto|chant|gesang'
-const PART = 'part|book|volume|vol\\.?|livre|tome|partie|libro|parte|buch|teil|band'
 const ACT = 'act|scene|acte|sc[eè]ne|acto|escena|atto|scena|akt|aufzug|auftritt'
 
 /** Markdown-style heading — also the sole built-in for `chapters: 'headings'`. */
@@ -82,14 +60,11 @@ export const BUILTIN_RULES: readonly HeadingRule[] = Object.freeze([
   MD_HEADING_RULE,
   Object.freeze({
     name: 'chapter-word',
-    match: new RegExp(`^(?:(?:${CHAPTER})\\s+${NUMBERISH}|${GERMAN_ORDINAL}\\s+(?:kapitel|gesang)(?!\\p{L}))`, 'iu'),
+    match: CHAPTER_WORD,
   }),
   Object.freeze({
     name: 'part-word',
-    match: new RegExp(
-      `^(?:(?:${PART})\\s+${NUMBERISH}|${GERMAN_ORDINAL}\\s+(?:buch|teil|band)(?!\\p{L})|${ORDINAL}\\s+(?:partie|parte|livre)(?!\\p{L}))`,
-      'iu',
-    ),
+    match: PART_WORD,
   }),
   Object.freeze({
     name: 'act-scene',
@@ -101,14 +76,13 @@ export const BUILTIN_RULES: readonly HeadingRule[] = Object.freeze([
     // The word alone, or with a title set off by punctuation: "Introduction to
     // the reader's surprise" is prose, while "Prologue The Fall" is not.
     name: 'front-back',
-    match:
-      /^(?:prologue|epilogue|introduction|foreword|afterword|preface|conclusion|pr[eé]face|avant-propos|[eé]pilogue|pr[oó]logo|ep[ií]logo|introducci[oó]n|vorwort|nachwort|prolog|epilog|einleitung|prefazione|introduzione)(?=[\s.:—–-]*$|\s?[.-]\s|\s?[:：—–]|\s(?:\d+|[ivx]+)$|\s\([^)]*\)$)|^(?:prologue|epilogue|prolog|epilog)\s.{0,50}[^\s.,;]$/iu,
+    match: FRONT_BACK,
     requireBlankAbove: true,
   }),
   Object.freeze({
     // 第12章 / 第一章 / 第十二回 / 第三卷 — arabic, full-width, or hanzi numerals
     name: 'cjk-chapter',
-    match: /^第[0-9０-９一二三四五六七八九十百千万零〇○两]+[章回节節卷部]/,
+    match: CJK_CHAPTER,
   }),
   Object.freeze({
     // A bare number on its own line. Weak: page numbers and lists also look

@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+Tested on 670 store-bought and converted books.
+
+### Changed
+
+- `chapters()` finds the chapters of a book whose contents list is of no use, such as
+  one with the single entry "Start". 121 of the 670 books came out as one giant
+  chapter; now 28 do, most of them without any sign of where chapters start. Books
+  with a working list are cut as before.
+
 ## 0.19.0 - 2026-12-24
 
 Rewriting a book leaves its sound pages exactly as they are. Until now every regular

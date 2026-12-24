@@ -67,12 +67,15 @@ let warnings = 0
     if (i % 2 === 1) samples.push(heapNow())
   }
   const tail = samples.slice(Math.floor(samples.length / 2)) // second half = steady state
-  const growth = tail[tail.length - 1] - tail[0]
+  // Now and then one pass's book is collected a pass late (~21MB). A leak lifts
+  // the lowest samples as well, so compare those.
+  const [first, last] = [Math.min(...tail.slice(0, 4)), Math.min(...tail.slice(-4))]
+  const growth = last - first
   const mb = (n) => (n / 1024 / 1024).toFixed(1) + 'MB'
   // a retained Book per pass over the ~7-sample tail is tens of MB; 8MB of
   // tail growth covers allocator/gc noise while catching a real leak
   const LIMIT = 8 * 1024 * 1024
-  console.log(`leak loop (${TOTAL} passes): steady-state tail ${mb(tail[0])} → ${mb(tail[tail.length - 1])} (growth ${mb(growth)})`)
+  console.log(`leak loop (${TOTAL} passes): steady-state tail ${mb(first)} → ${mb(last)} (growth ${mb(growth)})`)
   if (growth > LIMIT) {
     failures++
     console.error(`  FAIL: steady-state heap growth ${mb(growth)} exceeds ${mb(LIMIT)} — something retains per-parse state`)

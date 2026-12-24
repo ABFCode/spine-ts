@@ -328,6 +328,15 @@ TOC target becomes a leading chapter. When the TOC is missing or none of its
 targets resolve, granularity degrades to `'spine'` (one chapter per spine
 document) automatically.
 
+Many converted books have a contents list of no use: a single entry ("Start"),
+or entries that all lead to the first page. When one chapter would hold at least
+80% of a book of 100,000 characters or more, `'toc'` looks for the chapters in the book
+itself: the links of a contents page inside it, the list's own titles, headings,
+lines such as "Chapter 12", "Part Two" or "Seven", and files that are clearly
+chapters. They have depth 0, and working entries of the list are kept. If nothing
+splits the book well, the list is used as it is. `book.toc` never changes, and
+`'spine'` ignores all this.
+
 Titles resolve TOC label → first heading → cleaned filename, overridable via
 `titleSource`, with `titleFallback` as the last resort.
 

@@ -5,8 +5,11 @@
 //   handles the real-world shapes spine-per-chapter misses: several chapters
 //   in one file, and one chapter spanning several files. Degrades to 'spine'
 //   automatically when the TOC is missing or none of its targets resolve.
+//   A TOC of no use, with nearly the whole book in one entry, is replaced by
+//   what the book itself shows (recoverChapters.ts).
 // - 'spine': one chapter per spine document.
 import { blocksToText, blockToText, resolveTextOptions } from './chunk'
+import { recoverCuts } from './recoverChapters'
 import { flattenToc } from './toc'
 import { isExternalHref, posixClean, posixExt, splitHrefAnchor } from './util'
 import type {
@@ -26,6 +29,8 @@ export interface ChapterSource {
   toc: TOCItem[]
   blocks(spineIndex: number): Block[]
   resolveAnchor(href: string): AnchorRef | undefined
+  /** Roughly how large a spine document is, known without reading it. */
+  size?(spineIndex: number): number
 }
 
 function cleanBase(href: string): string {
@@ -90,7 +95,7 @@ export function spineIndexByHref(spine: SpineItem[]): Map<string, number> {
   return map
 }
 
-interface CutPoint {
+export interface CutPoint {
   spineIndex: number
   blockIndex: number
   label: string
@@ -146,6 +151,14 @@ function tocCutPoints(src: ChapterSource, maxDepth: number): CutPoint[] {
   return [...points.values()].sort((a, b) => a.spineIndex - b.spineIndex || a.blockIndex - b.blockIndex)
 }
 
+/** The contents list's cut points, or the book's own if the list is of no use. */
+function chapterCuts(src: ChapterSource, maxDepth: number): CutPoint[] {
+  const cuts = tocCutPoints(src, Infinity)
+  const recovered = maxDepth > 0 ? recoverCuts(src, cuts) : undefined
+  if (recovered) return recovered.filter((cut) => cut.depth < maxDepth)
+  return maxDepth === Infinity ? cuts : tocCutPoints(src, maxDepth)
+}
+
 function tocTitlesBySpine(src: ChapterSource): Map<number, string> {
   const titles = new Map<number, string>()
   if (src.toc.length === 0) return titles
@@ -198,7 +211,7 @@ export function* iterChaptersOf(
   const fallback = opts?.titleFallback ?? ''
   if (src.spine.length === 0) return
 
-  const cuts = (opts?.granularity ?? 'toc') === 'toc' ? tocCutPoints(src, opts?.maxDepth ?? Infinity) : []
+  const cuts = (opts?.granularity ?? 'toc') === 'toc' ? chapterCuts(src, opts?.maxDepth ?? Infinity) : []
   if (cuts.length === 0) {
     // No usable TOC targets (or spine granularity requested).
     yield* spineChapters(src, textOpts, titleSource, fallback)

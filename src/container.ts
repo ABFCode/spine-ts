@@ -83,6 +83,11 @@ export class Archive {
     return this.entry(p) !== undefined
   }
 
+  /** The size in the archive: unlike the declared full size, it is real. */
+  compressedSize(p: string): number {
+    return this.entry(p)?.compressedSize ?? 0
+  }
+
   bytes(p: string): Uint8Array<ArrayBuffer> | undefined {
     const entry = this.entry(p)
     if (entry === undefined) return undefined
