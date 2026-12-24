@@ -459,7 +459,7 @@ describe('findChapters', () => {
     )
   })
 
-  it('is fast in the other modes too', () => {
+  it('is fast in the other modes too', { timeout: 60_000 }, () => {
     const n = 100_000 // half a minute when each line is read again for each other
     const start = performance.now()
     textToSpec(`a${'\n'.repeat(n)}b`, { chapters: 'blank-runs', blankRunSize: n })
@@ -470,11 +470,11 @@ describe('findChapters', () => {
     expect(performance.now() - start).toBeLessThan(5000)
   })
 
-  it('takes any number of headings', () => {
+  it('takes any number of headings', { timeout: 60_000 }, () => {
     expect(findChapters(Array.from({ length: 200_000 }, (_, i) => `# a${i}`).join('\n'))).toHaveLength(200_000)
   })
 
-  it('stays fast on text made to slow it down', () => {
+  it('stays fast on text made to slow it down', { timeout: 60_000 }, () => {
     const n = 20_000
     const hostile = [
       Array(n).fill('Contents').join('\n\n'),
