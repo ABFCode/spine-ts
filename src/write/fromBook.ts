@@ -7,7 +7,8 @@ import { contentTypeFromHref, isExternalHref } from '../util'
 import type { Book } from '../book'
 import { pageKind } from '../fallback'
 import { parseXhtmlBlocks } from '../xhtml'
-import { extractDocumentMetadata, withHtml5Doctype } from './documentMetadata'
+import { legacyDecoder } from '../container'
+import { declaredAsUtf8, extractDocumentMetadata, withHtml5Doctype } from './documentMetadata'
 import { isWellFormed } from './wellFormed'
 import { isArchivePath, XHTML_TYPE } from './model'
 import { blockInlines } from './xhtmlWriter'
@@ -294,6 +295,10 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
       opts?.onWarning?.(warning)
     }
     const raw = preserveDocument ? book.openResource(item.href) : undefined
+    // EPUB allows only Unicode; nothing else about the page changes.
+    const recoded =
+      raw !== undefined && sound && opts?.preserveDocumentXhtml === undefined &&
+      !document.includes('\ufffd') && legacyDecoder(raw) !== undefined
     const blocks =
       raw
         ? []
@@ -322,7 +327,7 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
       ...common,
       // states that an extension such as .xml is deliberate
       mediaType: /\.x?html?$/i.test(item.href) ? undefined : XHTML_TYPE,
-      content: updated ? { xhtml: withHtml5Doctype(document) } : raw ? { xhtmlBytes: raw } : blocks,
+      content: updated ? { xhtml: withHtml5Doctype(document) } : recoded ? { xhtml: declaredAsUtf8(document) } : raw ? { xhtmlBytes: raw } : blocks,
       language: documentMetadata.language,
       dir: documentMetadata.dir,
       epubPrefix: documentMetadata.epubPrefix,

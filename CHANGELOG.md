@@ -25,6 +25,12 @@ Tested on 670 store-bought and converted books and 21 web novels.
 - `spec.cover = { bytes }` on a book read with `bookToSpec` also changes the cover page
   inside the book. It kept showing the old picture, which nearly every book has there.
 
+### Fixed
+
+- A page in an older encoding, such as Windows-1251 or Shift_JIS, is read in the
+  encoding it names, and becomes UTF-8 when the book is rewritten. Its letters came
+  out as `�`.
+
 ## 0.19.0 - 2026-12-24
 
 Rewriting a book leaves its sound pages exactly as they are. Until now every regular

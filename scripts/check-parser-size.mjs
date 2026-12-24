@@ -30,6 +30,7 @@
 //     0.19.0: 120,205. A quarter of it is chapter words, shared with the importer.
 //     Words in angle brackets are told from elements by a list of HTML's, for
 //     2,414 more: 122,619.
+//     Reading the older encoding a page names took about 1,050 more.
 import { readFileSync } from 'node:fs'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -81,6 +82,7 @@ const bytes = files.reduce((sum, f) => sum + meta.outputs[f].bytes, 0)
 // canonical serialization) grow it, so it's bumped deliberately with headroom
 // rather than tracking every KB. Baseline at the 1.0-hardening work: ~88KB.
 const maxBytes = 124_000
+const maxBytes = 122_000
 if (bytes > maxBytes) {
   throw new Error(
     `parser entry closure is ${bytes} bytes (${files.join(', ')}); limit is ${maxBytes}`,

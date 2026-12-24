@@ -25,7 +25,39 @@ export function decodeUtf16(b: Uint8Array, littleEndian: boolean, start: number)
   return s
 }
 
-/** Decode file bytes to text, honoring UTF-16/UTF-8 BOMs (default UTF-8). */
+/** Where a page's `<meta>` names its encoding: start, end. */
+export function metaCharset(source: string): [number, number] | undefined {
+  const head = source.slice(0, 2048).toLowerCase()
+  for (let at = head.indexOf('<meta'); at !== -1; at = head.indexOf('<meta', at + 1)) {
+    const end = head.indexOf('>', at)
+    const found = /charset\s*=\s*["']?([\w.:-]+)/.exec(head.slice(at, end === -1 ? undefined : end))
+    if (!found) continue
+    const stop = at + found.index + found[0].length
+    return [stop - found[1].length, stop]
+  }
+  return undefined
+}
+
+/** The older encoding a file names, when it is not UTF-8 as EPUB requires. */
+export function legacyDecoder(b: Uint8Array): TextDecoder | undefined {
+  if (typeof TextDecoder !== 'function') return undefined
+  let head = ''
+  for (let i = 0; i < 2048 && i < b.length; i++) head += String.fromCharCode(b[i])
+  const meta = metaCharset(head)
+  const label =
+    /^\s*<\?xml\s[^>]*\sencoding\s*=\s*["']([\w.:-]+)/i.exec(head)?.[1] ??
+    (meta && head.slice(...meta)) ??
+    /^@charset "([\w.:-]+)"/i.exec(head)?.[1]
+  if (label === undefined || /^utf/i.test(label)) return undefined
+  try {
+    return new TextDecoder(label)
+  } catch {
+    return undefined // a name nobody knows
+  }
+}
+
+/** Decode file bytes to text: by its byte-order mark, as UTF-8, or in the older
+ *  encoding it names. */
 export function decodeText(b: Uint8Array): string {
   if (b.length >= 2) {
     if (b[0] === 0xff && b[1] === 0xfe) return decodeUtf16(b, true, 2)
@@ -34,7 +66,8 @@ export function decodeText(b: Uint8Array): string {
   if (b.length >= 3 && b[0] === 0xef && b[1] === 0xbb && b[2] === 0xbf) {
     return strFromU8(b.subarray(3))
   }
-  return strFromU8(b)
+  const text = strFromU8(b)
+  return text.includes('\ufffd') ? (legacyDecoder(b)?.decode(b) ?? text) : text
 }
 
 /**
