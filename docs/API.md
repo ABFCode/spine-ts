@@ -449,8 +449,9 @@ A spine item that is not a document (a picture, SVG, or other type) is kept as
 
 By default every sound document is kept byte for byte, so the book looks the
 same after a metadata or cover change. Only documents that readers would refuse
-(not well-formed XML) are rebuilt from blocks. An XHTML 1 doctype in an EPUB3
-book is the one edit made to a sound document: it becomes `<!DOCTYPE html>`.
+(not well-formed XML) are rebuilt from blocks. Two edits are made to a sound
+document: an XHTML 1 doctype in an EPUB3 book becomes `<!DOCTYPE html>`, and a
+page in an older encoding becomes UTF-8, as EPUB requires.
 With `includeResources: false`, documents are rebuilt where blocks can hold them,
 so that they do not point at files left out on purpose.
 
@@ -483,10 +484,13 @@ descriptions) survive. So the override above just works even though
 `bookToSpec` filled `titles[]`. To clear a field entirely, clear both
 layers.
 
-**Cover replacement**: setting `cover: { bytes, mediaType }` wins over any
-RESOURCE occupying the cover's target path (the loser is dropped with a
-`resource` warning) — replacing a cover on a re-export needs no knowledge
-of the writer's default cover path.
+**Cover replacement**: `spec.cover = { bytes, mediaType }` on a spec from
+`bookToSpec` replaces the old picture in its place, so the cover page inside the
+book shows the new one too. The file keeps its name, even if that says `.png` and
+the new picture is a JPEG: readers go by the type in the manifest, though
+EPUBCheck gives a warning. A `resource` warning reports the replacement. With an `href` of your own the old picture stays
+in the book. The place is `spec.coverHref`; without one, a cover goes to
+`images/cover.<ext>` and replaces a picture there.
 
 Writer errors use `SpineError` codes `invalid_spec`, `duplicate_href`,
 and `unresolved_reference`. Non-fatal resource issues are reported through
@@ -535,6 +539,10 @@ deliberately no charset guessing: when bytes do not decode cleanly, a
     `Prologue`/`Epilogue`-style front and back matter, also in French, Spanish,
     Italian, Portuguese, German, and Dutch; CJK `第一章`/`第十二回`/`第三卷`;
     isolated numbers and roman numerals; and consistent ALL-CAPS lines.
+  - Serials put the number anywhere in the title (`Title-342화(342/684)`,
+    `Title - Chapter 569`, `134：X`). Lines of one shape whose numbers count up
+    through the book are chapters (rule `serial`) when that finds more than the
+    other patterns and the contents page do.
   - When the book has a contents page, the titles listed there are found in the
     text, in order. That also works for unmarked titles such as `Economy`.
   - A chapter needs text: a list of chapters, or the second copy of a heading, is

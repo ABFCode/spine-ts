@@ -25,7 +25,43 @@ export function decodeUtf16(b: Uint8Array, littleEndian: boolean, start: number)
   return s
 }
 
-/** Decode file bytes to text, honoring UTF-16/UTF-8 BOMs (default UTF-8). */
+/** Where a page's `<meta>` names its encoding: start, end. */
+export function metaCharset(source: string): [number, number] | undefined {
+  // offsets into the source itself: lowercasing makes 'İ' longer
+  const head = source.slice(0, 2048)
+  const metas = /<meta\s/gi
+  for (let meta = metas.exec(head); meta; meta = metas.exec(head)) {
+    const end = head.indexOf('>', meta.index)
+    const tag = head.slice(meta.index, end === -1 ? undefined : end)
+    if (!/^<meta\s+charset\s*=/i.test(tag) && !/http-equiv\s*=\s*["']?content-type/i.test(tag)) continue
+    const found = /charset\s*=\s*["']?([\w.:-]+)/i.exec(tag)
+    if (!found) continue
+    const stop = meta.index + found.index + found[0].length
+    return [stop - found[1].length, stop]
+  }
+  return undefined
+}
+
+/** The older encoding a file names, when it is not UTF-8 as EPUB requires. */
+function legacyDecoder(b: Uint8Array): TextDecoder | undefined {
+  if (typeof TextDecoder !== 'function') return undefined
+  let head = ''
+  for (let i = 0; i < 2048 && i < b.length; i++) head += String.fromCharCode(b[i])
+  const meta = metaCharset(head)
+  const label =
+    /^\s*<\?xml\s[^>]*\sencoding\s*=\s*["']([\w.:-]+)/i.exec(head)?.[1] ??
+    (meta && head.slice(...meta)) ??
+    /^@charset "([\w.:-]+)"/i.exec(head)?.[1]
+  if (label === undefined || /^(?:utf|unicode|ucs|x-user)/i.test(label)) return undefined
+  try {
+    return new TextDecoder(label)
+  } catch {
+    return undefined // a name nobody knows
+  }
+}
+
+/** Decode file bytes to text: by its byte-order mark, as UTF-8, or in the older
+ *  encoding it names. */
 export function decodeText(b: Uint8Array): string {
   if (b.length >= 2) {
     if (b[0] === 0xff && b[1] === 0xfe) return decodeUtf16(b, true, 2)
@@ -34,7 +70,26 @@ export function decodeText(b: Uint8Array): string {
   if (b.length >= 3 && b[0] === 0xef && b[1] === 0xbb && b[2] === 0xbf) {
     return strFromU8(b.subarray(3))
   }
-  return strFromU8(b)
+  const text = strFromU8(b)
+  return isUtf8(b, text) ? text : (legacyDecoder(b)?.decode(b) ?? text)
+}
+
+/** Many pages name an older encoding but are UTF-8, some with a flaw or with
+ *  a real U+FFFD left by an earlier conversion. In another encoding, few
+ *  letters beyond ASCII make sense as UTF-8. */
+function isUtf8(b: Uint8Array, text: string): boolean {
+  let flaws = text.split('\ufffd').length - 1
+  if (flaws === 0) return true
+  for (let i = b.indexOf(0xef); i !== -1; i = b.indexOf(0xef, i + 1)) if (b[i + 1] === 0xbf && b[i + 2] === 0xbd) flaws--
+  if (flaws === 0) return true
+  let letters = 0
+  for (const c of text) if (c > '\u007f' && c !== '\ufffd') letters++
+  return letters > flaws
+}
+
+/** Is this file in an older encoding that it names? Many name one they do not use. */
+export function isLegacyEncoded(b: Uint8Array): boolean {
+  return legacyDecoder(b) !== undefined && !isUtf8(b, strFromU8(b))
 }
 
 /**

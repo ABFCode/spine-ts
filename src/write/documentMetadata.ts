@@ -1,6 +1,7 @@
 // Writer-only XHTML head/feature scan. Keeping this out of the parser entry
 // preserves the parser bundle boundary while bookToSpec can still recover
 // attachment metadata before rebuilding a document through the Block model.
+import { metaCharset } from '../container'
 import { walkHtml } from '../tokenizer'
 import { XML_ATTRIBUTE } from './escape'
 import { isExternalHref, posixDir, resolvePath } from '../util'
@@ -54,8 +55,14 @@ export interface DocumentMetadata {
 /** The document with an EPUB3 doctype, and declared as the UTF-8 it will be. */
 export function withHtml5Doctype(source: string): string {
   const [start, end] = doctypeRange(source) ?? [0, 0]
-  return `${source.slice(0, start)}<!DOCTYPE html>${source.slice(end)}`
-    .replace(/^(\s*<\?xml[^>]*?encoding=["'])[^"']*/i, '$1UTF-8')
+  return declaredAsUtf8(`${source.slice(0, start)}<!DOCTYPE html>${source.slice(end)}`)
+}
+
+/** The document with the encoding it will be written in, in place of its own. */
+export function declaredAsUtf8(source: string): string {
+  const text = source.replace(/^(\s*<\?xml\s[^>]*?\sencoding\s*=\s*["'])[^"']*/i, '$1UTF-8')
+  const [start, end] = metaCharset(text) ?? [0, 0]
+  return end === 0 ? text : `${text.slice(0, start)}utf-8${text.slice(end)}`
 }
 
 /** Where the doctype starts and ends. */

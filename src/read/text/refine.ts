@@ -5,6 +5,7 @@
 import { findContentsPage, isPrefix, words } from './contents'
 import type { Warn } from './input'
 import { announcesChapter } from './rules'
+import { serialHeadings } from './serial'
 import { canonicalTitle, type Heading } from './split'
 
 /** This many real chapter headings make any other kind of evidence noise. */
@@ -227,7 +228,7 @@ export function refineHeadings(
     return count + strong.filter((h) => h.authored || !lists.some((list) => list.has(h))).length
   }, 0)
 
-  return plausible.map((headings, i) => {
+  const refined = plausible.map((headings, i) => {
     const lines = texts[i]
     const guesses = headings.filter((h) => !h.authored)
     const contents = findContentsPage(lines)
@@ -272,7 +273,13 @@ export function refineHeadings(
         return true
       })
     const chosen = [headings.filter((h) => h.authored), listed, useNumerals ? numbered : [], kept].flatMap(claim)
-    const skipped = claim(found[i]).map((h) => ({ ...h, skipped: true }))
+    return chosen.sort((a, b) => a.line - b.line)
+  })
+
+  const chosen = withSerial(refined, plausible, texts)
+  return chosen.map((headings, i) => {
+    const taken = new Set(headings.flatMap((h) => Array.from({ length: h.end - h.line }, (_, k) => h.line + k)))
+    const skipped = found[i].filter((h) => !taken.has(h.line)).map((h) => ({ ...h, skipped: true }))
     if (skipped.length > 0) {
       const at = skipped.slice(0, 10).map((h) => h.line + 1).join(', ')
       warn(
@@ -281,6 +288,44 @@ export function refineHeadings(
         parts[i].name,
       )
     }
-    return chosen.concat(skipped).sort((a, b) => a.line - b.line)
+    return headings.concat(skipped).sort((a, b) => a.line - b.line)
+  })
+}
+
+/** Lines and characters at the top of a serial chapter that may name it again. */
+const TITLE_LINES = 6
+const TITLE_TEXT = 300
+
+/** The chapters of a serial, if counting finds more than the usual marks did. */
+function withSerial(refined: Heading[][], plausible: readonly Heading[][], texts: readonly (readonly string[])[]): Heading[][] {
+  const serial = serialHeadings(texts)
+  const serials = serial.reduce((count, headings) => count + headings.length, 0)
+  const usual = refined.reduce((count, headings) => count + headings.length, 0)
+  // Titles the rules know, they decide better. The two may find as many:
+  // "Title (79)화", and "Chapter 78" below it.
+  const unknown = serial.reduce((count, headings, i) => {
+    const known = new Set(plausible[i].filter((h) => SURE.test(h.rule)).map((h) => h.line))
+    return count + headings.filter((h) => !known.has(h.line)).length
+  }, 0)
+  if (unknown < CONVENTION || !(serials > usual || (serials >= usual * 0.95 && unknown > serials / 2))) return refined
+
+  return refined.map((_, i) => {
+    // lines with text, and their length, before each line
+    const filled = [0]
+    const length = [0]
+    for (const line of texts[i]) {
+      const n = line.trim().length
+      filled.push(filled[filled.length - 1] + Number(n > 0))
+      length.push(length[length.length - 1] + n)
+    }
+    const namesAgain = (h: Heading) => {
+      const above = serial[i][firstFrom(serial[i], h.line + 1) - 1]
+      return above !== undefined && filled[h.line] - filled[above.line] <= TITLE_LINES && length[h.line] - length[above.end] <= TITLE_TEXT
+    }
+    const others = plausible[i].filter((h) => h.authored || (!/^(?:numbered-only|allcaps-short)$/.test(h.rule) && !namesAgain(h)))
+    const authored = new Set(others.filter((h) => h.authored).map((h) => h.line))
+    const counted = serial[i].filter((h) => !authored.has(h.line))
+    const lines = new Set(counted.map((h) => h.line))
+    return [...counted, ...others.filter((h) => !lines.has(h.line))].sort((a, b) => a.line - b.line)
   })
 }

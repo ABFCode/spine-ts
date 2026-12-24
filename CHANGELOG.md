@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-Tested on 670 store-bought and converted books.
+Tested on 670 store-bought and converted books and 21 web novels.
 
 ### Changed
 
@@ -10,6 +10,20 @@ Tested on 670 store-bought and converted books.
   one with the single entry "Start". 121 of the 670 books came out as one giant
   chapter; now 28 do, most of them without any sign of where chapters start. Books
   with a working list are cut as before.
+- Text import finds the chapters of serials, whose titles hold the number anywhere:
+  `Title-342화(342/684)`, `Title - Chapter 569`, `**Chapter 12: X**`, `正文卷 第二章`,
+  `134：X`. In 11 web novels set aside for scoring, 91% of the chapters are found, up
+  from 45%, and 92% of the cuts are right, up from 75%. The rule is named `serial`.
+
+### Fixed
+
+- Words in angle brackets, such as `<Glory of Heaven>`, are read as text. They were
+  taken for unknown elements and dropped: 41,000 characters in 8 of 1,170 books.
+- `spec.cover = { bytes }` on a book read with `bookToSpec` also changes the cover page
+  inside the book. It kept showing the old picture, which nearly every book has there.
+- A page in an older encoding, such as Windows-1251 or Shift_JIS, is read in the
+  encoding it names, and becomes UTF-8 when the book is rewritten. Its letters came
+  out as `�`.
 
 ## 0.19.0 - 2026-12-24
 

@@ -1,5 +1,6 @@
 // TOC path resolution, NCX (EPUB2) + nav (EPUB3) parsing, TOC id
 // assignment, href resolution, and flattenToc.
+import { escapeWords } from './strayTags'
 import { walkHtml } from './tokenizer'
 import { parseXmlLenient, childByLocal, childrenByLocal, elementsByLocal, textOf, type XElement } from './minidom'
 import { posixDir, resolvePath, stableId } from './util'
@@ -205,7 +206,7 @@ function parseNav(htmlText: string): NavData {
     else headingBuf += t
   }
 
-  walkHtml(htmlText, { onStart, onEnd, onText })
+  walkHtml(escapeWords(htmlText), { onStart, onEnd, onText })
   return { toc, landmarks, pageList }
 }
 

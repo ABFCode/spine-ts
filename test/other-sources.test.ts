@@ -422,7 +422,7 @@ describe('review of 0.19.0', () => {
   })
 
   it('keeps the bytes of a page whose encoding it cannot decode', () => {
-    const source = `<?xml version="1.0" encoding="ISO-8859-1"?>${legacy('')}${page('<p>caf\xe9</p>')}`
+    const source = `<?xml version="1.0" encoding="x-nobody"?>${legacy('')}${page('<p>caf\xe9</p>')}`
     const bytes = Uint8Array.from(source, (c) => c.charCodeAt(0))
     const { book } = rewrite(
       epub({

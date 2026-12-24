@@ -206,7 +206,8 @@ export interface ContainerEntrySpec {
 }
 
 export interface CoverSpec {
-  /** either supply bytes (+ href optional, default images/cover.<ext by mediaType>) ... */
+  /** either supply bytes (+ href optional, default `coverHref` of the spec, else
+   *  images/cover.<ext by mediaType>) ... */
   bytes?: Uint8Array
   mediaType?: string
   /** ... or reference an entry already in `resources` */
@@ -255,6 +256,9 @@ export interface EpubSpec {
   chapters: ChapterSpec[]
   resources?: ResourceSpec[]
   cover?: CoverSpec
+  /** Where a cover given as `bytes` goes. `bookToSpec` sets it to the place of
+   *  the old one, which the pages of the book show. */
+  coverHref?: string
   /** overrides the chapter-derived TOC entirely */
   toc?: TocEntrySpec[]
   landmarks?: TocEntrySpec[]
@@ -682,7 +686,11 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
     if (spec.cover.bytes) {
       const mediaType = spec.cover.mediaType ?? 'image/jpeg'
       const ext = mediaType === 'image/png' ? 'png' : mediaType === 'image/gif' ? 'gif' : 'jpg'
-      coverHref = spec.cover.href ?? `images/cover.${ext}`
+      const isImage = (r: ResourceSpec) => (r.mediaType ?? '').toLowerCase().startsWith('image/')
+      // The pages show the old cover by its path, so the new one goes there.
+      const place = spec.coverHref === undefined ? undefined : openedPath(spec.coverHref)
+      const there = place !== undefined && (!seenPaths.has(place) || resources.some((r) => openedPath(r.href) === place && isImage(r)))
+      coverHref = spec.cover.href ?? (there ? spec.coverHref! : `images/cover.${ext}`)
       validateArchivePath(coverHref, 'cover')
       const coverPath = openedPath(coverHref)
       if (seenPaths.has(coverPath)) {
@@ -693,12 +701,14 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
         // path. Anything else there — a chapter, a stylesheet — is a real
         // authoring error and still throws.
         const at = resources.findIndex(
-          (r) => openedPath(r.href) === coverPath && (r.mediaType ?? '').startsWith('image/'),
+          (r) => openedPath(r.href) === coverPath && isImage(r),
         )
         if (at === -1) {
           throw new SpineError('duplicate_href', `duplicate archive path: ${coverHref}`)
         }
-        warn('resource', `cover replaces resource at ${coverHref}`, coverHref)
+        const named = contentTypeFromHref(coverHref)
+        const note = named !== '' && named !== mediaType ? `; the name says ${named}, the picture is ${mediaType}` : ''
+        warn('resource', `cover replaces resource at ${coverHref}${note}`, coverHref)
         coverHref = resources[at].href // as other entries refer to it
         resources[at] = { href: coverHref, bytes: spec.cover.bytes, mediaType }
       } else {
