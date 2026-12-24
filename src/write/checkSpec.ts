@@ -28,7 +28,11 @@ function values(value: Shape, at: string, names: string[], key: string, orText: 
     list(value[name], `${at}.${name}`).forEach((entry, i) => {
       if (orText && typeof entry === 'string') return
       const here = `${at}.${name}[${i}]`
-      if (typeof object(entry, here)[key] !== 'string') fail(`${here}.${key}`, 'a string')
+      const shape = object(entry, here)
+      if (typeof shape[key] !== 'string') fail(`${here}.${key}`, 'a string')
+      strings(shape, here, ['language', 'fileAs', 'role', 'type', 'scheme', 'position'])
+      texts(shape.otherRoles, `${here}.otherRoles`)
+      attributes(shape.properties, `${here}.properties`)
     })
   }
 }
@@ -39,8 +43,56 @@ function entries(value: unknown, at: string, depth = 1): void {
     const shape = object(entry, `${at}[${i}]`)
     if (typeof shape.label !== 'string') fail(`${at}[${i}].label`, 'a string')
     if (typeof shape.href !== 'string') fail(`${at}[${i}].href`, 'a string')
+    strings(shape, `${at}[${i}]`, ['epubType'])
     entries(shape.children, `${at}[${i}].children`, depth + 1)
   })
+}
+
+/** Names with text, such as attributes and refinements. */
+function attributes(value: unknown, at: string): void {
+  if (value == null) return
+  const shape = object(value, at)
+  strings(shape, at, Object.keys(shape))
+}
+
+const texts = (value: unknown, at: string): void => {
+  if (!list(value, at).every((item) => typeof item === 'string')) fail(at, 'an array of strings')
+}
+
+function inlines(value: unknown, at: string): void {
+  list(value, at).forEach((entry, i) => strings(object(entry, `${at}[${i}]`), `${at}[${i}]`, ['text', 'href', 'src', 'alt', 'title', 'epubType']))
+}
+
+function table(value: unknown, at: string): void {
+  list(object(value, at).rows ?? fail(`${at}.rows`, 'an array'), `${at}.rows`).forEach((entry, r) => {
+    const row = `${at}.rows[${r}]`
+    list(object(entry, row).cells ?? fail(`${row}.cells`, 'an array'), `${row}.cells`).forEach((item, c) => {
+      const place = `${row}.cells[${c}]`
+      const cell = object(item, place)
+      inlines(cell.inlines ?? fail(`${place}.inlines`, 'an array'), `${place}.inlines`)
+      list(cell.tables, `${place}.tables`).forEach((inner, k) => table(inner, `${place}.tables[${k}]`))
+      if (cell.tablesAt != null) list(cell.tablesAt, `${place}.tablesAt`)
+    })
+  })
+}
+
+function blocks(value: unknown[], at: string): true {
+  value.forEach((entry, i) => {
+    const here = `${at}[${i}]`
+    const block = object(entry, here)
+    if (typeof block.kind !== 'string') fail(`${here}.kind`, 'a string')
+    strings(block, here, ['epubType'])
+    inlines(block.inlines, `${here}.inlines`)
+    texts(block.anchors, `${here}.anchors`)
+    attributes(block.attrs, `${here}.attrs`)
+    if (block.figure != null) {
+      const figure = object(block.figure, `${here}.figure`)
+      inlines(figure.images ?? fail(`${here}.figure.images`, 'an array'), `${here}.figure.images`)
+      inlines(figure.caption ?? fail(`${here}.figure.caption`, 'an array'), `${here}.figure.caption`)
+    }
+    if (block.table != null) table(block.table, `${here}.table`)
+  })
+  return true
 }
 
 function chapters(value: unknown, at: string, depth = 1): void {
@@ -54,13 +106,21 @@ function chapters(value: unknown, at: string, depth = 1): void {
     const { content } = chapter
     const isContent =
       Array.isArray(content)
-        ? content.every(isObject)
+        ? blocks(content, `${here}.content`)
         : isObject(content) && (typeof content.text === 'string' || typeof content.xhtml === 'string' || isBytes(content.xhtmlBytes))
     if (!isContent) fail(`${here}.content`, 'blocks, { text }, { xhtml }, or { xhtmlBytes }')
-    for (const name of ['cssHrefs', 'manifestProperties', 'spineProperties']) {
-      if (!list(chapter[name], `${here}.${name}`).every((item) => typeof item === 'string')) fail(`${here}.${name}`, 'an array of strings')
+    for (const name of ['cssHrefs', 'manifestProperties', 'spineProperties']) texts(chapter[name], `${here}.${name}`)
+    for (const name of ['headLinks', 'headMetadata', 'inlineStyles']) {
+      list(chapter[name], `${here}.${name}`).forEach((item, k) => {
+        const at = `${here}.${name}[${k}]`
+        const shape = object(item, at)
+        const needed = { headLinks: 'href', inlineStyles: 'css' }[name]
+        if (needed && typeof shape[needed] !== 'string') fail(`${at}.${needed}`, 'a string')
+        strings(shape, at, Object.keys(shape).filter((key) => key !== 'attributes'))
+        attributes(shape.attributes, `${at}.attributes`)
+      })
     }
-    for (const name of ['headLinks', 'headMetadata', 'inlineStyles']) list(chapter[name], `${here}.${name}`).forEach((item, k) => object(item, `${here}.${name}[${k}]`))
+    for (const name of ['htmlAttributes', 'headAttributes', 'bodyAttributes', 'refinements']) attributes(chapter[name], `${here}.${name}`)
     chapters(chapter.tocChildren, `${here}.tocChildren`, depth + 1)
   })
 }
@@ -85,7 +145,24 @@ export function checkSpec(input: EpubSpec): EpubSpec {
   values(metadata, 'metadata', ['publishers', 'dates', 'descriptions', 'subjects', 'rightsEntries'], 'value', true)
   values(metadata, 'metadata', ['titles', 'identifiers'], 'value', false)
   values(metadata, 'metadata', ['collections'], 'name', false)
-  if (!list(metadata.languages, 'metadata.languages').every((item) => typeof item === 'string')) fail('metadata.languages', 'an array of strings')
+  texts(metadata.languages, 'metadata.languages')
+  if (metadata.dublinCore != null) {
+    const elements = object(metadata.dublinCore, 'metadata.dublinCore')
+    values(elements, 'metadata.dublinCore', Object.keys(elements), 'value', true)
+  }
+  for (const [name, keys] of [['links', ['rel', 'href']], ['namedMeta', ['name', 'content']]] as const) {
+    list(metadata[name], `metadata.${name}`).forEach((entry, i) => {
+      const shape = object(entry, `metadata.${name}[${i}]`)
+      for (const key of keys) if (typeof shape[key] !== 'string') fail(`metadata.${name}[${i}].${key}`, 'a string')
+      strings(shape, `metadata.${name}[${i}]`, ['mediaType'])
+      texts(shape.properties, `metadata.${name}[${i}].properties`)
+    })
+  }
+  if (metadata.properties != null) {
+    for (const [name, value] of Object.entries(object(metadata.properties, 'metadata.properties'))) {
+      if (value != null && typeof value !== 'string') texts(value, `metadata.properties.${name}`)
+    }
+  }
   for (const [name, key] of [['identifier', 'value'], ['series', 'name']] as const) {
     if (metadata[name] != null && typeof object(metadata[name], `metadata.${name}`)[key] !== 'string') fail(`metadata.${name}.${key}`, 'a string')
   }
@@ -96,7 +173,8 @@ export function checkSpec(input: EpubSpec): EpubSpec {
       if (typeof file.href !== 'string') fail(`${name}[${i}].href`, 'a string')
       if ((needsBytes || file.bytes != null) && !isBytes(file.bytes)) fail(`${name}[${i}].bytes`, 'a Uint8Array')
       strings(file, `${name}[${i}]`, ['mediaType', 'fallbackHref', 'mediaOverlayHref'])
-      if (!list(file.properties, `${name}[${i}].properties`).every((item) => typeof item === 'string')) fail(`${name}[${i}].properties`, 'an array of strings')
+      texts(file.properties, `${name}[${i}].properties`)
+      attributes(file.refinements, `${name}[${i}].refinements`)
     })
   }
   if (spec.cover != null) {

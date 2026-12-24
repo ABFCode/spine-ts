@@ -142,3 +142,72 @@ describe('a spec of the wrong shape', () => {
     }
   })
 })
+
+describe('any wrong value in any field of a spec', () => {
+  const css = new TextEncoder().encode('p{}')
+  const full = (): EpubSpec => ({
+    ...bookToSpec(
+      book({
+        metadata: '<dc:creator id="c">A</dc:creator><meta property="role" refines="#c">aut</meta><meta property="role" refines="#c">ill</meta><meta property="belongs-to-collection" id="s">S</meta><dc:source>o</dc:source><meta property="rendition:flow">paginated</meta><meta name="a" content="b"/><link rel="record" href="r.xml" media-type="application/xml"/>',
+        manifest: '<item id="img" href="c.png" media-type="image/png" properties="cover-image"/><item id="n" href="n.xhtml" media-type="application/xhtml+xml" properties="nav"/><item id="css" href="s.css" media-type="text/css"/>',
+        files: {
+          'OEBPS/c.png': '\x89PNG', 'OEBPS/s.css': 'p{}', 'OEBPS/r.xml': '<r/>',
+          'OEBPS/n.xhtml': page('<nav epub:type="toc"><ol><li><a href="a.xhtml">x</a><ol><li><a href="a.xhtml#y">y</a></li></ol></li></ol></nav><nav epub:type="landmarks"><ol><li><a epub:type="bodymatter" href="a.xhtml">b</a></li></ol></nav><nav epub:type="page-list"><ol><li><a href="a.xhtml">1</a></li></ol></nav>'),
+          'OEBPS/a.xhtml': page('<h1 id="y">T</h1><p class="k">a <b>b</b> <a href="n.xhtml">l</a></p><ul><li>x</li></ul><table><tr><td>c<table><tr><td>d</td></tr></table></td></tr></table><figure><img src="c.png" alt="i"/><figcaption>f</figcaption></figure><pre>z</pre>', '<link rel="stylesheet" href="s.css" media="print"/><style>p{color:red}</style><meta name="x" content="y"/>'),
+        },
+      }),
+      { preserveDocumentXhtml: false },
+    ),
+    containerEntries: [{ href: 'META-INF/x.xml', bytes: css }],
+  })
+  const wrong: unknown[] = [null, 5, 'x', '', [], {}, [null], [5], [{}], true, NaN, -1, 1e9, { length: 3 }, new Uint8Array(2), '<x>&"\u0000', undefined]
+  type Path = (string | number)[]
+  const paths = (value: unknown, path: Path = []): Path[] =>
+    value === null || typeof value !== 'object' || value instanceof Uint8Array
+      ? [path]
+      : [path, ...Object.entries(value).flatMap(([key, item]) => paths(item, [...path, key]))]
+
+  it('is written, or refused as invalid_spec', () => {
+    writeEpub(full())
+    const all = paths(full()).filter((path) => path.length > 0)
+    expect(all.length).toBeGreaterThan(150)
+    const source = full()
+    const others = new Set<string>()
+    for (const path of all) {
+      for (const value of wrong) {
+        const spec = structuredClone(source)
+        const parent = path.slice(0, -1).reduce<Record<string, unknown>>((at, key) => at[key] as Record<string, unknown>, spec as unknown as Record<string, unknown>)
+        parent[path[path.length - 1]] = value
+        for (const target of ['epub3+ncx', 'epub2'] as const) {
+          try {
+            writeEpub(path[0] === 'options' ? spec : { ...spec, options: { ...spec.options, target, onWarning: () => {} } })
+          } catch (error) {
+            if (!(error instanceof SpineError)) others.add(`${path.join('.')} = ${JSON.stringify(value)}: ${error}`)
+          }
+        }
+      }
+    }
+    expect([...others].slice(0, 60)).toEqual([])
+  }, 60_000)
+})
+
+describe('one page under many names', () => {
+  const heavy = page('<h1>x</h1><p>hello there</p>'.repeat(500))
+  it.each<[string, (i: number) => string]>([
+    ['with a fragment', (i) => `abcdefghij.xhtml#${i}`],
+    ['escaped twice', (i) => [...'abcdefghij'].map((c, k) => ((i >> k) & 1 ? `%25${c.charCodeAt(0).toString(16)}` : c)).join('') + '.xhtml'],
+  ])('%s is read once', (_, name) => {
+    const b = book({
+      manifest: range(1000).map((i) => `<item id="p${i}" href="${name(i)}" media-type="application/xhtml+xml"/>`).join(''),
+      spine: range(1000).map((i) => `<itemref idref="p${i}"/>`).join(''),
+      files: { 'OEBPS/abcdefghij.xhtml': heavy },
+    })
+    expect(b.spine).toHaveLength(1)
+    expect(b.warnings.map((w) => w.message).join()).toContain('repeats 999 page(s)')
+  })
+})
+
+it('writes a text of very many chapters', () => {
+  const spec: EpubSpec = { metadata: { title: 'T' }, chapters: range(130_000).map((i) => ({ title: `${i}`, content: { xhtmlBytes: new Uint8Array(0) } })) }
+  expect(() => writeEpub(spec)).not.toThrow()
+}, 60_000)

@@ -159,6 +159,11 @@ export class Archive {
     return this.entry(p) !== undefined
   }
 
+  /** The same for all names of one file, whether spelled or listed differently. */
+  identity(p: string): number | string {
+    return this.entry(p)?.offset ?? p
+  }
+
   /** The size in the archive: unlike the declared full size, it is real. */
   compressedSize(p: string): number {
     return this.entry(p)?.compressedSize ?? 0

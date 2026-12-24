@@ -508,10 +508,11 @@ export function parse(bytes: Uint8Array, opts: ParseOptions = {}): Book {
     book.spine = book.spine.filter((s) => s.href)
   }
   // A book may show a page again. Thousands of copies cost a file nothing, though.
-  const pages = new Set(book.spine.map((s) => s.href))
+  const page = (s: SpineItem) => archive.identity(s.href.split('#')[0])
+  const pages = new Set(book.spine.map(page))
   if (book.spine.length - pages.size > MAX_REPEATS) {
     book.warn('spine', `reading order repeats ${book.spine.length - pages.size} page(s); each is read once`, rootfilePath)
-    book.spine = book.spine.filter((s) => pages.delete(s.href))
+    book.spine = book.spine.filter((s) => pages.delete(page(s)))
   }
 
   if (book.manifest.size === 0 && fallbacks.scanArchive) {
