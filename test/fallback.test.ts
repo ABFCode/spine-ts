@@ -71,7 +71,7 @@ describe('anchor resolution end-to-end', () => {
   <spine><itemref idref="c1"/></spine>
 </package>`
 
-  it('resolveAnchor works without a prior chunks() call (auto-computes)', () => {
+  it('resolveAnchor finds ids and documents, and says which it found', () => {
     const book = parse(
       makeZip({
         'META-INF/container.xml': `<?xml version="1.0"?>
@@ -82,12 +82,15 @@ describe('anchor resolution end-to-end', () => {
         'ch1.xhtml': chapterWithAnchor,
       }),
     )
-    const byHref = book.resolveAnchor('ch1.xhtml#mark')
-    expect(byHref).toBeDefined()
-    expect(byHref!.spineIndex).toBe(0)
-    expect(byHref!.blockIndex).toBe(1)
-    const byId = book.resolveAnchor('mark')
-    expect(byId).toBeDefined()
-    expect(book.resolveAnchor('ch1.xhtml#nope')).toBeUndefined()
+    const mark = { href: 'ch1.xhtml', spineIndex: 0, blockIndex: 1, id: 'mark' }
+    expect(book.resolveAnchor('ch1.xhtml#mark')).toEqual(mark)
+    expect(book.resolveAnchor('#mark')).toEqual(mark)
+    // like a browser: an unknown fragment leads to the top of the document
+    const top = { href: 'ch1.xhtml', spineIndex: 0, blockIndex: 0 }
+    expect(book.resolveAnchor('ch1.xhtml')).toEqual(top)
+    expect(book.resolveAnchor('ch1.xhtml#nope')).toEqual(top)
+    for (const nowhere of ['gone.xhtml#mark', '#nope', '#', '', 'https://x.test/ch1.xhtml#mark']) {
+      expect(book.resolveAnchor(nowhere), nowhere).toBeUndefined()
+    }
   })
 })

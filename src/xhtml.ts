@@ -22,7 +22,8 @@ export interface BlockParserOptions {
 
 /** Collapse the 5 ASCII whitespace chars to single spaces + trim (matches Go collapseWhitespace). */
 export function collapseWhitespace(s: string): string {
-  return s.replace(/[\t\n\r\f ]+/g, ' ').trim()
+  // most labels need nothing but the check
+  return (/[\t\n\r\f]| {2}/.test(s) ? s.replace(/[\t\n\r\f ]+/g, ' ') : s).trim()
 }
 
 // Collapse without trimming: a text run's leading/trailing whitespace is the
@@ -238,6 +239,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
     const block: Block = { kind, inlines: [], anchors: pendingAnchors }
     pendingAnchors = []
     if (kind === 'heading') block.level = level
+    if (kind === 'blockquote') block.level = blockQuoteDepth
     if (epubTypeStack.length > 0) {
       block.epubType = epubTypeStack[epubTypeStack.length - 1].value
     }
@@ -433,11 +435,12 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
         break
       case 'li': {
         const list = listStack[listStack.length - 1]
-        if (list) list.index++
+        if (list) list.index = /^\d+$/.test(attrs['value'] ?? '') ? atoiSafe(attrs['value']) : list.index + 1
         if (contained) break
         const item = openBlock('list_item')
         applyBlockAttrs(attrs)
         if (list) {
+          item.level = listStack.length
           item.ordered = list.ordered
           item.listIndex = list.index
         }

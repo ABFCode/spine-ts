@@ -2,12 +2,23 @@
 import { encodeHref, escapeText, escapeAttr } from './escape'
 import { contentTypeFromHref } from '../util'
 import { metaValue } from './model'
-import type { ResolvedSpec, WriteMetaValue, WritePerson } from './model'
+import type { DublinCoreElement, ResolvedSpec, WriteMetaValue, WritePerson } from './model'
 
 // The OPF lives at the archive ROOT so manifest hrefs are
 // archive-root-relative — exactly the convention of spec hrefs and of the
 // paths the parser emits. No path translation anywhere.
 export const OPF_PATH = 'content.opf'
+
+// EPUB3 landmark types → the EPUB2 guide's closed list; others become `other.*`.
+const GUIDE_TYPES: Record<string, string> = {
+  bodymatter: 'text',
+  titlepage: 'title-page',
+  acknowledgments: 'acknowledgements',
+  ...Object.fromEntries(
+    ['cover', 'toc', 'index', 'glossary', 'bibliography', 'colophon', 'copyright-page', 'dedication',
+      'epigraph', 'foreword', 'loi', 'lot', 'notes', 'preface'].map((type) => [type, type]),
+  ),
+}
 
 function person(p: string | WritePerson): WritePerson {
   return typeof p === 'string' ? { name: p } : p
@@ -84,7 +95,7 @@ export function buildOpf(spec: ResolvedSpec): string {
     push(`<dc:language>${escapeText(lang)}</dc:language>`)
   }
   const emitValues = (
-    tag: 'publisher' | 'date' | 'description' | 'subject' | 'rights',
+    tag: 'publisher' | 'date' | 'description' | 'subject' | 'rights' | DublinCoreElement,
     entries: (string | WriteMetaValue)[] | undefined,
     typeProperty?: string,
   ) => {
@@ -97,7 +108,8 @@ export function buildOpf(spec: ResolvedSpec): string {
       if (tag === 'date' && i > 0 && !epub2) {
         push(`<meta property="dcterms:date" id="${id}"${lang}>${escapeText(value.value)}</meta>`)
       } else {
-        push(`<dc:${tag} id="${id}"${lang}${fileAs}${role}>${escapeText(value.value)}</dc:${tag}>`)
+        const event = tag === 'date' && epub2 && value.type ? ` opf:event="${escapeAttr(value.type)}"` : ''
+        push(`<dc:${tag} id="${id}"${lang}${fileAs}${role}${event}>${escapeText(value.value)}</dc:${tag}>`)
       }
       refine(id, 'file-as', value.fileAs)
       refine(id, 'role', value.role, 'marc:relators')
@@ -111,6 +123,9 @@ export function buildOpf(spec: ResolvedSpec): string {
   emitValues('description', m.descriptions)
   emitValues('subject', m.subjects)
   emitValues('rights', m.rightsEntries)
+  for (const [element, entries] of Object.entries(m.dublinCore ?? {})) {
+    emitValues(element as DublinCoreElement, entries)
+  }
   if (!epub2) push(`<meta property="dcterms:modified">${escapeText(m.modified)}</meta>`)
 
   const collections = m.collections ?? []
@@ -142,6 +157,18 @@ export function buildOpf(spec: ResolvedSpec): string {
     push(`<meta name="cover" content="cover-image"/>`)
   }
 
+  const resourceId = (r: { href: string }, i: number) => (r.href === spec.coverHref ? 'cover-image' : `res${i + 1}`)
+  if (!epub2) {
+    for (const link of m.links ?? []) {
+      const type = link.mediaType ? ` media-type="${escapeAttr(link.mediaType)}"` : ''
+      const props = link.properties?.length ? ` properties="${escapeAttr(link.properties.join(' '))}"` : ''
+      push(`<link rel="${escapeAttr(link.rel)}" href="${escapeAttr(link.href)}"${type}${props}/>`)
+    }
+    spec.chapters.forEach((ch, i) => extraRefinements(`ch${i + 1}`, ch.refinements))
+    spec.resources.forEach((r, i) => extraRefinements(resourceId(r, i), r.refinements))
+    spec.remoteResources.forEach((r, i) => extraRefinements(`remote${i + 1}`, r.refinements))
+  }
+
   const metadataXml = lines.join(nl)
 
   // ── manifest ──
@@ -152,9 +179,8 @@ export function buildOpf(spec: ResolvedSpec): string {
   }
   const idByHref = new Map<string, string>()
   spec.chapters.forEach((ch, i) => idByHref.set(ch.href, `ch${i + 1}`))
-  spec.resources.forEach((r, i) =>
-    idByHref.set(r.href, r.href === spec.coverHref ? 'cover-image' : `res${i + 1}`),
-  )
+  spec.resources.forEach((r, i) => idByHref.set(r.href, resourceId(r, i)))
+  spec.remoteResources.forEach((r, i) => idByHref.set(r.href, `remote${i + 1}`))
   const relationshipAttrs = (item: {
     fallbackHref?: string
     mediaOverlayHref?: string
@@ -176,7 +202,7 @@ export function buildOpf(spec: ResolvedSpec): string {
     )
   })
   spec.resources.forEach((r, i) => {
-    const id = r.href === spec.coverHref ? 'cover-image' : `res${i + 1}`
+    const id = resourceId(r, i)
     const props = [...(r.properties ?? [])]
     if (r.href === spec.coverHref && !props.includes('cover-image')) props.push('cover-image')
     const propAttr = !epub2 && props.length > 0 ? ` properties="${escapeAttr(props.join(' '))}"` : ''
@@ -185,6 +211,22 @@ export function buildOpf(spec: ResolvedSpec): string {
       `<item id="${id}" href="${escapeAttr(encodeHref(r.href))}" media-type="${escapeAttr(mediaType)}"${propAttr}${relationshipAttrs(r)}/>`,
     )
   })
+
+  spec.remoteResources.forEach((r, i) => {
+    const propAttr = !epub2 && r.properties?.length ? ` properties="${escapeAttr(r.properties.join(' '))}"` : ''
+    manifest.push(
+      `<item id="remote${i + 1}" href="${escapeAttr(r.href)}" media-type="${escapeAttr(r.mediaType ?? '')}"${propAttr}${relationshipAttrs(r)}/>`,
+    )
+  })
+
+  // ── guide: EPUB2's landmarks ──
+  const references = epub2
+    ? spec.landmarks.map((l) => {
+        const name = l.epubType ?? 'bodymatter'
+        const type = GUIDE_TYPES[name] ?? (name.startsWith('other.') ? name : `other.${name}`)
+        return `<reference type="${escapeAttr(type)}" title="${escapeAttr(l.label)}" href="${escapeAttr(encodeHref(l.href))}"/>`
+      })
+    : []
 
   // ── spine ──
   const spineAttrs =
@@ -205,6 +247,7 @@ export function buildOpf(spec: ResolvedSpec): string {
     `${pad}<metadata>${nl}${metadataXml}${nl}${pad}</metadata>${nl}` +
     `${pad}<manifest>${nl}${indent(manifest)}${nl}${pad}</manifest>${nl}` +
     `${pad}<spine${spineAttrs}>${nl}${indent(spine)}${nl}${pad}</spine>${nl}` +
+    (references.length > 0 ? `${pad}<guide>${nl}${indent(references)}${nl}${pad}</guide>${nl}` : '') +
     `</package>${nl}`
   )
 }

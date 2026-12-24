@@ -190,6 +190,101 @@ describe('identity and metadata', () => {
     expect(before.creators[0]).toMatchObject({ role: 'aut', fileAs: 'Author, An', language: 'ja', displaySeq: 1 })
   })
 
+  it('carries the rest of Dublin Core, and links to outside records', () => {
+    const metadata =
+      ids + '<dc:source id="x">urn:isbn:1</dc:source><dc:source>Print</dc:source><dc:type>text</dc:type><dc:relation>r</dc:relation><dc:coverage>c</dc:coverage><dc:format>f</dc:format>' +
+      '<link rel="dcterms:conformsTo" href="https://www.w3.org/TR/epub-a11y-11/"/><link rel="record" href="record.xml" media-type="application/marc"/>' +
+      '<link refines="#x" rel="alternate" href="https://x.test/"/>'
+    const { book, opf, messages } = rewrite(source({ metadata }))
+    expect(Object.entries(book.metadata.dublinCore).map(([k, v]) => [k, v.map((e) => e.value)])).toEqual([
+      ['source', ['urn:isbn:1', 'Print']], ['type', ['text']], ['relation', ['r']], ['coverage', ['c']], ['format', ['f']],
+    ])
+    expect(opf).toContain('<link rel="dcterms:conformsTo" href="https://www.w3.org/TR/epub-a11y-11/"/>')
+    expect(opf).not.toContain('x.test')
+    expect(messages).toEqual(['metadata link "record" to OEBPS/record.xml is a file inside the book; dropped'])
+  })
+
+  it('carries read-aloud timings and remote media', () => {
+    const smil = '<smil xmlns="http://www.w3.org/ns/SMIL" version="3.0"><body/></smil>'
+    const { opf, book } = rewrite(
+      source({
+        metadata: ids + '<meta property="media:duration">0:00:05</meta><meta property="media:duration" refines="#o">0:00:05</meta>',
+        manifest: item('o', 'c1.smil', 'application/smil+xml') + item('r', 'https://x.test/a.mp3', 'audio/mpeg') + item('c3', 'c3.xhtml', X, 'media-overlay="o" properties="remote-resources"'),
+        spine: '<itemref idref="c3"/>',
+        files: { 'OEBPS/c1.smil': smil, 'OEBPS/c3.xhtml': page('<p>x</p><audio src="https://x.test/a.mp3"/>') },
+      }),
+    )
+    expect(opf).toMatch(/<meta refines="#res\d+" property="media:duration">0:00:05<\/meta>/)
+    expect(opf).toContain('href="https://x.test/a.mp3" media-type="audio/mpeg"')
+    expect(opf).toContain('properties="remote-resources"')
+    expect([...book.manifest.values()].find((i) => i.path === 'OEBPS/c1.smil')?.refinements).toEqual({ 'media:duration': '0:00:05' })
+  })
+
+  it('keeps EPUB2 dates, guide, and page list', () => {
+    const base = unzipSync(
+      source({
+        version: '2.0',
+        metadata: ids + '<dc:date xmlns:opf="http://www.idpf.org/2007/opf" opf:event="modification">2015-03-01</dc:date><dc:date opf:event="publication">1998-05-05</dc:date>',
+        manifest: item('ncx', 'toc.ncx', 'application/x-dtbncx+xml'),
+        files: {
+          'OEBPS/toc.ncx':
+            '<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/"><navMap><navPoint id="a"><navLabel><text>One\n  two</text></navLabel><content src="c1.xhtml"/></navPoint></navMap>' +
+            '<pageList><pageTarget id="p" type="front"><navLabel><text>iv</text></navLabel><content src="c1.xhtml"/></pageTarget><pageTarget id="q" type="normal" value="1"><navLabel><text>1</text></navLabel><content src="c2.xhtml#x"/></pageTarget></pageList></ncx>',
+        },
+      }),
+    )
+    const opfIn = strFromU8(base['OEBPS/content.opf'])
+      .replace(' properties="nav"', '')
+      .replace('<spine>', '<spine toc="ncx">')
+      .replace('</package>', '<guide><reference type="cover" title="Cover" href="c1.xhtml"/><reference type="text" title="Start" href="c2.xhtml"/><reference type="other.x" title="X" href="c2.xhtml"/></guide></package>')
+    const bytes = makeZip({ ...base, 'OEBPS/content.opf': opfIn })
+    const { book, opf, files } = rewrite(bytes)
+    expect(parse(bytes).metadata.pubDate).toBe('1998-05-05')
+    for (const b of [parse(bytes), book]) {
+      expect(b.metadata.pubDate).toBe('1998-05-05')
+      expect(b.metadata.dates.map((d) => [d.scheme, d.value]).sort()).toEqual([['modification', '2015-03-01'], ['publication', '1998-05-05']])
+      expect(b.landmarks.map((l) => [l.epubType, l.label, l.href])).toEqual([
+        ['cover', 'Cover', 'OEBPS/c1.xhtml'], ['bodymatter', 'Start', 'OEBPS/c2.xhtml'], ['other.x', 'X', 'OEBPS/c2.xhtml'],
+      ])
+      expect(b.pageList.map((l) => [l.label, l.href])).toEqual([['iv', 'OEBPS/c1.xhtml'], ['1', 'OEBPS/c2.xhtml#x']])
+      expect(b.toc[0].label).toBe('One two')
+    }
+    expect(opf).toContain('<reference type="other.x"')
+    expect(files['toc.ncx']).toContain('<pageTarget id="page1" type="front">')
+    expect(files['toc.ncx']).toContain('name="dtb:maxPageNumber" content="1"')
+  })
+
+  it('gives a repeated page number no second value', () => {
+    const chapters = [{ title: 'A', href: 'a.xhtml', content: { text: 'x' } }]
+    const pageList = ['1', '2', '1', 'x'].map((label) => ({ label, href: 'a.xhtml' }))
+    const ncx = strFromU8(unzipSync(writeEpub({ metadata: { title: 'T' }, chapters, pageList }))['toc.ncx'])
+    expect(ncx.match(/value="\d+"/g)).toEqual(['value="1"', 'value="2"'])
+    expect(count(ncx, '<pageTarget')).toBe(4)
+  })
+
+  it('reads metadata from OEB-era wrappers', () => {
+    const { metadata } = parse(source({ metadata: '<dc-metadata><dc:title>Old\n   Book</dc:title><dc:creator>A</dc:creator></dc-metadata><x-metadata><meta name="cover" content="c"/></x-metadata>' }))
+    expect(metadata).toMatchObject({ title: 'Old Book', authors: ['A'] })
+  })
+
+  it.each([
+    ['its id', '<meta name="cover" content="img"/>', ''],
+    ['its href', '<meta name="cover" content="i.png"/>', ''],
+    ['the id of the cover page, beside a marked image', '<meta name="cover" content="c1"/>', 'properties="cover-image"'],
+  ])('finds the cover image named by %s', (_name, meta, rest) => {
+    const bytes = source({ metadata: ids + meta, manifest: item('img', 'i.png', 'image/png', rest), files: { 'OEBPS/i.png': new Uint8Array([7]) } })
+    expect(parse(bytes).cover()).toMatchObject({ href: 'OEBPS/i.png', contentType: 'image/png' })
+    expect(rewrite(bytes).book.cover()?.bytes).toEqual(new Uint8Array([7]))
+  })
+
+  it('refuses unknown Dublin Core elements and links into the book', () => {
+    const chapters = [{ title: 'A', content: { text: 'x' } }]
+    expect(() => writeEpub({ metadata: { title: 'T', dublinCore: { titel: ['x'] } as never }, chapters })).toThrow(/no element "titel"/)
+    expect(() => writeEpub({ metadata: { title: 'T', links: [{ rel: 'record', href: 'a.xml' }] }, chapters })).toThrow(/external href/)
+    expect(() => writeEpub({ metadata: { title: 'T' }, chapters, resources: [{ href: 'a.png' }] })).toThrow(/has no bytes/)
+    expect(() => writeEpub({ metadata: { title: 'T' }, chapters, resources: [{ href: 'https://x.test/a' }] })).toThrow(/needs a mediaType/)
+  })
+
   it('carries the reading direction, and only when the source has one', () => {
     const rtl = unzipSync(source())
     const opf = strFromU8(rtl['OEBPS/content.opf']).replace('<spine>', '<spine page-progression-direction="rtl">')
@@ -354,5 +449,38 @@ describe('readable but sloppy books', () => {
     expect(() => writeEpub({ metadata, chapters: [{ ...chapter, mediaType: 'image/svg+xml' }] })).toThrow(/needs its source/)
     expect(() => writeEpub({ metadata, chapters: [chapter], navHref: '../nav.xhtml' })).toThrow(/clean archive path/)
     expect(() => writeEpub({ metadata, chapters: [chapter], navHref: 'nav.txt' })).toThrow(/navHref must end in/)
+  })
+})
+
+describe('nested lists and quotes', () => {
+  const trip = (body: string) => {
+    const blocks = parseXhtmlBlocks(page(body))
+    const xhtml = blocksToXhtml(blocks, { bodyOnly: true, prettyPrint: false })
+    expect(parseXhtmlBlocks(page(xhtml))).toEqual(blocks)
+    return { blocks, xhtml }
+  }
+
+  it.each([
+    ['two levels', '<ul><li>A<ul><li>B</li><li>C</li></ul></li><li>D</li></ul>'],
+    ['a list of its own kind inside', '<ol><li>A<ul><li>B</li></ul></li><li>C<ol start="3"><li>D</li></ol></li></ol>'],
+    ['two lists in one item', '<ul><li>A<ul><li>B</li></ul><ol><li>C</li></ol></li></ul>'],
+    ['an item that only wraps a list', '<ul><li><ul><li>A</li></ul></li></ul>'],
+    ['three levels and back', '<ol><li>A<ol><li>B<ol><li>C</li></ol></li></ol></li><li>D</li></ol>'],
+    ['numbers set by hand', '<ol><li>A</li></ol><ol start="7"><li>B</li><li>C</li></ol>'],
+    ['quotes', '<blockquote><p>A</p><blockquote><p>B</p></blockquote><p>C</p></blockquote>'],
+  ])('%s survive a rewrite', (_name, body) => {
+    expect(trip(body).xhtml).toBe(body)
+  })
+
+  it('records depth and hand-set numbers', () => {
+    const { blocks } = trip('<ol><li value="4">A<ul><li>B</li></ul></li><li>C</li></ol><blockquote><blockquote><p>Q</p></blockquote></blockquote>')
+    expect(blocks.map((b) => [b.kind, b.level, b.listIndex])).toEqual([
+      ['list_item', 1, 4], ['list_item', 2, 1], ['list_item', 1, 5], ['blockquote', 2, undefined],
+    ])
+  })
+
+  it('writes absurd nesting without overflowing the stack', () => {
+    const deep = parseXhtmlBlocks(page('<ul><li>x'.repeat(20000)))
+    expect(parseXhtmlBlocks(blocksToXhtml(deep))).toHaveLength(20000)
   })
 })

@@ -1,7 +1,7 @@
 // Orchestration: TextInput → EpubSpec. Chapter cutting is delegated to the
 // splitting engine (split.ts + rules.ts, docs/PLAN §3); this file owns mode
 // dispatch, title derivation, and assembling the writer spec.
-import { SpineError, ErrEmptyInput } from '../../errors'
+import { SpineError } from '../../errors'
 import type { Warning, Block } from '../../types'
 import type { ChapterContent, ChapterSpec, EpubSpec, WriteMetadata, WriteOptions } from '../../write/model'
 import { normalizeInput, type NormalizedPart, type TextInput, type Warn } from './input'
@@ -145,7 +145,7 @@ export function textToSpec(input: TextInput, opts: TextIngestOptions = {}): Epub
     }
     cleaned.push({ name: part.name, text })
   }
-  if (cleaned.length === 0) throw ErrEmptyInput
+  if (cleaned.length === 0) throw new SpineError('empty_input', 'empty input')
 
   // Split first so the book title can fall back to an authored heading.
   const partSegments =

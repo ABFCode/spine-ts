@@ -22,12 +22,25 @@ export interface Metadata {
   modified: string
   collections: Collection[]
   coverHref: string
+  /** The Dublin Core elements without a field of their own, keyed by element
+   *  name: source, type, relation, coverage, format. */
+  dublinCore: Record<string, MetaValue[]>
+  /** Package-level `<link>`s: accessibility conformance, metadata records. */
+  links: MetadataLink[]
   /**
    * All OPF `<meta property="...">` values not mapped to a dedicated field,
    * keyed by property (values repeat, e.g. schema:accessibilityFeature).
    * Includes rendition:* (fixed-layout) and schema:accessibility* metadata.
    */
   properties: Record<string, string[]>
+}
+
+export interface MetadataLink {
+  rel: string
+  /** Archive path, or an external URL. */
+  href: string
+  mediaType: string
+  properties: string[]
 }
 
 export interface CoverInfo {
@@ -75,6 +88,8 @@ export interface ManifestItem {
   fallbackId?: string
   /** Manifest item id referenced by the EPUB3 `media-overlay` attribute. */
   mediaOverlayId?: string
+  /** EPUB3 metadata about this item, such as `media:duration`. */
+  refinements?: Record<string, string>
   /** Archive-root-relative canonical path (what `Book.openResource` takes). */
   path: string
 }
@@ -96,7 +111,6 @@ export interface TOCItem {
   /** `epub:type` of the entry's link; names what a landmark is ('cover', …). */
   epubType?: string
   children: TOCItem[]
-  target?: AnchorRef
 }
 
 export interface FlatTOCItem {
@@ -105,15 +119,15 @@ export interface FlatTOCItem {
   href: string
   depth: number
   parent: number
-  target?: AnchorRef
 }
 
-export interface AnchorRef {
-  spineIndex: number
-  blockIndex: number
-  chunkId: string
-  offset: number
+/** Where an internal href leads (see `Book.resolveAnchor`). */
+export interface AnchorRef extends ChapterPosition {
+  /** Archive path of the document. */
   href: string
+  /** The element id at this position. Absent when the href names no id, or one
+   *  the document does not have: the position is then the document's start. */
+  id?: string
 }
 
 /**
@@ -258,29 +272,34 @@ export interface Figure {
 
 /** Knobs for block → plain-text extraction (chunks, chapters, blockToText). */
 export interface TextOptions {
-  /** Keep <br>-derived newlines ('\n') instead of converting them to spaces. */
-  preserveLineBreaks: boolean
-  /** Include heading block text. */
-  includeHeadings: boolean
-  /** Prefix headings with markdown-style '#' markers. */
-  headingMarkers: boolean
-  /** Prefix list items with '- ' / 'N. ' markers. */
-  includeListMarkers: boolean
-  /** Render <hr> blocks as '---'. */
-  includeHorizontalRules: boolean
+  /** Keep <br>-derived newlines ('\n') instead of converting them to spaces.
+   *  Default true. */
+  preserveLineBreaks?: boolean
+  /** Include heading block text. Default true. */
+  includeHeadings?: boolean
+  /** Prefix headings with markdown-style '#' markers. Default false. */
+  headingMarkers?: boolean
+  /** Prefix list items with '- ' / 'N. ' markers. Default true. */
+  includeListMarkers?: boolean
+  /** Render <hr> blocks as '---'. Default true. */
+  includeHorizontalRules?: boolean
   /** Stand-in for images without alt text (default '[image]'; '' drops them —
    *  the search-index projection). Images WITH alt always yield the alt. */
-  imagePlaceholder: string
+  imagePlaceholder?: string
 }
 
 export type ChunkingMode = 'paragraph' | 'size'
 
 export interface ChunkingOptions {
-  mode: ChunkingMode
-  /** Byte budget per chunk in 'size' mode (default 4000); unused by 'paragraph'. */
+  /** 'paragraph' (default): one chunk per block with text. 'size': as many
+   *  whole blocks as fit in `maxChars`. */
+  mode?: ChunkingMode
+  /** Longest `text` of a chunk, in characters (UTF-16 units, as in
+   *  `string.length`). A longer paragraph is split, at the end of a sentence
+   *  or word where there is one. Default 4000 in 'size' mode, unlimited in
+   *  'paragraph' mode. */
   maxChars?: number
-  /** Overrides for text extraction; unset fields use the defaults. */
-  text?: Partial<TextOptions>
+  text?: TextOptions
 }
 
 // ── Chapters ─────────────────────────────────────────────────────────────────
@@ -300,7 +319,7 @@ export interface ChapterOptions {
   titleSource?: ChapterTitleSource
   /** Used when title resolution comes up empty. */
   titleFallback?: string
-  text?: Partial<TextOptions>
+  text?: TextOptions
 }
 
 /**
@@ -333,14 +352,17 @@ export interface Chapter {
 }
 
 export interface Chunk {
+  /** Unique across books, positions, and texts, and the same every time the
+   *  same book is chunked the same way by one version of the package. */
   id: string
+  index: number
   text: string
+  /** Archive path of the document the chunk is in; chunks never span two. */
   href: string
-  spineIndex: number
-  blockIndexFrom: number
-  blockIndexTo: number
-  startOffset: number
-  endOffset: number
+  /** The blocks the text came from: `book.blocksInRange(start, end)`. Chunks
+   *  split from one long paragraph share the same range. */
+  start: ChapterPosition
+  end: ChapterPosition
+  /** Element ids within the range. */
   anchors: string[]
-  blocks: Block[]
 }

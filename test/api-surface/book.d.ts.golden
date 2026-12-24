@@ -20,7 +20,18 @@ export interface Metadata {
     collections: Collection[];
     coverHref: string;
 
+    dublinCore: Record<string, MetaValue[]>;
+
+    links: MetadataLink[];
+
     properties: Record<string, string[]>;
+}
+export interface MetadataLink {
+    rel: string;
+
+    href: string;
+    mediaType: string;
+    properties: string[];
 }
 export interface CoverInfo {
     href: string;
@@ -63,6 +74,8 @@ export interface ManifestItem {
 
     mediaOverlayId?: string;
 
+    refinements?: Record<string, string>;
+
     path: string;
 }
 export interface SpineItem {
@@ -80,7 +93,6 @@ export interface TOCItem {
 
     epubType?: string;
     children: TOCItem[];
-    target?: AnchorRef;
 }
 export interface FlatTOCItem {
     id: string;
@@ -88,14 +100,13 @@ export interface FlatTOCItem {
     href: string;
     depth: number;
     parent: number;
-    target?: AnchorRef;
 }
-export interface AnchorRef {
-    spineIndex: number;
-    blockIndex: number;
-    chunkId: string;
-    offset: number;
+
+export interface AnchorRef extends ChapterPosition {
+
     href: string;
+
+    id?: string;
 }
 
 export type WarningCode = 'container' | 'opf' | 'spine' | 'toc' | 'metadata' | 'content' | 'entity' | 'resource' | 'drm' | 'viewport' | 'boilerplate_stripped' | 'chapter_break' | 'no_chapter_breaks' | 'empty_part' | 'title_defaulted' | 'title_derived' | 'truncated_utf16' | 'lossy_decoding' | 'weak_rule_skipped';
@@ -170,25 +181,25 @@ export interface Figure {
 
 export interface TextOptions {
 
-    preserveLineBreaks: boolean;
+    preserveLineBreaks?: boolean;
 
-    includeHeadings: boolean;
+    includeHeadings?: boolean;
 
-    headingMarkers: boolean;
+    headingMarkers?: boolean;
 
-    includeListMarkers: boolean;
+    includeListMarkers?: boolean;
 
-    includeHorizontalRules: boolean;
+    includeHorizontalRules?: boolean;
 
-    imagePlaceholder: string;
+    imagePlaceholder?: string;
 }
 export type ChunkingMode = 'paragraph' | 'size';
 export interface ChunkingOptions {
-    mode: ChunkingMode;
+
+    mode?: ChunkingMode;
 
     maxChars?: number;
-
-    text?: Partial<TextOptions>;
+    text?: TextOptions;
 }
 export type ChapterTitleSource = 'auto' | 'toc' | 'heading' | 'filename' | 'none';
 export interface ChapterOptions {
@@ -199,7 +210,7 @@ export interface ChapterOptions {
     titleSource?: ChapterTitleSource;
 
     titleFallback?: string;
-    text?: Partial<TextOptions>;
+    text?: TextOptions;
 }
 
 export interface ChapterPosition {
@@ -221,16 +232,17 @@ export interface Chapter {
     text: string;
 }
 export interface Chunk {
+
     id: string;
+    index: number;
     text: string;
+
     href: string;
-    spineIndex: number;
-    blockIndexFrom: number;
-    blockIndexTo: number;
-    startOffset: number;
-    endOffset: number;
+
+    start: ChapterPosition;
+    end: ChapterPosition;
+
     anchors: string[];
-    blocks: Block[];
 }
 
 declare class Archive {
@@ -250,16 +262,22 @@ declare class Archive {
     bytes(p: string): Uint8Array<ArrayBuffer> | undefined;
     text(p: string): string | undefined;
 }
+
 export interface FallbackPolicy {
+
     scanArchive: boolean;
+
     inferSpine: boolean;
+
     generateTOC: boolean;
+
     generateMetadata: boolean;
 }
-export interface Config {
-    chunking: ChunkingOptions;
+export interface ParseOptions {
+
     rootfilePath?: string;
-    fallbacks: FallbackPolicy;
+
+    fallbacks?: Partial<FallbackPolicy>;
 
     blockAttributes?: boolean;
 
@@ -275,7 +293,6 @@ export declare class Book {
 
     pageProgression: 'ltr' | 'rtl' | 'default';
     warnings: Warning[];
-    anchors: Map<string, AnchorRef>;
     rootfilePath: string;
     basePath: string;
 
@@ -286,14 +303,15 @@ export declare class Book {
     packagePrefix: string;
     packageLanguage: string;
     packageDir: 'ltr' | 'rtl' | 'auto' | '';
-    private anchorsById;
-    private anchorsResolved;
     private archive;
-    private cfg;
+    private blockAttributes;
+    private spineIndex?;
+
+    private idCache;
     private chunksCache;
     private blockCache;
 
-    constructor(archive: Archive, cfg: Config);
+    constructor(archive: Archive, opts?: Pick<ParseOptions, 'blockAttributes'>);
     warn(code: WarningCode, message: string, path?: string): void;
     private cleanHref;
     openResource(href: string): Uint8Array<ArrayBuffer> | undefined;
@@ -307,11 +325,13 @@ export declare class Book {
     blocksByHref(href: string): Block[];
     cover(): Cover | undefined;
     private manifestItemByPath;
+
     chunks(opts?: ChunkingOptions): Chunk[];
 
     chapters(opts?: ChapterOptions): Chapter[];
 
     iterChapters(opts?: ChapterOptions): Generator<Chapter, void, undefined>;
+    private idsIn;
 
     resolveAnchor(href: string): AnchorRef | undefined;
 
@@ -320,5 +340,5 @@ export declare class Book {
     fillMissingMetadata(): void;
 }
 
-export declare function parse(bytes: Uint8Array, opts?: Partial<Config>): Book;
+export declare function parse(bytes: Uint8Array, opts?: ParseOptions): Book;
 export {};

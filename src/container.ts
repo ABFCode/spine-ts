@@ -5,7 +5,7 @@ import { canonicalEntryPath, posixClean } from './util'
 import { parseXmlLenient, elementsByLocal, attr } from './minidom'
 import { readCentralDirectory, readEntry, type ZipEntry } from './zip'
 import type { WarningCode } from './types'
-import { ErrEmptyInput, ErrMissingContainer, ErrNoRootfile, SpineError } from './errors'
+import { SpineError } from './errors'
 
 // Manual UTF-16 decode (surrogate pairs survive as code units) — no
 // TextDecoder, which minimal runtimes like Hermes lack. Odd-length input
@@ -55,7 +55,7 @@ export class Archive {
   private textBytes = new Map<ZipEntry, Uint8Array<ArrayBuffer>>()
 
   constructor(bytes: Uint8Array, maxInflatedBytes?: number) {
-    if (!bytes || bytes.byteLength === 0) throw ErrEmptyInput
+    if (!bytes || bytes.byteLength === 0) throw new SpineError('empty_input', 'empty input')
     this.data = bytes
     this.maxInflatedBytes = maxInflatedBytes
     for (const entry of readCentralDirectory(bytes)) {
@@ -108,7 +108,7 @@ export function parseContainer(
   warn?: (code: WarningCode, message: string, path: string) => void,
 ): string[] {
   const xml = archive.text(CONTAINER_PATH)
-  if (xml === undefined) throw ErrMissingContainer
+  if (xml === undefined) throw new SpineError('missing_container', 'missing container')
   const { root, errors } = parseXmlLenient(xml)
   if (!root) {
     throw new SpineError('malformed_container', `malformed container.xml: ${errors[0] ?? 'no root'}`)
@@ -122,7 +122,7 @@ export function parseContainer(
     if (!full) continue
     paths.push(posixClean(full.replace(/^\//, '')))
   }
-  if (paths.length === 0) throw ErrNoRootfile
+  if (paths.length === 0) throw new SpineError('no_rootfile', 'no rootfile found')
   return paths
 }
 

@@ -40,6 +40,18 @@ export interface WriteIdentifier {
   scheme?: string
 }
 
+/** Dublin Core elements without a field of their own. */
+export type DublinCoreElement = 'source' | 'type' | 'relation' | 'coverage' | 'format'
+const DUBLIN_CORE = new Set<string>(['source', 'type', 'relation', 'coverage', 'format'] satisfies DublinCoreElement[])
+
+/** A package-level `<link>` to an external URL (EPUB3 only). */
+export interface WriteLink {
+  rel: string
+  href: string
+  mediaType?: string
+  properties?: string[]
+}
+
 export interface WriteCollection {
   name: string
   type?: string
@@ -81,6 +93,8 @@ export interface WriteMetadata {
   series?: { name: string; index?: string; alsoCalibre?: boolean }
   collections?: WriteCollection[]
   pageProgression?: 'ltr' | 'rtl'
+  dublinCore?: Partial<Record<DublinCoreElement, (string | WriteMetaValue)[]>>
+  links?: WriteLink[]
   /** raw package-level meta properties: rendition:*, schema:*, anything */
   properties?: Record<string, string | string[]>
 }
@@ -154,6 +168,8 @@ export interface ChapterSpec {
   fallbackHref?: string
   /** Archive href of this chapter's media-overlay document. */
   mediaOverlayHref?: string
+  /** EPUB3 metadata about this item, such as `media:duration`. */
+  refinements?: Record<string, string>
   /** nested TOC entries below this chapter */
   tocChildren?: ChapterSpec[]
   excludeFromToc?: boolean
@@ -162,8 +178,9 @@ export interface ChapterSpec {
 }
 
 export interface ResourceSpec {
+  /** Archive path; or the URL of a remote resource, which has no `bytes`. */
   href: string
-  bytes: Uint8Array
+  bytes?: Uint8Array
   mediaType?: string
   /** extra manifest properties */
   properties?: string[]
@@ -171,7 +188,11 @@ export interface ResourceSpec {
   fallbackHref?: string
   /** Archive href of this resource's media-overlay document. */
   mediaOverlayHref?: string
+  /** EPUB3 metadata about this item, such as `media:duration`. */
+  refinements?: Record<string, string>
 }
+
+export type PackagedResource = ResourceSpec & { bytes: Uint8Array }
 
 export interface ContainerEntrySpec {
   /** Path below META-INF; container.xml/encryption.xml are managed separately. */
@@ -276,6 +297,7 @@ export interface ResolvedChapter {
   spineProperties: string[]
   fallbackHref?: string
   mediaOverlayHref?: string
+  refinements?: Record<string, string>
   linear: boolean
   inToc: boolean
   tocChildren: ResolvedChapter[]
@@ -286,7 +308,9 @@ export interface ResolvedSpec {
   identifier: WriteIdentifier
   chapters: ResolvedChapter[]      // flat, spine order
   chapterTree: ResolvedChapter[]   // nested, for the TOC
-  resources: ResourceSpec[]
+  resources: PackagedResource[]
+  /** Manifest entries for files that live outside the archive. */
+  remoteResources: ResourceSpec[]
   coverHref?: string
   navHref: string
   ncxHref: string
@@ -567,6 +591,7 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
       spineProperties: c.spineProperties ?? [],
       fallbackHref: c.fallbackHref,
       mediaOverlayHref: c.mediaOverlayHref,
+      refinements: c.refinements,
       linear: c.linear !== false,
       inToc: c.excludeFromToc !== true,
       tocChildren: [],
@@ -578,16 +603,21 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
   const chapterTree = spec.chapters.map(resolveChapter)
 
   // resources
-  const resources: ResourceSpec[] = []
+  const resources: PackagedResource[] = []
+  const remoteResources: ResourceSpec[] = []
   for (const r of spec.resources ?? []) {
     if (!r.href) invalid('resource.href is required')
-    validateArchivePath(r.href, 'resource')
-    if (!r.bytes) invalid(`resource ${r.href} has no bytes`)
+    const remote = isExternalHref(r.href) && r.bytes === undefined
+    if (!remote) validateArchivePath(r.href, 'resource')
     if (seenHrefs.has(r.href)) {
       throw new SpineError('duplicate_href', `duplicate archive path: ${r.href}`)
     }
     seenHrefs.add(r.href)
-    resources.push({ ...r, mediaType: r.mediaType || contentTypeFromHref(r.href) })
+    const mediaType = r.mediaType || contentTypeFromHref(r.href)
+    if (r.bytes) resources.push({ ...r, bytes: r.bytes, mediaType })
+    else if (!remote) invalid(`resource ${r.href} has no bytes`)
+    else if (!mediaType) invalid(`remote resource ${r.href} needs a mediaType`)
+    else remoteResources.push({ ...r, mediaType })
   }
 
   const containerEntries: ContainerEntrySpec[] = []
@@ -717,7 +747,7 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
   // OPF relationship attributes reference manifest IDs. The public model
   // uses hrefs so callers never depend on generated IDs; every target must
   // resolve to another chapter/resource that will actually be packaged.
-  const manifestHrefs = new Set([...flat, ...resources].map((item) => item.href))
+  const manifestHrefs = new Set([...flat, ...resources, ...remoteResources].map((item) => item.href))
   for (const item of [...flat, ...resources]) {
     for (const [kind, href] of [
       ['fallback', item.fallbackHref],
@@ -734,6 +764,12 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
 
   const deterministic = spec.options?.deterministic !== false
   const metadata = applySimpleOverrides(spec.metadata)
+  for (const name of Object.keys(metadata.dublinCore ?? {})) {
+    if (!DUBLIN_CORE.has(name)) invalid(`metadata.dublinCore has no element "${name}"`)
+  }
+  for (const link of metadata.links ?? []) {
+    if (!link.rel || !isExternalHref(link.href)) invalid(`metadata link needs a rel and an external href: ${link.href}`)
+  }
   const properties = { ...(metadata.properties ?? {}) }
   const accessibility = spec.options?.accessibility
   const addAccessibility = (property: string, value: string | string[] | undefined) => {
@@ -795,6 +831,7 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
     chapters: flat,
     chapterTree,
     resources,
+    remoteResources,
     coverHref,
     navHref,
     ncxHref,

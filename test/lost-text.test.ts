@@ -80,8 +80,7 @@ describe('percent-encoded hrefs', () => {
     const inlines = b.blocks(0)[2].inlines!
     expect(b.openResource(inlines[0].src!)).toEqual(png)
     expect(b.resolveAnchor(inlines.at(-1)!.href!)).toMatchObject({ spineIndex: 1, blockIndex: 0 })
-    b.chunks()
-    expect(b.toc[0].target).toMatchObject({ spineIndex: 0, blockIndex: 0 })
+    expect(b.resolveAnchor(b.toc[0].href)).toMatchObject({ spineIndex: 0, blockIndex: 0, id: '章1' })
   })
 
   it('accepts the raw href as well', () => {

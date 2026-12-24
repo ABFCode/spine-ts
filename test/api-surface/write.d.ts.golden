@@ -1,4 +1,4 @@
-import { ChapterContent, ChapterSpec, ContainerEntrySpec, CoverSpec, DocumentLinkSpec, DocumentMetaSpec, EpubSpec, InlineStyleSpec, ResourceSpec, TocEntrySpec, WriteCollection, WriteIdentifier, WriteMetaValue, WriteMetadata, WriteOptions, WritePerson, WriteTitle } from './model.js';
+import { ChapterContent, ChapterSpec, ContainerEntrySpec, CoverSpec, DocumentLinkSpec, DocumentMetaSpec, DublinCoreElement, EpubSpec, InlineStyleSpec, ResourceSpec, TocEntrySpec, WriteCollection, WriteIdentifier, WriteLink, WriteMetaValue, WriteMetadata, WriteOptions, WritePerson, WriteTitle } from './model.js';
 import { Block, Book, Warning, WarningCode } from './book.js';
 
 export declare function writeEpub(input: EpubSpec): Uint8Array<ArrayBuffer>;
@@ -91,4 +91,4 @@ interface DocumentMetadata {
 }
 export declare function extractDocumentMetadata(source: string, baseHref?: string): DocumentMetadata;
 export declare function extractStylesheetHrefs(source: string, baseHref?: string): string[];
-export type { BookToSpecOptions, ChapterContent, ChapterSpec, ContainerEntrySpec, CoverSpec, DocumentLinkSpec, DocumentMetaSpec, DocumentMetadata, EpubSpec, InlineStyleSpec, ResourceSpec, TocEntrySpec, Warning, WarningCode, WriteCollection, WriteIdentifier, WriteMetaValue, WriteMetadata, WriteOptions, WritePerson, WriteTitle, XhtmlWriterOptions };
+export type { BookToSpecOptions, ChapterContent, ChapterSpec, ContainerEntrySpec, CoverSpec, DocumentLinkSpec, DocumentMetaSpec, DocumentMetadata, DublinCoreElement, EpubSpec, InlineStyleSpec, ResourceSpec, TocEntrySpec, Warning, WarningCode, WriteCollection, WriteIdentifier, WriteLink, WriteMetaValue, WriteMetadata, WriteOptions, WritePerson, WriteTitle, XhtmlWriterOptions };

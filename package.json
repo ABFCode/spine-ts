@@ -39,15 +39,15 @@
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+      "default": "./dist/index.js"
     },
     "./write": {
       "types": "./dist/write.d.ts",
-      "import": "./dist/write.js"
+      "default": "./dist/write.js"
     },
     "./text": {
       "types": "./dist/text.d.ts",
-      "import": "./dist/text.js"
+      "default": "./dist/text.js"
     },
     "./package.json": "./package.json"
   },

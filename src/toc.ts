@@ -2,8 +2,8 @@
 // assignment, href resolution, and flattenToc.
 import { walkHtml } from './tokenizer'
 import { parseXmlLenient, childByLocal, childrenByLocal, elementsByLocal, textOf, type XElement } from './minidom'
-import { SpineError } from './errors'
 import { posixDir, resolvePath, stableId } from './util'
+import { collapseWhitespace } from './xhtml'
 import type { FlatTOCItem, ManifestItem, TOCItem, WarningCode } from './types'
 import type { Archive } from './container'
 
@@ -43,10 +43,12 @@ export function parseToc(
   if (data === undefined) throw new Error('toc not found in archive: ' + tocPath)
   const lower = data.toLowerCase()
   if (lower.includes('<ncx') || tocPath.toLowerCase().endsWith('.ncx')) {
-    const items = parseNcx(data, (m) => warn?.('toc', m, tocPath))
-    assignTocIds(items, [])
-    resolveTocHrefs(items, tocPath)
-    return { toc: items, landmarks: [], pageList: [] }
+    const { toc, pageList } = parseNcx(data, (m) => warn?.('toc', m, tocPath))
+    for (const items of [toc, pageList]) {
+      assignTocIds(items, [])
+      resolveTocHrefs(items, tocPath)
+    }
+    return { toc, landmarks: [], pageList }
   }
   const nav = parseNav(data)
   assignTocIds(nav.toc, [])
@@ -58,18 +60,16 @@ export function parseToc(
   return nav
 }
 
-function parseNcx(xmlText: string, warn?: (message: string) => void): TOCItem[] {
+function parseNcx(xmlText: string, warn?: (message: string) => void): Pick<NavData, 'toc' | 'pageList'> {
   const { root, errors } = parseXmlLenient(xmlText)
-  if (!root) throw new SpineError('malformed_toc', `malformed NCX: ${errors[0] ?? 'no root'}`)
+  if (!root) throw new Error(`malformed NCX: ${errors[0] ?? 'no root'}`) // becomes a warning
   if (errors.length > 0) warn?.(`malformed NCX recovered: ${errors[0]}`)
-  const navMap = elementsByLocal(root, 'navMap')[0]
-  if (!navMap) return []
   const convert = (points: XElement[]): TOCItem[] =>
     points
       .map((p) => {
         const labelEl = childByLocal(p, 'navLabel')
         const textEl = labelEl ? childByLocal(labelEl, 'text') : undefined
-        const label = (textEl ? textOf(textEl) : '').trim()
+        const label = collapseWhitespace(textEl ? textOf(textEl) : '')
         const contentEl = childByLocal(p, 'content')
         const src = (contentEl?.attrs['src'] ?? '').trim()
         return {
@@ -81,7 +81,11 @@ function parseNcx(xmlText: string, warn?: (message: string) => void): TOCItem[] 
       })
       // recovery can leave husk entries with nothing in them
       .filter((item) => item.label !== '' || item.href !== '' || item.children.length > 0)
-  return convert(childrenByLocal(navMap, 'navPoint'))
+  const list = (name: string, entry: string) => {
+    const el = elementsByLocal(root, name)[0]
+    return el ? convert(childrenByLocal(el, entry)) : []
+  }
+  return { toc: list('navMap', 'navPoint'), pageList: list('pageList', 'pageTarget') }
 }
 
 type NavKind = 'unknown' | 'toc' | 'landmarks' | 'pageList'
@@ -115,7 +119,7 @@ function parseNav(htmlText: string): NavData {
   let headingBuf = ''
   const labelHeading = () => {
     if (curItem && !curItem.href && !curItem.label) {
-      curItem.label = headingBuf.replace(/[\t\n\r\f ]+/g, ' ').trim()
+      curItem.label = collapseWhitespace(headingBuf)
     }
   }
 
@@ -147,6 +151,10 @@ function parseNav(htmlText: string): NavData {
         headingBuf = ''
         break
       }
+      case 'br':
+        linkBuf += ' '
+        headingBuf += ' '
+        break
       case 'a':
         if (curItem) {
           curItem.href = attrs['href'] ?? ''
@@ -178,7 +186,7 @@ function parseNav(htmlText: string): NavData {
         break
       case 'a':
         if (inLink && curItem) {
-          curItem.label = linkBuf.trim()
+          curItem.label = collapseWhitespace(linkBuf)
           inLink = false
           linkBuf = ''
         }
@@ -209,7 +217,7 @@ export function assignTocIds(items: TOCItem[], path: number[]): void {
   })
 }
 
-function resolveTocHrefs(items: TOCItem[], tocPath: string): void {
+export function resolveTocHrefs(items: TOCItem[], tocPath: string): void {
   const base = posixDir(tocPath)
   for (const item of items) {
     if (item.href) {
@@ -231,7 +239,6 @@ export function flattenToc(items: TOCItem[]): FlatTOCItem[] {
         href: item.href,
         depth,
         parent,
-        target: item.target,
       })
       if (item.children.length > 0) walk(item.children, depth + 1, idx)
     }

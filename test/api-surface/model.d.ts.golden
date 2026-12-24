@@ -30,6 +30,15 @@ export interface WriteIdentifier {
     value: string;
     scheme?: string;
 }
+
+export type DublinCoreElement = 'source' | 'type' | 'relation' | 'coverage' | 'format';
+
+export interface WriteLink {
+    rel: string;
+    href: string;
+    mediaType?: string;
+    properties?: string[];
+}
 export interface WriteCollection {
     name: string;
     type?: string;
@@ -64,6 +73,8 @@ export interface WriteMetadata {
     };
     collections?: WriteCollection[];
     pageProgression?: 'ltr' | 'rtl';
+    dublinCore?: Partial<Record<DublinCoreElement, (string | WriteMetaValue)[]>>;
+    links?: WriteLink[];
 
     properties?: Record<string, string | string[]>;
 }
@@ -134,14 +145,17 @@ export interface ChapterSpec {
 
     mediaOverlayHref?: string;
 
+    refinements?: Record<string, string>;
+
     tocChildren?: ChapterSpec[];
     excludeFromToc?: boolean;
 
     linear?: boolean;
 }
 export interface ResourceSpec {
+
     href: string;
-    bytes: Uint8Array;
+    bytes?: Uint8Array;
     mediaType?: string;
 
     properties?: string[];
@@ -149,6 +163,8 @@ export interface ResourceSpec {
     fallbackHref?: string;
 
     mediaOverlayHref?: string;
+
+    refinements?: Record<string, string>;
 }
 export interface ContainerEntrySpec {
 

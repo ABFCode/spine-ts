@@ -1,8 +1,10 @@
 import { describe, it, expect } from 'vitest'
 import { parseXhtmlBlocks } from '../src/xhtml'
-import { blockToText, resolveTextOptions } from '../src/chunk'
+import { blockToText, blocksToText, chunkIndexAt } from '../src/chunk'
 import { stableId } from '../src/util'
 import { parse } from '../src/index'
+import type { ChunkingOptions } from '../src/types'
+import { writeEpub } from '../src/write/writeEpub'
 import { simpleEpub, simpleOpf } from './helpers'
 
 function textOf(bodyHtml: string): string[] {
@@ -30,15 +32,7 @@ describe('blockToText concatenation', () => {
 
   it('converts <br> to a space when line breaks are disabled', () => {
     const blocks = parseXhtmlBlocks('<html><body><p>a<br/>b</p></body></html>')
-    const opts = {
-      preserveLineBreaks: false,
-      includeHeadings: true,
-      headingMarkers: false,
-      includeListMarkers: true,
-      includeHorizontalRules: true,
-      imagePlaceholder: '[image]',
-    }
-    expect(blockToText(blocks[0], opts)).toBe('a b')
+    expect(blockToText(blocks[0], { preserveLineBreaks: false })).toBe('a b')
   })
 
   it('keeps list markers', () => {
@@ -48,15 +42,7 @@ describe('blockToText concatenation', () => {
 
   it('keeps heading markers when enabled', () => {
     const blocks = parseXhtmlBlocks('<html><body><h2>Title (<i>sic</i>)</h2></body></html>')
-    const opts = {
-      preserveLineBreaks: true,
-      includeHeadings: true,
-      headingMarkers: true,
-      includeListMarkers: true,
-      includeHorizontalRules: true,
-      imagePlaceholder: '[image]',
-    }
-    expect(blockToText(blocks[0], opts)).toBe('## Title (sic)')
+    expect(blockToText(blocks[0], { headingMarkers: true })).toBe('## Title (sic)')
   })
 
   it('extracts table cells without corrupting fused runs', () => {
@@ -116,25 +102,100 @@ describe('imagePlaceholder', () => {
     expect(blockToText(block)).toBe('see [image]')
   })
   it("'' drops alt-less images (search projection)", () => {
-    expect(blockToText(block, resolveTextOptions({ imagePlaceholder: '' }))).toBe('see')
+    expect(blockToText(block, { imagePlaceholder: '' })).toBe('see')
   })
   it('alt text always wins over the placeholder', () => {
     const withAlt = { ...block, inlines: [{ ...img, alt: 'a map' }] }
-    expect(blockToText(withAlt, resolveTextOptions({ imagePlaceholder: '' }))).toBe('a map')
+    expect(blockToText(withAlt, { imagePlaceholder: '' })).toBe('a map')
+  })
+
+  it('an undefined option means the default, in every entry point', () => {
+    expect(blockToText(block, { imagePlaceholder: undefined })).toBe('see [image]')
+    expect(blocksToText([block, { kind: 'heading', level: 1, inlines: [{ kind: 'text', text: 'T' }] }], { imagePlaceholder: '' })).toBe('see\n\nT')
   })
 })
 
-// Review regression: a stale full-TextOptions object (untyped JS caller,
-// built against a version without imagePlaceholder) must not concatenate
-// the string "undefined" into extracted text.
-it('stale TextOptions without imagePlaceholder falls back to [image]', () => {
-  const staleOpts = {
-    preserveLineBreaks: true,
-    includeHeadings: true,
-    headingMarkers: false,
-    includeListMarkers: true,
-    includeHorizontalRules: true,
-  } as unknown as import('../src/types').TextOptions
-  const block = { kind: 'paragraph' as const, inlines: [{ kind: 'image' as const, src: 'x.png' }] }
-  expect(blockToText(block, staleOpts)).toBe('[image]')
+describe('chunks', () => {
+  const book = (body: string, title = 'Book') =>
+    parse(simpleEpub({ 'OEBPS/content.opf': simpleOpf(title), 'OEBPS/chapter1.xhtml': `<html><body>${body}</body></html>` }))
+  const texts = (body: string, opts?: ChunkingOptions) => book(body).chunks(opts).map((c) => c.text)
+  const words = (n: number) => Array.from({ length: n }, (_, i) => `w${i}`).join(' ')
+
+  it('holds whole blocks up to maxChars, counting the text between them', () => {
+    const body = '<p>aaaa</p><p>bbbb</p><p>cccc</p>'
+    expect(texts(body, { mode: 'size', maxChars: 10 })).toEqual(['aaaa\n\nbbbb', 'cccc'])
+    expect(texts(body, { mode: 'size', maxChars: 9 })).toEqual(['aaaa', 'bbbb', 'cccc'])
+    expect(texts(body)).toEqual(['aaaa', 'bbbb', 'cccc'])
+  })
+
+  it('counts characters, not bytes', () => {
+    expect(texts('<p>一二三四</p><p>五六七八</p>', { mode: 'size', maxChars: 10 })).toEqual(['一二三四\n\n五六七八'])
+  })
+
+  it('splits a long paragraph after a sentence, else a word, else a character', () => {
+    expect(texts('<p>One two three. Four five six seven.</p>', { mode: 'size', maxChars: 20 })).toEqual(['One two three.', 'Four five six seven.'])
+    expect(texts('<p>He said “stop.” Then he ran away.</p>', { maxChars: 24 })).toEqual(['He said “stop.”', 'Then he ran away.'])
+    expect(texts('<p>甲乙丙丁。戊己庚辛壬癸</p>', { maxChars: 8 })).toEqual(['甲乙丙丁。', '戊己庚辛壬癸'])
+    expect(texts('<p>alpha beta gamma</p>', { maxChars: 12 })).toEqual(['alpha beta', 'gamma'])
+    expect(texts('<p>abcdefghij</p>', { maxChars: 4 })).toEqual(['abcd', 'efgh', 'ij'])
+    expect(texts('<p>😀😀😀</p>', { maxChars: 3 })).toEqual(['😀', '😀', '😀'])
+    expect(texts('<p>😀😀</p>', { maxChars: 1 })).toEqual(['😀', '😀'])
+  })
+
+  it('never exceeds maxChars, and loses nothing', () => {
+    const body = `<h1>T</h1><p>${words(500)}</p><p>short</p><pre>  a\n    b</pre><p>${'x'.repeat(777)}</p>`
+    const whole = book(body).chapters()[0].text.replace(/\s+/g, '')
+    for (const mode of ['size', 'paragraph'] as const) {
+      for (const maxChars of [2, 7, 50, 333, 5000]) {
+        const chunks = texts(body, { mode, maxChars })
+        expect(Math.max(...chunks.map((t) => t.length))).toBeLessThanOrEqual(maxChars)
+        expect(chunks.join('').replace(/\s+/g, '')).toBe(whole)
+        expect(chunks).not.toContain('')
+      }
+    }
+    expect(texts(body)).toContain('  a\n    b')
+  })
+
+  it('points at its blocks, in chapter coordinates', () => {
+    const b = book(`<p>one</p><p><a id="gap"></a></p><p id="t">two</p><p>${words(40)}</p><p id="end"><img src="x.png"/></p>`)
+    const chunks = b.chunks({ mode: 'paragraph', maxChars: 60, text: { imagePlaceholder: '' } })
+    expect(chunks[1]).toMatchObject({ index: 1, text: 'two', href: 'OEBPS/chapter1.xhtml', anchors: ['gap', 't'] })
+    expect(blocksToText(b.blocksInRange(chunks[1].start, chunks[1].end))).toBe('two')
+    const long = chunks.slice(2)
+    expect(long.length).toBeGreaterThan(1)
+    expect(new Set(long.map((c) => c.start.blockIndex))).toEqual(new Set([3]))
+    expect(chunks.at(-1)).toMatchObject({ end: { spineIndex: 1, blockIndex: 0 } })
+    expect(chunks.at(-1)!.anchors).toContain('end')
+  })
+
+  it('chunkIndexAt finds the chunk of a link or a chapter', () => {
+    const b = book('<h1 id="a">A</h1><p>one</p><h1 id="b">B</h1><p>two</p>')
+    const chunks = b.chunks({ mode: 'size', maxChars: 6 })
+    expect(chunks.map((c) => c.text)).toEqual(['A\n\none', 'B\n\ntwo'])
+    expect(chunkIndexAt(chunks, b.resolveAnchor('#a')!)).toBe(0)
+    expect(chunkIndexAt(chunks, b.resolveAnchor('OEBPS/chapter1.xhtml#b')!)).toBe(1)
+    expect(chunkIndexAt(chunks, { spineIndex: 0, blockIndex: 3 })).toBe(1)
+    expect(chunkIndexAt(chunks, { spineIndex: 9, blockIndex: 0 })).toBe(1)
+    expect(chunkIndexAt([], { spineIndex: 0, blockIndex: 0 })).toBe(-1)
+    const split = book(`<p>${words(40)}</p>`).chunks({ maxChars: 20 })
+    expect(chunkIndexAt(split, { spineIndex: 0, blockIndex: 0 })).toBe(0)
+  })
+
+  it('ids differ between books, options, and repeated paragraphs, and are repeatable', () => {
+    const body = '<p>same</p><p>same</p><p>other words here</p>'
+    const all = [
+      ...book(body, 'One').chunks(),
+      ...book(body, 'Two').chunks(),
+      ...book(body, 'One').chunks({ mode: 'size', maxChars: 11 }),
+      ...book(body, 'One').chunks({ maxChars: 5 }).slice(2),
+    ]
+    expect(new Set(all.map((c) => c.id)).size).toBe(all.length)
+    expect(book(body, 'One').chunks()).toEqual(all.slice(0, 3))
+    const written = (text: string) => parse(writeEpub({ metadata: { title: 'T' }, chapters: [{ title: 'A', content: { text } }] }))
+    expect(written('Contents\n\none').chunks()[0].id).not.toBe(written('Contents\n\ntwo').chunks()[0].id)
+  })
+
+  it.each([0, -1, Number.NaN])('refuses maxChars %s', (maxChars) => {
+    expect(() => texts('<p>x</p>', { maxChars })).toThrow(expect.objectContaining({ code: 'invalid_input' }))
+  })
 })

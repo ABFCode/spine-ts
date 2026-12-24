@@ -72,16 +72,15 @@ and the browser benchmark exercises Web Workers in headless Chromium. Named lega
 text encodings need a platform `TextDecoder` (everything else, including
 UTF-16 EPUBs, decodes in-tree).
 
-## parse(bytes, config?)
+## parse(bytes, options?)
 
 Parses an EPUB and returns a `Book`. Throws a `SpineError` for unusable input;
 degraded-but-parseable input succeeds with entries in `book.warnings`.
 
 ```ts
-interface Config {
-  chunking: ChunkingOptions          // default { mode: 'paragraph', maxChars: 4000 }
+interface ParseOptions {
   rootfilePath?: string              // force a specific OPF; throws no_rootfile if absent
-  fallbacks: FallbackPolicy          // all true by default
+  fallbacks?: Partial<FallbackPolicy> // all true by default
   blockAttributes?: boolean          // populate block.attrs (class/lang/dir); default false
   maxInflatedBytes?: number          // per-entry DEFLATE-bomb cap; default 256 MiB.
                                      // Enforced while inflating: lower it for untrusted uploads
@@ -111,7 +110,7 @@ All thrown errors are `SpineError` instances with a stable `code`:
 | `invalid_spec` | writer: the `EpubSpec` is malformed (missing title, no chapters, ...) |
 | `duplicate_href` | writer: two spec entries claim the same archive path |
 | `unresolved_reference` | writer: a cover/stylesheet href is not among `resources` |
-| `invalid_input` | text ingestion: malformed input parts or an unknown chapters mode |
+| `invalid_input` | `maxChars` below 1; text ingestion: malformed input parts or an unknown chapters mode |
 | `unsupported_encoding` | text ingestion: `options.encoding` not decodable on this runtime |
 
 ```ts
@@ -131,7 +130,7 @@ degrade to the fallback scaffolding.
 
 | member | description |
 | --- | --- |
-| `metadata` | title/titles, authors/creators, identifiers, language(s), publisher(s), dates, series (+ index, incl. calibre:series fallback), subjects, rights, descriptions, collections, `coverHref`, and `properties` — every unmapped OPF `<meta property>` (rendition:* fixed-layout, schema:accessibility*, ...) keyed by property |
+| `metadata` | title/titles, authors/creators, identifiers, language(s), publisher(s), dates, series (+ index, incl. calibre:series fallback), subjects, rights, descriptions, collections, `coverHref`, `dublinCore` (source, type, relation, coverage, format), `links`, and `properties` — every unmapped OPF `<meta property>` (rendition:* fixed-layout, schema:accessibility*, ...) keyed by property |
 | `spine` | reading order: `{ idRef, href, linear, properties }` |
 | `manifest` | `Map<id, ManifestItem>` with archive-resolved `path` |
 | `toc` / `landmarks` / `pageList` | normalized `TOCItem` trees; `href` is `''` for a heading that only groups its children, `epubType` names what a landmark is |
@@ -141,13 +140,13 @@ degrade to the fallback scaffolding.
 | `blocksByHref(href)` | same, by archive path |
 | `chunks(opts?)` | flat `Chunk[]` across the book (cached per options) |
 | `chapters(opts?)` / `iterChapters(opts?)` | chapter objects (see below) |
-| `resolveAnchor(href)` | `AnchorRef` for `path#id`, `#id`, or `id` (computes default chunking on first use) |
+| `resolveAnchor(href)` | where an internal href leads: `{ href, spineIndex, blockIndex, id? }` for `path#id`, `path`, or `#id` (searched for in reading order). No `id` on the result means the document has no such id, and the position is its start |
 | `cover()` | `{ href, contentType, bytes }` or undefined |
 | `openResource(href)` | raw bytes for any archive path |
 | `openTextResource(href)` | decoded text for any archive path (EPUB BOM handling included) |
 | `entryNames()` | archive entry paths, for relationship/container audits |
 | `blocksInRange(start, end)` | all blocks in `[start, end)` chapter coordinates — the canonical chapter slicer |
-| `anchors` / `rootfilePath` / `basePath` | the resolved anchor map and where the OPF lives (informational) |
+| `rootfilePath` / `basePath` | where the OPF lives (informational) |
 | `pageProgression` | `'ltr' \| 'rtl' \| 'default'` reading direction |
 | `deriveTocFromHeadings()` / `fillMissingMetadata()` | the TOC/metadata fallback steps, callable directly when the corresponding `FallbackPolicy` flag is off |
 | `warn(code, message, path?)` | append to `warnings` (used by the parser; typed by `WarningCode`) |
@@ -163,7 +162,7 @@ type BlockKind = 'paragraph' | 'heading' | 'list_item' | 'blockquote'
 
 interface Block {
   kind: BlockKind
-  level?: number          // headings (1-6), blockquote nesting, list depth
+  level?: number          // headings (1-6); nesting depth of quotes and list items (from 1)
   ordered?: boolean       // list items
   listIndex?: number
   table?: Table           // rows -> cells: { inlines, header?, colspan?, rowspan?, tables? }
@@ -219,7 +218,8 @@ text) is CSS-layer and unmodeled; `book.pageProgression` is modeled.
 **epub:type**: blocks carry the nearest enclosing `epub:type`
 (`block.epubType === 'footnote'` for aside footnotes) and links carry their
 own (`inline.epubType === 'noteref'`) — enough to build popup footnotes:
-on a `noteref` link, look up its target with `resolveAnchor(link.href)` and
+on a `noteref` link, look up its target with `resolveAnchor(link.href)`, check
+that the result has an `id`, and
 render that block inline.
 
 **Reading direction**: `book.pageProgression` is `'rtl'` for right-to-left
@@ -247,12 +247,12 @@ RTL runs. Off by default to keep payloads lean.
 
 ```ts
 interface TextOptions {
-  preserveLineBreaks: boolean    // default true: keep <br> newlines
-  includeHeadings: boolean       // default true
-  headingMarkers: boolean        // default false: '## ' prefixes
-  includeListMarkers: boolean    // default true: '- ' / 'N. '
-  includeHorizontalRules: boolean // default true: '---'
-  imagePlaceholder: string       // default '[image]' for alt-less images;
+  preserveLineBreaks?: boolean    // default true: keep <br> newlines
+  includeHeadings?: boolean       // default true
+  headingMarkers?: boolean        // default false: '## ' prefixes
+  includeListMarkers?: boolean    // default true: '- ' / 'N. '
+  includeHorizontalRules?: boolean // default true: '---'
+  imagePlaceholder?: string       // default '[image]' for alt-less images;
                                  // '' drops them (search-index projection)
 }
 
@@ -260,19 +260,35 @@ blockToText(block, opts?)   // one block -> plain text
 blocksToText(blocks, opts?) // many blocks, blank-line separated
 ```
 
-`ChunkingOptions` and `ChapterOptions` both accept `text?: Partial<TextOptions>`.
+Every field is optional. `ChunkingOptions` and `ChapterOptions` take the same
+options as `text`.
 
 ## Chunks
 
 ```ts
-book.chunks({ mode: 'size', maxChars: 2000 })        // pack blocks up to N bytes
-book.chunks({ mode: 'paragraph', maxChars: 4000 })   // one chunk per non-empty block
+book.chunks()                                  // one chunk per block with text
+book.chunks({ mode: 'size', maxChars: 2000 })  // whole blocks, up to 2,000 characters
 ```
 
-Each `Chunk` carries `id` (stable), `text`, `href`, `spineIndex`,
-`blockIndexFrom/To`, byte offsets, `anchors`, and its source `blocks`.
-Chunking also populates the anchor maps used by `resolveAnchor` and TOC
-`target`s.
+A chunk has the same shape as a chapter: `id`, `index`, `text`, `href`, `start`,
+`end`, and the `anchors` (element ids) inside it. Get its content back with
+`book.blocksInRange(chunk.start, chunk.end)`.
+
+`maxChars` is a true limit in either mode, counted in characters
+(`string.length`), blank lines between blocks included. A paragraph longer than
+that is split after a sentence, else a word; its chunks share one range. Chunks
+never span two documents.
+
+Ids are unique across books, so chunks from many books can share one index.
+Chunking the same book the same way with the same package version gives the same
+ids.
+
+```ts
+import { chunkIndexAt } from '@abfcode/spine'
+
+const at = book.resolveAnchor(link.href)
+if (at) chunks[chunkIndexAt(chunks, at)] // the chunk a link leads to
+```
 
 ## Chapters
 
@@ -299,7 +315,7 @@ interface ChapterOptions {
   maxDepth?: number              // TOC depth that creates cut points (1 = top level)
   titleSource?: 'auto' | 'toc' | 'heading' | 'filename' | 'none'
   titleFallback?: string
-  text?: Partial<TextOptions>
+  text?: TextOptions
 }
 ```
 
@@ -411,6 +427,9 @@ text that still point to them.
 
 The source's unique identifier stays first in `metadata.identifiers`. Replacing
 it gives the book a new identity and breaks embedded fonts obfuscated with it.
+
+EPUB2 books keep their guide, as `landmarks`, and page list. A resource whose
+`href` is an external URL and has no `bytes` is listed in the manifest as remote.
 
 A spine item that is not a document (an SVG page) is kept as `{ xhtmlBytes }`
 with its `mediaType`.
@@ -547,30 +566,29 @@ fails if an export is missing from this file).
 
 | export | what it is |
 | --- | --- |
-| `parse`, `Book`, `Config`, `FallbackPolicy` | the parser entry and its knobs |
+| `parse`, `Book`, `ParseOptions`, `FallbackPolicy` | the parser entry and its knobs |
 | `VERSION` | package version — key persisted parses to it |
-| `Metadata`, `MetaValue`, `Identifier`, `Collection`, `Cover`, `CoverInfo` | metadata model (simple fields + refined arrays) |
+| `Metadata`, `MetaValue`, `Identifier`, `Collection`, `MetadataLink`, `Cover`, `CoverInfo` | metadata model (simple fields + refined arrays) |
 | `ManifestItem`, `SpineItem`, `TOCItem`, `FlatTOCItem`, `AnchorRef` | package structure; `flattenToc(items)` flattens with depth/parent |
 | `Warning`, `WarningCode` | non-fatal issues; typed code union |
 | `Block`, `BlockKind`, `Inline`, `InlineKind`, `Table`, `TableRow`, `TableCell`, `Figure` | the content model |
 | `STYLE_FLAGS`, `StyleFlag` | the inline style-flag list (emph/strong/code/sub/sup) — iterate it when rendering |
-| `TextOptions`, `DEFAULT_TEXT_OPTIONS`, `resolveTextOptions` | text-extraction knobs and their defaults |
+| `TextOptions` | text-extraction knobs |
 | `blockToText`, `blocksToText` | block → plain-text projection |
-| `Chunk`, `ChunkingOptions`, `ChunkingMode` | chunking |
+| `Chunk`, `ChunkingOptions`, `ChunkingMode`, `chunkIndexAt` | chunking, and finding the chunk at a position |
 | `Chapter`, `ChapterPosition`, `ChapterOptions`, `ChapterTitleSource` | chapters and the tiling coordinates |
 | `titleFromFilename` | last-resort chapter title from an href |
-| `parseXhtmlBlocks` | one (X)HTML document → blocks, no EPUB needed |
+| `parseXhtmlBlocks`, `BlockParserOptions` | one (X)HTML document → blocks, no EPUB needed |
 | `tokenize`, `walkHtml`, `TokenSink`, `TokenizeOptions` | the raw streaming tokenizer |
 | `posixClean`, `posixJoin`, `posixDir`, `resolvePath`, `isExternalHref`, `contentTypeFromHref` | href/path utilities (archive-path convention) |
 | `SpineError`, `SpineErrorCode`, `isSpineError` | typed errors |
-| `ErrEmptyInput`, `ErrInvalidZip`, `ErrMissingContainer`, `ErrNoRootfile`, `ErrMalformedOPF`, `ErrNoSpine` | prebuilt error instances. Most errors carry their own message and are not identical to these; test with `isSpineError(e, code)` |
 
 ### `@abfcode/spine/write`
 
 | export | what it is |
 | --- | --- |
 | `writeEpub`, `EpubSpec` | spec → EPUB bytes |
-| `WriteMetadata`, `WriteTitle`, `WritePerson`, `WriteMetaValue`, `WriteIdentifier`, `WriteCollection` | the writable metadata layers |
+| `WriteMetadata`, `WriteTitle`, `WritePerson`, `WriteMetaValue`, `WriteIdentifier`, `WriteCollection`, `WriteLink`, `DublinCoreElement` | the writable metadata layers |
 | `ChapterSpec`, `ChapterContent`, `ResourceSpec`, `CoverSpec`, `TocEntrySpec`, `InlineStyleSpec`, `DocumentLinkSpec`, `DocumentMetaSpec`, `ContainerEntrySpec`, `WriteOptions` | the rest of the spec, including document-head relationships and safe `META-INF`/container attachments |
 | `extractDocumentMetadata`, `extractStylesheetHrefs`, `DocumentMetadata` | writer-only document attachment/feature scan |
 | `bookToSpec`, `BookToSpecOptions` | parsed Book → spec (parse-modify-write) |

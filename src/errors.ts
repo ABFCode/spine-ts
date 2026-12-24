@@ -1,6 +1,5 @@
 // Typed errors. `code` is the stable contract for programmatic handling;
-// messages may change between releases. The legacy sentinel instances remain
-// exported for equality checks, but prefer `isSpineError(e, code)`.
+// messages may change between releases. Test with `isSpineError(e, code)`.
 
 export type SpineErrorCode =
   | 'empty_input'
@@ -8,15 +7,13 @@ export type SpineErrorCode =
   | 'missing_container'
   | 'malformed_container'
   | 'no_rootfile'
-  | 'malformed_opf'
   | 'no_spine'
-  | 'malformed_toc'
   | 'drm_encrypted'
   // writer (@abfcode/spine/write)
   | 'invalid_spec'
   | 'duplicate_href'
   | 'unresolved_reference'
-  // text ingestion (@abfcode/spine/text)
+  // chunking options, and text ingestion (@abfcode/spine/text)
   | 'invalid_input'
   | 'unsupported_encoding'
 
@@ -33,10 +30,3 @@ export class SpineError extends Error {
 export function isSpineError(e: unknown, code?: SpineErrorCode): e is SpineError {
   return e instanceof SpineError && (code === undefined || e.code === code)
 }
-
-export const ErrEmptyInput = new SpineError('empty_input', 'empty input')
-export const ErrInvalidZip = new SpineError('invalid_zip', 'invalid zip')
-export const ErrMissingContainer = new SpineError('missing_container', 'missing container')
-export const ErrNoRootfile = new SpineError('no_rootfile', 'no rootfile found')
-export const ErrMalformedOPF = new SpineError('malformed_opf', 'malformed opf')
-export const ErrNoSpine = new SpineError('no_spine', 'no spine content found')
