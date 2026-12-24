@@ -107,9 +107,15 @@ function repeatedLists(found: readonly Heading[], lines: readonly string[]): Set
   return drop
 }
 
-/** "Volume 1" and "Volume 2", but not "Volume 1" and "Part 1". */
-const isNextVolume = (a: readonly string[] | undefined, b: readonly string[] | undefined) =>
-  a !== undefined && b !== undefined && a[0] === b[0] && !sameTitle(a, b)
+const PART_WORD = /^(?:part|book|volume|vol|livre|tome|partie|libro|parte|buch|teil|band)$/
+
+/** "Volume 1" and "Vol. 2", or "Première partie" and "Deuxième partie"; but not
+ *  "Volume 1" and "Part 2", or one volume named twice. */
+function isNextVolume(a: readonly string[] | undefined, b: readonly string[] | undefined): boolean {
+  const kind = (title: readonly string[]) => title.find((w) => PART_WORD.test(w))?.replace(/^vol$/, 'volume')
+  const name = (title: readonly string[]) => title.filter((w) => !PART_WORD.test(w))
+  return a !== undefined && b !== undefined && kind(a) === kind(b) && !sameTitle(name(a), name(b))
+}
 
 const sameTitle = (a: readonly string[], b: readonly string[]) =>
   a.length > 0 && b.length > 0 && (isPrefix(a, b) || isPrefix(b, a))

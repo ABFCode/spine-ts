@@ -496,22 +496,26 @@ export function isArchivePath(href: string): boolean {
 
 export const XHTML_TYPE = 'application/xhtml+xml'
 
-/** Escapes of whole UTF-8 characters, but for the slash, which readers keep. */
-const ESCAPED =
-  /(?:%(?!2f)[0-7][0-9a-f]|%[cd][0-9a-f]%[89ab][0-9a-f]|%e[0-9a-f](?:%[89ab][0-9a-f]){2}|%f[0-4](?:%[89ab][0-9a-f]){3})+/gi
+/** Escapes that decode: whole, valid UTF-8 characters. Not the slash, which
+ *  readers keep escaped. */
+const ESCAPED = new RegExp(
+  '(?:' +
+    [
+      '%(?!2f)[0-7][0-9a-f]',
+      '%(?:c[2-9a-f]|d[0-9a-f])%[89ab][0-9a-f]',
+      '%(?:e0%[ab]|e[1-9abcef]%[89ab]|ed%[89])[0-9a-f]%[89ab][0-9a-f]',
+      '%(?:f0%[9ab]|f[1-3]%[89ab]|f4%8)[0-9a-f]%[89ab][0-9a-f]%[89ab][0-9a-f]',
+    ].join('|') +
+    ')+',
+  'gi',
+)
 
 /** The one file an href can open, however it is escaped. Readers differ in how
  *  often they decode a name, so names that ever become equal are the same. */
 function openedPath(href: string): string {
   let path = href
   for (let i = 0; i < 5 && path.includes('%'); i++) {
-    const decoded = path.replace(ESCAPED, (escapes) => {
-      try {
-        return decodeURIComponent(escapes)
-      } catch {
-        return escapes
-      }
-    })
+    const decoded = path.replace(ESCAPED, decodeURIComponent)
     if (decoded === path) break
     path = decoded
   }

@@ -618,7 +618,7 @@ describe('cover replaces colliding resource', () => {
   })
 
   it('is fast with thousands of names that cannot be decoded', () => {
-    const resources = Array.from({ length: 4000 }, (_, i) => ({ href: `${i}-${'%ff-'.repeat(55)}.txt`, bytes: new Uint8Array([1]), mediaType: 'text/plain' }))
+    const resources = Array.from({ length: 4000 }, (_, i) => ({ href: `${i}-${(i % 2 ? '%ff-' : '%c0%80%ff').repeat(40)}.txt`, bytes: new Uint8Array([1]), mediaType: 'text/plain' }))
     const start = performance.now()
     writeEpub({ metadata: { title: 'T' }, chapters: [{ title: 'C', content: { text: 'x' } }], resources })
     expect(performance.now() - start).toBeLessThan(2500)

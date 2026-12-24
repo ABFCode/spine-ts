@@ -238,6 +238,21 @@ describe('short chapters and volumes', () => {
     expect(found(book(...blocks))).toEqual(blocks.filter((b) => /^(?:chapter|volume|prologue|epilogue|afterword|第)/i.test(b)))
   })
 
+  it.each([
+    ['PREMIÈRE PARTIE', 'DEUXIÈME PARTIE', 'CHAPITRE'],
+    ['Erstes Buch', 'Zweites Buch', 'Kapitel'],
+    ['Primera parte', 'Segunda parte', 'Capítulo'],
+    ['Vol. 1', 'Volume 2', 'Chapter'],
+    ['Book One', 'Book Two', 'Chapter'],
+  ])('keeps short chapters of %s when %s starts again at one', (one, two, word) => {
+    const part = (text: string) => [1, 2, 3].flatMap((n) => [`${word} ${n}`, text])
+    const blocks = [one, LONG, ...part('x'.repeat(500)), two, ...part(LONG)]
+    expect(found(book(...blocks))).toEqual(blocks.filter((b) => !/^x/.test(b)))
+    // while a list of one volume, before that volume, is still a list
+    const listed = [one, `${word} 1\n${word} 2\n${word} 3`, one, ...part(LONG)]
+    expect(findChapters(book(...listed)).filter((c) => c.include && c.title.startsWith(word))).toHaveLength(3)
+  })
+
   it('keeps headings below short unfinished lines', () => {
     expect(found('Chapter 1\nWe left\nchapter 2\nI returned.')).toEqual(['Chapter 1', 'chapter 2'])
     expect(found(`Chapter 1\n${'a'.repeat(46)}\nChapter 2 - Dawn\nBye.`)).toEqual(['Chapter 1', 'Chapter 2 - Dawn'])
