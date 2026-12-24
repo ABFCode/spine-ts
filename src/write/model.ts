@@ -206,7 +206,8 @@ export interface ContainerEntrySpec {
 }
 
 export interface CoverSpec {
-  /** either supply bytes (+ href optional, default images/cover.<ext by mediaType>) ... */
+  /** either supply bytes (+ href optional, default: the place of the resource
+   *  marked `cover-image`, else images/cover.<ext by mediaType>) ... */
   bytes?: Uint8Array
   mediaType?: string
   /** ... or reference an entry already in `resources` */
@@ -682,7 +683,9 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
     if (spec.cover.bytes) {
       const mediaType = spec.cover.mediaType ?? 'image/jpeg'
       const ext = mediaType === 'image/png' ? 'png' : mediaType === 'image/gif' ? 'gif' : 'jpg'
-      coverHref = spec.cover.href ?? `images/cover.${ext}`
+      // The pages show the old cover by its path, so the new one goes there.
+      const old = resources.find((r) => r.properties?.includes('cover-image') && r.bytes)
+      coverHref = spec.cover.href ?? old?.href ?? `images/cover.${ext}`
       validateArchivePath(coverHref, 'cover')
       const coverPath = openedPath(coverHref)
       if (seenPaths.has(coverPath)) {
@@ -698,7 +701,9 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
         if (at === -1) {
           throw new SpineError('duplicate_href', `duplicate archive path: ${coverHref}`)
         }
-        warn('resource', `cover replaces resource at ${coverHref}`, coverHref)
+        const named = contentTypeFromHref(coverHref)
+        const note = named !== '' && named !== mediaType ? `; the name says ${named}, the picture is ${mediaType}` : ''
+        warn('resource', `cover replaces resource at ${coverHref}${note}`, coverHref)
         coverHref = resources[at].href // as other entries refer to it
         resources[at] = { href: coverHref, bytes: spec.cover.bytes, mediaType }
       } else {
@@ -716,6 +721,12 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
       }
     } else {
       invalid('cover needs bytes or an href referencing a resource')
+    }
+    // there is one cover
+    for (const [i, resource] of resources.entries()) {
+      if (resource.href !== coverHref && resource.properties?.includes('cover-image')) {
+        resources[i] = { ...resource, properties: resource.properties.filter((p) => p !== 'cover-image') }
+      }
     }
   }
 

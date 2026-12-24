@@ -483,10 +483,12 @@ descriptions) survive. So the override above just works even though
 `bookToSpec` filled `titles[]`. To clear a field entirely, clear both
 layers.
 
-**Cover replacement**: setting `cover: { bytes, mediaType }` wins over any
-RESOURCE occupying the cover's target path (the loser is dropped with a
-`resource` warning) — replacing a cover on a re-export needs no knowledge
-of the writer's default cover path.
+**Cover replacement**: `spec.cover = { bytes, mediaType }` on a spec from
+`bookToSpec` replaces the old picture in its place, so the cover page inside the
+book shows the new one too. The file keeps its name, even if that says `.png` and
+the new picture is a JPEG: readers go by the type in the manifest, though
+EPUBCheck gives a warning. A `resource` warning reports the replacement. With an `href` of your own the old picture stays
+in the book.
 
 Writer errors use `SpineError` codes `invalid_spec`, `duplicate_href`,
 and `unresolved_reference`. Non-fatal resource issues are reported through

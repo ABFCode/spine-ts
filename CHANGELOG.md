@@ -20,6 +20,11 @@ Tested on 670 store-bought and converted books and 21 web novels.
 - Words in angle brackets, such as `<Glory of Heaven>`, are read as text. They were
   taken for unknown elements and dropped: 41,000 characters in 7 of 1,170 books.
 
+### Fixed
+
+- `spec.cover = { bytes }` on a book read with `bookToSpec` also changes the cover page
+  inside the book. It kept showing the old picture, which nearly every book has there.
+
 ## 0.19.0 - 2026-12-24
 
 Rewriting a book leaves its sound pages exactly as they are. Until now every regular

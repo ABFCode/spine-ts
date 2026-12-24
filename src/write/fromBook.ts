@@ -200,6 +200,9 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
   }
   if (meta.coverHref && resources.some((r) => r.href === meta.coverHref)) {
     coverHref = meta.coverHref
+    // a cover given as bytes takes the place of this one
+    const cover = resources.find((r) => r.href === coverHref)
+    if (cover) cover.properties = [...(cover.properties ?? []), 'cover-image']
   }
 
   /** Is this file in the rewritten book? Real books reference files their

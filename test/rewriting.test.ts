@@ -366,6 +366,29 @@ describe('readable but sloppy books', () => {
     ])
   })
 
+  it.each(['3.0', '2.0'])('shows a new cover on the cover page of an EPUB %s too', (version) => {
+    const NEW = new Uint8Array([0xff, 0xd8, 0xff, 9])
+    const coverPage = page('<p><img src="old.png" alt="Cover"/></p>')
+    const original = source({
+      version,
+      metadata: '<meta name="cover" content="cover"/>',
+      manifest: item('cover', 'old.png', 'image/png', version === '3.0' ? 'properties="cover-image"' : '') + item('other', 'other.png', 'image/png'),
+      files: { 'OEBPS/old.png': new Uint8Array([1]), 'OEBPS/other.png': new Uint8Array([3]), 'OEBPS/c1.xhtml': coverPage },
+    })
+    const { files, opf, book, messages } = rewrite(original, (spec) => (spec.cover = { bytes: NEW, mediaType: 'image/jpeg' }))
+    expect(files['OEBPS/c1.xhtml']).toBe(coverPage)
+    expect(book.openResource('OEBPS/old.png')).toEqual(NEW)
+    expect(book.openResource('OEBPS/other.png')).toEqual(new Uint8Array([3]))
+    expect(book.cover()).toEqual({ href: 'OEBPS/old.png', contentType: 'image/jpeg', bytes: NEW })
+    expect(opf.match(/properties="cover-image"/g) ?? []).toHaveLength(version === '3.0' ? 1 : 0)
+    expect(messages).toEqual(['cover replaces resource at OEBPS/old.png; the name says image/png, the picture is image/jpeg'])
+
+    // with a path of its own the new cover stands beside the old picture
+    const beside = rewrite(original, (spec) => (spec.cover = { bytes: NEW, mediaType: 'image/jpeg', href: 'OEBPS/new.jpg' }))
+    expect(beside.book.cover()?.href).toBe('OEBPS/new.jpg')
+    expect(beside.opf.match(/properties="cover-image"/g) ?? []).toHaveLength(version === '3.0' ? 1 : 0)
+  })
+
   it('survives a cover swap that removes the image documents use as an icon', () => {
     const { files, book, messages } = rewrite(
       source({
