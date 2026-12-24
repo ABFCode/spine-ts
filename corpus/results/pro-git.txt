@@ -1,0 +1,11 @@
+de	ok		ch=392	toc=2	spine=21	rt=392/392	4cbf329a55cee8f1
+es	ok		ch=376	toc=2	spine=21	rt=1/1	5455053d5b54a0d1
+fr	ok		ch=120	toc=1	spine=20	rt=120/120	61edd64c76c9d075
+it	ok		ch=371	toc=2	spine=16	rt=1/1	c8d83015b28e29bf
+ja	ok		ch=373	toc=2	spine=20	rt=1/1	6b4d760e71d0695b
+ko	ok		ch=381	toc=2	spine=21	rt=381/381	29021935e1ddf40f
+nl	ok		ch=389	toc=2	spine=21	rt=1/1	c3c4bbbc47af8aff
+pt-br	ok		ch=390	toc=2	spine=21	rt=390/390	a1903ba565707078
+ru	ok		ch=390	toc=2	spine=21	rt=390/390	93287d391abcd17c
+uk	ok		ch=382	toc=2	spine=21	rt=382/382	1a1cbb319dba4149
+zh	ok		ch=388	toc=2	spine=20	rt=2/2	80cef8b3c5747f85

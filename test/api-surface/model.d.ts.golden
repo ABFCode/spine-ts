@@ -4,6 +4,7 @@ export interface WriteMetaValue {
     language?: string;
     fileAs?: string;
     role?: string;
+    otherRoles?: string[];
     type?: string;
     displaySeq?: number;
     properties?: Record<string, string>;
@@ -13,6 +14,8 @@ export interface WritePerson {
     fileAs?: string;
 
     role?: string;
+
+    otherRoles?: string[];
     language?: string;
     displaySeq?: number;
     properties?: Record<string, string>;
@@ -77,6 +80,11 @@ export interface WriteMetadata {
     links?: WriteLink[];
 
     properties?: Record<string, string | string[]>;
+
+    namedMeta?: {
+        name: string;
+        content: string;
+    }[];
 }
 export type ChapterContent = Block[] | {
     xhtml: string;

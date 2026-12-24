@@ -4,7 +4,7 @@ import { Archive } from './container'
 import { parseOpf, type OpfData } from './opf'
 import { walkHtml } from './tokenizer'
 import { collapseWhitespace } from './xhtml'
-import { canonicalEntryPath, stableId } from './util'
+import { canonicalEntryPath, contentTypeFromHref, stableId } from './util'
 import type { ManifestItem, SpineItem } from './types'
 
 export function scoreOpf(data: OpfData | null): number {
@@ -45,8 +45,25 @@ function baseName(p: string): string {
 }
 
 export function isHtmlMedia(media: string): boolean {
-  const m = media.toLowerCase()
-  return m.includes('xhtml') || m.includes('html')
+  return media.toLowerCase().includes('html')
+}
+
+/**
+ * How to read a file of the reading order. EPUB allows pages that are plain
+ * pictures or of any other type, whose bytes are not text; but books also give
+ * their documents a wrong type, so markup is recognized by its name or start.
+ */
+export function pageKind(
+  path: string,
+  item: ManifestItem | undefined,
+  text: () => string | undefined,
+): 'document' | 'image' | 'foreign' {
+  const type = (item?.mediaType || contentTypeFromHref(path)).toLowerCase()
+  if (type === '' || isHtmlMedia(type) || type.startsWith('image/svg') || type === 'text/x-oeb1-document') return 'document'
+  if (/\.x?html?$/i.test(path)) return 'document'
+  if (type.startsWith('image/')) return 'image'
+  if (/^(?:audio|video)\//.test(type) || item?.fallbackId) return 'foreign'
+  return /^\s*</.test(text() ?? '') ? 'document' : 'foreign'
 }
 
 /** Port of fallbackManifestFromArchive — infer a manifest from *.x?html files. */

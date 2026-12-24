@@ -130,7 +130,7 @@ degrade to the fallback scaffolding.
 
 | member | description |
 | --- | --- |
-| `metadata` | title/titles, authors/creators, identifiers, language(s), publisher(s), dates, series (+ index, incl. calibre:series fallback), subjects, rights, descriptions, collections, `coverHref`, `dublinCore` (source, type, relation, coverage, format), `links`, and `properties` — every unmapped OPF `<meta property>` (rendition:* fixed-layout, schema:accessibility*, ...) keyed by property |
+| `metadata` | title/titles, authors/creators, identifiers, language(s), publisher(s), dates, series (+ index, incl. calibre:series fallback), subjects, rights, descriptions, collections, `coverHref`, `dublinCore` (source, type, relation, coverage, format), `links`, `properties` — every unmapped OPF `<meta property>` (rendition:* fixed-layout, schema:accessibility*, ...) keyed by property — and `namedMeta`, the older `<meta name content>` entries (calibre's own data, Kindle's `fixed-layout`) as `NamedMeta[]`. A person with several roles has the rest in `otherRoles` |
 | `spine` | reading order: `{ idRef, href, linear, properties }` |
 | `manifest` | `Map<id, ManifestItem>` with archive-resolved `path` |
 | `toc` / `landmarks` / `pageList` | normalized `TOCItem` trees; `href` is `''` for a heading that only groups its children, `epubType` names what a landmark is |
@@ -431,36 +431,33 @@ it gives the book a new identity and breaks embedded fonts obfuscated with it.
 EPUB2 books keep their guide, as `landmarks`, and page list. A resource whose
 `href` is an external URL and has no `bytes` is listed in the manifest as remote.
 
-A spine item that is not a document (an SVG page) is kept as `{ xhtmlBytes }`
-with its `mediaType`.
+A spine item that is not a document (a picture, SVG, or other type) is kept as
+`{ xhtmlBytes }` with its `mediaType`.
 
-By default, `bookToSpec` normalizes documents Spine's semantic `Block[]` model
-can represent and automatically preserves complete EPUB3-compatible source
-XHTML for documents containing MathML, inline SVG, media, scripts, forms,
-custom elements, or the equivalent EPUB manifest flags. This keeps ordinary
-malformed-EPUB repair while preventing rich documents from being silently
-flattened.
+By default every sound document is kept byte for byte, so the book looks the
+same after a metadata or cover change. Only documents that readers would refuse
+(not well-formed XML) are rebuilt from blocks. An XHTML 1 doctype in an EPUB3
+book is the one edit made to a sound document: it becomes `<!DOCTYPE html>`.
+With `includeResources: false`, documents are rebuilt where blocks can hold them,
+so that they do not point at files left out on purpose.
 
-The semantic path reconstructs the document title; html/head/body attributes;
-head metadata and link relationships (represented by `DocumentMetaSpec` and
-`DocumentLinkSpec`); linked and inline CSS; viewport; language; and direction.
-Features that cannot be emitted safely—such as a base URL or publisher-prefixed
-attributes whose namespace declaration cannot be retained—select raw document
-preservation automatically. That mode retains source bytes exactly, so it can
-also retain invalid EPUB2-era XHTML when targeting EPUB3; validate the result.
-
-For a surgical metadata/resource edit where every source document must remain
-byte-for-byte intact, opt in explicitly:
+A kept chapter has `content: { xhtmlBytes }`. To edit a book's text as blocks, or
+to turn an EPUB2 book into EPUB3, rebuild every document:
 
 ```ts
-const faithfulSpec = bookToSpec(book, { preserveDocumentXhtml: true })
+const spec = bookToSpec(book, { preserveDocumentXhtml: false })
 ```
 
-Pass `{ preserveDocumentXhtml: false }` to force every document through the
-Block model. A `content` warning is added to the source Book and sent to
-`BookToSpecOptions.onWarning` for each document with unmodeled features. The
-all-preserve mode can retain invalid legacy XHTML, so validate it for the
-chosen EPUB target.
+Rebuilding keeps the text, headings, lists, tables, pictures, links, ids, and
+each block's class, language, direction, and style; the document title;
+html/head/body attributes; head metadata and links (`DocumentMetaSpec`,
+`DocumentLinkSpec`); linked and inline CSS; and the viewport. Blocks have no
+place for wrapper elements, inline `class`es, or picture sizes, so styled books
+look different, and a `content` warning names features such as MathML, inline SVG,
+media, or scripts that were dropped.
+
+`{ preserveDocumentXhtml: true }` keeps broken and XHTML 1 documents exactly as
+they are as well; validate the result.
 
 **Metadata layering**: each simple field (`title`, `description`,
 `publisher`, `date`, `rights`, `language`, `series`) is authoritative for

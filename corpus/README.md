@@ -5,13 +5,13 @@ can't (docs/PLAN-hardening-1.0.md §4).
 
 ## Layout
 
-- `manifest.json` — public-domain book IDs to fetch. Committed. Grow it freely.
-- `cache/` — the downloaded books. **Gitignored** (public domain, but large).
+- `manifest.json` — the books to fetch, by source. Committed. Grow it freely.
+- `cache/` — the downloaded books. **Gitignored**.
 - `results/<source>.txt` — one deterministic line per book, **committed and
   diffable**. A spine change that alters any book's output shows up here as a
   git diff — the closest thing to a synthetic bug report.
 - `results/fidelity.json` — source hashes plus a feature census and first-/
-  second-pass writer relationship results for all 65 books. Committed and
+  second-pass writer relationship results for every book. Committed and
   diffable.
 
 ## Use
@@ -22,12 +22,12 @@ full gate locally and in CI for writer changes and releases. Always review
 committed baseline diffs rather than accepting them mechanically.
 
 ```sh
-node scripts/corpus-fetch.mjs        # copy the manifest's books from a Project Gutenberg mirror (needs rsync; resumable)
+node scripts/corpus-fetch.mjs        # fetch the manifest's books, about 700 MB (needs rsync and git; resumable)
 pnpm verify:corpus                   # parse all, check invariants, compare to baseline
 UPDATE_CORPUS=1 pnpm verify:corpus   # regenerate the baseline after a reviewed change
 pnpm verify:fidelity                 # fast six-book, two-pass relationship audit
-pnpm verify:fidelity:corpus          # all 65 books, compare to fidelity baseline
-pnpm verify:fidelity:corpus -- --epubcheck # validate both passes externally
+pnpm verify:fidelity:corpus          # every book, compare to fidelity baseline
+pnpm verify:fidelity:corpus -- --epubcheck # and: a valid book stays valid
 pnpm verify:fidelity:render          # computed-style + pixel parity in real Chrome
 pnpm verify:fidelity:corpus -- --update    # reviewed fidelity-baseline update
 ```
@@ -44,16 +44,33 @@ Reading a baseline diff: if only `textSha1` moved, the upstream file changed
 (re-fetch/re-baseline). If `status`/`ch=`/`spine=`/`toc=` moved, that is a
 spine behavior change to review.
 
-## On corpus composition (honest note)
+## Where the books come from
 
-Project Gutenberg's `cache/epub` endpoint serves **modern, regenerated
-EPUB3** — clean, warning-free. So the current corpus is a strong *regression*
-net (it pins exactly what spine does today across 65 real books) but a weak
-*leniency* net: it rarely exercises the malformed-XML / missing-container /
-broken-OPF recovery paths, because these books aren't broken. Growing toward
-messier sources (older third-party EPUBs, `.epub.noimages` variants, and the
-RTL/vertical/fixed-layout books of §6) is how the leniency coverage grows.
-The invariant runner is source-agnostic; only the manifest needs to change.
+| source | books | what it is for |
+| --- | --- | --- |
+| `gutenberg` | 65 | long public-domain books; regressions |
+| `w3c-samples` | 45 | right-to-left, vertical, fixed layout, comics, maths, audio |
+| `w3c-tests` | 209 | one EPUB feature each, some invalid on purpose |
+| `standard-ebooks` | 16 | careful modern EPUB 3 with rich metadata |
+| `readium-css` | 29 | Sigil books in thirty scripts and directions |
+| `koreader` | 43 | EPUB 2 with every XHTML 1.1 element |
+| `pro-git` | 11 | one technical book in eleven languages (Asciidoctor) |
+| `calibre` | 6 | calibre's own output |
+| `archive-org` | 7 | scanned books: no title, missing pages, garbled markup |
+
+The first 65 were all there was until December 2026. They come from one tool and
+look alike, and passing them hid real faults: picture pages read as text, and
+styled pages that changed their looks when rewritten.
+
+A new source must allow programs to download from it. Checked and left out:
+Standard Ebooks' website (its GitHub repositories are used instead), Wikisource's
+exporter, and OAPEN. Pin a version or commit where the source has one.
+
+`accepted` in the manifest gives the reason a rewrite of that book is meant to
+differ from its source. How much it differs is in the baseline, and must not change.
+
+Not covered yet: books from InDesign and other commercial tools, and text in an
+encoding other than Unicode.
 
 ## Splitter oracle (§5)
 

@@ -1,4 +1,4 @@
-import { AnchorRef, Block, BlockKind, Book, Chapter, ChapterOptions, ChapterPosition, ChapterTitleSource, Chunk, ChunkingMode, ChunkingOptions, Collection, Cover, CoverInfo, FallbackPolicy, Figure, FlatTOCItem, Identifier, Inline, InlineKind, ManifestItem, MetaValue, Metadata, MetadataLink, ParseOptions, STYLE_FLAGS, SpineItem, StyleFlag, TOCItem, Table, TableCell, TableRow, TextOptions, Warning, WarningCode, parse } from './book.js';
+import { AnchorRef, Block, BlockKind, Book, Chapter, ChapterOptions, ChapterPosition, ChapterTitleSource, Chunk, ChunkingMode, ChunkingOptions, Collection, Cover, CoverInfo, FallbackPolicy, Figure, FlatTOCItem, Identifier, Inline, InlineKind, ManifestItem, MetaValue, Metadata, MetadataLink, NamedMeta, ParseOptions, STYLE_FLAGS, SpineItem, StyleFlag, TOCItem, Table, TableCell, TableRow, TextOptions, Warning, WarningCode, parse } from './book.js';
 export declare const VERSION = "<version>";
 
 export declare function flattenToc(items: TOCItem[]): FlatTOCItem[];
@@ -54,4 +54,4 @@ export declare class SpineError extends Error {
     });
 }
 export declare function isSpineError(e: unknown, code?: SpineErrorCode): e is SpineError;
-export { AnchorRef, Block, BlockKind, type BlockParserOptions, Book, Chapter, ChapterOptions, ChapterPosition, ChapterTitleSource, Chunk, ChunkingMode, ChunkingOptions, Collection, Cover, CoverInfo, type FallbackPolicy, Figure, FlatTOCItem, Identifier, Inline, InlineKind, ManifestItem, MetaValue, Metadata, MetadataLink, type ParseOptions, STYLE_FLAGS, SpineItem, StyleFlag, TOCItem, Table, TableCell, TableRow, TextOptions, type TokenSink, type TokenizeOptions, Warning, WarningCode, parse };
+export { AnchorRef, Block, BlockKind, type BlockParserOptions, Book, Chapter, ChapterOptions, ChapterPosition, ChapterTitleSource, Chunk, ChunkingMode, ChunkingOptions, Collection, Cover, CoverInfo, type FallbackPolicy, Figure, FlatTOCItem, Identifier, Inline, InlineKind, ManifestItem, MetaValue, Metadata, MetadataLink, NamedMeta, type ParseOptions, STYLE_FLAGS, SpineItem, StyleFlag, TOCItem, Table, TableCell, TableRow, TextOptions, type TokenSink, type TokenizeOptions, Warning, WarningCode, parse };

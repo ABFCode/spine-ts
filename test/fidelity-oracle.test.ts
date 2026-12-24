@@ -70,10 +70,10 @@ function diffCodes(before: Uint8Array, after: Uint8Array) {
 }
 
 describe('independent EPUB fidelity oracle', () => {
-  it('accepts the real default parse -> bookToSpec -> write pipeline', () => {
+  it('accepts the rebuilding parse -> bookToSpec -> write pipeline', () => {
     const input = source()
     const book = parse(input)
-    const spec = bookToSpec(book)
+    const spec = bookToSpec(book, { preserveDocumentXhtml: false })
 
     // Every head/body feature in this fixture has an explicit normalized
     // representation; raw passthrough is not hiding a missing mapping.

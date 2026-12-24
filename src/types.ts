@@ -33,6 +33,14 @@ export interface Metadata {
    * Includes rendition:* (fixed-layout) and schema:accessibility* metadata.
    */
   properties: Record<string, string[]>
+  /** The older `<meta name="..." content="...">` entries, in order: what calibre
+   *  and Kindle tools record. The cover and series have fields of their own. */
+  namedMeta: NamedMeta[]
+}
+
+export interface NamedMeta {
+  name: string
+  content: string
 }
 
 export interface MetadataLink {
@@ -66,7 +74,10 @@ export interface MetaValue {
   language: string
   scheme: string
   fileAs: string
+  /** MARC relator code. `aut` when it is one of several. */
   role: string
+  /** The rest, when the source gives several: an author who is also `ill`. */
+  otherRoles?: string[]
   displaySeq: number
   refinements: Record<string, string>
 }

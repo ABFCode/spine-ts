@@ -379,7 +379,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
         const prev = target && target.length > 0 ? target[target.length - 1] : undefined
         if (!prev) {
           clean = clean.slice(1)
-        } else if (prev.kind !== 'image' && /\s$/.test(prev.text ?? '')) {
+        } else if (prev.kind !== 'image' && /[ \t\n\r\f]$/.test(prev.text ?? '')) {
           clean = clean.slice(1)
         }
       }

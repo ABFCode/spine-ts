@@ -13,15 +13,15 @@ export interface NavData {
   pageList: TOCItem[]
 }
 
-/** Port of resolveTOCPath. */
-export function resolveTocPath(manifest: Map<string, ManifestItem>, spineToc: string): string {
-  if (spineToc) {
-    const item = manifest.get(spineToc)
-    if (item) return item.path
-  }
-  for (const item of manifest.values()) {
-    if (item.properties.includes('nav')) return item.path
-  }
+/** The EPUB3 contents document, which counts where a book has both kinds. */
+export function resolveNavPath(manifest: Map<string, ManifestItem>): string {
+  return [...manifest.values()].find((item) => item.properties.includes('nav'))?.path ?? ''
+}
+
+/** The EPUB2 one (NCX). */
+export function resolveNcxPath(manifest: Map<string, ManifestItem>, spineToc: string): string {
+  const named = manifest.get(spineToc)
+  if (named) return named.path
   for (const item of manifest.values()) {
     if (
       item.mediaType.toLowerCase() === 'application/x-dtbncx+xml' ||
@@ -114,6 +114,8 @@ function parseNav(htmlText: string): NavData {
   let navType: NavKind = 'unknown'
   let inLink = false
   let linkBuf = ''
+  /** Stands in for the text of a link that has none, such as a picture. */
+  let linkTitle = ''
   // Text of an <li> outside any link: the label of a heading such as
   // `<li><span>Part One</span><ol>…`.
   let headingBuf = ''
@@ -161,7 +163,11 @@ function parseNav(htmlText: string): NavData {
           if (attrs['epub:type']) curItem.epubType = attrs['epub:type']
           inLink = true
           linkBuf = ''
+          linkTitle = attrs['title'] ?? ''
         }
+        break
+      case 'img':
+        linkTitle = attrs['alt'] || attrs['title'] || linkTitle
         break
     }
   }
@@ -186,7 +192,7 @@ function parseNav(htmlText: string): NavData {
         break
       case 'a':
         if (inLink && curItem) {
-          curItem.label = collapseWhitespace(linkBuf)
+          curItem.label = collapseWhitespace(linkBuf) || collapseWhitespace(linkTitle)
           inLink = false
           linkBuf = ''
         }

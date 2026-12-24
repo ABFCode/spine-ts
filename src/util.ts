@@ -93,13 +93,10 @@ export function resolvePath(base: string, href: string): string {
   if (href === '') return ''
   if (isExternalHref(href)) return href
   const hashIdx = href.indexOf('#')
-  let ref = hashIdx === -1 ? href : href.slice(0, hashIdx)
+  const ref = decodeHrefPath(hashIdx === -1 ? href : href.slice(0, hashIdx))
   const frag = hashIdx === -1 ? '' : href.slice(hashIdx)
-  ref = decodeHrefPath(ref).replace(/^\//, '')
-  if (base === '.' || base === '/') base = ''
-  if (base === '') return ref === '' ? frag : posixClean(ref) + frag
-  if (ref === '') return posixClean(base) + frag
-  return posixClean(posixJoin(base, ref)) + frag
+  // As in a URL, `/` is the root of the book and `..` cannot climb above it.
+  return posixClean(ref.startsWith('/') ? ref : `/${base}/${ref}`).slice(1) + frag
 }
 
 /** Splits "path#id" -> [path, id]. */

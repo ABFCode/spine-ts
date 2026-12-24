@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { parseToc, flattenToc, resolveTocPath } from '../src/toc'
+import { parseToc, flattenToc, resolveNavPath, resolveNcxPath } from '../src/toc'
 import { Archive } from '../src/container'
 import { makeZip } from './helpers'
 import type { ManifestItem } from '../src/types'
@@ -95,22 +95,22 @@ describe('EPUB3 nav parsing', () => {
   })
 })
 
-describe('resolveTocPath', () => {
+describe('contents documents', () => {
   const item = (id: string, path: string, mediaType = '', properties: string[] = []): [string, ManifestItem] => [
     id,
     { id, href: path, mediaType, properties, path },
   ]
 
-  it('prefers the spine toc reference', () => {
-    const manifest = new Map([item('ncx', 'toc.ncx', 'application/x-dtbncx+xml'), item('nav', 'nav.xhtml', '', ['nav'])])
-    expect(resolveTocPath(manifest, 'ncx')).toBe('toc.ncx')
-  })
-
-  it('falls back to the nav property, then NCX by media type', () => {
-    const manifest = new Map([item('a', 'nav.xhtml', '', ['nav'])])
-    expect(resolveTocPath(manifest, '')).toBe('nav.xhtml')
-    const ncxOnly = new Map([item('a', 'x.ncx', 'application/x-dtbncx+xml')])
-    expect(resolveTocPath(ncxOnly, '')).toBe('x.ncx')
-    expect(resolveTocPath(new Map(), '')).toBe('')
+  it('finds the nav by its property, and the NCX by the spine or its type', () => {
+    const manifest = new Map([
+      item('a', 'other.ncx', 'application/x-dtbncx+xml'),
+      item('ncx', 'toc.ncx', 'application/x-dtbncx+xml'),
+      item('nav', 'nav.xhtml', '', ['nav']),
+    ])
+    expect(resolveNavPath(manifest)).toBe('nav.xhtml')
+    expect(resolveNcxPath(manifest, 'ncx')).toBe('toc.ncx')
+    expect(resolveNcxPath(manifest, '')).toBe('other.ncx')
+    expect(resolveNavPath(new Map())).toBe('')
+    expect(resolveNcxPath(new Map(), 'gone')).toBe('')
   })
 })

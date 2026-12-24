@@ -1,7 +1,7 @@
 // Port of book.go + content.go + parse.go orchestration, including fallback recovery.
 import { Archive, parseContainer, findOpfs } from './container'
 import { parseOpf, resolveCover, emptyMetadata, type OpfData } from './opf'
-import { resolveTocPath, parseToc, assignTocIds, resolveTocHrefs } from './toc'
+import { resolveNavPath, resolveNcxPath, parseToc, assignTocIds, resolveTocHrefs } from './toc'
 import { blockToText, chunkBook } from './chunk'
 import { iterChaptersOf, blocksInRangeOf, spineIndexByHref } from './chapters'
 import { parseXhtmlBlocks } from './xhtml'
@@ -16,6 +16,7 @@ import {
   decodeFragment,
 } from './util'
 import {
+  pageKind,
   selectRootfile,
   fallbackManifestFromArchive,
   fallbackSpineFromManifest,
@@ -98,6 +99,7 @@ export class Book {
   private idCache = new Map<number, Map<string, number>>()
   private chunksCache = new Map<string, Chunk[]>()
   private blockCache = new Map<string, Block[]>()
+  private itemsByPath?: Map<string, ManifestItem>
 
   /** @internal Construct via `parse()` (or `textToBook()`) — this signature
    *  may change in a minor release (the planned Source seam). */
@@ -149,6 +151,12 @@ export class Book {
     if (!clean) return []
     const cached = this.blockCache.get(clean)
     if (cached) return cached
+    const kind = this.archive.has(clean) ? this.pageKind(clean) : 'document'
+    if (kind !== 'document') {
+      const blocks = kind === 'image' ? imagePage(clean) : this.fallbackBlocks(clean)
+      this.blockCache.set(clean, blocks)
+      return blocks
+    }
     const text = this.archive.text(clean)
     if (text === undefined) {
       this.warn('content', 'spine document not found', clean)
@@ -170,6 +178,29 @@ export class Book {
     })
     this.blockCache.set(clean, blocks)
     return blocks
+  }
+
+  private pageKind(path: string): 'document' | 'image' | 'foreign' {
+    return pageKind(path, this.itemAt(path), () => this.archive.text(path))
+  }
+
+  private itemAt(path: string): ManifestItem | undefined {
+    this.itemsByPath ??= new Map([...this.manifest.values()].map((item) => [item.path, item]))
+    return this.itemsByPath.get(path)
+  }
+
+  /** A page of a type nobody can read is shown as the fallback it names. */
+  private fallbackBlocks(path: string): Block[] {
+    const seen = new Set([path])
+    let item = this.itemAt(path)
+    while (item?.fallbackId) {
+      item = this.manifest.get(item.fallbackId)
+      if (!item || seen.has(item.path)) break
+      seen.add(item.path)
+      if (this.archive.has(item.path) && this.pageKind(item.path) !== 'foreign') return this.blocksByHref(item.path)
+    }
+    this.warn('content', `page is ${this.itemAt(path)?.mediaType}, not a document, and has no readable fallback`, path)
+    return []
   }
 
   cover(): Cover | undefined {
@@ -295,10 +326,13 @@ export class Book {
   /** Port of fillMissingMetadata. */
   fillMissingMetadata(): void {
     if (this.metadata.title && this.metadata.coverHref) return
-    if (this.spine.length === 0 || !this.spine[0].href) return
-    const text = this.archive.text(this.cleanHref(this.spine[0].href))
-    if (text === undefined) return
+    if (this.spine.length === 0) return
+    const first = this.cleanHref(this.spine[0].href)
+    // a reading order may start with a page that is not there
+    const kind = this.archive.has(first) ? this.pageKind(first) : 'foreign'
+    const text = kind === 'document' ? (this.archive.text(first) ?? '') : ''
     const { title, heading, img } = scanXhtmlForFallbacks(text)
+    if (!this.metadata.coverHref && kind === 'image') this.metadata.coverHref = first
     if (!this.metadata.title) {
       if (title) this.metadata.title = title
       else if (heading) this.metadata.title = heading
@@ -324,6 +358,10 @@ export class Book {
     }
   }
 }
+
+const imagePage = (src: string): Block[] => [
+  { kind: 'figure', inlines: [], anchors: [], figure: { images: [{ kind: 'image', src, alt: '' }], caption: [] } },
+]
 
 /**
  * DRM check: encrypted spine documents make a book unreadable — fail loudly
@@ -460,30 +498,19 @@ export function parse(bytes: Uint8Array, opts: ParseOptions = {}): Book {
   if (cover) book.metadata.coverHref = cover
   if (fallbacks.generateMetadata) book.fillMissingMetadata()
 
-  const tocPath = resolveTocPath(book.manifest, opf.spineToc)
-  if (tocPath) {
+  // An NCX stands in for a nav that is missing or empty.
+  for (const path of [resolveNavPath(book.manifest), resolveNcxPath(book.manifest, opf.spineToc)]) {
+    if (!path || book.toc.length > 0) continue
     try {
-      const nav = parseToc(archive, tocPath, (c, m, p) => book.warn(c, m, p))
-      book.toc = nav.toc
-      book.landmarks = nav.landmarks
-      book.pageList = nav.pageList
+      const { toc, landmarks, pageList } = parseToc(archive, path, (c, m, p) => book.warn(c, m, p))
+      book.toc = toc
+      if (landmarks.length > 0) book.landmarks = landmarks
+      if (pageList.length > 0) book.pageList = pageList
     } catch (e) {
-      book.warn('toc', String(e), tocPath)
+      book.warn('toc', String(e), path)
     }
   }
-  // An NCX holds no landmarks; the EPUB3 nav beside it may, and also stands in
-  // for an NCX that is missing or empty. EPUB2's own landmarks are its guide.
-  const navPath = [...book.manifest.values()].find((i) => i.properties.includes('nav'))?.path
-  if (navPath && navPath !== tocPath) {
-    try {
-      const nav = parseToc(archive, navPath, (c, m, p) => book.warn(c, m, p))
-      if (book.toc.length === 0) book.toc = nav.toc
-      book.landmarks = nav.landmarks
-      if (nav.pageList.length > 0) book.pageList = nav.pageList
-    } catch (e) {
-      book.warn('toc', String(e), navPath)
-    }
-  }
+  // EPUB2's landmarks are its guide.
   if (book.landmarks.length === 0 && opf.guide.length > 0) {
     assignTocIds(opf.guide, [])
     resolveTocHrefs(opf.guide, rootfilePath)
