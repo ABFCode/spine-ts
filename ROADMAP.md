@@ -197,7 +197,7 @@ preview ergonomics continue after this release.
       with the whole book in view, measured on random books kept aside.
 - [x] `findChapters`: a chapter list to preview, edit, and pass back.
 
-## Milestone 14 — books from other sources — DONE
+## Milestone 14 — books from other sources (0.19.0) — DONE
 
 - [x] 435 test books beside Gutenberg's first 65, including comics, right-to-left,
       vertical, fixed-layout, InDesign, and scanned books; a sweep over 3,498 more.
