@@ -54,8 +54,14 @@ export function blockSegments(blocks: Block[]): string[] {
   const table = (t: Table) => {
     for (const row of t.rows) {
       for (const cell of row.cells) {
-        lines(cell.inlines)
-        cell.tables?.forEach(table)
+        let from = 0
+        cell.tables?.forEach((nested, i) => {
+          const at = cell.tablesAt?.[i] ?? cell.inlines.length
+          lines(cell.inlines.slice(from, at))
+          from = at
+          table(nested)
+        })
+        lines(cell.inlines.slice(from))
       }
     }
   }

@@ -1,0 +1,16 @@
+ambrose-bierce_the-devils-dictionary	ok		ch=32	toc=1	spine=32	rt=3/3	d8036f4f6bae6704
+anton-chekhov_short-fiction_constance-garnett	ok		ch=378	toc=1	spine=197	rt=4/4	0ab474a1e5e30a46
+bram-stoker_dracula	ok		ch=35	toc=1	spine=35	rt=3/3	10dfe5fb953be420
+charles-babbage_passages-from-the-life-of-a-philosopher	ok		ch=115	toc=4	spine=49	rt=3/3	07d15a465d979e4b
+edwin-a-abbott_flatland	ok		ch=33	toc=2	spine=33	rt=3/3	8602c673fd8d10d4
+friedrich-nietzsche_beyond-good-and-evil_helen-zimmern	ok		ch=316	toc=2	spine=17	rt=4/4	d499869f78cd6ab4
+james-joyce_dubliners	ok		ch=19	toc=0	spine=19	rt=3/3	d90a1a26d6b2e6a8
+jane-austen_pride-and-prejudice	ok		ch=65	toc=0	spine=65	rt=3/3	e13fb821669db1a0
+john-milton_paradise-lost	ok		ch=16	toc=0	spine=16	rt=3/3	ceacd60a243695c1
+laozi_tao-te-ching_james-legge	ok		ch=94	toc=2	spine=12	rt=4/4	3e48bfbdf6cf429c
+marcus-aurelius_meditations_george-long	ok		ch=17	toc=0	spine=17	rt=4/4	247d9a98dfbe25d6
+omar-khayyam_the-rubaiyat-of-omar-khayyam_edward-fitzgerald	ok		ch=107	toc=1	spine=7	rt=4/4	611e0684da76a7de
+plato_dialogues_benjamin-jowett	ok		ch=135	toc=3	spine=35	rt=4/4	bcb5f7a39fc49e06
+robert-louis-stevenson_treasure-island	ok		ch=48	toc=2	spine=48	rt=3/3	ee269dfcd8d03f02
+sun-tzu_the-art-of-war_lionel-giles	ok		ch=27	toc=1	spine=27	rt=4/4	b25ae668f03370ae
+thomas-hobbes_leviathan	ok		ch=60	toc=2	spine=60	rt=3/3	a41162b208e66ea8

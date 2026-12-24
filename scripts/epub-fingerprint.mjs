@@ -56,6 +56,17 @@ function cleanArchivePath(value) {
   return clean === '.' ? '' : clean
 }
 
+/** One spelling per file: an href may write `a b.png` as `a%20b.png`. */
+function decodePath(path) {
+  return path.replace(/(?:%[0-9a-f]{2})+/giu, (escapes) => {
+    try {
+      return decodeURIComponent(escapes).replace(/[#?]/gu, encodeURIComponent)
+    } catch {
+      return escapes
+    }
+  })
+}
+
 function splitTarget(value) {
   const match = String(value ?? '').match(/^([^?#]*)(\?[^#]*)?(#.*)?$/u)
   return {
@@ -94,7 +105,7 @@ function resolveTarget(basePath, value, documentBase) {
   const resolved = path.startsWith('/')
     ? cleanArchivePath(path)
     : cleanArchivePath(posix.join(posix.dirname(effectiveBase), path))
-  return `${resolved}${query}${fragment}`
+  return `${decodePath(resolved)}${query}${fragment}`
 }
 
 function attr(element, name) {
@@ -590,7 +601,7 @@ export function fingerprintEpub(input, options = {}) {
   const rawEntries = unzipSync(bytes)
   const archive = new Map()
   for (const [name, entryBytes] of Object.entries(rawEntries)) {
-    const path = cleanArchivePath(name)
+    const path = decodePath(cleanArchivePath(name.replace(/[#?]/gu, encodeURIComponent)))
     if (path && !path.endsWith('/')) archive.set(path, entryBytes)
   }
 

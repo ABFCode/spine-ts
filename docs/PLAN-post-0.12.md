@@ -326,6 +326,12 @@ the future decision is recorded with measured costs.
 
 ## Phase D — corpus diversity and real-reader matrix
 
+**Status: MOSTLY BUILT (2026-12-24).** 435 books joined the 65 from Gutenberg, and
+3,498 more were read and rewritten once (`corpus/README.md`). Originals and rewrites were compared page by
+page in Chromium, in calibre 9.21 (92 books: text and metadata), and in foliate-js,
+the engine of Foliate (96 books: contents, metadata, direction, layout, text, two
+pages each). Still open: Thorium and Apple Books by hand, and legacy encodings.
+
 **Goal:** validate claims Gutenberg and epubcheck cannot prove alone.
 
 ### Fixture matrix

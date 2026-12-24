@@ -8,6 +8,7 @@
 // whitespace between elements — `(<i>sic</i>)` stays fused because the
 // model says so, not because of markup spacing.
 import { encodeHref, escapeText, escapeAttr, attrs, stripIllegalXml } from './escape'
+import { cellParts } from '../chunk'
 import { isExternalHref } from '../util'
 import { SpineError } from '../errors'
 import type { Block, Inline, StyleFlag, Table, TableCell, Figure } from '../types'
@@ -198,8 +199,21 @@ function blockAttrPairs(block: Block, ctx: Ctx): [string, string | undefined][] 
 
 function serializeCell(cell: TableCell, ctx: Ctx, leadingAnchors = ''): string {
   const tag = cell.header ? 'th' : 'td'
-  let inner = leadingAnchors + serializeInlines(cell.inlines, false, ctx)
-  for (const nested of cell.tables ?? []) inner += serializeTable(nested, undefined, ctx)
+  let inner = leadingAnchors
+  let before: Inline | undefined
+  let afterTable = false
+  for (const part of cellParts(cell)) {
+    if (!Array.isArray(part)) {
+      inner += serializeTable(part, undefined, ctx)
+      afterTable = true
+      continue
+    }
+    // the parser starts a new line after a table by itself
+    const implied = afterTable && before && !before.text?.endsWith('\n') && part[0].text === '\n'
+    inner += serializeInlines(implied ? part.slice(1) : part, false, ctx)
+    before = part.at(-1)
+    afterTable = false
+  }
   return `<${tag}${attrs([
     ['colspan', cell.colspan !== undefined ? String(cell.colspan) : undefined],
     ['rowspan', cell.rowspan !== undefined ? String(cell.rowspan) : undefined],

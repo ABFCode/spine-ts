@@ -70,10 +70,10 @@ function diffCodes(before: Uint8Array, after: Uint8Array) {
 }
 
 describe('independent EPUB fidelity oracle', () => {
-  it('accepts the real default parse -> bookToSpec -> write pipeline', () => {
+  it('accepts the rebuilding parse -> bookToSpec -> write pipeline', () => {
     const input = source()
     const book = parse(input)
-    const spec = bookToSpec(book)
+    const spec = bookToSpec(book, { preserveDocumentXhtml: false })
 
     // Every head/body feature in this fixture has an explicit normalized
     // representation; raw passthrough is not hiding a missing mapping.
@@ -81,6 +81,16 @@ describe('independent EPUB fidelity oracle', () => {
     const output = writeEpub(spec)
     const diffs = compareEpubFidelity(fingerprintEpub(input), fingerprintEpub(output))
     expect(diffs.map(formatFidelityDiff)).toEqual([])
+  })
+
+  it('knows a file by its name however an href spells it', () => {
+    const book = (href: string, bytes: number[]) =>
+      source({
+        'OEBPS/content.opf': OPF.replace('</manifest>', `<item id="x" href="${href}" media-type="image/png"/></manifest>`),
+        'OEBPS/a b%é.png': new Uint8Array(bytes),
+      })
+    expect(diffCodes(book('a b%25é.png', [1]), book('a%20b%25%C3%A9.png', [1]))).toEqual([])
+    expect(diffCodes(book('a%20b%25é.png', [1]), book('a%20b%25é.png', [2]))).toContain('resource.bytes')
   })
 
   it('detects a removed document link', () => {

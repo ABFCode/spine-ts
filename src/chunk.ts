@@ -10,6 +10,7 @@ import type {
   Figure,
   SpineItem,
   Table,
+  TableCell,
   TextOptions,
 } from './types'
 
@@ -22,6 +23,20 @@ export const DEFAULT_TEXT_OPTIONS: ResolvedTextOptions = {
   includeListMarkers: true,
   includeHorizontalRules: true,
   imagePlaceholder: '[image]',
+}
+
+/** A cell's text and nested tables, in the order they are shown. */
+export function cellParts(cell: TableCell): (Inline[] | Table)[] {
+  const parts: (Inline[] | Table)[] = []
+  let from = 0
+  cell.tables?.forEach((table, i) => {
+    const at = cell.tablesAt?.[i] ?? cell.inlines.length
+    if (at > from) parts.push(cell.inlines.slice(from, at))
+    parts.push(table)
+    from = Math.max(from, at)
+  })
+  if (from < cell.inlines.length) parts.push(cell.inlines.slice(from))
+  return parts
 }
 
 /** Fill unset text-option fields with the defaults. */
@@ -50,13 +65,11 @@ function inlinesToText(inlines: Inline[], opts: ResolvedTextOptions): string {
   return joinInlines(inlines, opts)
 }
 
-function cellToText(cell: { inlines: Inline[]; tables?: Table[] }, opts: ResolvedTextOptions): string {
-  let s = inlinesToText(cell.inlines, opts)
-  for (const nested of cell.tables ?? []) {
-    const t = tableToText(nested, opts)
-    if (t) s = s === '' ? t : s + '\n' + t
-  }
-  return s
+function cellToText(cell: TableCell, opts: ResolvedTextOptions): string {
+  return cellParts(cell)
+    .map((part) => (Array.isArray(part) ? inlinesToText(part, opts) : tableToText(part, opts)))
+    .filter(Boolean)
+    .join('\n')
 }
 
 function tableToText(table: Table, opts: ResolvedTextOptions): string {

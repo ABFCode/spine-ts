@@ -88,6 +88,10 @@ interface DocumentMetadata {
     legacyXhtml: boolean;
 
     unmodeledFeatures: string[];
+
+    mediaHrefs: string[];
+
+    linkHrefs: string[];
 }
 export declare function extractDocumentMetadata(source: string, baseHref?: string): DocumentMetadata;
 export declare function extractStylesheetHrefs(source: string, baseHref?: string): string[];

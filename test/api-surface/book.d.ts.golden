@@ -25,6 +25,12 @@ export interface Metadata {
     links: MetadataLink[];
 
     properties: Record<string, string[]>;
+
+    namedMeta: NamedMeta[];
+}
+export interface NamedMeta {
+    name: string;
+    content: string;
 }
 export interface MetadataLink {
     rel: string;
@@ -53,7 +59,10 @@ export interface MetaValue {
     language: string;
     scheme: string;
     fileAs: string;
+
     role: string;
+
+    otherRoles?: string[];
     displaySeq: number;
     refinements: Record<string, string>;
 }
@@ -173,6 +182,8 @@ export interface TableCell {
     rowspan?: number;
 
     tables?: Table[];
+
+    tablesAt?: number[];
 }
 export interface Figure {
     images: Inline[];
@@ -310,6 +321,7 @@ export declare class Book {
     private idCache;
     private chunksCache;
     private blockCache;
+    private itemsByPath?;
 
     constructor(archive: Archive, opts?: Pick<ParseOptions, 'blockAttributes'>);
     warn(code: WarningCode, message: string, path?: string): void;
@@ -323,6 +335,10 @@ export declare class Book {
     blocksInRange(start: ChapterPosition, end: ChapterPosition): Block[];
     blocks(spineIndex: number): Block[];
     blocksByHref(href: string): Block[];
+    private pageKind;
+    private itemAt;
+
+    private fallbackBlocks;
     cover(): Cover | undefined;
     private manifestItemByPath;
 

@@ -13,6 +13,8 @@ import type { Warning } from '../src/types'
 import { CONTAINER_XML, makeZip } from './helpers'
 
 const X = 'application/xhtml+xml'
+/** Every page from blocks; by default a sound page is kept as it is. */
+const REBUILD: BookToSpecOptions = { preserveDocumentXhtml: false }
 const LEGACY = '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd">'
 const page = (body: string, head = '', doctype = '<!DOCTYPE html>', bodyAttrs = '') =>
   `<?xml version="1.0" encoding="UTF-8"?>${doctype}<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>T</title>${head}</head><body${bodyAttrs}>${body}</body></html>`
@@ -87,16 +89,15 @@ describe('the contents page', () => {
   it('keeps landmark types, the page list, and unlinked headings, twice over', () => {
     const nav = navPage(
       `<li><span>Part <em>One</em></span><ol>${link('c1.xhtml', 'One')}</ol></li>${link('c2.xhtml', 'Two')}`,
-      `<nav epub:type="landmarks"><ol>${link('c1.xhtml', 'Cover', 'epub:type="cover"')}${link('nav.xhtml', 'Contents', 'epub:type="toc"')}</ol></nav>` +
+      `<nav epub:type="landmarks"><ol>${link('c1.xhtml', 'Cover', 'epub:type="cover"')}${link('c2.xhtml', 'Start', 'epub:type="bodymatter"')}</ol></nav>` +
         `<nav epub:type="page-list"><ol>${link('c1.xhtml', '1')}</ol></nav>`,
     )
     const first = writeEpub(bookToSpec(parse(source({ files: { 'OEBPS/nav.xhtml': nav } }))))
     for (const bytes of [first, writeEpub(bookToSpec(parse(first)))]) {
       const book = parse(bytes)
-      expect(book.landmarks.map((l) => [l.epubType, l.href])).toEqual([['cover', 'OEBPS/c1.xhtml'], ['toc', 'OEBPS/nav.xhtml']])
+      expect(book.landmarks.map((l) => [l.epubType, l.href])).toEqual([['cover', 'OEBPS/c1.xhtml'], ['bodymatter', 'OEBPS/c2.xhtml']])
       expect(book.pageList.map((l) => l.label)).toEqual(['1'])
-      // an NCX has no unlinked entries: the heading opens its first chapter
-      expect(book.toc).toMatchObject([{ label: 'Part One', href: 'OEBPS/c1.xhtml', children: [{ label: 'One' }] }, { label: 'Two' }])
+      expect(book.toc).toMatchObject([{ label: 'Part One', href: '', children: [{ label: 'One' }] }, { label: 'Two' }])
     }
     expect(strFromU8(unzipSync(first)['OEBPS/nav.xhtml'])).toContain('<span>Part One</span>')
   })
@@ -126,7 +127,7 @@ describe('links and ids', () => {
   })
 
   it('writes an id once when name repeats it', () => {
-    const { files } = rewrite(source({ files: { 'OEBPS/c1.xhtml': page('<p><a id="x" name="x"></a>One</p>') } }))
+    const { files } = rewrite(source({ files: { 'OEBPS/c1.xhtml': page('<p><a id="x" name="x"></a>One</p>') } }), undefined, REBUILD)
     expect(count(files['OEBPS/c1.xhtml'], '"x"')).toBe(1)
   })
 
@@ -336,15 +337,14 @@ describe('readable but sloppy books', () => {
   const css = (href: string) => `<link rel="stylesheet" type="text/css" href="${href}"/>`
 
   it('drops links to missing files and adds files the manifest forgot', () => {
-    const { files, opf, messages } = rewrite(
-      source({
-        files: {
-          'OEBPS/c1.xhtml': page('<p>x <img src="pic.png" alt=""/></p>', css('gone.css') + css('kept.css')),
-          'OEBPS/kept.css': 'p{}',
-          'OEBPS/pic.png': new Uint8Array([1]),
-        },
-      }),
-    )
+    const input = source({
+      files: {
+        'OEBPS/c1.xhtml': page('<p>x <img src="pic.png" alt=""/></p>', css('gone.css') + css('kept.css')),
+        'OEBPS/kept.css': 'p{}',
+        'OEBPS/pic.png': new Uint8Array([1]),
+      },
+    })
+    const { files, opf, messages } = rewrite(input, undefined, REBUILD)
     expect(files['OEBPS/c1.xhtml']).not.toContain('gone.css')
     expect(files['OEBPS/c1.xhtml']).toContain('href="kept.css"')
     expect(opf).toContain('href="OEBPS/kept.css" media-type="text/css"')
@@ -353,6 +353,16 @@ describe('readable but sloppy books', () => {
       'OEBPS/pic.png is used by OEBPS/c1.xhtml but missing from the manifest; added',
       'OEBPS/c1.xhtml links OEBPS/gone.css, which is not in the archive; dropped',
       'OEBPS/kept.css is used by OEBPS/c1.xhtml but missing from the manifest; added',
+    ])
+    // a page kept as it is gets the same help, except that its links stay
+    const kept = rewrite(input)
+    expect(kept.files['OEBPS/c1.xhtml']).toContain('gone.css')
+    expect(kept.opf).toContain('href="OEBPS/pic.png" media-type="image/png"')
+    expect(kept.messages).toEqual([
+      messages[0],
+      'OEBPS/c1.xhtml links OEBPS/gone.css, which is not in the archive',
+      messages[2],
+      '"One" links to OEBPS/gone.css, which is not in the book',
     ])
   })
 
@@ -366,6 +376,7 @@ describe('readable but sloppy books', () => {
         spec.resources = spec.resources!.filter((r) => r.href !== spec.cover!.href)
         spec.cover = { bytes: new Uint8Array([2, 3]), mediaType: 'image/jpeg' }
       },
+      REBUILD,
     )
     expect(files['OEBPS/c1.xhtml']).not.toContain('old.jpg')
     expect(book.cover()?.bytes).toEqual(new Uint8Array([2, 3]))
@@ -425,12 +436,12 @@ describe('readable but sloppy books', () => {
 
   it('declares the encoding it writes', () => {
     const head = '<meta http-equiv="Content-Type" content="text/html; charset=windows-1252"/><meta charset="iso-8859-1"/>'
-    const { files } = rewrite(source({ files: { 'OEBPS/c1.xhtml': page('<p>x</p>', head) } }))
+    const { files } = rewrite(source({ files: { 'OEBPS/c1.xhtml': page('<p>x</p>', head) } }), undefined, REBUILD)
     expect(files['OEBPS/c1.xhtml']).toContain('content="text/html; charset=utf-8"')
     expect(files['OEBPS/c1.xhtml']).toContain('charset="utf-8"')
     expect(files['OEBPS/c1.xhtml']).not.toMatch(/1252|8859/)
     const right = '<meta http-equiv="content-type" content="application/xhtml+xml; charset=UTF-8"/>'
-    expect(rewrite(source({ files: { 'OEBPS/c1.xhtml': page('<p>x</p>', right) } })).files['OEBPS/c1.xhtml']).toContain(right)
+    expect(rewrite(source({ files: { 'OEBPS/c1.xhtml': page('<p>x</p>', right) } }), undefined, REBUILD).files['OEBPS/c1.xhtml']).toContain(right)
   })
 
   it('keeps an inline SVG cover page in an EPUB2 book', () => {

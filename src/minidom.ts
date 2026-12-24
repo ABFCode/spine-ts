@@ -31,13 +31,15 @@ function stripPrefix(name: string): string {
 // caller may want to warn about.
 const CONTROL_CHARS = new RegExp('[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]')
 const RAW_AMP = new RegExp('&(?![a-zA-Z][a-zA-Z0-9._-]*;|#[0-9]+;|#[xX][0-9a-fA-F]+;)')
+/** An entity XML does not define, though the XHTML 1 doctypes do. */
+export const NAMED_ENTITY_ERROR = 'non-XML named entity'
 const NON_XML_ENTITY = new RegExp('&(?!amp;|lt;|gt;|quot;|apos;|#)[a-zA-Z][a-zA-Z0-9._-]*;')
 
 export function parseXmlLenient(source: string): XmlTree {
   const errors: string[] = []
   if (CONTROL_CHARS.test(source)) errors.push('illegal control characters')
   if (RAW_AMP.test(source)) errors.push('raw ampersand')
-  if (NON_XML_ENTITY.test(source)) errors.push('non-XML named entity')
+  if (NON_XML_ENTITY.test(source)) errors.push(NAMED_ENTITY_ERROR)
 
   let root: XElement | null = null
   const stack: XElement[] = []

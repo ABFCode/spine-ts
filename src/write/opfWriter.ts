@@ -82,7 +82,7 @@ export function buildOpf(spec: ResolvedSpec): string {
       const fileAs = epub2 && p.fileAs ? ` opf:file-as="${escapeAttr(p.fileAs)}"` : ''
       const role = epub2 && p.role ? ` opf:role="${escapeAttr(p.role)}"` : ''
       push(`<dc:${tag} id="${id}"${lang}${fileAs}${role}>${escapeText(p.name)}</dc:${tag}>`)
-      refine(id, 'role', p.role, 'marc:relators')
+      for (const role of [p.role, ...(p.otherRoles ?? [])]) refine(id, 'role', role, 'marc:relators')
       refine(id, 'file-as', p.fileAs)
       refine(id, 'display-seq', p.displaySeq)
       extraRefinements(id, p.properties)
@@ -112,14 +112,15 @@ export function buildOpf(spec: ResolvedSpec): string {
         push(`<dc:${tag} id="${id}"${lang}${fileAs}${role}${event}>${escapeText(value.value)}</dc:${tag}>`)
       }
       refine(id, 'file-as', value.fileAs)
-      refine(id, 'role', value.role, 'marc:relators')
+      for (const role of [value.role, ...(value.otherRoles ?? [])]) refine(id, 'role', role, 'marc:relators')
       if (typeProperty) refine(id, typeProperty, value.type)
       if (value.displaySeq !== undefined) refine(id, 'display-seq', value.displaySeq)
       extraRefinements(id, value.properties)
     })
   }
   emitValues('publisher', m.publishers)
-  emitValues('date', m.dates, 'date-type')
+  // EPUB3 has no term of its own for what a date means
+  emitValues('date', m.dates, 'dcterms:type')
   emitValues('description', m.descriptions)
   emitValues('subject', m.subjects)
   emitValues('rights', m.rightsEntries)
@@ -152,6 +153,10 @@ export function buildOpf(spec: ResolvedSpec): string {
     }
   }
 
+  for (const { name, content } of m.namedMeta ?? []) {
+    push(`<meta name="${escapeAttr(name)}" content="${escapeAttr(content)}"/>`)
+  }
+
   if (spec.coverHref) {
     // EPUB2 legacy cover pointer (the EPUB3 marker is the manifest property)
     push(`<meta name="cover" content="cover-image"/>`)
@@ -178,6 +183,7 @@ export function buildOpf(spec: ResolvedSpec): string {
     manifest.push(`<item id="ncx" href="${escapeAttr(encodeHref(spec.ncxHref))}" media-type="application/x-dtbncx+xml"/>`)
   }
   const idByHref = new Map<string, string>()
+  if (!epub2) idByHref.set(spec.navHref, 'nav')
   spec.chapters.forEach((ch, i) => idByHref.set(ch.href, `ch${i + 1}`))
   spec.resources.forEach((r, i) => idByHref.set(r.href, resourceId(r, i)))
   spec.remoteResources.forEach((r, i) => idByHref.set(r.href, `remote${i + 1}`))

@@ -197,11 +197,18 @@ preview ergonomics continue after this release.
       with the whole book in view, measured on random books kept aside.
 - [x] `findChapters`: a chapter list to preview, edit, and pass back.
 
+## Milestone 14 — books from other sources — DONE
+
+- [x] 435 test books beside Gutenberg's first 65, including comics, right-to-left,
+      vertical, fixed-layout, InDesign, and scanned books; a sweep over 3,498 more.
+- [x] Rewriting keeps every sound page as it is, checked by looks in Chromium and
+      by content in calibre and Foliate's engine.
+
 ## Next (unscheduled, demand-driven)
 
 - [ ] Execute the [post-0.12 product quality, performance, and 1.0 evidence
       plan](docs/PLAN-post-0.12.md): Markdown truth,
-      corpus/reader diversity, performance tracking, release verification,
+      performance tracking, release verification,
       and consumer dogfood.
 - [ ] Optional full HTML5 entity table as a separate opt-in module.
 - [ ] Streaming/incremental parse API for very large single documents.

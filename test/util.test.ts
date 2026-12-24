@@ -58,7 +58,7 @@ describe('resolvePath', () => {
     ['', 'ch1.xhtml', 'ch1.xhtml'],
     ['.', 'ch1.xhtml', 'ch1.xhtml'],
     ['OEBPS', '#frag', 'OEBPS#frag'],
-    ['OEBPS', '/abs.xhtml', 'OEBPS/abs.xhtml'],
+    ['OEBPS', '/abs.xhtml', 'abs.xhtml'],
     ['OEBPS', 'http://x.test/a', 'http://x.test/a'],
     ['OEBPS', 'data:image/png;base64,xx', 'data:image/png;base64,xx'],
     ['OEBPS', 'mailto:a@b.c', 'mailto:a@b.c'],

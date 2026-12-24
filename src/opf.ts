@@ -59,6 +59,7 @@ export function emptyMetadata(): Metadata {
     links: [],
     // keyed by names from the file, so `constructor` must not find anything
     properties: Object.create(null) as Record<string, string[]>,
+    namedMeta: [],
   }
 }
 
@@ -132,6 +133,8 @@ export function parseOpf(
   let calibreSeries = ''
   let calibreSeriesIndex = ''
   const refinements = new Map<string, Record<string, string>>()
+  /** The one refinement that commonly repeats. */
+  const roles = new Map<string, string[]>()
   const metaTargets = new Map<string, MetaValue[]>()
   const identifierTargets = new Map<string, Identifier>()
   const collectionTargets = new Map<string, Collection>()
@@ -261,10 +264,13 @@ export function parseOpf(
           const property = attr(el, 'property')
           const refines = attr(el, 'refines').replace(/^#/, '')
           const idAttr = attr(el, 'id')
-          if (nameAttr.toLowerCase() === 'cover' && content) data.coverId = content
-          // calibre's EPUB2-era series metadata (extremely common in the wild)
-          if (nameAttr === 'calibre:series' && content) calibreSeries = content
-          if (nameAttr === 'calibre:series_index' && content) calibreSeriesIndex = content
+          if (nameAttr && content) {
+            if (nameAttr.toLowerCase() === 'cover') data.coverId = content
+            // calibre's EPUB2-era series metadata (extremely common in the wild)
+            else if (nameAttr === 'calibre:series') calibreSeries = content
+            else if (nameAttr === 'calibre:series_index') calibreSeriesIndex = content
+            else meta.namedMeta.push({ name: nameAttr, content })
+          }
           if (property.endsWith('belongs-to-collection')) {
             if (text) {
               const col: Collection = { id: idAttr, name: text, type: '', position: '' }
@@ -284,6 +290,7 @@ export function parseOpf(
           if (property && refines) {
             if (text) {
               const r = refinements.get(refines) ?? {}
+              if (property === 'role') roles.set(refines, [...(roles.get(refines) ?? []), text])
               r[property] = text
               refinements.set(refines, r)
             }
@@ -291,7 +298,7 @@ export function parseOpf(
           }
           // any other package-level property (rendition:*, schema:*, ...)
           if (property && text) {
-            ;(meta.properties[property] ??= []).push(text)
+            ;(meta.properties[property] ??= []).push(raw) // may be JSON or prose, as calibre's
           }
           break
         }
@@ -348,6 +355,13 @@ export function parseOpf(
     data.guide.push({ id: '', label: attr(el, 'title') || type, href, epubType: GUIDE_TYPES[type] ?? type, children: [] })
   }
 
+  for (const [id, codes] of roles) {
+    if (codes.length < 2) continue
+    const role = codes.includes('aut') ? 'aut' : codes[0]
+    refinements.get(id)!.role = role
+    const otherRoles = [...new Set(codes)].filter((code) => code !== role)
+    for (const mv of metaTargets.get(id) ?? []) if (otherRoles.length > 0) mv.otherRoles = otherRoles
+  }
   applyRefinements(metaTargets, identifierTargets, collectionTargets, refinements, meta)
   // The MAIN dc:title is the book's title even when it isn't listed first —
   // title-type refinements only bind in applyRefinements, so pick here (the
@@ -407,7 +421,8 @@ function applyMetaProps(mv: MetaValue, props: Record<string, string>): void {
   if (props['role']) mv.role = props['role']
   if (props['display-seq']) mv.displaySeq = atoiSafe(props['display-seq'])
   if (props['title-type'] && !mv.scheme) mv.scheme = props['title-type']
-  if (props['date-type'] && !mv.scheme) mv.scheme = props['date-type']
+  const dateType = props['date-type'] || props['dcterms:type']
+  if (dateType && !mv.scheme) mv.scheme = dateType
 }
 
 /** Port of resolveCover — expects manifest items to have `path` resolved. */

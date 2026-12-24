@@ -15,7 +15,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { basename, join, resolve } from 'node:path'
+import { basename, delimiter, dirname, join, resolve } from 'node:path'
 import { parse } from '../src/book'
 import { bookToSpec, writeEpub } from '../src/write'
 import type { Warning } from '../src/types'
@@ -30,6 +30,8 @@ import {
 interface InputBook {
   id: string
   path: string
+  /** Why a rewrite is meant to differ; how much it does is in the baseline. */
+  accepted?: string
 }
 
 interface BookResult {
@@ -81,15 +83,15 @@ function fixtureInputs(): InputBook[] {
 
 function corpusInputs(): InputBook[] {
   const manifest = JSON.parse(readFileSync(join(root, 'corpus', 'manifest.json'), 'utf8')) as {
-    sources: Record<string, { ids: Array<string | number> }>
+    sources: Record<string, { ids: Array<string | number> | Record<string, string>; accepted?: Record<string, string> }>
   }
   const cache = process.env.SPINE_CORPUS_DIR || join(root, 'corpus', 'cache')
   const inputs: InputBook[] = []
   for (const [source, config] of Object.entries(manifest.sources)) {
-    for (const id of config.ids) {
+    for (const id of Array.isArray(config.ids) ? config.ids : Object.keys(config.ids)) {
       const path = join(cache, source, `${id}.epub`)
       if (!existsSync(path)) throw new Error(`missing corpus book ${source}/${id}: run pnpm corpus:fetch`)
-      inputs.push({ id: `${source}/${id}`, path })
+      inputs.push({ id: `${source}/${id}`, path, accepted: config.accepted?.[id] ?? config.accepted?.['*'] })
     }
   }
   return inputs
@@ -125,22 +127,21 @@ function epubcheckJar() {
     join(root, '.epubcheck', 'epubcheck-5.4.0', 'epubcheck.jar')
 }
 
-function checkEpub(bytes: Uint8Array, name: string, temp: string) {
+/** The first EPUBCheck problem of each file, warnings included; '' if valid. */
+function epubProblems(paths: string[]): Map<string, string> {
   const jar = epubcheckJar()
-  if (!existsSync(jar)) {
-    throw new Error(`epubcheck jar missing at ${jar}; run pnpm conformance first`)
+  if (!existsSync(jar)) throw new Error(`epubcheck jar missing at ${jar}; run pnpm conformance first`)
+  const classpath = [jar, join(dirname(jar), 'lib', '*')].join(delimiter)
+  const { status, stdout, stderr } = spawnSync(
+    'java',
+    ['-cp', classpath, join(root, 'scripts', 'EpubCheckBatch.java')],
+    { input: paths.join('\n'), encoding: 'utf8', maxBuffer: 1 << 28 },
+  )
+  const problems = new Map(stdout.split('\n').filter(Boolean).map((line) => line.split('\t') as [string, string]))
+  if (status !== 0 || problems.size !== paths.length) {
+    throw new Error(`EPUBCheck checked ${problems.size} of ${paths.length} files\n${stderr}`)
   }
-  const path = join(temp, `${name.replace(/[^A-Za-z0-9_.-]+/gu, '_')}.epub`)
-  writeFileSync(path, bytes)
-  const checked = spawnSync('java', ['-jar', jar, path, '--failonwarnings', '-q'], {
-    cwd: root,
-    encoding: 'utf8',
-  })
-  if (checked.status !== 0) {
-    throw new Error(
-      `EPUBCheck failed for ${name}\n${checked.stdout ?? ''}\n${checked.stderr ?? ''}`.trim(),
-    )
-  }
+  return problems
 }
 
 function rawPreserved(source: EpubFingerprint, output: EpubFingerprint) {
@@ -157,9 +158,12 @@ const temp = runEpubcheck ? mkdtempSync(join(tmpdir(), 'spine-fidelity-')) : ''
 const books: BookResult[] = []
 const featureSummary: Record<string, any> = { schemaVersion: 1 }
 let failures = 0
+const toCheck: { id: string; source: string; written: string[] }[] = []
 
 try {
   for (const input of inputs) {
+    // jsdom frees the documents of the last book only when the event loop turns
+    await new Promise((resume) => setImmediate(resume))
     const bytes = new Uint8Array(readFileSync(input.path))
     const warnings: Warning[] = []
     const firstBook = parse(bytes)
@@ -175,8 +179,12 @@ try {
     mergeSummary(featureSummary, summarizeEpubFeatures([sourceFingerprint]))
 
     if (runEpubcheck) {
-      checkEpub(first, `${input.id}-first`, temp)
-      checkEpub(second, `${input.id}-second`, temp)
+      const written = [first, second].map((bytes, pass) => {
+        const path = join(temp, `${books.length}-${pass + 1}.epub`)
+        writeFileSync(path, bytes)
+        return path
+      })
+      toCheck.push({ id: input.id, source: input.path, written })
     }
 
     const sourcePackage = sourceFingerprint.packages[0]
@@ -197,7 +205,9 @@ try {
     }
     books.push(result)
 
-    if (firstDiffs.length > 0 || secondDiffs.length > 0) {
+    if (input.accepted && firstDiffs.length > 0 && secondDiffs.length === 0) {
+      console.log(`PASS ${input.id}: ${firstDiffs.length} accepted differences (${input.accepted})`)
+    } else if (firstDiffs.length > 0 || secondDiffs.length > 0) {
       failures++
       console.error(`FAIL ${input.id}: first=${firstDiffs.length} second=${secondDiffs.length}`)
       for (const diff of firstDiffs.slice(0, 20)) console.error(`  first  ${formatFidelityDiff(diff)}`)
@@ -206,9 +216,26 @@ try {
       console.log(
         `PASS ${input.id}: ${result.documents} documents, ` +
         `${result.rawDocumentsPreserved} raw, ${result.warnings.length} explicit warnings` +
-        (runEpubcheck ? ', EPUBCheck x2' : ''),
+        '',
       )
     }
+  }
+  // Test books are often invalid on purpose; what must hold is that rewriting
+  // a valid book gives a valid book.
+  if (runEpubcheck) {
+    const problems = epubProblems(toCheck.flatMap(({ source, written }) => [source, ...written]))
+    let valid = 0
+    for (const { id, source, written } of toCheck) {
+      if (problems.get(source) !== '') continue
+      valid++
+      const problem = written.map((path) => problems.get(path)).find(Boolean)
+      if (!problem) continue
+      failures++
+      console.error(`FAIL ${id}: valid before the rewrite, and now ${problem}`)
+    }
+    const repaired = toCheck.filter(({ source, written }) => problems.get(source) && !problems.get(written[0])).length
+    console.log(`EPUBCheck: ${valid} of ${toCheck.length} sources are valid and were compared; ${repaired} others were repaired`)
+    if (valid === 0) throw new Error('EPUBCheck found no valid source to compare')
   }
 } finally {
   if (temp) rmSync(temp, { recursive: true, force: true })

@@ -2,6 +2,7 @@
 // preserves the parser bundle boundary while bookToSpec can still recover
 // attachment metadata before rebuilding a document through the Block model.
 import { walkHtml } from '../tokenizer'
+import { NAMED_ENTITY_ERROR, parseXmlLenient } from '../minidom'
 import { XML_ATTRIBUTE } from './escape'
 import { isExternalHref, posixDir, resolvePath } from '../util'
 
@@ -44,18 +45,74 @@ export interface DocumentMetadata {
   legacyXhtml: boolean
   /** Elements outside Spine's semantic Block model. */
   unmodeledFeatures: string[]
+  /** Archive paths and URLs of the pictures, media and frames it shows. */
+  mediaHrefs: string[]
+  /** Archive paths and URLs it links to, stylesheets included. */
+  linkHrefs: string[]
 }
 
-function hasLegacyXhtmlDoctype(source: string): boolean {
+// Name, from the XML specification
+const NAME_START =
+  ':A-Z_a-z\\u00c0-\\u00d6\\u00d8-\\u00f6\\u00f8-\\u02ff\\u0370-\\u037d\\u037f-\\u1fff\\u200c\\u200d\\u2070-\\u218f' +
+  '\\u2c00-\\u2fef\\u3001-\\ud7ff\\uf900-\\ufdcf\\ufdf0-\\ufffd\\u{10000}-\\u{effff}'
+const XML_NAME = new RegExp(`^[${NAME_START}][${NAME_START}.0-9\\u00b7\\u0300-\\u036f\\u203f\\u2040-]*$`, 'u')
+const RAW_LESS_THAN = new RegExp(`<(?!/?[${NAME_START}]|[!?])`, 'u')
+
+/** The source without comments and CDATA sections, where any text is allowed. */
+function markupOnly(source: string): string {
+  let out = ''
+  let at = 0
+  for (;;) {
+    const start = source.indexOf('<!', at)
+    if (start === -1) return out + source.slice(at)
+    const close = source.startsWith('<!--', start) ? '-->' : source.startsWith('<![CDATA[', start) ? ']]>' : '<!'
+    const end = close === '<!' ? start + 2 : source.indexOf(close, start)
+    if (end === -1) return out + source.slice(at) // never closed: leave it to fail
+    out += source.slice(at, close === '<!' ? end : start)
+    at = close === '<!' ? end : end + 3
+  }
+}
+
+/** Can readers open this document as it is? They parse it as strict XML. */
+export function isWellFormed(source: string, allowHtmlEntities: boolean): boolean {
+  const markup = markupOnly(source)
+  if (RAW_LESS_THAN.test(markup)) return false
+  const { root, errors } = parseXmlLenient(markup)
+  if (errors.some((error) => !(allowHtmlEntities && error === NAMED_ENTITY_ERROR))) return false
+  // a prefix without its namespace is an error in XML
+  const prefixes = new Set<string>()
+  const pending = root ? [root] : []
+  for (let el = pending.pop(); el; el = pending.pop()) {
+    for (const name of [el.name, ...Object.keys(el.attrs)]) {
+      if (!XML_NAME.test(name)) return false
+      const colon = name.indexOf(':')
+      if (colon !== -1) prefixes.add(name.slice(0, colon))
+    }
+    for (const child of el.children) pending.push(child)
+  }
+  return [...prefixes].every((prefix) => prefix === 'xml' || prefix === 'xmlns' || source.includes(`xmlns:${prefix}`))
+}
+
+/** The document with an EPUB3 doctype, and declared as the UTF-8 it will be. */
+export function withHtml5Doctype(source: string): string {
+  const [start, end] = doctypeRange(source) ?? [0, 0]
+  return `${source.slice(0, start)}<!DOCTYPE html>${source.slice(end)}`
+    .replace(/^(\s*<\?xml[^>]*?encoding=["'])[^"']*/i, '$1UTF-8')
+}
+
+/** Where the doctype starts and ends. */
+function doctypeRange(source: string): [number, number] | undefined {
   // The declaration belongs at the start of the document. Bound the scan so
   // hostile input cannot turn format detection into an unbounded search.
   const prefix = source.slice(0, 4096).toLowerCase()
   const start = prefix.indexOf('<!doctype')
-  if (start === -1) return false
-  const end = prefix.indexOf('>', start + 9)
-  if (end === -1) return false
-  const declaration = prefix.slice(start, end)
-  return declaration.includes('xhtml 1.0') || declaration.includes('xhtml 1.1')
+  const end = start === -1 ? -1 : prefix.indexOf('>', start)
+  return end === -1 ? undefined : [start, end + 1]
+}
+
+function hasLegacyXhtmlDoctype(source: string): boolean {
+  const range = doctypeRange(source)
+  return range !== undefined && /xhtml 1\.[01]/i.test(source.slice(...range))
 }
 
 export function extractDocumentMetadata(source: string, baseHref = ''): DocumentMetadata {
@@ -69,9 +126,11 @@ export function extractDocumentMetadata(source: string, baseHref = ''): Document
   const inlineStyles: DocumentMetadata['inlineStyles'] = []
   let activeStyle: DocumentMetadata['inlineStyles'][number] | undefined
   const unmodeled = new Set<string>()
+  const mediaRefs = new Set<string>()
+  const linkOutRefs = new Set<string>()
   const unmodeledTags = new Set([
-    'audio', 'base', 'canvas', 'embed', 'form', 'iframe', 'input', 'math', 'object',
-    'noscript', 'picture', 'script', 'select', 'source', 'svg', 'template', 'textarea',
+    'audio', 'base', 'canvas', 'embed', 'form', 'iframe', 'input', 'map', 'math', 'object',
+    'noscript', 'picture', 'q', 'script', 'select', 'source', 'svg', 'template', 'textarea',
     'track', 'video',
   ])
   let inHead = false
@@ -101,6 +160,10 @@ export function extractDocumentMetadata(source: string, baseHref = ''): Document
   walkHtml(source, {
     onStart(tag, attrs) {
       if (unmodeledTags.has(tag) || tag.includes(':')) unmodeled.add(tag)
+      for (const name of ['src', 'poster', 'data']) if (attrs[name]) mediaRefs.add(attrs[name])
+      const target = attrs.href ?? attrs['xlink:href']
+      if (target && (tag === 'image' || tag === 'use')) mediaRefs.add(target)
+      if (target && (tag === 'a' || tag === 'area' || tag === 'link')) linkOutRefs.add(target)
       if (tag === 'html') {
         language = attrs['xml:lang'] || attrs.lang || undefined
         epubPrefix = attrs['epub:prefix'] || undefined
@@ -268,6 +331,8 @@ export function extractDocumentMetadata(source: string, baseHref = ''): Document
     inlineStyles,
     legacyXhtml: hasLegacyXhtmlDoctype(source),
     unmodeledFeatures: [...unmodeled],
+    mediaHrefs: [...mediaRefs].map(resolveDocumentHref),
+    linkHrefs: [...linkOutRefs].map(resolveDocumentHref),
   }
 }
 

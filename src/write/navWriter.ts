@@ -65,9 +65,30 @@ function navSection(type: string, heading: string, entries: NavEntry[], nl: stri
   )
 }
 
+const IBOOKS = 'ibooks: http://vocabulary.itunes.apple.com/rdf/ibooks/vocabulary-extensions-1.0/'
+
+/** The declarations that vendor landmark types such as `ibooks:reader-start-page` need. */
+function landmarkPrefixes(spec: ResolvedSpec): Map<string, string> {
+  const known = new Map<string, string>()
+  const words = `${IBOOKS} ${spec.packagePrefix ?? ''}`.split(/\s+/)
+  words.forEach((word, i) => {
+    if (word.endsWith(':') && words[i + 1]) known.set(word.slice(0, -1), `${word} ${words[i + 1]}`)
+  })
+  return known
+}
+
 export function buildNavDoc(spec: ResolvedSpec, toc: NavEntry[]): string {
   const nl = spec.prettyPrint ? '\n' : ''
-  const landmarks = fromSpecEntries(spec.landmarks)
+  const known = landmarkPrefixes(spec)
+  const used = new Set<string>()
+  // a type whose prefix nobody declared is an error in every reader
+  const landmarks = fromSpecEntries(spec.landmarks).filter(({ epubType = '' }) => {
+    const prefixes = epubType.split(/\s+/).filter((type) => type.includes(':')).map((type) => type.slice(0, type.indexOf(':')))
+    if (!prefixes.every((prefix) => known.has(prefix))) return false
+    for (const prefix of prefixes) used.add(known.get(prefix)!)
+    return true
+  })
+  const prefix = used.size > 0 ? ` epub:prefix="${escapeAttr([...used].join(' '))}"` : ''
   const pageList = fromSpecEntries(spec.pageList)
   const sections = [
     navSection('toc', 'Contents', toc, nl, spec.navHref),
@@ -79,7 +100,7 @@ export function buildNavDoc(spec: ResolvedSpec, toc: NavEntry[]): string {
   return (
     `<?xml version="1.0" encoding="UTF-8"?>${nl}` +
     `<!DOCTYPE html>${nl}` +
-    `<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="${escapeAttr(spec.metadata.language)}" xml:lang="${escapeAttr(spec.metadata.language)}">${nl}` +
+    `<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"${prefix} lang="${escapeAttr(spec.metadata.language)}" xml:lang="${escapeAttr(spec.metadata.language)}">${nl}` +
     `<head>${nl}<title>${escapeText(spec.metadata.title)}</title>${nl}</head>${nl}` +
     `<body>${nl}${sections}${nl}</body>${nl}` +
     `</html>${nl}`

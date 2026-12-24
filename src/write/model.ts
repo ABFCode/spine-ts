@@ -10,6 +10,7 @@ export interface WriteMetaValue {
   language?: string
   fileAs?: string
   role?: string
+  otherRoles?: string[]
   type?: string
   displaySeq?: number
   properties?: Record<string, string>
@@ -20,6 +21,8 @@ export interface WritePerson {
   fileAs?: string
   /** MARC relator code, e.g. 'aut', 'edt', 'ill', 'trl' */
   role?: string
+  /** Further roles of the same person (EPUB3 only). */
+  otherRoles?: string[]
   language?: string
   displaySeq?: number
   properties?: Record<string, string>
@@ -97,6 +100,8 @@ export interface WriteMetadata {
   links?: WriteLink[]
   /** raw package-level meta properties: rendition:*, schema:*, anything */
   properties?: Record<string, string | string[]>
+  /** `<meta name content>` entries, such as Kindle's `fixed-layout`. */
+  namedMeta?: { name: string; content: string }[]
 }
 
 export type ChapterContent =
@@ -782,6 +787,8 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
   // uses hrefs so callers never depend on generated IDs; every target must
   // resolve to another chapter/resource that will actually be packaged.
   const manifestHrefs = new Set([...flat, ...resources, ...remoteResources].map((item) => item.href))
+  // the source's contents page: generated here, and absent from EPUB2
+  if (spec.navHref) manifestHrefs.add(spec.navHref)
   for (const item of [...flat, ...resources]) {
     for (const [kind, href] of [
       ['fallback', item.fallbackHref],

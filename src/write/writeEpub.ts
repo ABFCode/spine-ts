@@ -3,7 +3,9 @@ import { zipSync, strToU8, type Zippable, type ZipOptions } from 'fflate'
 import { blockInlines, blocksToXhtml, textToParagraphBlocks } from './xhtmlWriter'
 import { buildOpf, OPF_PATH } from './opfWriter'
 import { buildTocEntries, buildNavDoc, buildNcx } from './navWriter'
-import { resolveSpec, type EpubSpec, type ResolvedChapter } from './model'
+import { resolveSpec, XHTML_TYPE, type EpubSpec, type ResolvedChapter } from './model'
+import { extractDocumentMetadata } from './documentMetadata'
+import { decodeText } from '../container'
 import { parseXhtmlBlocks } from '../xhtml'
 import { isExternalHref } from '../util'
 import type { Block } from '../types'
@@ -76,6 +78,23 @@ function chapterBytes(
   return strToU8(chapterXhtml(chapter, language, pretty, viewport, target))
 }
 
+/** What a chapter shows and links to, as archive paths or URLs. */
+function references(chapter: ResolvedChapter): { mediaHrefs: string[]; linkHrefs: string[] } {
+  const blocks = chapterBlocks(chapter)
+  if (blocks === null) {
+    const content = chapter.content as { xhtml: string } | { xhtmlBytes: Uint8Array }
+    if (chapter.mediaType !== XHTML_TYPE) return { mediaHrefs: [], linkHrefs: [] }
+    return extractDocumentMetadata('xhtml' in content ? content.xhtml : decodeText(content.xhtmlBytes), chapter.href)
+  }
+  const mediaHrefs: string[] = []
+  const linkHrefs: string[] = []
+  for (const inline of blockInlines(blocks)) {
+    if (inline.kind === 'image' && inline.src) mediaHrefs.push(inline.src)
+    if (inline.href) linkHrefs.push(inline.href)
+  }
+  return { mediaHrefs, linkHrefs }
+}
+
 // Hrefs keep `#`, `?` and `:` escaped (see decodeHrefPath); zip entry names
 // hold the characters themselves.
 function entryName(href: string): string {
@@ -93,20 +112,16 @@ export function writeEpub(input: EpubSpec): Uint8Array<ArrayBuffer> {
 
   // Block references that lead nowhere: readers show a broken image or a dead
   // link, and a chapter removed from a parsed book leaves both behind.
-  const resourceHrefs = new Set(spec.resources.map((r) => r.href))
-  const linkable = new Set([...resourceHrefs, ...spec.chapters.map((c) => c.href), spec.navHref])
-  for (const ch of spec.chapters) {
-    const dead = new Set<string>()
-    for (const inline of blockInlines(chapterBlocks(ch) ?? [])) {
-      const src = inline.kind === 'image' ? (inline.src ?? '') : ''
-      if (src !== '' && !isExternalHref(src) && !resourceHrefs.has(src)) {
-        spec.warn('resource', `image ${src} referenced by "${ch.title}" is not among resources`, ch.href)
-      }
-      const href = inline.href ?? ''
-      const path = href.split(/[?#]/u)[0]
-      if (path !== '' && !isExternalHref(href) && !linkable.has(path)) dead.add(path)
+  const linkable = new Set([...spec.resources, ...spec.chapters].map((item) => item.href).concat(spec.navHref))
+  const missing = (hrefs: string[]) =>
+    new Set(hrefs.filter((href) => !isExternalHref(href)).map((href) => href.split(/[?#]/u)[0]).filter((path) => path && !linkable.has(path)))
+  // reading every document again is only worth it when someone listens
+  for (const ch of input.options?.onWarning ? spec.chapters : []) {
+    const { mediaHrefs, linkHrefs } = references(ch)
+    for (const path of missing(mediaHrefs)) {
+      spec.warn('resource', `image ${path} referenced by "${ch.title}" is not among resources`, ch.href)
     }
-    for (const path of dead) {
+    for (const path of missing(linkHrefs)) {
       spec.warn('content', `"${ch.title}" links to ${path}, which is not in the book`, ch.href)
     }
   }

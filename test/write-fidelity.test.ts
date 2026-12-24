@@ -272,7 +272,7 @@ describe('bookToSpec relationship fidelity', () => {
     expect(warnings).toContainEqual(expect.stringContaining('base'))
   })
 
-  it('normalizes legacy XHTML instead of auto-copying it into an EPUB3 package', () => {
+  it('gives legacy XHTML an EPUB3 doctype in an EPUB3 package', () => {
     const legacy = XHTML.replace(
       '<!DOCTYPE html>',
       '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd">',
@@ -282,10 +282,13 @@ describe('bookToSpec relationship fidelity', () => {
     const spec = bookToSpec(book, {
       onWarning: (warning) => warnings.push(warning.message),
     })
-    expect(Array.isArray(spec.chapters[0].content)).toBe(true)
-    expect(warnings).toEqual([expect.stringContaining('semantic normalization drops')])
+    expect(warnings).toEqual([])
     const rewritten = parse(writeEpub(spec))
-    expect(rewritten.openTextResource('OEBPS/text/chapter.xhtml')).not.toContain('XHTML 1.1')
+    expect(rewritten.openTextResource('OEBPS/text/chapter.xhtml')).toBe(XHTML)
+
+    // the new doctype does not define the entities the old one did
+    const entities = sourceBook({ 'OEBPS/text/chapter.xhtml': legacy.replace('</body>', '<p>&nbsp;</p></body>') })
+    expect(Array.isArray(bookToSpec(entities).chapters[0].content)).toBe(true)
   })
 
   it('can deliberately omit manifest resources without an accidental relationship throw', () => {

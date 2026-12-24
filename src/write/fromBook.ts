@@ -5,9 +5,9 @@
 // normalizer: a cleaned, valid EPUB with the same content.
 import { contentTypeFromHref, isExternalHref } from '../util'
 import type { Book } from '../book'
+import { pageKind } from '../fallback'
 import { parseXhtmlBlocks } from '../xhtml'
-import { extractDocumentMetadata } from './documentMetadata'
-import { parseXmlLenient } from '../minidom'
+import { extractDocumentMetadata, isWellFormed, withHtml5Doctype } from './documentMetadata'
 import { isArchivePath, XHTML_TYPE } from './model'
 import { blockInlines } from './xhtmlWriter'
 import type { ManifestItem, MetaValue, SpineItem, TOCItem, Warning } from '../types'
@@ -34,9 +34,10 @@ function metaValue(value: MetaValue): WriteMetaValue {
     language: value.language || undefined,
     fileAs: value.fileAs || undefined,
     role: value.role || undefined,
+    otherRoles: value.otherRoles,
     type: value.scheme || undefined,
     displaySeq: value.displaySeq || undefined,
-    properties: extra(value.refinements, ['file-as', 'role', 'date-type', 'display-seq']),
+    properties: extra(value.refinements, ['file-as', 'role', 'date-type', 'dcterms:type', 'display-seq']),
   }
 }
 
@@ -45,7 +46,9 @@ function asUtf8(meta: DocumentMetaSpec): DocumentMetaSpec {
   if (meta.httpEquiv?.toLowerCase() === 'content-type') {
     return { ...meta, content: meta.content?.replace(/(charset\s?=\s?)(?!utf-8)[^;\s]+/i, '$1utf-8') }
   }
-  if (meta.attributes?.charset) return { ...meta, attributes: { ...meta.attributes, charset: 'utf-8' } }
+  if (meta.attributes?.charset && !/^utf-8$/i.test(meta.attributes.charset)) {
+    return { ...meta, attributes: { ...meta.attributes, charset: 'utf-8' } }
+  }
   return meta
 }
 
@@ -71,14 +74,12 @@ export interface BookToSpecOptions {
    */
   includeResources?: boolean
   /**
-   * Keep each complete source XHTML/HTML document instead of normalizing it
-   * through the Block model. Use this for surgical EPUB transforms that must
-   * retain markup Spine does not model (MathML, inline SVG, media, scripts,
-   * publisher-specific head metadata). True preserves every document; false
-   * normalizes every document. By default Spine preserves EPUB3-compatible
-   * documents with unmodeled features and normalizes documents the Block
-   * model can retain. Legacy XHTML is normalized so it remains valid in the
-   * generated EPUB3 package.
+   * Keep source documents instead of rebuilding them from blocks, which hold
+   * the text and structure but not every wrapper, picture size, or inline
+   * style. By default each sound document is kept, so the book looks the same
+   * (an XHTML 1 doctype in an EPUB3 book is updated), and only broken markup is
+   * rebuilt. True keeps broken documents too; false rebuilds all of them, for
+   * editing `chapter.content` as blocks or changing the EPUB version.
    */
   preserveDocumentXhtml?: boolean
   /** Reports deliberate drops such as invalidated digital signatures. */
@@ -122,6 +123,7 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
       name: c.value,
       fileAs: c.fileAs || undefined,
       role: c.role || undefined,
+      otherRoles: c.otherRoles,
       language: c.language || undefined,
       displaySeq: c.displaySeq || undefined,
       properties: extra(c.refinements, ['file-as', 'role', 'display-seq']),
@@ -136,6 +138,11 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
 
   const report = (code: Warning['code'], message: string, path: string) =>
     opts?.onWarning?.({ code, message, path })
+
+  const otherPackages = book.entryNames().filter((name) => /\.opf$/i.test(name) && name !== book.rootfilePath)
+  if (book.rootfilePath && otherPackages.length > 0) {
+    report('container', `only the version of the book in ${book.rootfilePath} is kept; dropped ${otherPackages.join(', ')}`, book.rootfilePath)
+  }
 
   // The writer accepts one entry per path; a repeated itemref reads twice.
   const spine: SpineItem[] = []
@@ -204,7 +211,7 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
     return true
   }
   const relationship = (href: string | undefined, kind: string, from: string): string | undefined => {
-    if (href === undefined || packaged.has(href)) return href
+    if (href === undefined || packaged.has(href) || (href === navHref && !epub2)) return href
     // omitting resources omits their relationships on purpose
     if (includeResources) report('resource', `${kind} ${href} of ${from} is not in the archive; dropped`, from)
     return undefined
@@ -234,13 +241,14 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
       linear: item.linear,
       excludeFromToc: true, // the real TOC is supplied explicitly below
     }
-    // An image or SVG page is not a document the Block model could describe.
-    const mediaType = manifestItem?.mediaType.toLowerCase() ?? ''
-    const mediaBytes = /^(?:image|audio|video)\//.test(mediaType) ? book.openResource(item.href) : undefined
+    // An image, SVG or foreign page is not a document the Block model could describe.
+    const mediaType = (manifestItem?.mediaType || contentTypeFromHref(item.href)).toLowerCase()
+    const isMedia = mediaType.startsWith('image/svg') || pageKind(item.href, manifestItem, () => book.openTextResource(item.href)) !== 'document'
+    const mediaBytes = isMedia ? book.openResource(item.href) : undefined
     if (mediaBytes) {
       return {
         ...common,
-        mediaType,
+        mediaType: mediaType || 'application/octet-stream',
         content: { xhtmlBytes: mediaBytes },
         manifestProperties: manifestItem?.properties,
       }
@@ -248,7 +256,7 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
 
     const document = book.openTextResource(item.href)
     const documentMetadata = extractDocumentMetadata(document ?? '', item.href)
-    const unmodeledProperties = new Set(['mathml', 'scripted', 'svg'])
+    const unmodeledProperties = new Set(['mathml', 'scripted', 'svg', 'switch'])
     // the generated nav document is the only one that may claim `nav`
     const properties = manifestItem?.properties.filter((property) => property !== 'nav')
     const unmodeled = [
@@ -260,14 +268,15 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
     const declared = Object.entries({ svg: 'svg', math: 'mathml' })
       .filter(([tag]) => documentMetadata.unmodeledFeatures.includes(tag))
       .map(([, property]) => property)
-    // Legacy XHTML is invalid in EPUB3 but at home in EPUB2, where a cover is
-    // often one inline SVG. Broken markup is still better normalized.
-    const portable =
-      !documentMetadata.legacyXhtml ||
-      (epub2 && document !== undefined && parseXmlLenient(document).errors.length === 0)
+    // An XHTML 1 doctype is at home in EPUB2, where it also defines `&nbsp;`
+    // and the like, but invalid in EPUB3.
+    const legacy = documentMetadata.legacyXhtml
+    const sound = document !== undefined && isWellFormed(document, legacy && epub2)
+    // Without its resources a document is better rebuilt than left with links
+    // to them, if blocks can hold it.
     const preserveDocument =
-      opts?.preserveDocumentXhtml === true ||
-      (opts?.preserveDocumentXhtml === undefined && uniqueUnmodeled.length > 0 && portable)
+      opts?.preserveDocumentXhtml ?? (sound && (includeResources || uniqueUnmodeled.length > 0))
+    const updated = preserveDocument && sound && legacy && !epub2 && opts?.preserveDocumentXhtml === undefined
     if (!preserveDocument && uniqueUnmodeled.length > 0) {
       const warning: Warning = {
         code: 'content',
@@ -284,16 +293,21 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
         : document !== undefined
           ? parseXhtmlBlocks(document, { baseHref: item.href, blockAttributes: true })
           : book.blocksByHref(item.href)
+    // An id on <html> or <body> is written there; the parser also gave it to
+    // the first block.
+    const written = new Set([documentMetadata.htmlAttributes.id, documentMetadata.bodyAttributes.id])
+    for (const block of blocks) block.anchors = block.anchors?.filter((id) => !written.has(id))
     for (const inline of blockInlines(blocks)) {
       // a missing image is reported by writeEpub
       if (inline.kind === 'image' && inline.src && !isExternalHref(inline.src)) included(inline.src, item.href)
     }
+    if (raw) for (const href of documentMetadata.mediaHrefs) if (!isExternalHref(href)) included(href, item.href)
     const droppedLinks = new Set<string>()
     const keepLink = (href: string): boolean => {
       if (isExternalHref(href) || href.startsWith('#') || included(href, item.href)) return true
-      if (includeResources && !raw && !droppedLinks.has(href)) {
+      if (includeResources && !droppedLinks.has(href)) {
         droppedLinks.add(href)
-        report('resource', `${item.href} links ${href}, which is not in the archive; dropped`, item.href)
+        report('resource', `${item.href} links ${href}, which is not in the archive${raw ? '' : '; dropped'}`, item.href)
       }
       return false
     }
@@ -301,7 +315,7 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
       ...common,
       // states that an extension such as .xml is deliberate
       mediaType: /\.x?html?$/i.test(item.href) ? undefined : XHTML_TYPE,
-      content: raw ? { xhtmlBytes: raw } : blocks,
+      content: updated ? { xhtml: withHtml5Doctype(document) } : raw ? { xhtmlBytes: raw } : blocks,
       language: documentMetadata.language,
       dir: documentMetadata.dir,
       epubPrefix: documentMetadata.epubPrefix,
@@ -343,7 +357,7 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
       titles: titles.length > 0 ? titles : undefined,
       authors: people(meta.creators),
       contributors: people(meta.contributors),
-      language: meta.language || undefined,
+      language: meta.language || 'und', // the source does not say, and it need not be English
       languages: meta.languages.length > 0 ? [...meta.languages] : undefined,
       identifiers: identifiers.length > 0 ? identifiers : undefined,
       publisher: meta.publisher || undefined,
@@ -372,6 +386,7 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
           : undefined,
       links: links.length > 0 ? links : undefined,
       pageProgression: book.pageProgression === 'default' ? undefined : book.pageProgression,
+      namedMeta: meta.namedMeta.length > 0 ? meta.namedMeta.map((m) => ({ ...m })) : undefined,
       properties: Object.keys(meta.properties).length > 0
         ? Object.fromEntries(Object.entries(meta.properties).map(([key, list]) => [key, [...list]]))
         : undefined,
@@ -380,7 +395,12 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
     resources,
     cover: coverHref ? { href: coverHref } : undefined,
     toc,
-    landmarks: tocEntries(book.landmarks),
+    // Landmarks are kept in the contents page. A landmark for that page itself,
+    // as in the guide of Sigil's books, is an error unless it is also in the spine.
+    landmarks: tocEntries(book.landmarks).filter(({ href }) => {
+      const path = href.split('#')[0]
+      return path !== navHref || packaged.has(path)
+    }),
     pageList: tocEntries(book.pageList),
     navHref,
     packagePrefix: book.packagePrefix || undefined,
