@@ -449,8 +449,9 @@ A spine item that is not a document (a picture, SVG, or other type) is kept as
 
 By default every sound document is kept byte for byte, so the book looks the
 same after a metadata or cover change. Only documents that readers would refuse
-(not well-formed XML) are rebuilt from blocks. An XHTML 1 doctype in an EPUB3
-book is the one edit made to a sound document: it becomes `<!DOCTYPE html>`.
+(not well-formed XML) are rebuilt from blocks. Two edits are made to a sound
+document: an XHTML 1 doctype in an EPUB3 book becomes `<!DOCTYPE html>`, and a
+page in an older encoding becomes UTF-8, as EPUB requires.
 With `includeResources: false`, documents are rebuilt where blocks can hold them,
 so that they do not point at files left out on purpose.
 
@@ -488,7 +489,8 @@ layers.
 book shows the new one too. The file keeps its name, even if that says `.png` and
 the new picture is a JPEG: readers go by the type in the manifest, though
 EPUBCheck gives a warning. A `resource` warning reports the replacement. With an `href` of your own the old picture stays
-in the book.
+in the book. The place is `spec.coverHref`; without one, a cover goes to
+`images/cover.<ext>` and replaces a picture there.
 
 Writer errors use `SpineError` codes `invalid_spec`, `duplicate_href`,
 and `unresolved_reference`. Non-fatal resource issues are reported through

@@ -33,6 +33,20 @@ describe('pages in an older encoding', () => {
     expect(decodeText(join('<?xml version="1.0" encoding="utf-8"?><p>', [0xe9], '</p>'))).toContain('\ufffd')
   })
 
+  it('keeps UTF-8 that has a flaw or a real U+FFFD, whatever it names', () => {
+    const utf8 = (s: string) => [...new TextEncoder().encode(s)]
+    const head = '<?xml version="1.0" encoding="iso-8859-1"?><p>'
+    expect(decodeText(join(head, utf8('Привет café \ufffd naïve'), '</p>'))).toContain('Привет café \ufffd naïve')
+    expect(decodeText(join(head, utf8('Привет '), [0xe9], '</p>'))).toContain('Привет \ufffd')
+    expect(decodeText(join(head, 'caf', [0xe9], '</p>'))).toContain('café')
+  })
+
+  it('changes the name in the right place after letters that grow when lowercased', () => {
+    const page = `<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd">\n<html xmlns="http://www.w3.org/1999/xhtml"><head><title>İçindekiler</title><meta name="description" content="On the charset=latin1 problem"/><meta http-equiv="Content-Type" content="text/html; charset=UTF-8"/></head><body><p>x</p></body></html>`
+    const out = parse(writeEpub(bookToSpec(parse(epub(new TextEncoder().encode(page)))))).openTextResource('OEBPS/c.xhtml')
+    expect(out).toBe(page.replace(/<!DOCTYPE[^>]*>/, '<!DOCTYPE html>').replace('charset=UTF-8', 'charset=utf-8'))
+  })
+
   it('keeps a page that names an older encoding but does not use it', () => {
     const page = ascii(`${HTML}<meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1"/></head><body><p>plain</p></body></html>`)
     expect(parse(writeEpub(bookToSpec(parse(epub(page))))).openResource('OEBPS/c.xhtml')).toEqual(page)

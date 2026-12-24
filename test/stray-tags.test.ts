@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest'
-import { blocksToText, parseXhtmlBlocks } from '../src/index'
+import { blocksToText, parse, parseXhtmlBlocks } from '../src/index'
 import { escapeWords } from '../src/strayTags'
 import { blocksToXhtml } from '../src/write'
+import { CONTAINER_XML, makeZip } from './helpers'
 
 const read = (html: string) => blocksToText(parseXhtmlBlocks(`<html><body>${html}</body></html>`))
 
@@ -25,6 +26,32 @@ describe('words in angle brackets', () => {
     ]) expect([html, escapeWords(html)]).toEqual([html, html])
   })
 
+  it('leaves elements alone whose attributes are empty or that end', () => {
+    for (const html of ['<p>a<Pagebreak/>b</p>', '<p>a<SPACER>b</p>', '<p><widget hidden="">x</widget></p>', '<p><anchor id=""/>x</p>', '<p><custom xmlns="">x</custom></p>', '<p><my-widget hidden>x</my-widget></p>']) {
+      expect([html, escapeWords(html)]).toEqual([html, html])
+    }
+    expect(read('<p>the <Half-Elf Warrior> left</p>')).toBe('the <Half-Elf Warrior> left')
+  })
+
+  it('does not break the tags around them', () => {
+    expect(read('<p><Level Up></p><p><span title="see <Foo">text</span> after</p>')).toBe('<Level Up>\n\ntext after')
+    expect(read('<p><Level Up></p><p><img src="a.jpg" alt="a<b" title=""/>caption</p>')).toBe('<Level Up>\n\na<bcaption')
+    expect(escapeWords('<p><Level Up></p><xmp>a <Foo Bar> b</xmp><!-- <Foo Bar> --><script>a <b c> d</script>')).toBe('<p>&lt;Level Up&gt;</p><xmp>a <Foo Bar> b</xmp><!-- <Foo Bar> --><script>a <b c> d</script>')
+  })
+
+  it('keeps them in the contents list as well', () => {
+    const page = (body: string) => `<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>P</title></head><body>${body}</body></html>`
+    const book = parse(makeZip({
+      mimetype: 'application/epub+zip',
+      'META-INF/container.xml': CONTAINER_XML,
+      'OEBPS/content.opf': '<package xmlns="http://www.idpf.org/2007/opf" xmlns:dc="http://purl.org/dc/elements/1.1/" version="3.0" unique-identifier="u"><metadata><dc:title>T</dc:title><dc:identifier id="u">x</dc:identifier><dc:language>en</dc:language></metadata><manifest><item id="n" href="n.xhtml" media-type="application/xhtml+xml" properties="nav"/><item id="c" href="c.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="c"/></spine></package>',
+      'OEBPS/n.xhtml': page('<nav epub:type="toc"><ol><li><a href="c.xhtml">Chapter 1 <Level Up></a></li></ol></nav>'),
+      'OEBPS/c.xhtml': page('<h1>Chapter 1 <Level Up></h1>'),
+    }))
+    expect(book.toc[0].label).toBe('Chapter 1 <Level Up>')
+    expect(book.chapters()[0]).toMatchObject({ title: 'Chapter 1 <Level Up>', text: 'Chapter 1 <Level Up>' })
+  })
+
   it('goes on after a formula', () => {
     expect(read('<p><math><mi>x</mi></math> and <Level Up></p>')).toBe('x and <Level Up>')
   })
@@ -36,7 +63,7 @@ describe('words in angle brackets', () => {
 
   it('stays linear', () => {
     const start = performance.now()
-    for (const evil of ['<a b '.repeat(100_000), '<x y>'.repeat(100_000), `<x ${'a="" '.repeat(100_000)}>`, `<x ${' '.repeat(200_000)}`, `<x ${'='.repeat(200_000)}>`, '<Xy>'.repeat(50_000) + '</Q>'.repeat(50_000)]) {
+    for (const evil of ['<a b '.repeat(100_000), '<x y>'.repeat(100_000), `<x ${'a="" '.repeat(100_000)}>`, `<x ${' '.repeat(200_000)}`, `<x ${'='.repeat(200_000)}>`, '<Xy>'.repeat(50_000) + '</Q>'.repeat(50_000), '<title>'.repeat(50_000), '<a b="'.repeat(50_000), '<math>'.repeat(50_000), '<!--'.repeat(50_000)]) {
       parseXhtmlBlocks(evil)
       escapeWords(evil)
     }

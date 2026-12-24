@@ -224,6 +224,8 @@ export interface EpubSpec {
     resources?: ResourceSpec[];
     cover?: CoverSpec;
 
+    coverHref?: string;
+
     toc?: TocEntrySpec[];
     landmarks?: TocEntrySpec[];
     pageList?: TocEntrySpec[];
