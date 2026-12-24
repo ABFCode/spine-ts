@@ -19,14 +19,8 @@ Tested on 670 store-bought and converted books and 21 web novels.
 
 - Words in angle brackets, such as `<Glory of Heaven>`, are read as text. They were
   taken for unknown elements and dropped: 41,000 characters in 7 of 1,170 books.
-
-### Fixed
-
 - `spec.cover = { bytes }` on a book read with `bookToSpec` also changes the cover page
   inside the book. It kept showing the old picture, which nearly every book has there.
-
-### Fixed
-
 - A page in an older encoding, such as Windows-1251 or Shift_JIS, is read in the
   encoding it names, and becomes UTF-8 when the book is rewritten. Its letters came
   out as `�`.

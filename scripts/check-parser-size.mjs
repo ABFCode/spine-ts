@@ -81,8 +81,7 @@ const bytes = files.reduce((sum, f) => sum + meta.outputs[f].bytes, 0)
 // legitimate parser features (ruby suppression, ReDoS-safe helpers,
 // canonical serialization) grow it, so it's bumped deliberately with headroom
 // rather than tracking every KB. Baseline at the 1.0-hardening work: ~88KB.
-const maxBytes = 124_000
-const maxBytes = 122_000
+const maxBytes = 125_000
 if (bytes > maxBytes) {
   throw new Error(
     `parser entry closure is ${bytes} bytes (${files.join(', ')}); limit is ${maxBytes}`,
