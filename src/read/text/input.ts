@@ -4,6 +4,7 @@
 // and BOM cleanup. See docs/PLAN-text-ingestion.md §3.5.
 import { decodeText, decodeUtf16 } from '../../container'
 import { SpineError, ErrEmptyInput } from '../../errors'
+import { stripIllegalXml } from '../../write/escape'
 import type { WarningCode } from '../../types'
 
 /** One document, or an ordered list of named parts (the multi-file case). */
@@ -18,8 +19,9 @@ export interface TextPart {
 
 export interface DecodeOptions {
   /** Decode label for Uint8Array input (e.g. 'gb18030', 'shift-jis',
-   *  'windows-1251'), resolved via the platform TextDecoder. BOM + UTF-8 and
-   *  UTF-16 LE/BE are handled in-tree with no option needed. */
+   *  'windows-1251'), resolved via the platform TextDecoder. A byte-order mark
+   *  in the file wins over the label. BOM + UTF-8 and UTF-16 LE/BE are handled
+   *  in-tree with no option needed. */
   encoding?: string
   /** Caller-supplied decoder for platforms whose TextDecoder lacks the
    *  encoding (Hermes, some edge runtimes) or for exotic charsets. Takes
@@ -51,7 +53,25 @@ function hasUtf16Bom(b: Uint8Array): boolean {
   return b.length >= 2 && ((b[0] === 0xff && b[1] === 0xfe) || (b[0] === 0xfe && b[1] === 0xff))
 }
 
+const hasUtf8Bom = (b: Uint8Array): boolean => b[0] === 0xef && b[1] === 0xbb && b[2] === 0xbf
+
+/** Decode, and say so when the result shows the encoding was not right. */
 function decodeBytes(bytes: Uint8Array, opts: DecodeOptions, path: string, warn: Warn): string {
+  const text = decodeRaw(bytes, opts, path, warn)
+  const lost = text.split('\ufffd').length - 1
+  const nuls = text.split('\0').length - 1
+  if (lost + nuls > 0) {
+    warn(
+      'lossy_decoding',
+      `${lost + nuls} character(s) did not decode as ${opts.encoding ?? 'UTF-8'}; ` +
+        `${nuls > lost ? 'the file looks like UTF-16 without a byte-order mark' : 'the file may use another encoding'} (see the encoding option)`,
+      path,
+    )
+  }
+  return text
+}
+
+function decodeRaw(bytes: Uint8Array, opts: DecodeOptions, path: string, warn: Warn): string {
   if (opts.decode) return opts.decode(bytes, opts.encoding)
   const label = opts.encoding?.trim().toLowerCase() ?? ''
   const isUtf16Label = UTF16LE_LABELS.has(label) || UTF16BE_LABELS.has(label)
@@ -60,9 +80,10 @@ function decodeBytes(bytes: Uint8Array, opts: DecodeOptions, path: string, warn:
   if ((isUtf16Label || hasUtf16Bom(bytes)) && bytes.length % 2 !== 0) {
     warn('truncated_utf16', 'odd byte length; the trailing byte was dropped', path)
   }
+  // The file's own mark beats a label, which often covers a whole batch.
+  if (hasUtf16Bom(bytes) || hasUtf8Bom(bytes)) return decodeText(bytes)
   if (isUtf16Label) {
-    // In-tree, TextDecoder-free: a BOM (either endianness) wins, else the label decides.
-    if (hasUtf16Bom(bytes)) return decodeText(bytes)
+    // In-tree, TextDecoder-free
     return decodeUtf16(bytes, UTF16LE_LABELS.has(label), 0)
   }
   if (label === '' || UTF8_LABELS.has(label)) return decodeText(bytes)
@@ -86,10 +107,12 @@ function decodeBytes(bytes: Uint8Array, opts: DecodeOptions, path: string, warn:
 }
 
 /** Strip a leading BOM (survives fs reads of UTF-8 strings and caller-supplied
- *  decoders) and normalize \r\n / lone \r to \n. LF-only input (the common
- *  case) returns the same string — no scan-and-copy for nothing. */
+ *  decoders) and characters no EPUB can hold (a DOS file's closing Ctrl-Z), and
+ *  normalize \r\n / lone \r to \n. Clean LF-only input (the common case)
+ *  returns the same string — no scan-and-copy for nothing. */
 export function normalizeText(text: string): string {
   if (text.charCodeAt(0) === 0xfeff) text = text.slice(1)
+  text = stripIllegalXml(text)
   if (text.indexOf('\r') === -1) return text
   return text.replace(/\r\n?/g, '\n')
 }

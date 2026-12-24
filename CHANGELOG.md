@@ -71,6 +71,23 @@ Hostile and damaged files:
 - Deeply nested metadata and tables no longer overflow the stack, and stray end
   tags no longer take quadratic time.
 
+Text import:
+
+- `# # #` scene breaks are no longer chapters, or the book's title.
+- Page numbers and other over-common patterns are rejected across all the files
+  of a book, not file by file. One heading opening each file is now recognized.
+- `# Chapter 1` stays a chapter instead of becoming the book title.
+- Filenames are not URLs: `Novel #1.txt`, `Re:Zero.txt`, and `Mr. Smith` keep
+  their whole title.
+- A byte-order mark wins over the `encoding` option, and undecodable characters
+  raise the new `lossy_decoding` warning.
+- `stripBoilerplate` keeps every book of a joined Project Gutenberg file; all but
+  the first were removed.
+- A custom rule rejected by its own bounds no longer keeps the built-in rules
+  from matching its lines, rules sharing a name are counted apart, and a sticky
+  pattern stays anchored.
+- A file holding only a title no longer throws.
+
 ### Added
 
 - `Book.uniqueIdentifier`, `TOCItem.epubType`, `EpubSpec.navHref`, and

@@ -2,12 +2,11 @@
 // splitting engine (split.ts + rules.ts, docs/PLAN §3); this file owns mode
 // dispatch, title derivation, and assembling the writer spec.
 import { SpineError, ErrEmptyInput } from '../../errors'
-import { titleFromFilename } from '../../chapters'
 import type { Warning, Block } from '../../types'
 import type { ChapterContent, ChapterSpec, EpubSpec, WriteMetadata, WriteOptions } from '../../write/model'
 import { normalizeInput, type NormalizedPart, type TextInput, type Warn } from './input'
-import { splitByRules, splitByBlankRuns, type Segment } from './split'
-import { BUILTIN_RULES, MD_HEADING_RULE, type HeadingRule } from './rules'
+import { splitPartsByRules, splitByBlankRuns, type Segment } from './split'
+import { announcesChapter, BUILTIN_RULES, MD_HEADING_RULE, type HeadingRule } from './rules'
 import { textToBlocks, type LineBreaks } from './paragraphs'
 import { stripGutenberg } from './boilerplate'
 
@@ -62,21 +61,32 @@ function resolveMode(mode: ChapterMode | undefined): ChapterMode {
   throw new SpineError('invalid_input', 'chapters mode must be a known string or { match: RegExp }')
 }
 
-/** Split one normalized part into chapter segments per the resolved mode. */
-function splitPart(part: NormalizedPart, mode: ChapterMode, opts: TextIngestOptions, warn: Warn): Segment[] {
+/** 'dir/my_novel-01.txt' → 'my novel 01'. The name is a filename, not a URL:
+ *  '#', ':' and '?' are ordinary characters, and only an extension of a text
+ *  file is one ('Mr. Smith' has none). */
+function titleFromPartName(name: string): string {
+  return name
+    .slice(Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\')) + 1)
+    .replace(/\.(?:txt|text|md|mdown|markdown|asc)$/i, '')
+    .replace(/[-_\s]+/g, ' ')
+    .trim()
+}
+
+/** Split the normalized parts into chapter segments per the resolved mode. */
+function splitParts(parts: NormalizedPart[], mode: ChapterMode, opts: TextIngestOptions, warn: Warn): Segment[][] {
   if (typeof mode === 'object') {
-    return splitByRules(part.text, [{ name: 'custom', match: mode.match }], warn, part.name)
+    return splitPartsByRules(parts, [{ name: 'custom', match: mode.match }], warn)
   }
   switch (mode) {
     case 'heuristic':
-      return splitByRules(part.text, opts.rules ? [...opts.rules, ...BUILTIN_RULES] : BUILTIN_RULES, warn, part.name)
+      return splitPartsByRules(parts, opts.rules ? [...opts.rules, ...BUILTIN_RULES] : BUILTIN_RULES, warn)
     case 'headings':
       // caller rules run first in every mode — one contract, no per-mode quirk
-      return splitByRules(part.text, [...(opts.rules ?? []), MD_HEADING_RULE], warn, part.name)
+      return splitPartsByRules(parts, [...(opts.rules ?? []), MD_HEADING_RULE], warn)
     case 'blank-runs':
-      return splitByBlankRuns(part.text, opts.blankRunSize ?? 4, warn, part.name)
-    default: // 'per-part' and 'none': one segment, whole part
-      return [{ title: '', text: part.text }]
+      return parts.map((part) => splitByBlankRuns(part.text, opts.blankRunSize ?? 4, warn, part.name))
+    default: // 'per-part': one segment, whole part
+      return parts.map((part) => [{ title: '', text: part.text }])
   }
 }
 
@@ -88,7 +98,7 @@ function segmentContent(seg: Segment, lineBreaks: LineBreaks): ChapterContent {
   if (!seg.title) {
     return lineBreaks === 'preserve' ? textToBlocks(seg.text, lineBreaks) : { text: seg.text }
   }
-  const level = Math.min(6, Math.max(1, seg.level ?? 1))
+  const level = Math.min(6, Math.max(1, Math.trunc(seg.level ?? 1) || 1))
   const heading: Block = { kind: 'heading', level, inlines: [{ kind: 'text', text: seg.title }], anchors: [] }
   return [heading, ...textToBlocks(seg.text, lineBreaks)]
 }
@@ -141,10 +151,9 @@ export function textToSpec(input: TextInput, opts: TextIngestOptions = {}): Epub
   const partSegments =
     mode === 'none'
       ? []
-      : cleaned.map((part) => ({
-          part,
-          partTitle: part.name ? titleFromFilename(part.name) : '',
-          segments: splitPart(part, mode, opts, warn),
+      : splitParts(cleaned, mode, opts, warn).map((segments, i) => ({
+          partTitle: titleFromPartName(cleaned[i].name),
+          segments,
         }))
 
   // Title precedence: explicit > authored md '#' H1 (the author's own title
@@ -153,21 +162,17 @@ export function textToSpec(input: TextInput, opts: TextIngestOptions = {}): Epub
   let consumed: Segment | undefined
   if (!title) {
     // Only the book's FIRST titled segment is a title candidate, and only
-    // when it's an authored markdown H1 — a detected 'Chapter 1' line is a
-    // chapter, not a title.
-    for (const ps of partSegments) {
-      const first = ps.segments.find((s) => s.title)
-      if (!first) continue
-      if (first.rule === 'md-heading' && (first.level ?? 1) === 1) {
-        title = first.title
-        consumed = first
-        warn('title_derived', `book title taken from the opening heading: "${title}"`)
-      }
-      break
+    // when it's an authored markdown H1 that names the book: a detected
+    // 'Chapter 1' line is a chapter, and so is an authored '# Chapter 1'.
+    const first = partSegments.flatMap((ps) => ps.segments).find((s) => s.title)
+    if (first?.rule === 'md-heading' && (first.level ?? 1) === 1 && !announcesChapter(first.title)) {
+      consumed = first
+      title = first.title
+      warn('title_derived', `book title taken from the opening heading: "${title}"`)
     }
   }
   if (!title) {
-    title = cleaned.length === 1 && cleaned[0].name ? titleFromFilename(cleaned[0].name) : ''
+    title = cleaned.length === 1 ? titleFromPartName(cleaned[0].name) : ''
     // every title decision is observable, the filename path included
     if (title) warn('title_derived', `book title taken from the filename: "${title}"`, cleaned[0].name)
   }
@@ -179,7 +184,8 @@ export function textToSpec(input: TextInput, opts: TextIngestOptions = {}): Epub
   // The heading that became the book title must not also surface as a
   // duplicate chapter heading: a bodiless title line disappears entirely, a
   // title line with following prose demotes to an untitled title page.
-  if (consumed) {
+  // (Unless it is all there is: a book needs a chapter.)
+  if (consumed && partSegments.some((ps) => ps.segments.some((s) => s !== consumed || /\S/.test(s.text)))) {
     for (const ps of partSegments) {
       const idx = ps.segments.indexOf(consumed)
       if (idx === -1) continue

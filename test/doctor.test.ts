@@ -6,7 +6,8 @@ import { describe, expect, it } from 'vitest'
 import { findChromium } from '../scripts/runtime-discovery.mjs'
 
 describe('development environment doctor', () => {
-  it('passes required checks and reports every optional runtime', () => {
+  // spawns each tool to read its version, which is slow on a busy machine
+  it('passes required checks and reports every optional runtime', { timeout: 30000 }, () => {
     const output = execFileSync(process.execPath, [resolve('scripts/doctor.mjs')], {
       cwd: resolve('.'),
       env: { ...process.env, TMPDIR: '/tmp' },

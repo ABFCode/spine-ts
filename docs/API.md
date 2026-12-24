@@ -488,7 +488,9 @@ BOM'd UTF-8/UTF-16 and explicit `utf-16le`/`utf-16be` labels — no
 `TextDecoder` required; named legacy charsets (`gb18030`, `shift-jis`,
 `windows-1251`, ...) go through the platform `TextDecoder` via
 `options.encoding`, with `options.decode` as the escape valve for runtimes
-without one. There is deliberately no charset guessing.
+without one. A byte-order mark in the file wins over the label. There is
+deliberately no charset guessing: when bytes do not decode cleanly, a
+`lossy_decoding` warning says so and how many characters were lost.
 
 ### Chapter detection
 
@@ -499,8 +501,10 @@ without one. There is deliberately no charset guessing.
   `Chapter Twenty-Two`, `Part`/`Book`/`Volume`, `Prologue`/`Epilogue`-style
   front/back matter, CJK `第一章`/`第十二回`/`第三卷`, isolated bare numbers,
   and consistent ALL-CAPS lines. Weak patterns carry isolation and
-  document-consistency guards; the bias is under-splitting — a marker-less
-  wall stays one chapter, never invented structure.
+  consistency guards; the bias is under-splitting — a marker-less wall stays
+  one chapter, never invented structure. With several parts, a pattern is too
+  common to be a heading (page numbers, a play's speakers) if it is so across
+  all of them, and common enough if it recurs within a part or opens several.
 - `'headings'` — markdown headings (plus your `rules`) only.
 - `'blank-runs'` — split on runs of `blankRunSize`+ blank lines.
 - `'per-part'` — one chapter per input part.
@@ -518,15 +522,17 @@ block (markdown `##` keeps its level); custom rules are supplied via
 ### Titles, paragraphs, boilerplate
 
 The book title resolves explicit `metadata.title` → an authored markdown
-`#` H1 opening the book (which then never re-surfaces as a duplicate
+`#` H1 that names the book (which then never re-surfaces as a duplicate
 chapter heading) → the sole part's filename → `'Untitled'`, warning on
-derivation or defaulting.
+derivation or defaulting. A heading that announces a chapter (`# Chapter 1`,
+`# Prologue`) is never the title.
 
 `options.lineBreaks` controls paragraphs: `'space'` (default) rejoins
 hard-wrapped lines; `'preserve'` keeps line breaks as `<br/>` — for poetry
 and verse. `options.stripBoilerplate` removes Project Gutenberg
-START/END sentinel boilerplate (opt-in, warned per removed span, and it
-refuses to classify a whole body as license text).
+START/END sentinel boilerplate (opt-in, warned per removed span, once per book
+in a file that joins several, and it refuses to classify a whole body as
+license text).
 
 Ingested books pass epubcheck warning-free and are covered by a dedicated
 two-layer golden corpus (`test/fixtures-text/`). For a complete file-based
