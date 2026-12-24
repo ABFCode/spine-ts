@@ -7,7 +7,7 @@ import { textToBook } from '../src/read/text'
 const PROSE = 'The road went on over the hill and nobody spoke of what had happened there. '
 const body = (length = 1600) => PROSE.repeat(Math.ceil(length / PROSE.length)).trim()
 const range = (n: number) => Array.from({ length: n }, (_, i) => i + 1)
-const found = (text: string) => findChapters(text).filter((c) => c.include).map((c) => c.title)
+const found = (text: string | { name: string; text: string }[]) => findChapters(text).filter((c) => c.include).map((c) => c.title)
 const chapters = (extra: string) => range(6).map((i) => `Chapter ${i}\n\n${body()}`).join('\n\n') + `\n\n${extra}\n\n${body()}`
 
 describe('text import', () => {
@@ -114,5 +114,39 @@ describe('text import', () => {
     const parts = range(4).map((i) => ({ name: `${i}.txt`, text: `Moon Inn (${i})화\nTranslated by Kim\nChapter ${i} - Guest\n\n${body()}` }))
     const spec = textToSpec(parts, { metadata: { title: 'T' } })
     expect(JSON.stringify(spec.chapters).match(/Translated by Kim/g)).toHaveLength(4)
+  })
+
+  it('joins wrapped lines beside wider ones', () => {
+    const wrap = (width: number, lines: number) => Array.from({ length: lines }, (_, i) => 'x'.repeat(i === lines - 1 ? 20 : width - (i % 7))).join('\n')
+    const narrow = Array.from({ length: 30 }, () => wrap(72, 20))
+    const wide = Array.from({ length: 4 }, () => wrap(108, 20))
+    expect(paragraphs([...narrow, ...wide].join('\n\n'))).toEqual([34])
+    expect(paragraphs([...narrow.map(() => wrap(38, 40)), ...wide].join('\n\n'))).toEqual([34])
+    const scene = Array.from({ length: 40 }, (_, i) => (i % 2 ? 'HE. No.' : 'SHE. Will you come in?')).join('\n')
+    expect(paragraphs([wrap(50, 40), scene, wrap(50, 40), wrap(50, 40)].join('\n\n'))).toEqual([4])
+  })
+
+  it('keeps paragraphs per line in every mode', () => {
+    const text = Array.from({ length: 30 }, (_, i) => `He opened door ${i}.`).join('\n')
+    for (const chapters of ['none', 'per-part', 'blank-runs', 'heuristic'] as const) {
+      const [{ content }] = textToSpec(text, { chapters, metadata: { title: 'T' } }).chapters
+      expect((content as { text: string }).text.split('\n\n')).toHaveLength(30)
+    }
+  })
+
+  it('takes no scene divider with chapters behind it for code', () => {
+    for (const divider of ['~~~ Meanwhile', '```']) {
+      const text = [1, 2, 3, 4, 5].map((i) => `Chapter ${i}\nHe went home. It rained.${i === 1 ? `\n${divider}\nMore.` : i === 3 ? `\n${divider.slice(0, 3)}\nMore.` : ''}`).join('\n')
+      expect(found(text)).toHaveLength(5)
+    }
+  })
+
+  it('keeps short titles that ask, shout, or say that something is over', () => {
+    for (const titles of [
+      ['Chapter 1 The Gate', 'Chapter 2 what now?', 'Chapter 3 A Friend', 'Chapter 4 The Road', 'Chapter 5 no way out!', 'Chapter 6 Home'],
+      ['Chapter 1 Over', 'Chapter 2 Under', 'Chapter 3 Ends', 'Chapter 4 Begins', 'Chapter 5 End'],
+    ]) expect(found(titles.map((t) => `${t}\n\n${body()}`).join('\n\n'))).toEqual(titles)
+    const files = range(7).map((i) => ({ name: `${i}.txt`, text: `Chapter ${i}\n\nChapter ${i}: The Gate\n\n${body()}` }))
+    expect(found(files)).toEqual(range(7).map((i) => `Chapter ${i}: The Gate`))
   })
 })

@@ -3,6 +3,7 @@
 // tags, raw ampersands, and HTML-only entities — and reports what it
 // recovered from so callers can warn. Content documents never build trees;
 // they stream through the tokenizer directly.
+import { resolveSubset } from './doctype'
 import { tokenize } from './tokenizer'
 
 export interface XElement {
@@ -36,6 +37,7 @@ const RAW_AMP = new RegExp('&(?![a-zA-Z][a-zA-Z0-9._-]*;|#[0-9]+;|#[xX][0-9a-fA-
 const NON_XML_ENTITY = new RegExp('&(?!amp;|lt;|gt;|quot;|apos;|#)[a-zA-Z][a-zA-Z0-9._-]*;')
 
 export function parseXmlLenient(source: string): XmlTree {
+  source = resolveSubset(source)
   const errors: string[] = []
   if (CONTROL_CHARS.test(source)) errors.push('illegal control characters')
   if (RAW_AMP.test(source)) errors.push('raw ampersand')

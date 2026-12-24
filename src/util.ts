@@ -206,10 +206,16 @@ export function collapseSpacesAroundNewlines(s: string): string {
   return out
 }
 
-/** The name of the `epub:type` attribute, when `<html>` binds another prefix. */
-export function epubTypeName(attrs: Record<string, string>): string | undefined {
+/** What the `epub:type` attribute may be called: `<html>` can bind other prefixes. */
+export function epubTypeNames(attrs: Record<string, string>): string[] {
+  const names = new Set(['epub:type'])
   for (const name in attrs) {
-    if (attrs[name] === 'http://www.idpf.org/2007/ops' && name.startsWith('xmlns:')) return `${name.slice(6)}:type`
+    if (attrs[name] === 'http://www.idpf.org/2007/ops' && name.startsWith('xmlns:')) names.add(`${name.slice(6)}:type`)
   }
+  return [...names]
+}
+
+export function epubTypeOf(attrs: Record<string, string>, names: readonly string[]): string | undefined {
+  for (const name of names) if (attrs[name]) return attrs[name]
   return undefined
 }

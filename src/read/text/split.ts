@@ -4,7 +4,7 @@
 // splitting decisions are pinned by tests on the warning stream, not just the
 // output.
 import { SpineError } from '../../errors'
-import { isGuess, type HeadingRule } from './rules'
+import { announcesChapter, isGuess, type HeadingRule } from './rules'
 import type { Warn } from './input'
 
 /** A chapter segment produced by splitting one part. */
@@ -56,16 +56,21 @@ export function splitPartsByRules(
 }
 
 /** Where fenced code starts and ends. A bare `~~~`, or one with blank lines
- *  around it, divides scenes. */
+ *  around it, divides scenes; and no code has several chapters. */
 function codeBlocks(lines: readonly string[]): Map<number, number> {
   const blocks = new Map<number, number>()
+  const hasChapters = (from: number, to: number) => {
+    let count = 0
+    for (let i = from; i < to && count < 2; i++) if (lines[i].length < 200 && /^[^#\s]/.test(lines[i]) && announcesChapter(lines[i].trim())) count++
+    return count > 1
+  }
   let open: { line: number; fence: string; isCode: boolean } | undefined
   lines.forEach((line, i) => {
     const [, fence, info] = /^ {0,3}(`{3,}|~{3,})([^]*)/.exec(line) ?? []
     if (!fence) return
-    const hasInfo = /^\s*[\w.+-]+\s*$/.test(info)
+    const hasInfo = /^\s*[a-z\d][a-z\d.+#-]*\s*$/.test(info)
     if (open && fence[0] === open.fence[0] && fence.length >= open.fence.length && info.trim() === '') {
-      if (open.isCode && (lines[open.line + 1].trim() !== '' || lines[i - 1].trim() !== '')) blocks.set(open.line, i)
+      if (open.isCode && (lines[open.line + 1].trim() !== '' || lines[i - 1].trim() !== '') && !hasChapters(open.line + 1, i)) blocks.set(open.line, i)
       open = undefined
     } else if (!open) open = { line: i, fence, isCode: hasInfo || fence[0] === '`' }
   })

@@ -45,8 +45,20 @@ export function hasLineParagraphs(texts: readonly string[]): boolean {
   // With blank lines too, one line may be one sentence of a paragraph.
   const hasBreaks = joined < (joined + breaks) * 0.93
   if (ended >= joined * 0.75) return !hasBreaks || (joined >= 20 && several >= joined * 0.1)
-  const full = lengths[Math.floor(joined * 0.95)] * 0.75
-  return !hasBreaks && joined >= 20 && lengths.filter((n) => n >= full).length < joined * 0.4
+  return !hasBreaks && joined >= 20 && !isWrapped(lengths)
+}
+
+/** Are many lines about as long as each other, or near the longest? Two tests,
+ *  since a book may hold a table or licence that is wider than its text. */
+function isWrapped(sorted: readonly number[]): boolean {
+  const many = sorted.length * 0.4
+  const full = sorted[Math.floor(sorted.length * 0.95)] * 0.75
+  if (sorted.filter((n) => n >= full).length >= many) return true
+  let from = 0
+  return sorted.some((width, i) => {
+    while (sorted[from] < width * 0.8) from++
+    return width >= 20 && i - from + 1 >= many
+  })
 }
 
 /** Blank lines between the lines, so that they stay paragraphs. */

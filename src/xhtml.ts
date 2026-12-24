@@ -3,7 +3,7 @@
 import { resolveSubset } from './doctype'
 import { escapeWords, mayBeWords } from './strayTags'
 import { walkHtml } from './tokenizer'
-import { epubTypeName, posixDir, resolvePath, trimTrailing } from './util'
+import { epubTypeNames, epubTypeOf, posixDir, resolvePath, trimTrailing } from './util'
 import { STYLE_FLAGS } from './types'
 import type { Block, Inline, Table, TableRow, TableCell, Figure, BlockKind, StyleFlag } from './types'
 
@@ -133,7 +133,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
   let inHead = false
   /** The body, or anything that belongs there, has begun. */
   let inBody = false
-  let typeName = 'epub:type'
+  let typeNames = ['epub:type']
   let blockQuoteDepth = 0
   let preDepth = 0
 
@@ -253,6 +253,15 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
     if (inlines.length > 0) inlines.length = kept + 1
   }
 
+  /** Number a reversed list, now that its length is known. */
+  const countDown = (list: ListState | undefined) => {
+    let index = list?.items?.length ?? 0
+    for (const { item, value } of list?.items ?? []) {
+      index = value ?? index
+      item.listIndex = index--
+    }
+  }
+
   const flush = () => {
     pendingBreak = false
     if (!cur) return
@@ -263,7 +272,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
     // nothing but ids that came from the block before: they go on
     if (movedIn && !cur.inlines?.length && !cur.table && !cur.figure && cur.anchors!.length === movedIn.ids.length) {
       moved = movedIn
-      pendingAnchors = [...movedIn.ids, ...pendingAnchors]
+      pendingAnchors = cur.anchors! // not a copy: a thousand empty blocks may follow
       cur = null
       return
     }
@@ -462,7 +471,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
   }
 
   const onStart = (tag: string, attrs: Record<string, string>) => {
-    if (tag === 'html') typeName = epubTypeName(attrs) ?? typeName
+    if (tag === 'html') typeNames = epubTypeNames(attrs)
     if (tag === 'head' && !inBody) inHead = true
     if (skipDepth === 0 && (tag === 'body' || tag === 'svg' || BLOCK_TAGS.has(tag))) {
       // `</head>` may be missing
@@ -483,9 +492,10 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
     if (keepAttrs && (tag === 'blockquote' || GENERIC_BLOCK_TAGS.has(tag)) && tag !== 'p') containers.push({ tag, attrs })
     if (attrs['id']) addAnchor(attrs['id'])
     if (attrs['name'] && attrs['name'] !== attrs['id']) addAnchor(attrs['name'])
-    if (attrs[typeName]) {
-      epubTypeStack.push({ tag, value: attrs[typeName], sameTagDepth: 0 })
-      if (contained && cur?.kind === 'list_item') cur.epubType = attrs[typeName]
+    const epubType = epubTypeOf(attrs, typeNames)
+    if (epubType) {
+      epubTypeStack.push({ tag, value: epubType, sameTagDepth: 0 })
+      if (contained && cur?.kind === 'list_item') cur.epubType = epubType
     } else {
       const top = epubTypeStack[epubTypeStack.length - 1]
       if (top && top.tag === tag) top.sameTagDepth++
@@ -547,7 +557,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
       case 'a':
         linkStack.push({
           href: attrs['href'] ? resolveRef(attrs['href']) : '',
-          epubType: attrs[typeName],
+          epubType,
           hadContent: false,
         })
         break
@@ -681,12 +691,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
     switch (tag) {
       case 'ul':
       case 'ol': {
-        const items = listStack.pop()?.items ?? []
-        let index = items.length
-        for (const { item, value } of items) {
-          index = value ?? index
-          item.listIndex = index--
-        }
+        countDown(listStack.pop())
         break
       }
       case 'a':
@@ -794,6 +799,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
     finish: () => {
       for (const ctx of tableStack) placeTable(ctx) // never closed
       closeFigure()
+      listStack.forEach(countDown) // never closed
       if (moved) {
         // nothing follows
         for (const id of moved.ids) moved.block.anchors!.push(id)

@@ -14,6 +14,7 @@ const book = (xhtml: string, o: { nav?: string; manifest?: string; spine?: strin
     'OEBPS/c.xhtml': xhtml,
     'OEBPS/n.xhtml': page(`<nav epub:type="toc"><ol>${o.nav ?? '<li><a href="c.xhtml">C</a></li>'}</ol></nav>`, undefined, '<!DOCTYPE html>'),
   }))
+const range = (n: number) => Array.from({ length: n }, (_, i) => i)
 const texts = (body: string) => book(page(body)).blocks(0).map((b) => (b.inlines ?? []).map((i) => i.text).join(''))
 
 describe('reading', () => {
@@ -52,6 +53,29 @@ describe('reading', () => {
     expect(texts('<p>before</p><pagebreak title=""/><p>a <tooltip data="">tip</tooltip> b</p>')).toEqual(['before', 'a tip b'])
   })
 
+  it('takes old HTML in capitals for what it is', () => {
+    expect(book(page('<TABLE SUMMARY=""><TR><TD>c</TD></TR></TABLE>')).blocks(0).map((x) => x.kind)).toEqual(['table'])
+    expect(texts('<FORM><INPUT REQUIRED></FORM><P>x</P><Div Hidden>a</Div><Font Color="" Face="">c</Font> <B Class>d</B>').join('|')).toBe('x|a|c d')
+  })
+
+  it('knows epub:type under each prefix that names it', () => {
+    for (const names of ['xmlns:ops="http://www.idpf.org/2007/ops" xmlns:epub="http://www.idpf.org/2007/ops"', 'xmlns:ops="http://www.idpf.org/2007/ops"']) {
+      const b = book(`<html ${names}><body><aside epub:type="footnote"><p>n</p></aside><aside ops:type="endnote"><p>m</p></aside></body></html>`)
+      expect(b.blocks(0).map((x) => x.epubType)).toEqual(['footnote', 'endnote'])
+    }
+  })
+
+  it('numbers a reversed list that is never closed', () => {
+    expect(book('<html><body><ol reversed=""><li>a<li>b</body></html>').blocks(0).map((x) => x.listIndex)).toEqual([2, 1])
+  })
+
+  it('passes ids over many empty blocks in linear time', () => {
+    const start = performance.now()
+    const b = book(page(`<p>x${range(20_000).map((i) => `<a id="i${i}"/>`).join('')}</p>${'<p></p>'.repeat(20_000)}<p>y</p>`))
+    expect(b.blocks(0).map((x) => x.anchors!.length)).toEqual([0, 20_000])
+    expect(performance.now() - start).toBeLessThan(1000)
+  })
+
   it('limits one file, and all text together, apart', () => {
     const files = Object.fromEntries([0, 1, 2, 3, 4].map((i) => [`p${i}`, 'a'.repeat(40_000)]))
     const read = (archive: Archive) => archive.names.filter((name) => archive.text(name) !== undefined).length
@@ -80,6 +104,25 @@ describe('writing', () => {
       expect(page2.warnings.join()).toContain('rebuilt from its blocks')
     }
     expect(written({ xhtml: '<div class="a"><p>Hi</p></div>' }, { target: 'epub2' }).xhtml).toContain('<div class="a">')
+  })
+
+  it('keeps in an EPUB2 page only what XHTML 1 has', () => {
+    const { xhtml, warnings } = written({ xhtml: '<h1 id="one" data-sourcepos="1:1-1:5">One</h1><p role="doc-epigraph">A <u>plain</u> line.</p>' }, { target: 'epub2' })
+    expect(xhtml).toContain('<h1 id="one">One</h1>')
+    expect(xhtml).toContain('<p>A plain line.</p>')
+    expect(warnings.join()).toContain('rebuilt from its blocks')
+    const drawing = '<p class="a"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><rect width="1" height="1"/></svg> <a href="https://x.test/" title="t">b</a></p>'
+    expect(written({ xhtml: drawing }, { target: 'epub2' }).xhtml).toContain(drawing)
+  })
+
+  it('takes null beside the content that is given', () => {
+    const content = { xhtml: null, text: 'hello', xhtmlBytes: null } as unknown as ChapterContent
+    expect(written(content).xhtml).toContain('<p>hello</p>')
+  })
+
+  it('declares what a page in bytes loads from elsewhere', () => {
+    const xhtmlBytes = new TextEncoder().encode(page('<audio src="https://example.org/a.mp3"/>'))
+    expect(written({ xhtmlBytes }, {}, { resources: [{ href: 'https://example.org/a.mp3', mediaType: 'audio/mpeg' }] }).properties).toEqual(['remote-resources'])
   })
 
   it('nests no body, and keeps a fragment with named entities', () => {

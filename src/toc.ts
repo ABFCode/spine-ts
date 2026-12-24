@@ -4,7 +4,7 @@ import { resolveSubset } from './doctype'
 import { escapeWords } from './strayTags'
 import { walkHtml } from './tokenizer'
 import { parseXmlLenient, childByLocal, childrenByLocal, elementsByLocal, textOf, type XElement } from './minidom'
-import { posixDir, resolvePath, stableId, epubTypeName } from './util'
+import { posixDir, resolvePath, stableId, epubTypeNames, epubTypeOf } from './util'
 import { collapseWhitespace } from './xhtml'
 import type { FlatTOCItem, ManifestItem, TOCItem, WarningCode } from './types'
 import type { Archive } from './container'
@@ -95,8 +95,8 @@ export const MAX_TOC_DEPTH = 100
 
 type NavKind = 'unknown' | 'toc' | 'landmarks' | 'pageList'
 
-function navTypeFromAttrs(attrs: Record<string, string>, typeName: string): NavKind {
-  const epubType = attrs[typeName]
+function navTypeFromAttrs(attrs: Record<string, string>, typeNames: readonly string[]): NavKind {
+  const epubType = epubTypeOf(attrs, typeNames)
   if (epubType) {
     for (const part of epubType.toLowerCase().split(/\s+/)) {
       if (part === 'toc') return 'toc'
@@ -133,11 +133,11 @@ function parseNav(htmlText: string): NavData {
   const root = (): TOCItem[] =>
     navType === 'landmarks' ? landmarks : navType === 'pageList' ? pageList : toc
 
-  let typeName = 'epub:type'
+  let typeNames = ['epub:type']
   const onStart = (tag: string, attrs: Record<string, string>) => {
-    if (tag === 'html') typeName = epubTypeName(attrs) ?? typeName
+    if (tag === 'html') typeNames = epubTypeNames(attrs)
     if (tag === 'nav') {
-      navType = navTypeFromAttrs(attrs, typeName)
+      navType = navTypeFromAttrs(attrs, typeNames)
       if (navType !== 'unknown') {
         inNav = true
         stack = [root()]
@@ -168,7 +168,8 @@ function parseNav(htmlText: string): NavData {
       case 'a':
         if (curItem) {
           curItem.href = (attrs['href'] ?? '').trim()
-          if (attrs[typeName]) curItem.epubType = attrs[typeName]
+          const epubType = epubTypeOf(attrs, typeNames)
+          if (epubType) curItem.epubType = epubType
           inLink = true
           linkBuf = ''
           linkTitle = attrs['title'] ?? ''

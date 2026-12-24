@@ -456,7 +456,8 @@ same after a metadata or cover change. Only documents that readers would refuse
 document: an XHTML 1 doctype in an EPUB3 book becomes `<!DOCTYPE html>`, and a
 page in an older encoding becomes UTF-8, as EPUB requires.
 With `includeResources: false`, documents are rebuilt where blocks can hold them,
-so that they do not point at files left out on purpose.
+without links to stylesheets and scripts left out on purpose. Images stay in the
+blocks, for you to supply or remove; `writeEpub` warns about each that is missing.
 
 A kept chapter has `content: { xhtmlBytes }`, and that page decides everything
 about itself: `language`, `documentTitle`, `cssHrefs`, `inlineStyles`, and the

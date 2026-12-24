@@ -241,19 +241,25 @@ function joinTitle(headings: Heading[], serial: readonly Heading[], lines: reado
   const top = serial.find((h) => h.opens)
   if (!first || !top || first.authored || first.line <= top.line || first.line - top.end > 2) return headings
   if (lines.slice(top.end, first.line).some((line) => line.trim() !== '')) return headings // would be lost
-  return [{ ...first, line: top.line, title: `${top.title} ${first.title}`, opens: true }, ...rest]
+  const title = first.title.startsWith(top.title) ? first.title : top.title.endsWith(first.title) ? top.title : `${top.title} ${first.title}`
+  return [{ ...first, line: top.line, title, opens: true }, ...rest]
 }
 
 /** Does the line end like a sentence, or belong to one above or below? */
 function isSentence(h: Heading, lines: readonly string[]): boolean {
-  return /[.!?…,;]["'”’)]?$/.test(h.title) || /[\p{L}\p{N},;-]$/u.test(lines[h.line - 1]?.trim() ?? '') || /^\p{Ll}/u.test(lines[h.end]?.trim() ?? '')
+  const above = lines[h.line - 1]?.trim() ?? ''
+  // "Chapter 5 no way out!" on its own is a title
+  return /[.,;]["'”’)]?$/.test(h.title) || (above !== '' && /[!?…]["'”’)]?$/.test(h.title)) || /[\p{L}\p{N},;-]$/u.test(above) || /^\p{Ll}/u.test(lines[h.end]?.trim() ?? '')
 }
 
 /** "Chapter 5 End" closes chapter 5; "Chapter 9: End" is one. */
 function closingLines(headings: readonly Heading[]): Heading[] {
   const numberOf = (h: Heading | undefined) => /^\S+\s+([\p{L}\p{N}]+)/u.exec(h?.title ?? '')?.[1].toLowerCase()
   const closing = headings.filter((h) => h.rule === 'chapter-word' && /^\S+\s+[\p{L}\p{N}]+\s+(?:ends?|over)\P{L}*$/iu.test(h.title))
-  if (closing.length >= CONVENTION) return closing
+  // where the titles have another shape, nothing but these lines was found
+  const others = headings.filter((h) => h.rule === 'chapter-word').length - closing.length
+  const word = (h: Heading) => h.title.match(/\p{L}+/gu)?.at(-1)?.toLowerCase()
+  if (closing.length >= CONVENTION && others < closing.length / 4 && closing.every((h) => word(h) === word(closing[0]))) return closing
   const before = new Map(headings.map((h, i) => [h, headings[i - 1]]))
   return closing.filter((h) => numberOf(before.get(h)) === numberOf(h))
 }

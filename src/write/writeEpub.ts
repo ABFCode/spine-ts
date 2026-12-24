@@ -9,6 +9,7 @@ import { isWellFormed } from './wellFormed'
 import { decodeText } from '../container'
 import { attr, elementsByLocal, parseXmlLenient } from '../minidom'
 import { decodeEntities } from '../entities'
+import { walkHtml } from '../tokenizer'
 import { parseXhtmlBlocks } from '../xhtml'
 import { isExternalHref, resolvePath } from '../util'
 import type { Block } from '../types'
@@ -32,8 +33,32 @@ function chapterBlocks(chapter: ResolvedChapter): Block[] | null {
   return null // raw xhtml
 }
 
-const HTML5_ONLY =
-  /<(?:article|aside|audio|canvas|data|details|dialog|figcaption|figure|footer|header|main|mark|meter|nav|output|picture|progress|section|source|summary|template|time|track|video|wbr|epub:\w+)[\s/>]|\sepub:[\w-]+\s*=/
+const XHTML1_TAGS = new Set(
+  ('a abbr acronym address area b bdo big blockquote br caption cite code col colgroup dd del dfn div dl dt em ' +
+    'h1 h2 h3 h4 h5 h6 hr i img ins kbd li map noscript object ol p param pre q rb rbc rp rt rtc ruby samp script ' +
+    'small span strong style sub sup table tbody td tfoot th thead tr tt ul var').split(' '),
+)
+const XHTML1_ATTRIBUTES =
+  /^(?:id|class|title|style|dir|lang|xml:lang|xml:space|xmlns|href|hreflang|rel|rev|charset|type|media|src|alt|longdesc|width|height|usemap|ismap|shape|coords|nohref|accesskey|tabindex|cite|datetime|abbr|axis|headers|scope|align|char|charoff|valign|span|colspan|rowspan|border|frame|rules|cellpadding|cellspacing|summary|data|codebase|classid|codetype|archive|standby|declare|value|valuetype|defer|on[a-z]+)$/
+
+/** Has it only what EPUB2 allows? Drawings have elements of their own. */
+function isXhtml1(body: string): boolean {
+  let isOk = true
+  let drawings = 0
+  walkHtml(body, {
+    onStart(tag, attrs) {
+      if (tag === 'svg') drawings++
+      if (drawings > 0) return
+      const isNamed = tag === 'map' || tag === 'object' || tag === 'param'
+      if (!XHTML1_TAGS.has(tag) || Object.keys(attrs).some((name) => !XHTML1_ATTRIBUTES.test(name) && !(isNamed && name === 'name'))) isOk = false
+    },
+    onEnd(tag) {
+      if (tag === 'svg') drawings--
+    },
+    onText() {},
+  })
+  return isOk
+}
 
 /** The fragment as it can stand in a body, or undefined if it cannot. */
 function fragment(xhtml: string, target: string): string | undefined {
@@ -41,7 +66,7 @@ function fragment(xhtml: string, target: string): string | undefined {
   const body = xhtml.includes('<![CDATA[')
     ? xhtml
     : xhtml.replace(/&([A-Za-z][A-Za-z0-9]*);/g, (entity, name) => (/^(?:amp|lt|gt|quot|apos)$/.test(name) ? entity : decodeEntities(entity)))
-  if (/<(?:head|body)[\s/>]/i.test(body) || (target === 'epub2' && HTML5_ONLY.test(body))) return undefined
+  if (/<(?:head|body)[\s/>]/i.test(body) || (target === 'epub2' && !isXhtml1(body))) return undefined
   const page = `<body xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops">${body}</body>`
   return isWellFormed(page, false) ? body : undefined
 }

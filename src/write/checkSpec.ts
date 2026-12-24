@@ -132,7 +132,7 @@ function withoutNulls<T>(value: T): T {
     return items.some((item, i) => item !== value[i]) ? (items as T) : value
   }
   if (!isObject(value) || Object.getPrototypeOf(value) !== Object.prototype) return value
-  const kept = Object.entries(value).flatMap(([name, item]) => (item === null ? [] : [[name, name === 'content' ? item : withoutNulls(item)] as const]))
+  const kept = Object.entries(value).flatMap(([name, item]) => (item === null ? [] : [[name, name === 'content' && Array.isArray(item) ? item : withoutNulls(item)] as const]))
   return kept.length < Object.keys(value).length || kept.some(([name, item]) => item !== value[name]) ? (Object.fromEntries(kept) as T) : value
 }
 
@@ -160,7 +160,9 @@ export function checkSpec(input: EpubSpec): EpubSpec {
   }
   if (metadata.properties != null) {
     for (const [name, value] of Object.entries(object(metadata.properties, 'metadata.properties'))) {
-      if (value != null && typeof value !== 'string') texts(value, `metadata.properties.${name}`)
+      if (value != null && typeof value !== 'string' && !(Array.isArray(value) && value.every((item) => typeof item === 'string'))) {
+        fail(`metadata.properties.${name}`, 'a string or an array of strings')
+      }
     }
   }
   for (const [name, key] of [['identifier', 'value'], ['series', 'name']] as const) {
@@ -186,7 +188,11 @@ export function checkSpec(input: EpubSpec): EpubSpec {
   if (spec.encryptionXml != null && !isBytes(spec.encryptionXml)) fail('encryptionXml', 'a Uint8Array')
   for (const name of ['toc', 'landmarks', 'pageList']) entries(spec[name], name)
   if (spec.options != null) {
-    const { target } = object(spec.options, 'options')
+    const { target, fixedLayout } = object(spec.options, 'options')
+    if (fixedLayout != null) {
+      const { width, height } = object(fixedLayout, 'options.fixedLayout')
+      if (typeof width !== 'number' || typeof height !== 'number') fail('options.fixedLayout', 'a width and a height in numbers')
+    }
     if (target != null && !['epub3', 'epub3+ncx', 'epub2'].includes(target as string)) fail('options.target', "'epub3', 'epub3+ncx' or 'epub2'")
   }
   return withoutNulls(input)

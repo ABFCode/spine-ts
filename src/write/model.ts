@@ -2,6 +2,7 @@
 // internal build plan. All hrefs are archive-root-relative (the same
 // convention the parser emits), so bookToSpec output plugs straight in.
 import { SpineError } from '../errors'
+import { decodeText } from '../container'
 import { checkSpec } from './checkSpec'
 import { extractDocumentMetadata } from './documentMetadata'
 import { contentTypeFromHref, isExternalHref, posixClean, stableId } from '../util'
@@ -538,9 +539,12 @@ function openedPath(href: string): string {
 }
 
 /** What EPUB3 wants declared about a page that is given as XHTML. */
-function propertiesOf(content: ChapterContent): string[] {
-  if (Array.isArray(content) || !('xhtml' in content)) return []
-  const { unmodeledFeatures: features, mediaHrefs } = extractDocumentMetadata(content.xhtml)
+function propertiesOf({ content, manifestProperties, mediaType }: ChapterSpec): string[] {
+  if (Array.isArray(content) || 'text' in content) return []
+  // `bookToSpec` hands on what the source declares
+  if ('xhtmlBytes' in content && (manifestProperties || (mediaType && mediaType !== XHTML_TYPE))) return []
+  const source = 'xhtml' in content ? content.xhtml : decodeText(content.xhtmlBytes)
+  const { unmodeledFeatures: features, mediaHrefs } = extractDocumentMetadata(source)
   const property = { svg: 'svg', math: 'mathml', script: 'scripted', form: 'scripted' }
   const used = Object.entries(property).flatMap(([tag, name]) => (features.includes(tag) ? [name] : []))
   return mediaHrefs.some((href) => /^(?:https?:)?\/\//i.test(href)) ? [...used, 'remote-resources'] : used
@@ -672,7 +676,7 @@ export function resolveSpec(input: EpubSpec): ResolvedSpec {
           new Set(['media', 'type', 'title']),
         ),
       })),
-      manifestProperties: [...new Set([...(c.manifestProperties ?? []), ...propertiesOf(c.content)])],
+      manifestProperties: [...new Set([...(c.manifestProperties ?? []), ...propertiesOf(c)])],
       spineProperties: c.spineProperties ?? [],
       fallbackHref: c.fallbackHref,
       mediaOverlayHref: c.mediaOverlayHref,

@@ -220,7 +220,7 @@ export function textToSpec(input: TextInput, opts: TextIngestOptions = {}): Epub
     }
   }
 
-  if (lineBreaks === 'space' && hasLineParagraphs(partSegments.flatMap(({ segments }) => segments.map((seg) => seg.text)))) {
+  if (lineBreaks === 'space' && hasLineParagraphs((mode === 'none' ? cleaned : partSegments.flatMap(({ segments }) => segments)).map(({ text }) => text))) {
     for (const { segments } of partSegments) for (const seg of segments) seg.text = separateLines(seg.text)
     for (const part of cleaned) part.text = separateLines(part.text)
   }

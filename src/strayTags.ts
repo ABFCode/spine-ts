@@ -31,9 +31,21 @@ export function mayBeWords(tag: string, attrs: Record<string, string>): boolean 
 const RAW = /^(?:script|style|xmp|iframe|noembed|noframes|title|textarea)$/i
 /** Attributes that are never words of a story. */
 const ATTRIBUTE = /^(?:xmlns|id|hidden|style|lang|title|class|name|type|value|data|alt|src|href|width|height|data-.*)$/i
-/** Attributes of HTML that old pages write without a value. */
-const BARE =
-  /^(?:compact|nowrap|noshade|border|selected|checked|disabled|readonly|multiple|noresize|ismap|reversed|controls|autoplay|loop|muted|defer|async|nohref|declare|open|clear|align|valign|xml:.*)$/i
+/** The attributes of HTML; pages may leave them empty or without a value. */
+const HTML_ATTRIBUTES = new Set(
+  ('abbr accept accesskey action align alink allow alt archive async autocomplete autofocus autoplay axis background ' +
+    'behavior bgcolor border bordercolor cellpadding cellspacing char charoff charset checked cite class classid clear ' +
+    'code codebase codetype color cols colspan compact content contenteditable controls coords data datetime declare ' +
+    'default defer dir direction dirname disabled draggable enctype face for form frame frameborder headers height ' +
+    'hidden high href hreflang hspace id ismap itemid itemprop itemref itemscope itemtype kind label lang language ' +
+    'link list longdesc loop low lowsrc marginheight marginwidth max maxlength media method min multiple muted name ' +
+    'nohref noresize noshade novalidate nowrap object open optimum pattern placeholder poster preload profile prompt ' +
+    'readonly rel required rev reversed role rows rowspan rules sandbox scheme scope scrolling selected shape size ' +
+    'sizes span spellcheck src srcdoc srclang srcset standby start step style summary tabindex target text title ' +
+    'translate type usemap valign value valuetype version vlink vspace width wrap xmlns').split(' '),
+)
+/** These hold the page together, and begin no phrase of a story. */
+const STRUCTURE = /^(?:table|tbody|td|tfoot|th|thead|tr|col|colgroup|caption|input|img|image|br|hr|div|p|span|ul|ol|li|dl|dt|dd|h[1-6]|html|head|meta|frameset|iframe|pre|script|param|select|option|textarea)$/i
 
 /** Where a tag ends, past any `>` inside a quoted value. */
 function tagEnd(source: string, from: number): number {
@@ -73,11 +85,13 @@ function wordsOf(name: string, inside: string, closed: ReadonlySet<string>): str
 }
 
 /** "<S Rank>", "<Time Stop>": begins like an element of HTML, goes on in words. */
-function isPhrase(name: string, inside: string): boolean {
-  if (!/^\p{Lu}/u.test(name)) return false
+function isPhrase(name: string, inside: string, closed: ReadonlySet<string>): boolean {
+  if (!/^\p{Lu}/u.test(name) || STRUCTURE.test(name)) return false
   const words = inside.slice(name.length).split(/[\s=]+/).filter((word) => /[\p{L}\p{N}]/u.test(word))
-  // "<A Class>" is a phrase, `<P CLASS>` and `<P class>` are not
-  return words.length > 0 && !words.some((word) => BARE.test(word) || (ATTRIBUTE.test(word) && !/^\p{Lu}\p{Ll}/u.test(word)))
+  const isAttribute = (word: string) => HTML_ATTRIBUTES.has(word.toLowerCase()) || /^(?:xml:|data-|aria-)/i.test(word)
+  if (words.some((word) => !isAttribute(word))) return true
+  // "<A Class>", but not `<A CLASS>`, `<a class>` or `<B Class>x</B>`
+  return words.length > 0 && name.length === 1 && !closed.has(name.toLowerCase()) && words.every((word) => /^\p{Lu}\p{Ll}/u.test(word))
 }
 
 /** Escape tags that are words; the rest of the source stays as it is. */
@@ -100,7 +114,7 @@ export function escapeWords(source: string): string {
       next = end === -1 ? source.length : end + 3
     } else if (name === undefined) {
       if (inGraphic > 0 && /^<\/(?:math|svg)\s*>/i.test(source.slice(at, at + 40))) inGraphic--
-    } else if (ELEMENTS.has(name.toLowerCase()) && !(inGraphic === 0 && isPhrase(name, insideOf(source, at)))) {
+    } else if (ELEMENTS.has(name.toLowerCase()) && !(inGraphic === 0 && isPhrase(name, insideOf(source, at), closed))) {
       next = tagEnd(source, tagName.lastIndex)
       if (/^(?:math|svg)$/i.test(name) && source[next - 2] !== '/') inGraphic++
       if (RAW.test(name) && source[next - 2] !== '/') {
