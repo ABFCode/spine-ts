@@ -1,20 +1,29 @@
 # Changelog
 
-## Unreleased
+## 0.19.0 - 2026-12-24
 
-Until now every regular test book came from Project Gutenberg. 435 others were
-added, among them comics, right-to-left and vertical books, some thirty scripts,
-fixed layouts, scanned books, InDesign books, and the W3C's own tests; and 3,498
-full-size books were read and rewritten once. This release fixes what they showed.
+Rewriting a book leaves its sound pages exactly as they are. Until now every regular
+test book came from Project Gutenberg. 435 others were added, among them comics,
+right-to-left and vertical books, some thirty scripts, fixed layouts, scanned books,
+InDesign books, and the W3C's own tests; and 3,498 full-size books were read and
+rewritten once. This release fixes what they showed.
+
+Of the 500 regular test books, 25 read with different text than in 0.18.0, each
+because of a fix below, so positions stored for such books may shift. In 119 books
+the contents list is the same but its entries have new ids: match stored entries by
+`href`, not `id`.
 
 ### Changed
 
 - `bookToSpec` keeps every sound document exactly as it is and rebuilds only broken
   ones. Rebuilding dropped wrapper elements, inline classes, and picture sizes: of
   583 sampled pages, 138 looked different after a rewrite. Now 2 of 3,386 do, and
-  both were broken before. Pass
-  `preserveDocumentXhtml: false` to get blocks for every chapter, as before.
-- Where a book has both, the EPUB3 contents list is used, not the older NCX.
+  both were broken before. Pass `preserveDocumentXhtml: false` to get blocks for
+  every chapter, as before. You need it to edit text, to change a chapter's
+  language, title, or stylesheets, to move chapters between folders, or to write an
+  EPUB2 book as EPUB3: on a kept page those edits have no effect or break its links.
+- Where a book has both, the EPUB3 contents list is used, not the older NCX. Its
+  entries often have no ids of their own, so `TOCItem.id` changes in most such books.
 - A path that starts with `/` is resolved from the root of the book, and `..` stops
   there.
 - A rewritten book whose source states no language is marked `und`, not `en`.
@@ -25,7 +34,8 @@ full-size books were read and rewritten once. This release fixes what they showe
   use. Rewriting no longer drops them.
 - `cellParts(cell)` and `tablesAt` on table cells: text and nested tables in order.
 - `otherRoles` on people with several roles. Only the last was kept, so an author who
-  is also the illustrator stopped being an author.
+  is also the illustrator stopped being an author. `role` is now `aut` if that is one
+  of them, else the first.
 
 ### Fixed
 

@@ -425,7 +425,9 @@ contents page is part of the reading order, the generated one is renamed.
 
 After removing or renaming a chapter, `writeEpub` drops contents, landmark, and
 page-list entries for files no longer in the book and warns about links in the
-text that still point to them.
+text that still point to them. Links inside a kept page are not rewritten, so
+moving one to another folder breaks them; rebuild every document (below) to move
+chapters around.
 
 The source's unique identifier stays first in `metadata.identifiers`. Replacing
 it gives the book a new identity and breaks embedded fonts obfuscated with it.
@@ -443,8 +445,11 @@ book is the one edit made to a sound document: it becomes `<!DOCTYPE html>`.
 With `includeResources: false`, documents are rebuilt where blocks can hold them,
 so that they do not point at files left out on purpose.
 
-A kept chapter has `content: { xhtmlBytes }`. To edit a book's text as blocks, or
-to turn an EPUB2 book into EPUB3, rebuild every document:
+A kept chapter has `content: { xhtmlBytes }`, and that page decides everything
+about itself: `language`, `documentTitle`, `cssHrefs`, `inlineStyles`, and the
+other document fields describe it, and changing them has no effect. To edit a book's text as blocks, or
+to turn an EPUB2 book into EPUB3 (older pages use a doctype and entities EPUB3
+does not allow), rebuild every document:
 
 ```ts
 const spec = bookToSpec(book, { preserveDocumentXhtml: false })
