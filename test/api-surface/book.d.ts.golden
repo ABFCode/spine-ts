@@ -270,6 +270,8 @@ declare class Archive {
     private entry;
     private key;
     has(p: string): boolean;
+
+    compressedSize(p: string): number;
     bytes(p: string): Uint8Array<ArrayBuffer> | undefined;
     text(p: string): string | undefined;
 }

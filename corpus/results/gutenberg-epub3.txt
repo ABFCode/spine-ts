@@ -23,7 +23,7 @@
 59290	ok		ch=101	toc=2	spine=70	rt=85/85	6ca1ba19b6123e57
 66553	ok		ch=17	toc=0	spine=4	rt=429/429	c015b477afd30a0d
 69899	ok		ch=210	toc=1	spine=8	rt=23/23	90529e63a5e4bf29
-72634	ok		ch=2	toc=0	spine=4	rt=632/632	d06795273eca3dcf
+72634	ok		ch=13	toc=0	spine=4	rt=632/632	d06795273eca3dcf
 73440	ok		ch=7	toc=1	spine=9	rt=17/17	6f4e73a096dc4696
 75087	ok		ch=11	toc=0	spine=12	rt=13/13	97944aac231f0820
 75409	ok		ch=29	toc=0	spine=5	rt=12/12	af1b0f6e2b338069

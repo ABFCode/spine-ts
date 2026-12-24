@@ -5,6 +5,8 @@
 //   handles the real-world shapes spine-per-chapter misses: several chapters
 //   in one file, and one chapter spanning several files. Degrades to 'spine'
 //   automatically when the TOC is missing or none of its targets resolve.
+//   A TOC of no use, with nearly the whole book in one entry, is replaced by
+//   what the book itself shows (recoverChapters.ts).
 // - 'spine': one chapter per spine document.
 import { blocksToText, blockToText, resolveTextOptions } from './chunk'
 import { recoverCuts } from './recoverChapters'

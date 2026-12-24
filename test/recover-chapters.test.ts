@@ -49,6 +49,11 @@ describe('chapters of a book whose contents list is of no use', () => {
     expect(titles(rewritten)).toEqual(titles(book))
   })
 
+  it('reads a title that spans several lines', () => {
+    const title = (i: number) => `<p>CHAPTER ${i}<br/><br/>THE RIVER ${i}<br/>By a writer of some renown, Chief of the Society<br/>and others of that town</p>`
+    expect(titles(epub([chapters(8, title)], START))).toEqual(range(8).map((i) => `CHAPTER ${i} THE RIVER ${i}`))
+  })
+
   it('does not take the lines of a printed contents page for chapters', () => {
     const list = range(10).map((i) => p(`Chapter ${i}`)).join('')
     const direct = epub([p('Contents') + list + chapters(10, (i) => p(`Chapter ${i}`))], START)
@@ -87,10 +92,66 @@ describe('chapters of a book whose contents list is of no use', () => {
 
   it('cuts at files when they differ in length, not when a converter cut them by size', () => {
     const lengths = [2000, 9000, 21_000, 14_000, 30_000, 8000, 17_000, 25_000, 12_000]
-    const varied = epub(lengths.map((n, i) => (i === 3 ? p('The Mill') : '') + prose(n)), START)
-    expect(varied.chapters()).toHaveLength(9)
-    expect(titles(varied).slice(2, 5)).toEqual(['part2', 'The Mill', 'part4'])
+    const titled = lengths.map((n, i) => (i === 4 ? '' : p(`Mill ${i}`)) + prose(n))
+    expect(titles(epub(titled, START))).toEqual(['Mill 0', 'Mill 1', 'Mill 2', 'Mill 3', 'part4', 'Mill 5', 'Mill 6', 'Mill 7', 'Mill 8'])
+    const plain = lengths.map(prose)
+    expect(titles(epub(plain, [['Start', 'ch0.html']], plain.map((_, i) => `ch${i}.html`))).slice(1, 3)).toEqual(['ch1', 'ch2'])
+    expect(titles(epub(plain, START))).toEqual(['Start'])
     expect(titles(epub(range(10).map(() => prose(30_000)), START))).toEqual(['Start'])
+  })
+
+  it('leaves the files of a book without a working list alone when they split it well', () => {
+    const files = range(20).map((i) => (i % 7 === 1 ? p(`Part ${i}`) : '') + prose(14_000))
+    expect(epub(files, [['Lost', 'gone.xhtml']]).chapters()).toHaveLength(20)
+  })
+
+  it('keeps the names of a list that works in part', () => {
+    const front: [string, string][] = [['Cover', 'part0.xhtml'], ['Copyright', 'part1.xhtml'], ['The Long Road', 'part2.xhtml'], ['About the Author', 'part10.xhtml']]
+    const lengths = [9000, 21_000, 14_000, 30_000, 8000, 17_000, 25_000, 12_000]
+    const book = epub([p('T'), p('(c)'), ...lengths.map((n) => '<p><img src="o.png" alt=""/></p>' + prose(n)), p('She writes.')], front)
+    expect(titles(book)).toEqual(['Cover', 'Copyright', 'The Long Road', ...range(7).map((i) => `part${i + 2}`), 'About the Author'])
+  })
+
+  it('does not cut at the pictures of a list of illustrations', () => {
+    const plates = range(12).map((i) => `<p><a href="part0.xhtml#p${i}">The Castle, plate ${i}</a></p>`).join('')
+    const body = range(12).map((i) => (i % 2 ? p(`Chapter ${(i + 1) / 2}`) : '') + prose(6000) + `<p id="p${i}"><img src="${i}.png" alt="plate"/></p>` + prose(6000)).join('')
+    expect(titles(epub([p('T') + plates + body], START))).toEqual(['Start', ...range(6).map((i) => `Chapter ${i}`)])
+  })
+
+  it('removes the whole list of an anthology whose stories number their chapters alike', () => {
+    const list = [1, 2].map((s) => p(`Story ${s}`) + range(6).map((i) => p(`Chapter ${i}`)).join('')).join('')
+    const story = () => chapters(6, (i) => p(`Chapter ${i}`))
+    const book = epub([list + prose(3000) + story() + story()], START)
+    expect(titles(book)).toEqual(['Start', ...range(6).map((i) => `Chapter ${i}`), ...range(6).map((i) => `Chapter ${i}`)])
+    expect(Math.min(...book.chapters().slice(1).map((c) => c.text.length))).toBeGreaterThan(10_000)
+  })
+
+  it('tells a title from the same word in a conversation', () => {
+    const names = ['Smoke', 'Run', 'Yes', 'Morning']
+    const book = epub([p('T') + names.map((n) => p('“Run!”') + p('“Yes.”') + p(n) + prose(30_000)).join('')], names.map((n) => [n, 'part0.xhtml']))
+    expect(titles(book)).toEqual(['part0', ...names])
+  })
+
+  it('ignores countdowns, years, and printer keys among numbered chapters', () => {
+    const word = ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twenty']
+    const body = word.slice(0, 11).map((w) => p(w) + prose(12_000)).join('') + ['Five.', 'Four.', 'Two.', '1943'].map((w) => p(w) + prose(900)).join('')
+    expect(titles(epub([p('0987654321') + prose(300) + body], START))).toEqual(['Start', ...word.slice(0, 11)])
+  })
+
+  it('takes a number and a name in two headings for one chapter', () => {
+    const book = epub([chapters(10, (i) => `<h2>Chapter ${i}</h2><h3>The Tale of ${i}</h3>`, 14_000)], START)
+    expect(book.chapters()).toHaveLength(10)
+    const lines = epub([p('T') + p('Part One') + chapters(10, (i) => p(`Chapter ${i}`))], START)
+    expect(titles(lines).slice(0, 3)).toEqual(['Start', 'Part One Chapter 1', 'Chapter 2'])
+  })
+
+  it('removes page numbers from listed titles, but not numbers of their own', () => {
+    const linked = (names: string[]) => epub([names.map((n, i) => `<p><a href="part${i + 1}.xhtml">${n}</a></p>`).join(''), ...names.map(() => prose(36_000))], START)
+    expect(titles(linked([3, 31, 58, 90, 117].map((page, i) => `The ${['Mill', 'Fox', 'Well', 'Oak', 'Sea'][i]} . . ${page}`))).slice(1)).toEqual(['The Mill', 'The Fox', 'The Well', 'The Oak', 'The Sea'])
+    const sonnets = ['Sonnet 18', 'Sonnet 29', 'Sonnet 73', 'Sonnet 116', 'Sonnet 130']
+    expect(titles(linked(sonnets)).slice(1)).toEqual(sonnets)
+    const years = ['Winter 1914', 'Spring 1916', 'Verdun 1917', 'Home 1919']
+    expect(titles(linked(years)).slice(1)).toEqual(years)
   })
 
   it('leaves other books alone', () => {

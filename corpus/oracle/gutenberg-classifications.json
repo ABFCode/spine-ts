@@ -127,6 +127,7 @@
       "metric": "include",
       "classification": "chapter-epigraph-noise",
       "note": "Parts are found; one quoted line in capitals is a false cut."
-    }
+    },
+    "24264": { "role": "lead", "metric": "exclude", "classification": "ground-truth-limitation", "note": "The EPUB glues most chapter titles onto the text below them, so only 42 of its 120 chapters can be compared; all 42 match." }
   }
 }
