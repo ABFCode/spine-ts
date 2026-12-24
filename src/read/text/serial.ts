@@ -33,7 +33,7 @@ const MARKS: readonly Mark[] = [
 ]
 const MARKUP = /^[*_#=~\s【[<〈《]+/
 
-function numberOf(digits: string): number {
+export function numberOf(digits: string): number {
   if (/^\d/.test(digits)) return Number(digits)
   let total = 0
   let digit = 0
