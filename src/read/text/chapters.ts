@@ -125,12 +125,12 @@ export function headingsFromChoices(
   }
 
   // The first heading may be the book's title (see textToSpec), unless it was
-  // renamed: then it is a chapter.
+  // renamed, or one before it was left out: then it is a chapter.
   const first = parts.flatMap((part) => byPart.get(part.index)!)[0]
   const wasRenamed = (title: string) => {
     const found = findHeadings(parts, [...rules, MD_HEADING_RULE], () => {})
-    const at = parts.findIndex((part) => part.index === first.part)
-    return found[at].find((h) => h.line === first.line)?.title !== title
+    const at = found.findIndex((headings) => headings.length > 0)
+    return parts[at]?.index !== first.part || found[at][0].line !== first.line || found[at][0].title !== title
   }
 
   return parts.map((part) =>

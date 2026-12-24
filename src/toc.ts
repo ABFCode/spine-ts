@@ -1,9 +1,10 @@
 // TOC path resolution, NCX (EPUB2) + nav (EPUB3) parsing, TOC id
 // assignment, href resolution, and flattenToc.
+import { resolveSubset } from './doctype'
 import { escapeWords } from './strayTags'
 import { walkHtml } from './tokenizer'
 import { parseXmlLenient, childByLocal, childrenByLocal, elementsByLocal, textOf, type XElement } from './minidom'
-import { posixDir, resolvePath, stableId } from './util'
+import { posixDir, resolvePath, stableId, epubTypeName } from './util'
 import { collapseWhitespace } from './xhtml'
 import type { FlatTOCItem, ManifestItem, TOCItem, WarningCode } from './types'
 import type { Archive } from './container'
@@ -91,8 +92,8 @@ function parseNcx(xmlText: string, warn?: (message: string) => void): Pick<NavDa
 
 type NavKind = 'unknown' | 'toc' | 'landmarks' | 'pageList'
 
-function navTypeFromAttrs(attrs: Record<string, string>): NavKind {
-  const epubType = attrs['epub:type']
+function navTypeFromAttrs(attrs: Record<string, string>, typeName: string): NavKind {
+  const epubType = attrs[typeName]
   if (epubType) {
     for (const part of epubType.toLowerCase().split(/\s+/)) {
       if (part === 'toc') return 'toc'
@@ -129,9 +130,11 @@ function parseNav(htmlText: string): NavData {
   const root = (): TOCItem[] =>
     navType === 'landmarks' ? landmarks : navType === 'pageList' ? pageList : toc
 
+  let typeName = 'epub:type'
   const onStart = (tag: string, attrs: Record<string, string>) => {
+    if (tag === 'html') typeName = epubTypeName(attrs) ?? typeName
     if (tag === 'nav') {
-      navType = navTypeFromAttrs(attrs)
+      navType = navTypeFromAttrs(attrs, typeName)
       if (navType !== 'unknown') {
         inNav = true
         stack = [root()]
@@ -160,8 +163,8 @@ function parseNav(htmlText: string): NavData {
         break
       case 'a':
         if (curItem) {
-          curItem.href = attrs['href'] ?? ''
-          if (attrs['epub:type']) curItem.epubType = attrs['epub:type']
+          curItem.href = (attrs['href'] ?? '').trim()
+          if (attrs[typeName]) curItem.epubType = attrs[typeName]
           inLink = true
           linkBuf = ''
           linkTitle = attrs['title'] ?? ''
@@ -206,7 +209,7 @@ function parseNav(htmlText: string): NavData {
     else headingBuf += t
   }
 
-  walkHtml(escapeWords(htmlText), { onStart, onEnd, onText })
+  walkHtml(escapeWords(resolveSubset(htmlText)), { onStart, onEnd, onText })
   return { toc, landmarks, pageList }
 }
 

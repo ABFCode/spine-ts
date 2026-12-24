@@ -67,6 +67,9 @@ export function decodeText(b: Uint8Array): string {
     if (b[0] === 0xff && b[1] === 0xfe) return decodeUtf16(b, true, 2)
     if (b[0] === 0xfe && b[1] === 0xff) return decodeUtf16(b, false, 2)
   }
+  // XML in UTF-16 without a mark starts with `<` and a zero byte
+  if (b.length >= 4 && b[0] === 0x3c && b[1] === 0 && b[3] === 0) return decodeUtf16(b, true, 0)
+  if (b.length >= 4 && b[0] === 0 && b[1] === 0x3c && b[2] === 0) return decodeUtf16(b, false, 0)
   if (b.length >= 3 && b[0] === 0xef && b[1] === 0xbb && b[2] === 0xbf) {
     return strFromU8(b.subarray(3))
   }
@@ -113,7 +116,10 @@ export class Archive {
     if (!bytes || bytes.byteLength === 0) throw new SpineError('empty_input', 'empty input')
     this.data = bytes
     this.maxInflatedBytes = maxInflatedBytes
-    for (const entry of readCentralDirectory(bytes)) {
+    const entries = readCentralDirectory(bytes)
+    // old Windows tools write `OEBPS\\ch1.xhtml`
+    if (!entries.some(({ name }) => name.includes('/'))) for (const entry of entries) entry.name = entry.name.replace(/\\/g, '/')
+    for (const entry of entries) {
       if (entry.name.endsWith('/')) continue // directory entries
       this.names.push(entry.name)
       const key = this.key(entry.name)

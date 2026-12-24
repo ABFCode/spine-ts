@@ -114,9 +114,11 @@ function decodeRaw(bytes: Uint8Array, opts: DecodeOptions, path: string, warn: W
  *  returns the same string — no scan-and-copy for nothing. */
 export function normalizeText(text: string): string {
   if (text.charCodeAt(0) === 0xfeff) text = text.slice(1)
+  if (/[\v\f]/.test(text)) text = text.replace(/\v/g, '\n').replace(/([^\n\r])\f(?=[^\n\r])/g, '$1\n\n')
   text = stripIllegalXml(text)
-  if (text.indexOf('\r') === -1) return text
-  return text.replace(/\r\n?/g, '\n')
+  if (text.includes('\r')) text = text.replace(/\r\n?/g, '\n')
+  // spaces without width that hide a blank line or the start of a heading
+  return /[\u200b\u2060\ufeff]/.test(text) ? text.replace(/(^|\n)[\u200b\u2060\ufeff]+/g, '$1') : text
 }
 
 const hasContent = (text: string): boolean => /\S/.test(text)

@@ -28,7 +28,7 @@ function fromChapters(chapters: ResolvedChapter[]): NavEntry[] {
     if (ch.inToc) {
       out.push({ label: ch.title, href: ch.href, children })
     } else {
-      out.push(...children) // hoist children of hidden entries
+      for (const child of children) out.push(child) // hoist children of hidden entries
     }
   }
   return out

@@ -181,7 +181,10 @@ describe('rewriting', () => {
       spine: '<itemref idref="cover"/><itemref idref="c"/>',
       files: { 'OEBPS/c.xhtml': page('<p>x</p>') },
     })
-    expect(parse(source).metadata.title).toBe('Unknown')
+    const book = parse(source)
+    expect(book.spine.map((s) => s.idRef)).toEqual(['c'])
+    expect(book.warnings.map((w) => w.code)).toContain('spine')
+    expect(book.metadata.title).toBe('P') // of the first page there is
     expect(rewrite(source).book.chapters().at(-1)?.text).toBe('x')
   })
 })

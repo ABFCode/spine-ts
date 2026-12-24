@@ -89,7 +89,17 @@ export function findHeadings(
   const eachLine = (lines: string[], visit: (trimmed: string, i: number, blankAbove: boolean, opens: boolean) => void) => {
     let blankAbove = true // the start of a part counts as a blank line above
     let opens = true
+    const fences = lines.flatMap((line, i) => (/^\s{0,3}(?:```|~~~)/.test(line) ? [i] : []))
+    let fence = 0
     for (let i = 0; i < lines.length; i++) {
+      // code between two fences has no headings
+      if (i === fences[fence] && fence + 1 < fences.length) {
+        i = fences[fence + 1]
+        fence += 2
+        blankAbove = false
+        opens = false
+        continue
+      }
       const trimmed = lines[i].trim()
       if (trimmed !== '') {
         visit(trimmed, i, blankAbove, opens)

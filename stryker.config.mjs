@@ -38,6 +38,7 @@ export default {
   // explicit under pnpm's strict node_modules (plugin auto-discovery misses it)
   plugins: ['@stryker-mutator/vitest-runner'],
   testRunner: 'vitest',
+  vitest: { configFile: 'stryker.vitest.config.ts' },
   // Stryker 9's sandbox preprocessor imports the removed TypeScript 5/6
   // compiler API. There are no project references or external tsconfig paths
   // to rewrite here, so point that optional preprocessing step at a deliberate
@@ -53,6 +54,8 @@ export default {
   concurrency: Number(process.env.STRYKER_CONCURRENCY) ||
     Math.max(1, (await import('node:os')).cpus().length - 1),
   ignoreStatic: process.env.STRYKER_FAST === '1',
+  // the sandbox is a copy of the project; tests need none of these
+  ignorePatterns: ['corpus/cache', '.conformance', '.epubcheck', '.fidelity-results', '.bench-fixtures'],
   incremental: true,
   incrementalFile: '.stryker-tmp/incremental.json',
   htmlReporter: { fileName: 'corpus/mutation/report.html' },
@@ -61,4 +64,7 @@ export default {
   // ratcheted baseline is the real signal.
   thresholds: { high: 90, low: 70, break: null },
   timeoutMS: 20000,
+  // some mutants never stop allocating; let the runner die, not the machine
+  testRunnerNodeArgs: ['--max-old-space-size=1500'],
+  maxTestRunnerReuse: 60,
 }

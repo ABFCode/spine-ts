@@ -165,6 +165,7 @@ export class Book {
       this.blockCache.set(clean, []) // warn once
       return []
     }
+    if (text.includes('\ufffd')) this.warn('content', 'some letters could not be decoded, here or by an earlier conversion', clean)
     const unknown = findUnknownEntities(text)
     if (unknown.length > 0) {
       this.warn(
@@ -489,6 +490,11 @@ export function parse(bytes: Uint8Array, opts: ParseOptions = {}): Book {
   }
   for (const s of book.spine) {
     if (!s.href && s.idRef) s.href = book.manifest.get(s.idRef)?.path ?? ''
+  }
+  const lost = book.spine.filter((s) => !s.href)
+  if (lost.length > 0) {
+    book.warn('spine', `reading order names ${lost.length} item(s) the manifest does not have: ${lost.slice(0, 5).map((s) => s.idRef).join(', ')}`, rootfilePath)
+    book.spine = book.spine.filter((s) => s.href)
   }
 
   if (book.manifest.size === 0 && fallbacks.scanArchive) {

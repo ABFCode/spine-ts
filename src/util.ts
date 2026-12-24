@@ -90,6 +90,7 @@ export function decodeFragment(fragment: string): string {
 
 /** Port of resolvePath(base, href) — resolves an href against a base dir, percent-decoding its path and keeping any #fragment. */
 export function resolvePath(base: string, href: string): string {
+  href = href.trim() // as in a URL
   if (href === '') return ''
   if (isExternalHref(href)) return href
   const hashIdx = href.indexOf('#')
@@ -203,4 +204,12 @@ export function collapseSpacesAroundNewlines(s: string): string {
     }
   }
   return out
+}
+
+/** The name of the `epub:type` attribute, when `<html>` binds another prefix. */
+export function epubTypeName(attrs: Record<string, string>): string | undefined {
+  for (const name in attrs) {
+    if (attrs[name] === 'http://www.idpf.org/2007/ops' && name.startsWith('xmlns:')) return `${name.slice(6)}:type`
+  }
+  return undefined
 }

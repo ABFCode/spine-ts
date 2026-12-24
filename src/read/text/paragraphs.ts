@@ -10,8 +10,26 @@ import { textToParagraphBlocks } from '../../write/xhtmlWriter'
 
 export type LineBreaks = 'space' | 'preserve'
 
+/** Lines longer than any page is wide. */
+const NO_WRAP = 200
+
+/**
+ * Web novels have one paragraph per line, without blank lines between. There
+ * nearly every line ends like a sentence; in wrapped text only the last line of
+ * a paragraph does. Blank lines are added, so that they stay paragraphs.
+ */
+export function separateParagraphs(text: string): string {
+  const lines = text.split('\n').map((line) => line.trim())
+  const joined = lines.filter((line, i) => line !== '' && lines[i + 1])
+  if (joined.length < 4) return text
+  const ended = joined.filter((line) => /[.!?…。！？~♥][\p{Pe}\p{Pf}"'*]*$|[」』”"]$/u.test(line)).length
+  const lengths = joined.map((line) => line.length).sort((a, b) => a - b)
+  if (ended < joined.length * 0.75 && lengths[lengths.length >> 1] < NO_WRAP) return text
+  return text.replace(/\n/g, '\n\n')
+}
+
 export function textToBlocks(text: string, lineBreaks: LineBreaks): Block[] {
-  if (lineBreaks !== 'preserve') return textToParagraphBlocks(text)
+  if (lineBreaks !== 'preserve') return textToParagraphBlocks(separateParagraphs(text))
   const blocks: Block[] = []
   for (const para of text.split(/\n\s*\n/)) {
     const lines = para

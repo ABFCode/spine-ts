@@ -74,6 +74,9 @@ export function escapeWords(source: string): string {
     if (source.startsWith('<!--', at)) {
       const end = source.indexOf('-->', at + 4)
       next = end === -1 ? source.length : end + 3
+    } else if (source.startsWith('<![CDATA[', at)) {
+      const end = source.indexOf(']]>', at)
+      next = end === -1 ? source.length : end + 3
     } else if (name === undefined) {
       if (inGraphic > 0 && /^<\/(?:math|svg)\s*>/i.test(source.slice(at, at + 40))) inGraphic--
     } else if (ELEMENTS.has(name.toLowerCase())) {

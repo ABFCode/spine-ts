@@ -20,17 +20,32 @@ const NUMERAL_TEXT = 1500
 /** Lines this long are prose wrapped at a page width; longer ones are whole
  *  paragraphs, which say nothing about the line below them. */
 const WRAPPED_LINE = [46, 100] as const
+/** A heading this long that ends like a sentence is one. */
+const SENTENCE = 60
 /** Bound on comparing titles, far above any real book. */
 const MAX_COMPARISONS = 200_000
 
 const SURE = /^(?:chapter-word|cjk-chapter)$/
+/** A capitalized word, a number, and a small letter: a sentence. */
+const GOES_ON = /^\p{Lu}\S+\s+(?!(?:[Pp]art|[Ll]ivre|[Bb]uch|[Tt]eil|[Bb]and|[Kk]apitel|[Gg]esang)\p{L}*\s)[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)?,?\s+(?!of\s+[\divxlcIVXLC]+\b)\p{Ll}/u
 const SIGNATURE = /^["“”«'‘(]|["”»]\.?$/
 /** Tested against the words of the title. */
 const NEVER_A_CHAPTER = /^(?:(?:the end|end|ende|fin|finis|f i n i s|footnotes?|illustrations?|contents)$|by |transcriber)/
 
 /** "part I should have been sorry…" is a sentence, not Part I. */
 function inProse(h: Heading, lines: readonly string[]): boolean {
+  if (h.rule === 'numbered-only') {
+    // a page number in the middle of a sentence
+    const around = (step: number) => {
+      let k = h.line + step
+      while (lines[k]?.trim() === '') k += step
+      return lines[k]?.trim() ?? ''
+    }
+    return /^\p{Ll}/u.test(around(1)) && /[\p{L}\p{N},;-]$/u.test(around(-1))
+  }
+  if (h.rule === 'front-back') return h.title.length > SENTENCE && /[.!?…,;]["'”’)]?$/.test(h.title)
   if (!/^(?:chapter-word|part-word|act-scene)$/.test(h.rule)) return false
+  if (/^\S+\s\S+\s(?:ends?|over)\P{L}*$/iu.test(h.title)) return true // "Chapter 5 End"
   const above = (lines[h.line - 1] ?? '').trim()
   // a sentence that stops, or a divider, ends the paragraph above
   const unfinished = /[\p{L}\p{N},;]$/u.test(above)
@@ -44,6 +59,14 @@ function inProse(h: Heading, lines: readonly string[]): boolean {
 }
 
 const isWrapped = (line: string) => line.length >= WRAPPED_LINE[0] && line.length <= WRAPPED_LINE[1]
+
+/** Do the bare numbers run on across the chapters, as pages do? Sections start
+ *  again in each. */
+function arePages(found: readonly Heading[]): boolean {
+  const numbers = found.filter((h) => h.rule === 'numbered-only').map((h) => parseInt(h.title, 10))
+  const chapters = found.filter((h) => h.rule !== 'numbered-only').length
+  return chapters > 0 && numbers.filter((n, i) => i > 0 && n <= numbers[i - 1]).length < chapters / 2
+}
 
 /** Characters between each heading and the next. */
 function textAfter(found: readonly Heading[], lines: readonly string[]): number[] {
@@ -213,6 +236,14 @@ function numerals(lines: readonly string[]): Heading[] {
   return lengths[lengths.length >> 1] >= NUMERAL_TEXT ? counting : []
 }
 
+/** In a file of its own, a chapter that is named twice has one title. */
+function joinTitle(headings: Heading[], serial: readonly Heading[], texts: readonly (readonly string[])[]): Heading[] {
+  const [first, ...rest] = headings
+  const top = serial.find((h) => h.opens)
+  if (texts.length === 1 || !first || !top || first.authored || first.line <= top.line || first.line - top.end > 2) return headings
+  return [{ ...first, line: top.line, title: `${top.title} ${first.title}`, opens: true }, ...rest]
+}
+
 /** Decide which found headings start a chapter; the rest come back `skipped`. */
 export function refineHeadings(
   parts: readonly { name: string; text: string }[],
@@ -220,7 +251,13 @@ export function refineHeadings(
   warn: Warn,
 ): Heading[][] {
   const texts = parts.map((part) => part.text.split('\n'))
-  const plausible = found.map((headings, i) => headings.filter((h) => h.authored || !inProse(h, texts[i])))
+  const plausible = found.map((headings, i) => {
+    // "Book I borrowed from her", unless the titles of this book are like that
+    const goesOn = headings.filter((h) => GOES_ON.test(h.title) && /^(?:chapter|part)-word$/.test(h.rule))
+    const isStyle = goesOn.length > headings.filter((h) => /^(?:chapter|part)-word$/.test(h.rule)).length / 2
+    const sentences = new Set(isStyle ? [] : goesOn)
+    return headings.filter((h) => h.authored || (!inProse(h, texts[i]) && !sentences.has(h)))
+  })
   // a list of chapters does not show how the text itself marks them
   const chapterHeadings = plausible.reduce((count, headings, i) => {
     const strong = headings.filter((h) => h.authored || /^(?:chapter-word|cjk-chapter|act-scene)$/.test(h.rule))
@@ -247,6 +284,7 @@ export function refineHeadings(
       if (h.opens && parts.length > 1) return true
       return (!useNumerals || names(h)) && chapterHeadings < CONVENTION && !SIGNATURE.test(h.title) && !NEVER_A_CHAPTER.test(words(h.title).join(' '))
     })
+    if (chapterHeadings >= CONVENTION && arePages(kept)) kept = kept.filter((h) => h.rule !== 'numbered-only')
     for (const check of [repeatedLists, withoutText]) {
       const drop = check(kept, lines)
       kept = kept.filter((h) => !drop.has(h))
@@ -296,20 +334,26 @@ export function refineHeadings(
 const TITLE_LINES = 6
 const TITLE_TEXT = 300
 
-/** The chapters of a serial, if counting finds more than the usual marks did. */
+/** The chapters of a serial, if counting finds chapters that the usual marks
+ *  missed. A footer ("Next: Chapter 5") counts as well, but only once in each. */
 function withSerial(refined: Heading[][], plausible: readonly Heading[][], texts: readonly (readonly string[])[]): Heading[][] {
   const serial = serialHeadings(texts)
-  const serials = serial.reduce((count, headings) => count + headings.length, 0)
-  const usual = refined.reduce((count, headings) => count + headings.length, 0)
-  // Titles the rules know, they decide better. The two may find as many:
-  // "Title (79)화", and "Chapter 78" below it.
-  const unknown = serial.reduce((count, headings, i) => {
+  const total = serial.reduce((count, headings) => count + headings.length, 0)
+  let missed = -1 // one count belongs to the text before the first chapter
+  let unknown = 0
+  serial.forEach((headings, i) => {
     const known = new Set(plausible[i].filter((h) => SURE.test(h.rule)).map((h) => h.line))
-    return count + headings.filter((h) => !known.has(h.line)).length
-  }, 0)
-  if (unknown < CONVENTION || !(serials > usual || (serials >= usual * 0.95 && unknown > serials / 2))) return refined
+    unknown += headings.filter((h) => !known.has(h.line)).length
+    let before = -1
+    headings.forEach((h) => {
+      const chapter = firstFrom(refined[i], h.line + 1)
+      if (chapter === before || (before === -1 && chapter === 0)) missed++
+      before = chapter
+    })
+  })
+  if (unknown < CONVENTION || missed < Math.max(CONVENTION, total * 0.05)) return refined.map((headings, i) => joinTitle(headings, serial[i], texts))
 
-  return refined.map((_, i) => {
+  return refined.map((usual, i) => {
     // lines with text, and their length, before each line
     const filled = [0]
     const length = [0]
@@ -320,9 +364,15 @@ function withSerial(refined: Heading[][], plausible: readonly Heading[][], texts
     }
     const namesAgain = (h: Heading) => {
       const above = serial[i][firstFrom(serial[i], h.line + 1) - 1]
-      return above !== undefined && filled[h.line] - filled[above.line] <= TITLE_LINES && length[h.line] - length[above.end] <= TITLE_TEXT
+      if (above === undefined) return false
+      if (filled[h.line] - filled[above.line] <= TITLE_LINES && length[h.line] - length[above.end] <= TITLE_TEXT) return true
+      // "Chapter 5 End"
+      const numbers = new Set(above.title.match(/\d+/g))
+      return SURE.test(h.rule) && (h.title.match(/\d+/g) ?? []).some((n) => numbers.has(n))
     }
-    const others = plausible[i].filter((h) => h.authored || (!/^(?:numbered-only|allcaps-short)$/.test(h.rule) && !namesAgain(h)))
+    const others = usual.filter(
+      (h) => h.authored || (/^(?:chapter-word|cjk-chapter|act-scene|part-word|front-back)$/.test(h.rule) && !namesAgain(h)),
+    )
     const authored = new Set(others.filter((h) => h.authored).map((h) => h.line))
     const counted = serial[i].filter((h) => !authored.has(h.line))
     const lines = new Set(counted.map((h) => h.line))

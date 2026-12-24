@@ -287,6 +287,9 @@ interface PBlock {
   table?: PCell[][]
 }
 
+/** How many ids end the inlines read last, and whether there was anything else. */
+let closing = { ids: 0, content: false }
+
 function predictTokens(
   nodes: MInline[],
   ctx: { emph: boolean; strong: boolean; link?: { href: string; epubType?: string } },
@@ -297,6 +300,7 @@ function predictTokens(
     switch (node.t) {
       case 'words':
         for (const w of node.words) {
+          closing = { ids: 0, content: true }
           out.push({
             w,
             emph: ctx.emph,
@@ -318,12 +322,15 @@ function predictTokens(
         )
         break
       case 'anchor':
-        anchors.push(node.name) // lands on the containing block
+        anchors.push(node.name) // lands on the containing block, or on the next if nothing follows
+        if (closing.content) closing.ids++
         break
       case 'img':
+        closing = { ids: 0, content: true }
         out.push({ img: node.src, alt: node.alt, emph: false, strong: false, href: ctx.link?.href })
         break
       case 'br':
+        closing.content = true
         break // whitespace-level; invisible to word comparison
     }
   }
@@ -344,6 +351,7 @@ function predictCell(cell: MCell): PCell {
 
 function predict(blocks: MBlock[]): PBlock[] {
   const out: PBlock[] = []
+  let last: { block: PBlock; ids: number } | null = null // its closing ids go to the next block
   let pending: string[] = [] // ids seen while no block exists yet (parser's pendingAnchors)
   let epubCtx: string[] = []
   let bqDepth = 0
@@ -352,9 +360,10 @@ function predict(blocks: MBlock[]): PBlock[] {
     const p: PBlock = {
       ...block,
       epubType: block.epubType ?? (inheritEpub && epubCtx.length > 0 ? epubCtx[epubCtx.length - 1] : undefined),
-      anchors: [...pending, ...ownIds],
+      anchors: [...(last ? last.block.anchors.splice(last.block.anchors.length - last.ids) : []), ...pending, ...ownIds],
     }
     pending = []
+    last = p.kind !== 'table' && closing.content && closing.ids > 0 ? { block: p, ids: closing.ids } : null
     out.push(p)
     return p
   }
@@ -365,6 +374,7 @@ function predict(blocks: MBlock[]): PBlock[] {
         case 'p': {
           if (b.epubType) epubCtx.push(b.epubType)
           const anchors: string[] = b.id ? [b.id] : []
+          closing = { ids: 0, content: false }
           const tokens = predictTokens(b.inlines, { emph: false, strong: false }, anchors)
           if (b.epubType) epubCtx.pop()
           emit(
@@ -376,6 +386,7 @@ function predict(blocks: MBlock[]): PBlock[] {
         }
         case 'h': {
           const anchors: string[] = b.id ? [b.id] : []
+          closing = { ids: 0, content: false }
           const tokens = predictTokens(b.inlines, { emph: false, strong: false }, anchors)
           emit({ kind: 'heading', level: b.level, tokens }, anchors, true)
           break
@@ -397,6 +408,7 @@ function predict(blocks: MBlock[]): PBlock[] {
           for (const item of b.items) {
             index++
             const anchors: string[] = item.id ? [item.id] : []
+            closing = { ids: 0, content: false }
             const tokens = predictTokens(item.inlines, { emph: false, strong: false }, anchors)
             emit({ kind: 'list_item', tokens, ordered: b.ordered, listIndex: index }, anchors, true)
           }
@@ -414,6 +426,7 @@ function predict(blocks: MBlock[]): PBlock[] {
     }
   }
   visit(blocks)
+  last = null // nothing follows: they stay
   if (pending.length > 0) emit({ kind: 'paragraph', tokens: [] }, [], false)
   return out
 }

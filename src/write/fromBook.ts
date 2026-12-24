@@ -60,7 +60,7 @@ function tocEntries(items: TOCItem[]): TocEntrySpec[] {
     const children = tocEntries(item.children)
     if (item.href || (item.label && children.length > 0)) {
       out.push({ label: item.label, href: item.href, epubType: item.epubType, children })
-    } else out.push(...children)
+    } else for (const child of children) out.push(child)
   }
   return out
 }

@@ -20,6 +20,8 @@ export interface TokenizeOptions {
    * rawtext content model is applied.
    */
   xml?: boolean
+  /** Read CDATA sections as text, as XHTML does. Always on in XML mode. */
+  cdata?: boolean
 }
 
 // Content of these elements is raw text: no tags, no character references.
@@ -226,7 +228,7 @@ export function tokenize(source: string, sink: TokenSink, opts?: TokenizeOptions
       return readComment(from + 4)
     }
     if (source.startsWith('[CDATA[', from + 2)) {
-      if (xml) {
+      if (xml || opts?.cdata) {
         const end = source.indexOf(']]>', from + 9)
         emitText(source.slice(from + 9, end === -1 ? n : end), false)
         return end === -1 ? n : end + 3
@@ -524,5 +526,5 @@ export function walkHtml(
     text(data) {
       events.onText(data)
     },
-  })
+  }, { cdata: true })
 }
