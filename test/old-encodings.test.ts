@@ -33,6 +33,11 @@ describe('pages in an older encoding', () => {
     expect(decodeText(join('<?xml version="1.0" encoding="utf-8"?><p>', [0xe9], '</p>'))).toContain('\ufffd')
   })
 
+  it('keeps a page that names an older encoding but does not use it', () => {
+    const page = ascii(`${HTML}<meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1"/></head><body><p>plain</p></body></html>`)
+    expect(parse(writeEpub(bookToSpec(parse(epub(page))))).openResource('OEBPS/c.xhtml')).toEqual(page)
+  })
+
   it.each(['3.0', '2.0'])('writes them as UTF-8 and changes nothing else (EPUB %s)', (version) => {
     const page = (encoding: string, charset: string) => [`<?xml version="1.0" encoding="${encoding}"?>\n${HTML}<meta http-equiv="Content-Type" content="text/html; charset=${charset}"/></head><body class="x"><p>`, '</p></body></html>']
     const [before, after] = page('windows-1251', 'windows-1251')

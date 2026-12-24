@@ -7,7 +7,7 @@ import { contentTypeFromHref, isExternalHref } from '../util'
 import type { Book } from '../book'
 import { pageKind } from '../fallback'
 import { parseXhtmlBlocks } from '../xhtml'
-import { legacyDecoder } from '../container'
+import { isLegacyEncoded } from '../container'
 import { declaredAsUtf8, extractDocumentMetadata, withHtml5Doctype } from './documentMetadata'
 import { isWellFormed } from './wellFormed'
 import { isArchivePath, XHTML_TYPE } from './model'
@@ -298,7 +298,7 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
     // EPUB allows only Unicode; nothing else about the page changes.
     const recoded =
       raw !== undefined && sound && opts?.preserveDocumentXhtml === undefined &&
-      !document.includes('\ufffd') && legacyDecoder(raw) !== undefined
+      !document.includes('\ufffd') && isLegacyEncoded(raw)
     const blocks =
       raw
         ? []
