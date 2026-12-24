@@ -1,6 +1,8 @@
 import * as fc from 'fast-check'
+import { runInNewContext } from 'node:vm'
 import { describe, expect, it } from 'vitest'
 import { findChapters, textToSpec, type FoundChapter, type TextInput, type TextIngestOptions } from '../src/read/text/index'
+import { normalizeText } from '../src/read/text/input'
 import { withoutPageNumber } from '../src/read/text/contents'
 
 const PROSE = 'The road went on for many miles and nobody spoke of it again until the evening came. '.repeat(24).trim()
@@ -206,6 +208,51 @@ describe('contents page and the rest of the book', () => {
   })
 })
 
+describe('short chapters and volumes', () => {
+  const LONG = 'x'.repeat(1500)
+  const SHORT = 'x'.repeat(200)
+
+  it.each([
+    ['one long chapter among short ones', ['Chapter 1', 'One.', 'Chapter 2', 'Two.', 'Chapter 3', 'Three.', 'Chapter 4', LONG]],
+    ['the same in Chinese', ['第一章', '一', '第二章', '二', '第三章', '三', '第四章', LONG]],
+    ['numbering that restarts', ['Volume 1', LONG, 'Chapter 1', SHORT, 'Chapter 2', SHORT, 'Chapter 3', SHORT, 'Volume 2',
+      'Chapter 1', LONG, 'Chapter 2', LONG, 'Chapter 3', LONG]],
+    ['decimal numbers', ['Chapter 1', 'Hello.', 'Chapter 1.5', 'Bye.']],
+    ['dashed numbers', ['Chapter 1', 'yes.', 'Chapter 1-1', 'start.']],
+    ['a last chapter without a number', ['CHAPTER 1', 'a.', 'CHAPTER 2', 'b.', 'CHAPTER 3', 'c.', 'CHAPTER THE LAST', 'd.']],
+    ['a tight dash', ['Chapter 1', 'a.', 'Epilogue—Home', 'b.']],
+    ['a caption in brackets', ['Chapter 1', 'a.', "Afterword (Author's Note)", 'b.']],
+    ['a circle for zero', ['第九回', '甲', '第一○回', '乙', '第一一回', '丙']],
+  ])('keeps every heading: %s', (_name, blocks) => {
+    expect(found(book(...blocks))).toEqual(blocks.filter((b) => /^(?:chapter|volume|epilogue|afterword|第)/i.test(b)))
+  })
+
+  it('keeps headings below short unfinished lines', () => {
+    expect(found('Chapter 1\nWe left\nchapter 2\nI returned.')).toEqual(['Chapter 1', 'chapter 2'])
+    expect(found(`Chapter 1\n${'a'.repeat(46)}\nChapter 2 - Dawn\nBye.`)).toEqual(['Chapter 1', 'Chapter 2 - Dawn'])
+  })
+
+  it('offers a sentence that looks like a heading as a skipped line', () => {
+    const text = book('Chapter 1', `${'He had read the whole of it from the first page, and for his'}\npart I should have been sorry if he had spoken to her`)
+    expect(findChapters(text).filter((c) => !c.include).map((c) => c.line)).toEqual([4])
+  })
+
+  it('does not take "Book last minute flights" for a heading', () => {
+    expect(found('The sign read:\nBook last minute flights online.')).toEqual([])
+  })
+
+  it('drops the list of a very short book', () => {
+    const list = 'Chapter 1\nChapter 2\nChapter 3'
+    expect(findChapters(`${list}\n\nChapter 1\nOne.\nChapter 2\nTwo.\nChapter 3\nThree.`).filter((c) => c.include).map((c) => c.line)).toEqual([5, 7, 9])
+  })
+
+  it('keeps parts the contents page does not list', () => {
+    const text = book('Contents', 'The Road\nThe Bridge\nThe River', 'Part One', 'The Road', PROSE, 'Part Two', 'The Bridge', PROSE,
+      'Part Three', 'The River', PROSE)
+    expect(found(text)).toEqual(['Part One', 'The Road', 'Part Two', 'The Bridge', 'Part Three', 'The River'])
+  })
+})
+
 describe('findChapters', () => {
   const text = book('My Book', 'Chapter 1', 'Chapter 2', 'Chapter 3', ...chapters(3))
 
@@ -262,6 +309,11 @@ describe('findChapters', () => {
     ['no title', [{ line: 1 }]],
     ['null', [null]],
     ['a heading that is not text', [{ title: 'x', line: 1, heading: null }]],
+    ['a line that is not a number', [{ title: 'x', line: { toString: 0 } }]],
+    ['a part that is not a number', [{ title: 'x', line: 1, part: { toString: 0 } }]],
+    ['include as text', [{ title: 'x', line: 1, include: 'false' }]],
+    ['a rule that is not text', [{ title: 'x', line: 1, rule: 42 }]],
+    ['another text in a line left out', [{ title: 'x', line: 1, include: false, heading: 'Old' }]],
   ])('refuses %s', (_name, list) => {
     expect(() => textToSpec(text, { chapters: list as [] })).toThrowError(expect.objectContaining({ code: 'invalid_input' }))
   })
@@ -283,6 +335,33 @@ describe('findChapters', () => {
     expect(wordsOf(textToSpec('Chapter 1\n\nx', { chapters: list }))).toEqual(['New', 'Chapter', '1', 'x'])
   })
 
+  it.each([
+    ['a listed heading over two lines', book('Contents', 'Part I Chapter 1\nDawn\nDusk', 'Part I\nChapter 1', PROSE, 'Dawn', PROSE, 'Dusk', PROSE)],
+    ['a numeral that is also in capitals', book('I', 'I', PROSE, 'II', PROSE)],
+  ])('never uses a line twice: %s', (_name, text) => {
+    const lines = findChapters(text).flatMap((c) => Array.from({ length: c.lines }, (_, k) => c.line + k))
+    expect(new Set(lines).size).toBe(lines.length)
+    expect(wordsOf(textToSpec(text)).join(' ')).toBe(text.split(/\s+/).join(' '))
+    expect(textToSpec(text, { chapters: findChapters(text) })).toEqual(textToSpec(text))
+  })
+
+  it('keeps a markdown heading that was renamed as a chapter', () => {
+    const text = '# Chapter 1\n## Dawn\nHello.'
+    const list = findChapters(text)
+    list[0].title = 'The Boy'
+    expect(textToSpec(text, { chapters: list }).chapters.map((c) => c.title)).toEqual(['The Boy', 'Dawn'])
+    expect(textToSpec('# Act I\n## Scene One\nHello.').chapters.map((c) => c.title)).toEqual(['Act I', 'Scene One'])
+  })
+
+  it('never cuts an emoji in half', () => {
+    expect(findChapters(`Chapter 1\na${' '.repeat(478)}😀`)[0].excerpt).not.toMatch(/[\ud800-\udbff](?![\udc00-\udfff])/)
+  })
+
+  it('takes a frozen RegExp, and one from another realm', () => {
+    expect(found('@@ A\nHi', { rules: [{ name: 'r', match: Object.freeze(/^@@/) }] })).toEqual(['@@ A'])
+    expect(found('@@ A\nHi', { chapters: { match: runInNewContext('/^@@/') as RegExp } })).toEqual(['@@ A'])
+  })
+
   it('refuses modes that do not look for headings', () => {
     for (const mode of ['blank-runs', 'per-part', 'none'] as const) {
       expect(() => findChapters(text, { chapters: mode })).toThrowError(expect.objectContaining({ code: 'invalid_input' }))
@@ -291,7 +370,8 @@ describe('findChapters', () => {
 
   const line = fc.oneof(
     fc.constantFrom('', '', '', 'Contents', 'Chapter 1', 'Chapter 2', 'CHAPTER II', 'I', 'II', 'III', 'THE END', 'A STORM', '# Title',
-      '## Part', 'ACT I', '12', 'Prologue', 'Economy', 'Economy . . . 4', 'part I should', '第一章 开始', PROSE),
+      '## Part', 'ACT I', '12', 'Prologue', 'Economy', 'Economy . . . 4', 'part I should', '第一章 开始', PROSE,
+      'Part I', 'Part I Chapter 1', 'Part I\nChapter 1', 'Dawn', 'Dawn\nDusk', 'Volume 2', 'x'.repeat(1600)),
     fc.string({ maxLength: 40 }),
   )
   const document = fc.array(line, { minLength: 1, maxLength: 60 }).map((l) => l.join('\n')).filter((t) => /\S/.test(t))
@@ -302,6 +382,8 @@ describe('findChapters', () => {
         const parts = texts.map((t, i) => ({ name: `part ${i}`, text: t }))
         const opts = { metadata: { title: 'T' } }
         const spec = textToSpec(parts, opts)
+        const source = texts.join(' ').replace(/\u0000/g, '').replace(/[\s#]/g, '')
+        expect(wordsOf(spec).join('').replace(/#/g, '')).toBe(normalizeText(source))
         const list = findChapters(parts, opts)
         expect(textToSpec(parts, { ...opts, chapters: list })).toEqual(spec)
         // every heading can be ticked on, and every one off
@@ -312,6 +394,14 @@ describe('findChapters', () => {
       }),
       { numRuns: 400 },
     )
+  })
+
+  it('is fast in the other modes too', () => {
+    const n = 20_000
+    const start = performance.now()
+    textToSpec(`a${'\n'.repeat(n)}b`, { chapters: 'blank-runs', blankRunSize: n })
+    expect(() => textToSpec('a\n'.repeat(4000), { chapters: Array.from({ length: 4000 }, () => ({ title: 'T', line: 1, lines: 4000 })) })).toThrow()
+    expect(performance.now() - start).toBeLessThan(5000)
   })
 
   it('takes any number of headings', () => {
@@ -328,6 +418,9 @@ describe('findChapters', () => {
       Array(n).fill('I').join('\n\n'),
       `Contents\n${'. '.repeat(n)}1`,
       'Contents\n'.repeat(20) + Array.from({ length: 12 }, (_, i) => `zebra${i}\n`).join('') + 'a\n'.repeat(2900) + '\n' + 'a\n\n'.repeat(n) + `zebra0\n\n${PROSE}`,
+      `Chapter 1 a${'\u0301\u0323'.repeat(n * 2)}`,
+      ['Contents', Array.from({ length: 800 }, (_, i) => `${i + 1}. Kapitel`).join('\n'),
+        ...Array.from({ length: 800 }, (_, i) => `${i + 1}. Kapitel\n\n${'x'.repeat(200)}`), `Chapter 1 ${'word '.repeat(n * 2)}`].join('\n\n'),
       Array(50).fill('Chapter 1').join('\n') + '\n' + 'word '.repeat(500_000),
     ]
     for (const text of hostile) {

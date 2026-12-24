@@ -599,6 +599,17 @@ describe('cover replaces colliding resource', () => {
     expect(second.metadata.title).toBe('T')
   })
 
+  it.each([['a%3fb.xhtml', 'a%3Fb.xhtml'], ['a b.xhtml', 'a%20b.xhtml']])('two names of one file throw duplicate_href: %s, %s', (...hrefs) => {
+    const chapters = hrefs.map((href) => ({ href, title: href, content: { text: href } }))
+    expect(() => writeEpub({ metadata: { title: 'T' }, chapters })).toThrowError(expect.objectContaining({ code: 'duplicate_href' }))
+  })
+
+  it.each(['1', '__proto__'])('refuses the file name %s, which would break the archive', (href) => {
+    const resources = [{ href, bytes: new Uint8Array([1]), mediaType: 'image/png' }]
+    expect(() => writeEpub({ metadata: { title: 'T' }, chapters: [{ title: 'C', content: { text: 'x' } }], resources }))
+      .toThrowError(expect.objectContaining({ code: 'invalid_spec' }))
+  })
+
   it('a CHAPTER on the cover path still throws duplicate_href', () => {
     expect(() =>
       writeEpub({

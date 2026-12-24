@@ -37,7 +37,7 @@ const NUM_WORD =
   '(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|' +
   'thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|' +
   'thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|' +
-  'first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|last)'
+  'first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth)'
 const ORDINAL =
   '(?:premi[eè]re?|deuxi[eè]me|second[eo]?|troisi[eè]me|quatri[eè]me|cinqui[eè]me|' +
   'sixi[eè]me|septi[eè]me|huiti[eè]me|neuvi[eè]me|dixi[eè]me|' +
@@ -47,9 +47,11 @@ const ORDINAL =
 const GERMAN_ORDINAL =
   '(?:erste|zweite|dritte|vierte|f[uü]nfte|sechste|sieben?te|achte|neunte|zehnte|elfte|zw[oö]lfte|' +
   '(?:drei|vier|f[uü]nf|sech|sieb|acht|neun)zehnte|\\d+\\.)[rs]?'
+// "Chapter the Last", not "Book last minute flights"
+const LAST = '(?:the\\s+)?last(?=[\\s.:—–-]*$|\\s?[.:—–-])'
 // canonical numerals only: 'd' of "part d'une" is not five hundred
 const ROMAN = '(?=[ivxlcdm])m{0,3}(?:cm|cd|d?c{0,3})(?:xc|xl|l?x{0,3})(?:ix|iv|v?i{0,4})'
-const NUMBERISH = `(?:\\d+[ºª]?|${ROMAN}|${NUM_WORD}(?:[-\\s]${NUM_WORD})*|${ORDINAL})(?:(?=[\\p{sc=Han}\\p{sc=Hiragana}\\p{sc=Katakana}\\p{sc=Hangul}])|(?![\\p{L}\\p{N}'’]))`
+const NUMBERISH = `(?:\\d+[ºª]?|${ROMAN}|${NUM_WORD}(?:[-\\s]${NUM_WORD})*|${ORDINAL}|${LAST})(?:(?=[\\p{sc=Han}\\p{sc=Hiragana}\\p{sc=Katakana}\\p{sc=Hangul}])|(?![\\p{L}\\p{N}'’]))`
 const CHAPTER = 'chapter|ch\\.?|chapitre|chap\\.?|cap[ií]tulo|cap\\.?|capitolo|kapitel|hoofdstuk|canto|chant|gesang'
 const PART = 'part|book|volume|vol\\.?|livre|tome|partie|libro|parte|buch|teil|band'
 const ACT = 'act|scene|acte|sc[eè]ne|acto|escena|atto|scena|akt|aufzug|auftritt'
@@ -69,7 +71,7 @@ export const MD_HEADING_RULE: HeadingRule = Object.freeze({
 export function announcesChapter(title: string): boolean {
   if (/^(?:prologue|epilogue|introduction|foreword|afterword|preface)\P{L}*$/iu.test(title)) return true
   return BUILTIN_RULES.some(
-    (rule) => /^(?:chapter-word|part-word|cjk-chapter|numbered-only)$/.test(rule.name) && rule.match.test(title),
+    (rule) => /^(?:chapter-word|part-word|act-scene|cjk-chapter|numbered-only)$/.test(rule.name) && rule.match.test(title),
   )
 }
 
@@ -100,13 +102,13 @@ export const BUILTIN_RULES: readonly HeadingRule[] = Object.freeze([
     // the reader's surprise" is prose, while "Prologue The Fall" is not.
     name: 'front-back',
     match:
-      /^(?:prologue|epilogue|introduction|foreword|afterword|preface|conclusion|pr[eé]face|avant-propos|[eé]pilogue|pr[oó]logo|ep[ií]logo|introducci[oó]n|vorwort|nachwort|prolog|epilog|einleitung|prefazione|introduzione)(?=[\s.:—–-]*$|\s?[.:—–-]\s|\s\(?(?:\d+|[ivx]+)\)?$)|^(?:prologue|epilogue|prolog|epilog)\s.{0,50}[^\s.,;]$/iu,
+      /^(?:prologue|epilogue|introduction|foreword|afterword|preface|conclusion|pr[eé]face|avant-propos|[eé]pilogue|pr[oó]logo|ep[ií]logo|introducci[oó]n|vorwort|nachwort|prolog|epilog|einleitung|prefazione|introduzione)(?=[\s.:—–-]*$|\s?[.:-]\s|\s?[—–]|\s(?:\d+|[ivx]+)$|\s\([^)]*\)$)|^(?:prologue|epilogue|prolog|epilog)\s.{0,50}[^\s.,;]$/iu,
     requireBlankAbove: true,
   }),
   Object.freeze({
     // 第12章 / 第一章 / 第十二回 / 第三卷 — arabic, full-width, or hanzi numerals
     name: 'cjk-chapter',
-    match: /^第[0-9０-９一二三四五六七八九十百千万零〇两]+[章回节節卷部]/,
+    match: /^第[0-9０-９一二三四五六七八九十百千万零〇○两]+[章回节節卷部]/,
   }),
   Object.freeze({
     // A bare number on its own line. Weak: page numbers and lists also look

@@ -9,19 +9,20 @@ import { canonicalTitle, type Heading } from './split'
 
 /** This many real chapter headings make any other kind of evidence noise. */
 const CONVENTION = 3
-/** Characters of text below which a heading introduces nothing. */
-const NO_TEXT = 40
+/** Characters of text that may stand between a number and its title. */
+const ORNAMENT = 40
 const LITTLE_TEXT = 200
-const CHAPTER_TEXT = 600
-/** A real chapter: the usual one is at least this long in a book whose headings
- *  are bare numerals, and the longest one in a book that can hold a list. */
-const LONG_TEXT = 1500
+/** An entry of a contents list may carry a summary up to this long. */
+const SUMMARY = 600
+/** The usual length of a chapter headed by a bare numeral. */
+const NUMERAL_TEXT = 1500
 /** Lines this long are prose wrapped at a page width; longer ones are whole
  *  paragraphs, which say nothing about the line below them. */
 const WRAPPED_LINE = [46, 100] as const
 /** Bound on comparing titles, far above any real book. */
 const MAX_COMPARISONS = 200_000
 
+const SURE = /^(?:chapter-word|cjk-chapter)$/
 const SIGNATURE = /^["“”«'‘(]|["”»]\.?$/
 /** Tested against the words of the title. */
 const NEVER_A_CHAPTER = /^(?:(?:the end|end|ende|fin|finis|f i n i s|footnotes?|illustrations?|contents)$|by |transcriber)/
@@ -32,9 +33,9 @@ function inProse(h: Heading, lines: readonly string[]): boolean {
   const above = (lines[h.line - 1] ?? '').trim()
   // a sentence that stops, or a divider, ends the paragraph above
   const unfinished = /[\p{L}\p{N},;]$/u.test(above)
-  if (/^\p{Ll}/u.test(h.title)) return unfinished
-  // nothing but "Chapter 5", or "Chapter 5: …", is clear wherever it stands
-  if (unfinished && isWrapped(above) && !/^\S+\s+[^\s:]+(?:$|\s?:)/u.test(h.title)) return true
+  // nothing but "Chapter 5", "Chapter 5: …" or "Chapter 5 - …" is clear wherever it stands
+  const clear = /^\S+\s+[\p{L}\p{N}][\p{L}\p{N}.-]*(?:$|\s?:|\s[–—-]\s)/u.test(h.title)
+  if (unfinished && !clear && (isWrapped(above) || /^\p{Ll}/u.test(h.title))) return true
   // "Part I openly declare that…": the sentence goes on after the number, or
   // starts on the same line: "CHAPTER II. (Right Whale).—In one respect this is"
   const below = (lines[h.end] ?? '').trim()
@@ -65,19 +66,24 @@ function repeatedLists(found: readonly Heading[], lines: readonly string[]): Set
   }
   for (let i = 0; i < found.length; ) {
     let j = i
-    while (j < found.length && text[j] < CHAPTER_TEXT) j++
+    while (j < found.length && text[j] < SUMMARY) j++
     // the last entry of a list is followed by whatever comes before chapter one
     for (const end of [Math.min(j + 1, found.length), j]) {
       if (end - i < 3) continue
       let at = end
       let again = 0
+      let volume = false
       for (let k = i; k < end; k++) {
         const q = next(titles[k], at)
-        if (q === -1) continue
+        if (q === -1) {
+          volume ||= k > i && found[k].rule === 'part-word' && text[k - 1] > 0
+          continue
+        }
         again++
         at = q + 1
       }
-      if (again / (end - i) < 0.7) continue
+      // short chapters, then "Volume 2" and its own chapter 1, are no list
+      if (volume || again / (end - i) < 0.7) continue
       // the heading with text under it may be chapter one, not the last entry
       const last = end === j + 1 && titles.slice(i, j).some((t) => sameTitle(t, titles[j])) ? j : end
       for (let k = i; k < last; k++) drop.add(found[k])
@@ -97,19 +103,25 @@ function withoutText(found: readonly Heading[], lines: readonly string[]): Set<H
   const text = textAfter(found, lines)
   const titles = found.map((h) => words(h.title))
   for (let i = 0; i + 1 < found.length; i++) {
-    if (text[i] < NO_TEXT && sameTitle(titles[i], titles[i + 1])) {
+    if (text[i] === 0 && sameTitle(titles[i], titles[i + 1])) {
       drop.add(titles[i].length < titles[i + 1].length ? found[i] : found[i + 1])
     }
   }
-  const book = text.some((n) => n >= LONG_TEXT) // else its chapters are simply short
+  // Numbered chapters are a list only with nothing at all between them: they may
+  // simply be short. Weaker marks need more text to be believed.
+  const book = text.some((n) => n >= NUMERAL_TEXT)
+  const isBare = (k: number) => text[k] <= (!book || SURE.test(found[k].rule) ? 0 : LITTLE_TEXT)
   for (let i = 0; i < found.length; ) {
     let j = i
     const kinds = new Map<string, number>()
-    for (; j < found.length && text[j] < LITTLE_TEXT; j++) {
+    for (; j < found.length && isBare(j); j++) {
       if (!drop.has(found[j])) kinds.set(found[j].rule, (kinds.get(found[j].rule) ?? 0) + 1)
     }
-    if (book && Math.max(0, ...kinds.values()) >= CONVENTION) {
+    if (Math.max(0, ...kinds.values()) >= CONVENTION) {
       for (let k = i; k < j; k++) drop.add(found[k])
+      // the last entry: right below the others, with a blank line after it
+      const last = found[j]
+      if (last && last.line === found[j - 1].end && !lines[last.end]?.trim()) drop.add(last)
     }
     i = j + 1
   }
@@ -121,10 +133,21 @@ type Place = Pick<Heading, 'line' | 'end' | 'title'>
 /** Two headings with no text between them are one: a number, then its title. */
 function besides(a: Place, b: Place, lines: readonly string[]): boolean {
   const [first, second] = a.line <= b.line ? [a, b] : [b, a]
+  if (second.line - first.end > 5) return false
   // "Part One", then "Chapter 1"
   if (announcesChapter(a.title) && announcesChapter(b.title) && !sameTitle(words(a.title), words(b.title))) return false
-  if (second.line - first.end > 5) return false
-  return lines.slice(first.end, second.line).every((line) => line.trim().length < NO_TEXT)
+  return lines.slice(first.end, second.line).every((line) => line.trim().length < ORNAMENT)
+}
+
+/** Index of the first heading at or after a line. */
+function firstFrom(sorted: readonly Heading[], line: number): number {
+  let low = 0
+  for (let high = sorted.length; low < high; ) {
+    const mid = (low + high) >> 1
+    if (sorted[mid].line < line) low = mid + 1
+    else high = mid
+  }
+  return low
 }
 
 const ROMAN_DIGITS: Record<string, number> = { I: 1, V: 5, X: 10, L: 50, C: 100 }
@@ -162,7 +185,7 @@ function numerals(lines: readonly string[]): Heading[] {
   })
   if (counting.length < CONVENTION || counting.length < all.length * 0.6) return []
   const lengths = textAfter(counting, lines).sort((a, b) => a - b)
-  return lengths[lengths.length >> 1] >= LONG_TEXT ? counting : []
+  return lengths[lengths.length >> 1] >= NUMERAL_TEXT ? counting : []
 }
 
 /** Decide which found headings start a chapter; the rest come back `skipped`. */
@@ -203,33 +226,29 @@ export function refineHeadings(
       const drop = check(kept, lines)
       kept = kept.filter((h) => !drop.has(h))
     }
-    const authored = headings.filter((h) => h.authored)
-    if (useNumerals) {
-      const own = new Set(authored.map((h) => h.line))
-      kept = kept.concat(numbered.filter((h) => !own.has(h.line)))
-    }
+    const listed = (contents?.chapters ?? []).map(
+      (c): Heading => ({ ...c, title: canonicalTitle(c.title), level: 1, rule: 'contents', authored: false, opens: false }),
+    )
     if (contents) {
-      const listed = contents.chapters.filter((c) => !authored.some((h) => h.line >= c.line && h.line < c.end))
-      kept = kept.filter(
-        (h) =>
-          !/^(?:allcaps-short|numbered-only)$/.test(h.rule) &&
-          !contents.chapters.some((c) => besides(c, h, lines)),
-      )
-      kept = kept.concat(
-        listed.map((c) => ({
-          ...c,
-          title: canonicalTitle(c.title),
-          level: 1,
-          rule: 'contents',
-          authored: false,
-          opens: false,
-        })),
-      )
+      kept = kept.filter((h) => {
+        if (/^(?:allcaps-short|numbered-only)$/.test(h.rule)) return false
+        // a part is a heading of its own, whether or not the list has it
+        if (h.rule === 'part-word') return true
+        const after = firstFrom(listed, h.line)
+        return ![listed[after - 1], listed[after]].some((c) => c && besides(c, h, lines))
+      })
     }
-    kept = kept.concat(authored)
 
-    const taken = new Set(kept.flatMap((h) => Array.from({ length: h.end - h.line }, (_, k) => h.line + k)))
-    const skipped = guesses.filter((h) => !taken.has(h.line)).map((h) => ({ ...h, skipped: true }))
+    // the surest evidence first; no line is ever part of two headings
+    const taken = new Set<number>()
+    const claim = (list: readonly Heading[]) =>
+      list.filter((h) => {
+        for (let k = h.line; k < h.end; k++) if (taken.has(k)) return false
+        for (let k = h.line; k < h.end; k++) taken.add(k)
+        return true
+      })
+    const chosen = [headings.filter((h) => h.authored), listed, useNumerals ? numbered : [], kept].flatMap(claim)
+    const skipped = claim(found[i]).map((h) => ({ ...h, skipped: true }))
     if (skipped.length > 0) {
       const at = skipped.slice(0, 10).map((h) => h.line + 1).join(', ')
       warn(
@@ -238,6 +257,6 @@ export function refineHeadings(
         parts[i].name,
       )
     }
-    return kept.concat(skipped).sort((a, b) => a.line - b.line)
+    return chosen.concat(skipped).sort((a, b) => a.line - b.line)
   })
 }

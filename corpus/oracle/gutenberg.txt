@@ -1,18 +1,18 @@
 # splitter oracle — gutenberg (65 pairs, 54 graded with >= 5 epub chapters)
-# precision (detected breaks that match a real chapter): 97.8%
-# recall (real chapters recovered by the heuristic):      69.6%
-# classified subset (18 included, 3 excluded): precision 91.7%, recall 74.3%
+# precision (detected breaks that match a real chapter): 97.3%
+# recall (real chapters recovered by the heuristic):      69.8%
+# classified subset (18 included, 3 excluded): precision 90.0%, recall 74.3%
 # classified evidence categories: bare-title-sections=1, chapter-epigraph-noise=1, fine-grained-ground-truth=1, ground-truth-limitation=3, localized-numeral-sections=1, localized-with-front-matter-noise=1, partly-resolved-by-contents-page=1, partly-resolved-localized=1, resolved-by-contents-page=3, resolved-duplicate-sequence=2, usable-multilingual-control=2, usable-with-wrapper-noise=4
 # grading categories: graded=54, ungraded=11, intrinsic=5, edition-mismatch=0
 # flat-EPUB rules (no EPUB-title ground truth; see intrinsic evidence below): cjk-chapter
-# intrinsic CJK ordinal sequences (flat EPUB fallback): 7337=81:consecutive 23962=90:nonconsecutive 24264=123:nonconsecutive 26904=40:consecutive 27104=12:consecutive
+# intrinsic CJK ordinal sequences (flat EPUB fallback): 7337=81:consecutive 23962=100:consecutive 24264=123:nonconsecutive 26904=40:consecutive 27104=12:consecutive
 # per-rule  fired / matched / precision / recall-contribution  (graded books only):
 #   act-scene           962    962  100.0%   21.0%
 #   allcaps-short        33     31   93.9%    0.7%
-#   chapter-word        534    500   93.6%   10.9%
+#   chapter-word        535    501   93.6%   11.0%
 #   contents           1537   1529   99.5%   33.4%
-#   front-back           25     17   68.0%    0.4%
-#   part-word            35     29   82.9%    0.6%
+#   front-back           28     17   60.7%    0.4%
+#   part-word            55     36   65.5%    0.8%
 #   roman-numeral       131    117   89.3%    2.6%
 # consistency rejections  below-min candidates / above-max candidates / affected books:
 #   allcaps-short         6  34022     12
@@ -21,18 +21,18 @@
 11	17	12	12	contents	-
 46	25	6	1	contents	-
 74	41	37	36	contents	-
-76	49	42	42	chapter-word	-
+76	49	43	43	chapter-word	-
 84	33	28	28	contents	allcaps-short:below-min:2
 98	52	47	47	contents	-
-100	1170	1018	1014	act-scene	numbered-only:above-max:154,allcaps-short:above-max:31935
-120	46	33	33	contents	-
+100	1170	1021	1014	act-scene	numbered-only:above-max:154,allcaps-short:above-max:31935
+120	46	39	39	contents	-
 158	62	58	58	contents	-
 174	25	21	21	contents	-
 205	25	19	19	contents	-
 215	11	7	7	contents	-
 219	7	3	3	contents	-
 244	21	16	16	contents	-
-271	58	52	52	contents	allcaps-short:below-min:1
+271	58	53	53	contents	allcaps-short:below-min:1
 345	33	28	27	contents	allcaps-short:above-max:75
 514	53	49	49	contents	-
 600	28	24	24	contents	-
@@ -59,7 +59,7 @@
 4300	87	21	21	contents	allcaps-short:above-max:100
 4363	17	10	10	contents	-
 5200	7	3	3	roman-numeral	-
-5423	119	122	108	roman-numeral	allcaps-short:above-max:261
+5423	119	135	108	roman-numeral	allcaps-short:above-max:261
 6130	37	28	28	contents	numbered-only:below-min:1
 7337	2	81	0	cjk-chapter	-
 7455	2	0	0	-	-
@@ -69,9 +69,9 @@
 17489	154	79	79	contents	allcaps-short:below-min:2
 19942	72	31	30	contents	-
 21700	22	18	18	contents	-
-23838	2	51	0	allcaps-short	-
+23838	2	47	0	allcaps-short	-
 23841	2	10	0	allcaps-short	-
-23962	2	90	0	cjk-chapter	-
+23962	2	100	0	cjk-chapter	-
 24051	2	0	0	-	-
 24264	2	123	0	cjk-chapter	allcaps-short:below-min:1
 25328	2	0	0	-	-

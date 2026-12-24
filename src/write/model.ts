@@ -2,7 +2,7 @@
 // internal build plan. All hrefs are archive-root-relative (the same
 // convention the parser emits), so bookToSpec output plugs straight in.
 import { SpineError } from '../errors'
-import { contentTypeFromHref, isExternalHref, posixClean, stableId } from '../util'
+import { contentTypeFromHref, isExternalHref, posixClean, stableId, canonicalEntryPath } from '../util'
 import type { Block, Warning, WarningCode } from '../types'
 
 export interface WriteMetaValue {
@@ -518,12 +518,20 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
     if (!allowMetaInf && href.toLowerCase().startsWith('meta-inf/')) {
       invalid(`${kind} path cannot use the reserved META-INF directory: ${href}`)
     }
-    if (writerEntries.has(href)) invalid(`${kind} path is owned by writeEpub: ${href}`)
+    if (writerEntries.has(canonicalEntryPath(href))) invalid(`${kind} path is owned by writeEpub: ${href}`)
+    // object keys to the zip library: a number would come before the mimetype
+    if (/^\d+$/.test(href) || href === '__proto__') invalid(`${kind} path needs a real file name: ${href}`)
   }
 
   // chapters: assign hrefs, flatten the tree into spine order
   const flat: ResolvedChapter[] = []
-  const seenHrefs = new Set<string>()
+  // by the file a reader opens: "a b.xhtml" and "a%20b.xhtml" are one
+  const seenPaths = new Set<string>()
+  const claimPath = (href: string) => {
+    const path = isExternalHref(href) ? href : canonicalEntryPath(href)
+    if (seenPaths.has(path)) throw new SpineError('duplicate_href', `duplicate archive path: ${href}`)
+    seenPaths.add(path)
+  }
   let auto = 0
   const resolveChapter = (c: ChapterSpec): ResolvedChapter => {
     if (!c.title && c.title !== '') invalid('chapter.title is required')
@@ -541,10 +549,7 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
       invalid(`chapter ${href} of type ${mediaType} needs its source as xhtmlBytes`)
     }
     validateArchivePath(href, 'chapter')
-    if (seenHrefs.has(href)) {
-      throw new SpineError('duplicate_href', `duplicate archive path: ${href}`)
-    }
-    seenHrefs.add(href)
+    claimPath(href)
     const resolved: ResolvedChapter = {
       title: c.title,
       href,
@@ -609,10 +614,7 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
     if (!r.href) invalid('resource.href is required')
     const remote = isExternalHref(r.href) && r.bytes === undefined
     if (!remote) validateArchivePath(r.href, 'resource')
-    if (seenHrefs.has(r.href)) {
-      throw new SpineError('duplicate_href', `duplicate archive path: ${r.href}`)
-    }
-    seenHrefs.add(r.href)
+    claimPath(r.href)
     const mediaType = r.mediaType || contentTypeFromHref(r.href)
     if (r.bytes) resources.push({ ...r, bytes: r.bytes, mediaType })
     else if (!remote) invalid(`resource ${r.href} has no bytes`)
@@ -634,10 +636,7 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
       invalid(`${item.href} cannot be authored because writeEpub does not create valid signatures/hashes`)
     }
     if (!item.bytes) invalid(`container entry ${item.href} has no bytes`)
-    if (seenHrefs.has(item.href)) {
-      throw new SpineError('duplicate_href', `duplicate archive path: ${item.href}`)
-    }
-    seenHrefs.add(item.href)
+    claimPath(item.href)
     containerEntries.push(item)
   }
 
@@ -649,7 +648,8 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
       const ext = mediaType === 'image/png' ? 'png' : mediaType === 'image/gif' ? 'gif' : 'jpg'
       coverHref = spec.cover.href ?? `images/cover.${ext}`
       validateArchivePath(coverHref, 'cover')
-      if (seenHrefs.has(coverHref)) {
+      const coverPath = canonicalEntryPath(coverHref)
+      if (seenPaths.has(coverPath)) {
         // cover.bytes is the authoritative claimant of its own path: a
         // colliding IMAGE resource (e.g. the source cover surviving
         // bookToSpec on a rewrite round-trip) is replaced IN PLACE (order
@@ -657,7 +657,7 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
         // path. Anything else there — a chapter, a stylesheet — is a real
         // authoring error and still throws.
         const at = resources.findIndex(
-          (r) => r.href === coverHref && (r.mediaType ?? '').startsWith('image/'),
+          (r) => canonicalEntryPath(r.href) === coverPath && (r.mediaType ?? '').startsWith('image/'),
         )
         if (at === -1) {
           throw new SpineError('duplicate_href', `duplicate archive path: ${coverHref}`)
@@ -665,7 +665,7 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
         warn('resource', `cover replaces resource at ${coverHref}`, coverHref)
         resources[at] = { href: coverHref, bytes: spec.cover.bytes, mediaType }
       } else {
-        seenHrefs.add(coverHref)
+        seenPaths.add(coverPath)
         resources.push({ href: coverHref, bytes: spec.cover.bytes, mediaType })
       }
     } else if (spec.cover.href) {
@@ -687,8 +687,8 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
   const free = (href: string): string => {
     const dot = href.lastIndexOf('.')
     let name = href
-    for (let i = 1; seenHrefs.has(name); i++) name = `${href.slice(0, dot)}-${i}${href.slice(dot)}`
-    seenHrefs.add(name)
+    for (let i = 1; seenPaths.has(canonicalEntryPath(name)); i++) name = `${href.slice(0, dot)}-${i}${href.slice(dot)}`
+    seenPaths.add(canonicalEntryPath(name))
     return name
   }
   if (spec.navHref !== undefined) {

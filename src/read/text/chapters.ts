@@ -1,6 +1,7 @@
 // The chapter list an app can show, let a person edit, and hand back.
 import { SpineError } from '../../errors'
 import type { NormalizedPart } from './input'
+import { MD_HEADING_RULE } from './rules'
 import { canonicalTitle, type Heading } from './split'
 
 /** Where one chapter starts. Plain JSON. */
@@ -51,7 +52,7 @@ export function toFoundChapters(parts: readonly NormalizedPart[], headings: read
         heading: textOf(lines, h.line, h.end),
         rule: h.rule,
         // by character, so an emoji is never cut in half
-        excerpt: [...canonicalTitle(excerpt)].slice(0, EXCERPT).join(''),
+        excerpt: [...canonicalTitle(excerpt)].slice(0, EXCERPT).join('').replace(/[\ud800-\udbff]$/, '').trimEnd(),
       }
     })
   })
@@ -61,36 +62,51 @@ const invalid = (message: string) => new SpineError('invalid_input', message)
 
 /** Check a chapter list against the text it is for. */
 export function headingsFromChoices(parts: readonly NormalizedPart[], choices: readonly ChapterChoice[]): Heading[][] {
-  const byPart = new Map(parts.map((part) => [part.index, [] as Heading[]]))
   const linesOf = new Map(parts.map((part) => [part.index, part.text.split('\n')]))
-  choices.forEach((choice, i) => {
-    if (typeof choice !== 'object' || choice === null) throw invalid(`chapters[${i}] must be an object`)
-    if (choice.include === false) return
-    const { title, line, part = 0, lines: span = 1, level = 1, rule = 'chosen' } = choice
+  const places = Array.from(choices, (choice, i) => {
     const at = `chapters[${i}]`
+    if (typeof choice !== 'object' || choice === null) throw invalid(`${at} must be an object`)
+    const { title, line, part = 0, lines: span = 1, level = 1, include = true, rule = 'chosen', heading } = choice
+    for (const [name, value] of Object.entries({ line, part, lines: span, level })) {
+      if (!Number.isInteger(value)) throw invalid(`${at}: ${name} must be a whole number`)
+    }
+    for (const [name, value] of Object.entries({ title, rule, heading: heading ?? '' })) {
+      if (typeof value !== 'string') throw invalid(`${at}: ${name} must be a string`)
+    }
+    if (heading === null) throw invalid(`${at}: heading must be a string`)
+    if (typeof include !== 'boolean') throw invalid(`${at}: include must be true or false`)
+    if (level < 1 || level > 6) throw invalid(`${at}: level must be 1 to 6, got ${level}`)
     const lines = linesOf.get(part)
     if (!lines) throw invalid(`${at}: the input has no part ${part} with text`)
-    if (typeof title !== 'string') throw invalid(`${at}: title must be a string`)
-    if (!Number.isInteger(line) || !Number.isInteger(span) || line < 1 || span < 0 || line - 1 + span > lines.length || line > lines.length) {
+    if (line < 1 || span < 0 || line > lines.length || line - 1 + span > lines.length) {
       throw invalid(`${at}: line ${line} (${span} long) is outside the text`)
     }
-    if (!Number.isInteger(level) || level < 1 || level > 6) throw invalid(`${at}: level must be 1 to 6, got ${level}`)
-    const start = line - 1
-    const heading = textOf(lines, start, start + span)
-    if (choice.heading !== undefined && typeof choice.heading !== 'string') throw invalid(`${at}: heading must be a string`)
-    if (choice.heading !== undefined && span > 0 && choice.heading !== heading) {
-      throw invalid(`${at}: line ${line} is not "${choice.heading.slice(0, 60)}"; use the text and options the list was made from`)
-    }
-    // a cleared title falls back to the heading, or its words would vanish
-    byPart.get(part)!.push({
-      line: start, end: start + span, title: canonicalTitle(title) || heading, level, rule, authored: true, opens: false,
-    })
+    return { at, title, level, rule, heading, include, part, lines, line: line - 1, end: line - 1 + span }
   })
-  return parts.map((part) => {
-    const list = byPart.get(part.index)!.sort((a, b) => a.line - b.line || a.end - b.end)
-    list.forEach((h, k) => {
-      if (k > 0 && h.line < list[k - 1].end) throw invalid(`chapters: two of them use line ${h.line + 1}`)
+
+  const byPart = new Map(parts.map((part) => [part.index, [] as typeof places]))
+  for (const place of places) if (place.include) byPart.get(place.part)!.push(place)
+  for (const list of byPart.values()) {
+    list.sort((a, b) => a.line - b.line || a.end - b.end)
+    list.forEach((place, k) => {
+      if (k > 0 && place.line < list[k - 1].end) throw invalid(`chapters: two of them use line ${place.line + 1}`)
     })
-    return list
-  })
+  }
+
+  for (const { at, heading, lines, line, end } of places) {
+    // with no line of its own, there is nothing to compare
+    if (heading === undefined || end === line || textOf(lines, line, end) === heading) continue
+    throw invalid(`${at}: line ${line + 1} is not "${heading.slice(0, 60)}"; use the text and options the list was made from`)
+  }
+
+  return parts.map((part) =>
+    byPart.get(part.index)!.map(({ title, level, rule, lines, line, end }): Heading => {
+      const heading = textOf(lines, line, end)
+      // a cleared title falls back to the heading, or its words would vanish
+      const chosen = canonicalTitle(title) || heading
+      // a heading that was renamed is a chapter, never the book's title
+      const renamed = rule === MD_HEADING_RULE.name && canonicalTitle(heading.replace(/^#+/, '')) !== chosen
+      return { line, end, title: chosen, level, rule: renamed ? 'chosen' : rule, authored: true, opens: false }
+    }),
+  )
 }

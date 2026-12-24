@@ -105,10 +105,10 @@ edition, books with five or more EPUB chapters:
 
 | set | books | 0.17.0 | now |
 | --- | --- | --- | --- |
-| project corpus | 54 | 53.0 / 38.5 | 97.8 / 69.6 |
-| random novels, used to tune | 91 | 68.2 / 62.4 | 92.3 / 63.5 |
-| random novels, blind | 101 | 60.5 / 67.1 | 89.6 / 67.2 |
-| random other books, blind | 153 | 49.6 / 30.4 | 73.4 / 36.0 |
+| project corpus | 54 | 53.0 / 38.5 | 97.3 / 69.8 |
+| random novels, used to tune | 91 | 68.2 / 62.4 | 91.4 / 63.5 |
+| random novels, blind | 101 | 60.5 / 67.1 | 88.5 / 67.4 |
+| random other books, blind | 153 | 49.6 / 30.4 | 72.3 / 36.1 |
 
 The random books are 600 ids drawn with Python's `random.seed(20261223)`; the
 second half stayed unseen until the design was finished. The project corpus is
@@ -122,6 +122,10 @@ without blank lines, where 0.17.0 found them all; an independent review caught i
 before release. `test/text-chapters.test.ts` ("web-novel files") now covers the
 layouts: no blank lines, tabs and CRLF, dividers, prose right under the heading, and
 a chapter list in front. Check both kinds of text when changing detection.
+
+Numbered chapters count as a list only when nothing stands between them. Allowing a
+little text would gain one point of precision on random novels, but real chapters of
+a few lines would vanish, which is worse for a reader than one cut too many.
 
 Tried and rejected: a rewrite that scored every kind of evidence at once (worse
 everywhere), looking for contents lists without a heading (no gain, seven times

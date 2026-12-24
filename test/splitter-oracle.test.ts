@@ -25,6 +25,8 @@ describe('splitter oracle title alignment', () => {
     expect(cjkOrdinal('第12章 Start')).toBe(12)
     expect(cjkOrdinal('第１２回 Start')).toBe(12)
     expect(cjkOrdinal('第四十卷 Start')).toBe(40)
+    for (const zero of ['○', '〇']) expect(cjkOrdinal(`第一${zero}回`)).toBe(10)
+    expect(cjkOrdinal('第一一回')).toBe(11)
     expect(cjkOrdinal('Appendix')).toBeUndefined()
   })
 

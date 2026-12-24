@@ -3,9 +3,10 @@
 ## 0.18.0 - 2026-12-23
 
 Chapters in plain text are found far more reliably, and an app can show them for
-correction before the book is made. Only `@abfcode/spine/text` changes; books made
-from the same text will have different chapters than before. Reading and rewriting
-EPUBs gave identical results to 0.17.0 in all 115 books compared.
+correction before the book is made. Apart from two writer fixes, only
+`@abfcode/spine/text` changes; books made from the same text will have different
+chapters than before. Reading and rewriting EPUBs gave identical results to 0.17.0
+in all 115 books compared.
 
 ### Added
 
@@ -22,11 +23,22 @@ EPUBs gave identical results to 0.17.0 in all 115 books compared.
 - Lists of chapters, repeated headings, signatures, signs, "THE END", and sentences
   such as "part I should have been sorry" no longer start chapters. ALL-CAPS lines
   count only in a book without chapter headings.
-- Measured on 101 randomly chosen Gutenberg novels, kept aside until the end: 90%
+- Measured on 101 randomly chosen Gutenberg novels, kept aside until the end: 88%
   of cuts are right, up from 61%, with as many chapters found (67%).
 - In web-novel layouts (no blank lines, tabs, dividers, prose right under the
   heading) every numbered chapter is found, as before, and a chapter list at the
   front no longer doubles them.
+- A markdown heading that announces an act or scene is a chapter, not the title.
+
+### Fixed
+
+- `writeEpub` throws `duplicate_href` for two names of one file, such as `a b.xhtml`
+  and `a%20b.xhtml`. One of the two chapters was silently lost.
+- `writeEpub` refuses a file named only with digits, or `__proto__`: it broke the
+  order of the archive or went missing.
+- Chinese chapter numbers written with `○`, as in `第一○回`, are found.
+- A frozen `RegExp`, or one from an iframe, works as a chapter rule.
+- `blank-runs` no longer takes seconds on thousands of blank lines.
 
 ## 0.17.0 - 2026-12-23
 

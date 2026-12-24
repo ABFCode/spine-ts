@@ -5,14 +5,12 @@
 
 import { announcesChapter } from './rules'
 
-/** Words of a line, comparable across case, punctuation, and markup. */
+/** Words of a line, comparable across case, punctuation, and markup. "1.5" and
+ *  "1-1" are one word: they number another chapter than "1". Only the start of
+ *  an endless line is read, as normalizing it all can take minutes. */
 export function words(s: string): string[] {
-  return s
-    .toLowerCase()
-    .normalize('NFKC')
-    .replace(/['’]/g, '')
-    .split(/[^\p{L}\p{N}]+/u)
-    .filter(Boolean)
+  const text = s.slice(0, 500).toLowerCase().normalize('NFKC').replace(/['’]/g, '')
+  return text.match(/\p{N}+[.–-]\p{N}+|[\p{L}\p{N}]+/gu) ?? []
 }
 
 export const isPrefix = (a: readonly string[], b: readonly string[]): boolean =>

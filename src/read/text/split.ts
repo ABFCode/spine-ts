@@ -83,7 +83,7 @@ export function findHeadings(
   const weakRules = compiled.filter(({ rule }) => (rule.minMatches ?? 1) > 1 || rule.maxMatches !== undefined)
   const matchRule = ({ rule, re }: (typeof compiled)[number], line: string, blankAbove: boolean) => {
     if (rule.requireBlankAbove && !blankAbove) return null
-    re.lastIndex = 0 // a sticky pattern stays anchored to the line start
+    if (re.sticky) re.lastIndex = 0 // stays anchored to the line start; a caller's own may be frozen
     return line.match(re)
   }
   const eachLine = (lines: string[], visit: (trimmed: string, i: number, blankAbove: boolean, opens: boolean) => void) => {
@@ -202,8 +202,19 @@ export function splitByBlankRuns(text: string, size: number, warn: Warn, path: s
   if (!Number.isInteger(size) || size < 1) {
     throw new SpineError('invalid_input', `blankRunSize must be a positive integer, got ${size}`)
   }
-  // A "blank line" may carry spaces/tabs; [^\S\n] is whitespace-except-newline.
-  const pieces = text.split(new RegExp(`\\n(?:[^\\S\\n]*\\n){${size},}`)).filter((t) => /\S/.test(t))
+  const pieces: string[] = []
+  const lines = text.split('\n')
+  let start = 0
+  let end = 0 // after the last line with text
+  lines.forEach((line, i) => {
+    if (line.trim() === '') return
+    if (i - end >= size && end > 0) {
+      pieces.push(lines.slice(start, end).join('\n'))
+      start = i
+    }
+    end = i + 1
+  })
+  if (end > 0) pieces.push(lines.slice(start).join('\n'))
   if (pieces.length <= 1) {
     warn('no_chapter_breaks', `no runs of ${size}+ blank lines found; whole input is one chapter`, path)
     return [{ title: '', text }]
