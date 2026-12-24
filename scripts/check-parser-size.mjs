@@ -26,8 +26,8 @@
 //     sources than Gutenberg needed picture and foreign pages, fallbacks,
 //     name/content metadata, repeated roles, and the place of nested tables:
 //     3,591 more, to 105,084. Finding chapters without a usable contents list,
-//     which 18% of 670 converted books lack, added 14,100 to the 105,752 of
-//     0.19.0: 119,852. A quarter of it is chapter words, shared with the importer.
+//     which 18% of 670 converted books lack, added 14,453 to the 105,752 of
+//     0.19.0: 120,205. A quarter of it is chapter words, shared with the importer.
 import { readFileSync } from 'node:fs'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'

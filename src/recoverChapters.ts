@@ -78,7 +78,7 @@ const place = (at: { spineIndex: number; blockIndex: number }): string => `${at.
  * or a number and a name. Four or more in a row are a printed contents page and
  * go, except for the first titles again at its end: there the book begins.
  */
-function withoutListing(cuts: Cut[]): Cut[] {
+function withoutListing(cuts: Cut[], total: number): Cut[] {
   const out: Cut[] = []
   for (let i = 0; i < cuts.length; ) {
     let end = i + 1
@@ -96,7 +96,11 @@ function withoutListing(cuts: Cut[]): Cut[] {
     // a title repeated at the top of every page starts a chapter only once
     if (out.length === 0 || normalize(cut.label) !== normalize(out[out.length - 1].label)) out.push(cut)
   }
-  return out
+  // A list with some words on each chapter: the same titles, with far less text.
+  const lengths = out.map((cut, i) => (out[i + 1]?.offset ?? total) - cut.offset)
+  const longest = new Map<string, number>()
+  out.forEach((cut, i) => longest.set(normalize(cut.label), Math.max(lengths[i], longest.get(normalize(cut.label)) ?? 0)))
+  return out.filter((cut, i) => lengths[i] >= longest.get(normalize(cut.label))! * 0.05)
 }
 
 /** Without the numbers that do not count chapters: pages, years, a countdown. */
@@ -189,7 +193,7 @@ export function recoverCuts(src: ChapterSource, tocCuts: CutPoint[]): CutPoint[]
     return [{ ...line, text: two.length <= MAX_TITLE ? two : rows[0] }]
   })
   const titled = (test: (text: string) => boolean): Cut[] =>
-    withoutListing(withoutStrayNumbers(short.filter(({ text }) => test(text))).map((line) => cutAt(line)))
+    withoutListing(withoutStrayNumbers(short.filter(({ text }) => test(text))).map((line) => cutAt(line)), total)
   /** Enough chapters, none of them so short that they must be something else. */
   const plausible = (cuts: Cut[], average: number): boolean => cuts.length >= 3 && total / cuts.length >= average
 
@@ -218,7 +222,7 @@ export function recoverCuts(src: ChapterSource, tocCuts: CutPoint[]): CutPoint[]
   const headings = short.filter(({ block }) => block.kind === 'heading')
   let byHeading: Cut[] = []
   for (const level of new Set(headings.map(({ block }) => block.level ?? 1).sort((a, b) => a - b))) {
-    const cuts = withoutListing(headings.filter(({ block }) => (block.level ?? 1) <= level).map((line) => cutAt(line)))
+    const cuts = withoutListing(headings.filter(({ block }) => (block.level ?? 1) <= level).map((line) => cutAt(line)), total)
     if (plausible(cuts, byHeading.length >= 3 ? 6000 : 1500)) byHeading = cuts
     if (byHeading.length >= 3 && share(byHeading) < 0.15) break // chapters; what follows are their sections
   }
@@ -237,7 +241,7 @@ export function recoverCuts(src: ChapterSource, tocCuts: CutPoint[]): CutPoint[]
   const starts = files.filter((line) => isTitle(line) || isPicture(line) || isNamed(line))
   const largest = longestShare(files.map((line) => line.offset), total) * total
   if (starts.length >= Math.max(8, files.length / 2) && largest < 100_000 && total / files.length < largest * 0.65) {
-    consider(files.map((line) => cutAt(line, isTitle(line) ? line.text : '')))
+    consider(files.map((line) => cutAt(line, isTitle(line) ? line.text : '')), 4000) // shorter ones are pages
   }
 
   if (candidates.length === 0) consider(linked)

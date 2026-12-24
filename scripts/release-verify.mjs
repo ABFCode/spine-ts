@@ -15,6 +15,7 @@ const steps = [
   ['verify:corpus'],
   ['verify:fidelity:corpus', '--', '--epubcheck'],
   ['verify:splitter'],
+  ['verify:chapters'],
   ['verify:perf'],
   ['verify:memory'],
   ['verify:scale'],

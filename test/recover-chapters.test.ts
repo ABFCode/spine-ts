@@ -126,6 +126,16 @@ describe('chapters of a book whose contents list is of no use', () => {
     expect(Math.min(...book.chapters().slice(1).map((c) => c.text.length))).toBeGreaterThan(10_000)
   })
 
+  it('does not cut at a list that says something about each chapter', () => {
+    const list = range(10).map((i) => p(`Chapter ${i}`) + prose(400)).join('')
+    expect(titles(epub([chapters(10, (i) => p(`Chapter ${i}`)) + p('Contents') + list], START))).toEqual(range(10).map((i) => `Chapter ${i}`))
+  })
+
+  it('does not take the pages of a book with one file per page for chapters', () => {
+    const pages = range(120).map((i) => `<p><img src="${i}.png" alt=""/></p>` + prose(i % 5 ? 900 : 2400))
+    expect(titles(epub(pages, START))).toEqual(['Start'])
+  })
+
   it('tells a title from the same word in a conversation', () => {
     const names = ['Smoke', 'Run', 'Yes', 'Morning']
     const book = epub([p('T') + names.map((n) => p('“Run!”') + p('“Yes.”') + p(n) + prose(30_000)).join('')], names.map((n) => [n, 'part0.xhtml']))

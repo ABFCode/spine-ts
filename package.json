@@ -72,6 +72,7 @@
     "verify:fidelity": "tsx scripts/fidelity-audit.ts --fixtures",
     "verify:fidelity:corpus": "tsx scripts/fidelity-audit.ts --corpus",
     "verify:fidelity:render": "pnpm build >/dev/null && node scripts/fidelity-render.mjs",
+    "verify:chapters": "tsx scripts/chapter-recovery.ts",
     "verify:splitter": "tsx scripts/splitter-oracle.ts",
     "verify:fuzz": "tsx scripts/fuzz-mutate.ts",
     "verify:mutation": "stryker run",
