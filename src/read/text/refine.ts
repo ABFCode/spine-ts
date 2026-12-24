@@ -66,7 +66,13 @@ function repeatedLists(found: readonly Heading[], lines: readonly string[]): Set
   }
   const before = [0] // text ahead of each heading
   for (const count of text) before.push(before[before.length - 1] + count)
-  const isPart = (k: number) => found[k]?.rule === 'part-word'
+  // the part or volume each heading stands in
+  const volumeOf: (readonly string[] | undefined)[] = []
+  let current: readonly string[] | undefined
+  found.forEach((h, k) => {
+    volumeOf.push(current)
+    if (h.rule === 'part-word') current = titles[k]
+  })
   for (let i = 0; i < found.length; ) {
     let j = i
     while (j < found.length && text[j] < SUMMARY) j++
@@ -83,7 +89,7 @@ function repeatedLists(found: readonly Heading[], lines: readonly string[]): Set
         // "Volume 1", its chapters, "Volume 2", and chapter 1 again
         if (again === 0) {
           first = q
-          volumes = isPart(k - 1) && isPart(q - 1) && !sameTitle(titles[k - 1], titles[q - 1])
+          volumes = isNextVolume(volumeOf[k], volumeOf[q])
         }
         again++
         at = q + 1
@@ -100,6 +106,10 @@ function repeatedLists(found: readonly Heading[], lines: readonly string[]): Set
   }
   return drop
 }
+
+/** "Volume 1" and "Volume 2", but not "Volume 1" and "Part 1". */
+const isNextVolume = (a: readonly string[] | undefined, b: readonly string[] | undefined) =>
+  a !== undefined && b !== undefined && a[0] === b[0] && !sameTitle(a, b)
 
 const sameTitle = (a: readonly string[], b: readonly string[]) =>
   a.length > 0 && b.length > 0 && (isPrefix(a, b) || isPrefix(b, a))

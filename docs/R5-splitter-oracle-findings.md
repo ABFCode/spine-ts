@@ -107,7 +107,7 @@ edition, books with five or more EPUB chapters:
 | --- | --- | --- | --- |
 | project corpus | 54 | 53.0 / 38.5 | 97.7 / 69.8 |
 | random novels, used to tune | 91 | 68.2 / 62.4 | 91.9 / 63.5 |
-| random novels, blind | 101 | 60.5 / 67.1 | 88.3 / 67.3 |
+| random novels, blind | 101 | 60.5 / 67.1 | 88.2 / 67.3 |
 | random other books, blind | 153 | 49.6 / 30.4 | 72.3 / 36.1 |
 
 The random books are 600 ids drawn with Python's `random.seed(20261223)`; the

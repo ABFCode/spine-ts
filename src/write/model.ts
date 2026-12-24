@@ -496,20 +496,26 @@ export function isArchivePath(href: string): boolean {
 
 export const XHTML_TYPE = 'application/xhtml+xml'
 
+/** Escapes of whole UTF-8 characters, but for the slash, which readers keep. */
+const ESCAPED =
+  /(?:%(?!2f)[0-7][0-9a-f]|%[cd][0-9a-f]%[89ab][0-9a-f]|%e[0-9a-f](?:%[89ab][0-9a-f]){2}|%f[0-4](?:%[89ab][0-9a-f]){3})+/gi
+
 /** The one file an href can open, however it is escaped. Readers differ in how
  *  often they decode a name, so names that ever become equal are the same. */
 function openedPath(href: string): string {
   let path = href
   for (let i = 0; i < 5 && path.includes('%'); i++) {
-    path = path.replace(/(?:%[0-9a-f]{2})+/gi, (escapes) => {
+    const decoded = path.replace(ESCAPED, (escapes) => {
       try {
         return decodeURIComponent(escapes)
       } catch {
         return escapes
       }
     })
+    if (decoded === path) break
+    path = decoded
   }
-  return path
+  return path.replace(/%2f/g, '%2F')
 }
 
 export function resolveSpec(spec: EpubSpec): ResolvedSpec {
@@ -531,7 +537,7 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
   const validateArchivePath = (href: string, kind: string, allowMetaInf = false) => {
     if (isExternalHref(href)) invalid(`${kind} path must be inside the archive: ${href}`)
     if (!isArchivePath(href)) invalid(`${kind} path must be a clean archive path: ${href}`)
-    if (!allowMetaInf && href.toLowerCase().startsWith('meta-inf/')) {
+    if (!allowMetaInf && openedPath(href).toLowerCase().startsWith('meta-inf/')) {
       invalid(`${kind} path cannot use the reserved META-INF directory: ${href}`)
     }
     if (/(?:^|\/)(?:\.|%2e){1,2}(?:\/|$)/i.test(href)) invalid(`${kind} path must be a clean archive path: ${href}`)

@@ -606,10 +606,22 @@ describe('cover replaces colliding resource', () => {
   })
 
   it('refuses a chapter path no reader would find', () => {
-    for (const href of ['%256Eav.xhtml', '%2e/a.xhtml', 'x/%2E%2e/a.xhtml']) {
+    for (const href of ['%256Eav.xhtml', '%2e/a.xhtml', 'x/%2E%2e/a.xhtml', '%4DETA-INF/x.xhtml']) {
       expect(() => writeEpub({ metadata: { title: 'T' }, chapters: [{ href, title: 'C', content: { text: 'x' } }] }))
         .toThrowError(expect.objectContaining({ code: 'invalid_spec' }))
     }
+  })
+
+  it('keeps an escaped slash apart from a folder, as readers do', () => {
+    const chapters = ['text%2Fone.xhtml', 'text/one.xhtml'].map((href) => ({ href, title: href, content: { text: href } }))
+    expect(parse(writeEpub({ metadata: { title: 'T' }, chapters })).spine).toHaveLength(2)
+  })
+
+  it('is fast with thousands of names that cannot be decoded', () => {
+    const resources = Array.from({ length: 4000 }, (_, i) => ({ href: `${i}-${'%ff-'.repeat(55)}.txt`, bytes: new Uint8Array([1]), mediaType: 'text/plain' }))
+    const start = performance.now()
+    writeEpub({ metadata: { title: 'T' }, chapters: [{ title: 'C', content: { text: 'x' } }], resources })
+    expect(performance.now() - start).toBeLessThan(2500)
   })
 
   it('keeps the name of the cover it replaces, which other entries refer to', () => {

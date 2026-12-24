@@ -36,17 +36,20 @@ const EXCERPT = 120
 
 const textOf = (lines: readonly string[], from: number, to: number) => canonicalTitle(lines.slice(from, to).join(' '))
 
-/** textOf() === heading, without reading a long range for a short heading.
- *  `filled` holds the numbers of the lines with text. */
-function isTextOf(heading: string, lines: readonly string[], filled: readonly number[], from: number, to: number): boolean {
-  let at = 0
-  for (let high = filled.length; at < high; ) {
-    const mid = (at + high) >> 1
-    if (filled[mid] < from) at = mid + 1
+/** The lines with text, ready to compare. */
+const filledLines = (lines: readonly string[]) =>
+  lines.map((line, at) => ({ at, text: canonicalTitle(line) })).filter(({ text }) => text !== '')
+
+/** textOf() === heading, without reading a long range for a short heading. */
+function isTextOf(heading: string, filled: ReturnType<typeof filledLines>, from: number, to: number): boolean {
+  let low = 0
+  for (let high = filled.length; low < high; ) {
+    const mid = (low + high) >> 1
+    if (filled[mid].at < from) low = mid + 1
     else high = mid
   }
   let read = ''
-  for (; filled[at] < to && read.length <= heading.length; at++) read += (read && ' ') + canonicalTitle(lines[filled[at]])
+  for (; filled[low]?.at < to && read.length <= heading.length; low++) read += (read && ' ') + filled[low].text
   return read === heading
 }
 
@@ -55,7 +58,10 @@ export function toFoundChapters(parts: readonly NormalizedPart[], headings: read
     const lines = part.text.split('\n')
     return headings[i].map((h) => {
       let excerpt = ''
-      for (let k = h.end; k < lines.length && excerpt.length < EXCERPT; k++) excerpt += ` ${canonicalTitle(lines[k].slice(0, 5000))}`
+      for (let k = h.end; k < lines.length && excerpt.length < EXCERPT; k++) {
+        // a long line is cut first, but never through an emoji
+        excerpt += ` ${canonicalTitle(lines[k].trim().slice(0, 5000).replace(/[\ud800-\udbff]$/, ''))}`
+      }
       return {
         title: h.title,
         line: h.line + 1,
@@ -66,7 +72,7 @@ export function toFoundChapters(parts: readonly NormalizedPart[], headings: read
         heading: textOf(lines, h.line, h.end),
         rule: h.rule,
         // by character, so an emoji is never cut in half
-        excerpt: [...canonicalTitle(excerpt)].slice(0, EXCERPT).join('').replace(/[\ud800-\udbff]$/, '').trimEnd(),
+        excerpt: [...canonicalTitle(excerpt)].slice(0, EXCERPT).join('').trimEnd(),
       }
     })
   })
@@ -111,12 +117,10 @@ export function headingsFromChoices(
     })
   }
 
-  const filledOf = new Map(
-    [...linesOf].map(([part, lines]) => [part, lines.flatMap((line, k) => (line.trim() === '' ? [] : k))]),
-  )
-  for (const { at, heading, part, lines, line, end } of places) {
+  const filledOf = new Map([...linesOf].map(([part, lines]) => [part, filledLines(lines)]))
+  for (const { at, heading, part, line, end } of places) {
     // with no line of its own, there is nothing to compare
-    if (heading === undefined || end === line || isTextOf(heading, lines, filledOf.get(part)!, line, end)) continue
+    if (heading === undefined || end === line || isTextOf(heading, filledOf.get(part)!, line, end)) continue
     throw invalid(`${at}: line ${line + 1} is not "${heading.slice(0, 60)}"; use the text and options the list was made from`)
   }
 
@@ -124,8 +128,9 @@ export function headingsFromChoices(
   // renamed: then it is a chapter.
   const first = parts.flatMap((part) => byPart.get(part.index)!)[0]
   const wasRenamed = (title: string) => {
-    const source = [{ name: '', text: first.lines.slice(first.line, first.end).join('\n') }]
-    return findHeadings(source, [...rules, MD_HEADING_RULE], () => {})[0][0]?.title !== title
+    const found = findHeadings(parts, [...rules, MD_HEADING_RULE], () => {})
+    const at = parts.findIndex((part) => part.index === first.part)
+    return found[at].find((h) => h.line === first.line)?.title !== title
   }
 
   return parts.map((part) =>

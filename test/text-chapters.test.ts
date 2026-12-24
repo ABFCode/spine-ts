@@ -227,11 +227,15 @@ describe('short chapters and volumes', () => {
     ['numbers of three parts', ['Chapter 1.2', 'Chapter 1.2.3', 'Start.']],
     ['volumes with an introduction', ['Volume 1', LONG, 'Chapter 1', SHORT, 'Chapter 2', SHORT, 'Chapter 3', SHORT, 'Volume 2', LONG,
       'Chapter 1', LONG, 'Chapter 2', LONG, 'Chapter 3', LONG]],
+    ['volumes whose later chapters are short', ['Volume 1', 'Chapter 1', LONG, 'Chapter 2', SHORT, 'Chapter 3', SHORT, 'Chapter 4', SHORT,
+      'Volume 2', 'Chapter 1', LONG, 'Chapter 2', LONG, 'Chapter 3', LONG, 'Chapter 4', LONG]],
+    ['a prologue before the first volume’s short chapters', ['Volume 1', 'Prologue', LONG, 'Chapter 1', SHORT, 'Chapter 2', SHORT,
+      'Chapter 3', SHORT, 'Volume 2', 'Chapter 1', LONG, 'Chapter 2', LONG, 'Chapter 3', LONG]],
     ['a tight colon', ['Chapter 1', 'a.', 'Epilogue:Home', 'b.']],
     ['one circle and two', ['第一○回', '第一○○回', '甲']],
     ['a circle for zero', ['第九回', '甲', '第一○回', '乙', '第一一回', '丙']],
   ])('keeps every heading: %s', (_name, blocks) => {
-    expect(found(book(...blocks))).toEqual(blocks.filter((b) => /^(?:chapter|volume|epilogue|afterword|第)/i.test(b)))
+    expect(found(book(...blocks))).toEqual(blocks.filter((b) => /^(?:chapter|volume|prologue|epilogue|afterword|第)/i.test(b)))
   })
 
   it('keeps headings below short unfinished lines', () => {
@@ -347,6 +351,17 @@ describe('findChapters', () => {
     expect(textToSpec(text, { ...opts, chapters: findChapters(text, opts) })).toEqual(textToSpec(text, opts))
   })
 
+  it.each([
+    { name: 'custom', match: /^#/, maxMatches: 1 },
+    { name: 'custom', match: /^#/, requireBlankAbove: true },
+    { ...MD_HEADING_RULE, minMatches: 2 },
+  ])('gives the same book when a rule depends on the rest of the text: %o', (rule) => {
+    for (const text of ['# Book\n## Dawn\nHello', 'x\n# Book\n## Dawn\nHello']) {
+      const opts = { rules: [rule] }
+      expect(textToSpec(text, { ...opts, chapters: findChapters(text, opts) })).toEqual(textToSpec(text, opts))
+    }
+  })
+
   it.each([0, 7, 2.5, NaN])('takes back its own list when a rule says level %d', (level) => {
     const opts = { rules: [{ name: 'mine', match: /^@/, level }] }
     expect(textToSpec('@a\n\nx', { ...opts, chapters: findChapters('@a\n\nx', opts) })).toEqual(textToSpec('@a\n\nx', opts))
@@ -384,6 +399,8 @@ describe('findChapters', () => {
 
   it('never cuts an emoji in half', () => {
     expect(findChapters(`Chapter 1\na${' '.repeat(478)}😀`)[0].excerpt).toBe('a 😀')
+    expect(findChapters(`Chapter 1\na${' '.repeat(4998)}😀\nEnd.`)[0].excerpt).toBe('a End.')
+    expect(findChapters(`Chapter 1\n${' '.repeat(5000)}Opening.\nThen.`)[0].excerpt).toBe('Opening. Then.')
   })
 
   it('takes a frozen RegExp, and one from another realm', () => {
