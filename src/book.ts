@@ -258,6 +258,7 @@ export class Book {
         toc: this.toc,
         blocks: (i) => this.blocks(i),
         resolveAnchor: (href) => this.resolveAnchor(href),
+        size: (i) => this.archive.compressedSize(this.spine[i].href),
       },
       opts,
     )

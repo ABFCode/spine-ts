@@ -25,7 +25,9 @@
 //     rewriting used to drop, for a net 1,703 more: 101,493. Books from other
 //     sources than Gutenberg needed picture and foreign pages, fallbacks,
 //     name/content metadata, repeated roles, and the place of nested tables:
-//     3,591 more, to 105,084.
+//     3,591 more, to 105,084. Finding chapters without a usable contents list,
+//     which 18% of 670 converted books lack, added 10,678 to the 105,752 of
+//     0.19.0: 116,430. A third of it is chapter words, shared with the importer.
 import { readFileSync } from 'node:fs'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -76,7 +78,7 @@ const bytes = files.reduce((sum, f) => sum + meta.outputs[f].bytes, 0)
 // legitimate parser features (ruby suppression, ReDoS-safe helpers,
 // canonical serialization) grow it, so it's bumped deliberately with headroom
 // rather than tracking every KB. Baseline at the 1.0-hardening work: ~88KB.
-const maxBytes = 106_000
+const maxBytes = 118_000
 if (bytes > maxBytes) {
   throw new Error(
     `parser entry closure is ${bytes} bytes (${files.join(', ')}); limit is ${maxBytes}`,
