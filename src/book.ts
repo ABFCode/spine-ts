@@ -99,6 +99,8 @@ export class Book {
   private idCache = new Map<number, Map<string, number>>()
   private chunksCache = new Map<string, Chunk[]>()
   private blockCache = new Map<string, Block[]>()
+  /** Foreign pages and the page shown in their place; '' if there is none. */
+  private fallbackPaths = new Map<string, string>()
   private itemsByPath?: Map<string, ManifestItem>
 
   /** @internal Construct via `parse()` (or `textToBook()`) — this signature
@@ -191,14 +193,21 @@ export class Book {
 
   /** A page of a type nobody can read is shown as the fallback it names. */
   private fallbackBlocks(path: string): Block[] {
-    const seen = new Set([path])
-    let item = this.itemAt(path)
-    while (item?.fallbackId) {
-      item = this.manifest.get(item.fallbackId)
-      if (!item || seen.has(item.path)) break
-      seen.add(item.path)
-      if (this.archive.has(item.path) && this.pageKind(item.path) !== 'foreign') return this.blocksByHref(item.path)
+    // Every page of a chain has the same answer, so each is followed only once.
+    const seen = new Set<string>()
+    let readable: string | undefined
+    for (let at: string | undefined = path; at !== undefined && !seen.has(at); ) {
+      readable = this.fallbackPaths.get(at)
+      if (readable !== undefined) break
+      if (at !== path && this.archive.has(at) && this.pageKind(at) !== 'foreign') {
+        readable = at
+        break
+      }
+      seen.add(at)
+      at = this.manifest.get(this.itemAt(at)?.fallbackId ?? '')?.path
     }
+    for (const at of seen) this.fallbackPaths.set(at, readable ?? '')
+    if (readable) return this.blocksByHref(readable)
     this.warn('content', `page is ${this.itemAt(path)?.mediaType}, not a document, and has no readable fallback`, path)
     return []
   }
@@ -498,12 +507,12 @@ export function parse(bytes: Uint8Array, opts: ParseOptions = {}): Book {
   if (cover) book.metadata.coverHref = cover
   if (fallbacks.generateMetadata) book.fillMissingMetadata()
 
-  // An NCX stands in for a nav that is missing or empty.
+  // An NCX stands in for a nav that is missing or empty, and for its page list.
   for (const path of [resolveNavPath(book.manifest), resolveNcxPath(book.manifest, opf.spineToc)]) {
-    if (!path || book.toc.length > 0) continue
+    if (!path || (book.toc.length > 0 && book.pageList.length > 0)) continue
     try {
       const { toc, landmarks, pageList } = parseToc(archive, path, (c, m, p) => book.warn(c, m, p))
-      book.toc = toc
+      if (book.toc.length === 0) book.toc = toc
       if (landmarks.length > 0) book.landmarks = landmarks
       if (pageList.length > 0) book.pageList = pageList
     } catch (e) {

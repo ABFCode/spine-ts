@@ -48,6 +48,9 @@ export function isHtmlMedia(media: string): boolean {
   return media.toLowerCase().includes('html')
 }
 
+/** The document types of older books, beside XHTML. */
+const OLD_DOCUMENTS = new Set(['application/x-dtbook+xml', 'text/x-oeb1-document'])
+
 /**
  * How to read a file of the reading order. EPUB allows pages that are plain
  * pictures or of any other type, whose bytes are not text; but books also give
@@ -59,11 +62,11 @@ export function pageKind(
   text: () => string | undefined,
 ): 'document' | 'image' | 'foreign' {
   const type = (item?.mediaType || contentTypeFromHref(path)).toLowerCase()
-  if (type === '' || isHtmlMedia(type) || type.startsWith('image/svg') || type === 'text/x-oeb1-document') return 'document'
+  if (type === '' || isHtmlMedia(type) || type.startsWith('image/svg') || OLD_DOCUMENTS.has(type)) return 'document'
   if (/\.x?html?$/i.test(path)) return 'document'
   if (type.startsWith('image/')) return 'image'
   if (/^(?:audio|video)\//.test(type) || item?.fallbackId) return 'foreign'
-  return /^\s*</.test(text() ?? '') ? 'document' : 'foreign'
+  return /^text\/|[/+]xml$/.test(type) || /^\s*</.test(text() ?? '') ? 'document' : 'foreign'
 }
 
 /** Port of fallbackManifestFromArchive — infer a manifest from *.x?html files. */

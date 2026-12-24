@@ -149,24 +149,28 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
     cell: TableCell | null
     /** The cell this table sits in, for content outside its own cells. */
     outerCell: TableCell | null
-    /** Its index in that cell's tables, until its first row fixes its place. */
-    unplaced?: number
+    /** Until its first row, or its end, fixes its place in that cell's text. */
+    unplaced?: boolean
   }
   const tableStack: TableCtx[] = []
   const topTable = (): TableCtx | null =>
     tableStack.length > 0 ? tableStack[tableStack.length - 1] : null
   // Innermost OPEN cell: a nested table's caption belongs to the cell around it.
   const topCell = (): TableCell | null => topTable()?.cell ?? topTable()?.outerCell ?? null
-  // The text so far is made final first, so that the count stays true: what
-  // follows a table starts on a new line and is never merged into it.
+  // The text before a table is made final when the table is placed, so that the
+  // count stays true, and only the text after it is still open.
+  const finishCellText = (cell: TableCell) => {
+    const open = cell.inlines.splice(cell.tablesAt?.at(-1) ?? 0)
+    mergeInlineRuns(open, false)
+    trimEdgeSpaces(open)
+    for (const inline of open) cell.inlines.push(inline)
+  }
   const placeTable = (ctx: TableCtx) => {
     const cell = ctx.outerCell
-    if (!cell || ctx.unplaced === undefined) return
-    mergeInlineRuns(cell.inlines, false)
-    trimEdgeSpaces(cell.inlines)
-    const at = (cell.tablesAt ??= [])
-    at[ctx.unplaced] = cell.inlines.length
-    ctx.unplaced = undefined
+    if (!cell || !ctx.unplaced) return
+    finishCellText(cell)
+    ;(cell.tablesAt ??= []).push(cell.inlines.length)
+    ctx.unplaced = false
   }
   let currentFigure: Figure | null = null
   let inFigcaption = false
@@ -527,10 +531,11 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
           // Table inside a cell: attach to the cell, keep parsing into it.
           const nested: Table = { rows: [] }
           ;(top.cell.tables ??= []).push(nested)
-          tableStack.push({ table: nested, row: null, cell: null, outerCell: top.cell, unplaced: top.cell.tables.length - 1 })
+          tableStack.push({ table: nested, row: null, cell: null, outerCell: top.cell, unplaced: true })
         } else if (top) {
           // Nested outside any cell (malformed), or absurdly deep: continue in
           // the outer one.
+          placeTable(top)
           tableStack.push({ table: top.table, row: null, cell: null, outerCell: top.outerCell })
         } else {
           const table: Table = { rows: [] }
@@ -652,8 +657,9 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
       case 'code':
         if (styleDepth.code > 0) styleDepth.code--
         break
-      case 'table':
-        tableStack.pop()
+      case 'table': {
+        const closed = tableStack.pop()
+        if (closed) placeTable(closed)
         if (tableStack.length > 0) {
           pendingBreak = true
           break
@@ -662,13 +668,13 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
         resumeFigure()
         pendingBreak = currentFigure !== null
         break
+      }
       case 'td':
       case 'th': {
         const top = topTable()
         if (top && top.cell) {
           const { inlines, tablesAt } = top.cell
-          mergeInlineRuns(inlines, false)
-          trimEdgeSpaces(inlines)
+          finishCellText(top.cell)
           if (tablesAt?.every((at) => at >= inlines.length)) delete top.cell.tablesAt
           top.cell = null
           pendingBreak = false
@@ -715,6 +721,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
     onEnd,
     onText,
     finish: () => {
+      for (const ctx of tableStack) placeTable(ctx) // never closed
       if (pendingAnchors.length > 0) openBlock('paragraph')
       closeFigure()
       return blocks

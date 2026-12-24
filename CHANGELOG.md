@@ -18,8 +18,10 @@ the contents list is the same but its entries have new ids: match stored entries
 - `bookToSpec` keeps every sound document exactly as it is and rebuilds only broken
   ones. Rebuilding dropped wrapper elements, inline classes, and picture sizes: of
   583 sampled pages, 138 looked different after a rewrite. Now 2 of 3,386 do, and
-  both were broken before. Pass
-  `preserveDocumentXhtml: false` to get blocks for every chapter, as before.
+  both were broken before. Pass `preserveDocumentXhtml: false` to get blocks for
+  every chapter, as before. You need it to edit text, to change a chapter's
+  language, title, or stylesheets, to move chapters between folders, or to write an
+  EPUB2 book as EPUB3: on a kept page those edits have no effect or break its links.
 - Where a book has both, the EPUB3 contents list is used, not the older NCX. Its
   entries often have no ids of their own, so `TOCItem.id` changes in most such books.
 - A path that starts with `/` is resolved from the root of the book, and `..` stops

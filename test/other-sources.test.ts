@@ -2,9 +2,11 @@
 // comics, scanned books, calibre, and reader test sets.
 import { describe, it, expect } from 'vitest'
 import * as fc from 'fast-check'
+import { SaxesParser } from 'saxes'
 import { blockToText, parse, parseXhtmlBlocks, resolvePath } from '../src/index'
 import type { Warning } from '../src/types'
 import { blocksToXhtml, bookToSpec, writeEpub } from '../src/write'
+import { isWellFormed } from '../src/write/wellFormed'
 import { CONTAINER_XML, CHAPTER1, makeZip } from './helpers'
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x26, 0x4d, 0x3b, 0x00, 0xff, 0x3c, 0x61, 0x3e])
@@ -333,5 +335,162 @@ describe('a table inside a table cell', () => {
       }),
       { numRuns: Number(process.env.PBT_RUNS ?? 300), seed: Number(process.env.PBT_SEED ?? 1729) },
     )
+  })
+})
+
+describe('review of 0.19.0', () => {
+  const NAV_ITEM = '<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>'
+  const NAV = page('<nav epub:type="toc"><ol><li><a href="c1.xhtml">One</a></li></ol></nav>').replace('<html ', '<html xmlns:epub="http://www.idpf.org/2007/ops" ')
+  const single = (type: string, file: string, content: string, more = '') =>
+    epub({
+      manifest: `<item id="c1" href="${file}" media-type="${type}"/>${NAV_ITEM}${more}`,
+      spine: '<itemref idref="c1"/>',
+      files: { [`OEBPS/${file}`]: content, 'OEBPS/nav.xhtml': NAV },
+    })
+  const quickly = (budget: number, run: () => void) => {
+    const start = performance.now()
+    run()
+    expect(performance.now() - start).toBeLessThan(budget)
+  }
+
+  it('follows a long fallback chain once, not once per page', () => {
+    const n = 10_000
+    const items = Array.from({ length: n }, (_, i) => `<item id="f${i}" href="f${i}.bin" media-type="application/x-foo" fallback="f${i + 1}"/>`)
+    const build = (last: string) =>
+      epub({
+        manifest: items.join('') + last + NAV_ITEM,
+        spine: items.map((_, i) => `<itemref idref="f${i}"/>`).join(''),
+        files: { ...Object.fromEntries(items.map((_, i) => [`OEBPS/f${i}.bin`, 'x'])), 'OEBPS/end.xhtml': page('<p>End</p>'), 'OEBPS/nav.xhtml': NAV },
+      })
+    const good = parse(build(`<item id="f${n}" href="end.xhtml" media-type="application/xhtml+xml"/>`))
+    const loop = parse(build(`<item id="f${n}" href="f0.bin" media-type="application/x-foo" fallback="f0"/>`))
+    quickly(5000, () => {
+      for (const i of [0, 1, n - 1]) expect(blockToText(good.blocks(i)[0])).toBe('End')
+      good.chapters()
+      loop.chapters()
+    })
+    expect(loop.blocks(5)).toEqual([])
+  }, 30_000)
+
+  it('reads a cell with thousands of tables in linear time', () => {
+    const cell = '<b>x</b><i>y</i><table><tr><td>z</td></tr></table>'.repeat(20_000)
+    quickly(1500, () => parseXhtmlBlocks(`<table><tr><td>${cell}</td></tr></table>`))
+  })
+
+  it('keeps the place of tables after one without rows', () => {
+    for (const empty of ['<table></table>', '<table><colgroup><col/></colgroup></table>', '<table><table></table></table>']) {
+      const [block] = parseXhtmlBlocks(`<table><tr><td>a${empty}b<table><tr><td>T</td></tr></table>c</td></tr></table>`)
+      expect(blockToText(block)).toBe('a\nb\nT\nc')
+      expect(block.table!.rows[0].cells[0].tablesAt).toEqual([1, 3])
+      expect(parseXhtmlBlocks(blocksToXhtml([block]))).toEqual([block])
+    }
+    const [unclosed] = parseXhtmlBlocks('<table><tr><td>a<table>')
+    expect(unclosed.table!.rows[0].cells[0].tablesAt).toEqual([1])
+  })
+
+  it('takes the page list from the NCX when the contents page has none', () => {
+    const book = parse(
+      epub({
+        manifest: `<item id="c1" href="c1.xhtml" media-type="application/xhtml+xml"/><item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>${NAV_ITEM}`,
+        spine: '<itemref idref="c1"/>',
+        files: {
+          'OEBPS/c1.xhtml': page('<p id="p7">x</p>'),
+          'OEBPS/nav.xhtml': NAV,
+          'OEBPS/toc.ncx': `<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/"><navMap><navPoint id="n"><navLabel><text>Old</text></navLabel><content src="c1.xhtml"/></navPoint></navMap>
+            <pageList><pageTarget id="t"><navLabel><text>7</text></navLabel><content src="c1.xhtml#p7"/></pageTarget></pageList></ncx>`,
+        },
+      }),
+    )
+    expect(book.toc.map((e) => e.label)).toEqual(['One'])
+    for (const b of [book, parse(writeEpub(bookToSpec(book)))]) expect(b.pageList.map((e) => e.label)).toEqual(['7'])
+  })
+
+  it('reads plain text pages, stray text before the markup, and DTBook', () => {
+    expect(parse(single('text/plain', 'c1.txt', 'Hello plain text.')).chapters()[0].text).toBe('Hello plain text.')
+    expect(parse(single('application/xml', 'c1.xml', 'Stray <p>Hello</p>')).chapters()[0].text).toBe('Stray\n\nHello')
+    const dtbook = single('application/x-dtbook+xml', 'c1.xml', '<dtbook><p>Talking</p></dtbook>')
+    expect(parse(dtbook).chapters()[0].text).toBe('Talking')
+  })
+
+  const legacy = (subset: string) =>
+    `<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd"${subset}>`
+
+  it('replaces a whole doctype, its internal subset included', () => {
+    const source = legacy(' [\n<!ATTLIST p foo CDATA "a>]b">\n]') + page('<p>x</p>')
+    const { book } = rewrite(single('application/xhtml+xml', 'c1.xhtml', source))
+    expect(book.openTextResource('OEBPS/c1.xhtml')).toBe('<!DOCTYPE html>' + page('<p>x</p>'))
+  })
+
+  it('keeps the bytes of a page whose encoding it cannot decode', () => {
+    const source = `<?xml version="1.0" encoding="ISO-8859-1"?>${legacy('')}${page('<p>caf\xe9</p>')}`
+    const bytes = Uint8Array.from(source, (c) => c.charCodeAt(0))
+    const { book } = rewrite(
+      epub({
+        manifest: `<item id="c1" href="c1.xhtml" media-type="application/xhtml+xml"/>${NAV_ITEM}`,
+        spine: '<itemref idref="c1"/>',
+        files: { 'OEBPS/c1.xhtml': bytes, 'OEBPS/nav.xhtml': NAV },
+      }),
+    )
+    expect(book.openResource('OEBPS/c1.xhtml')).toEqual(bytes)
+  })
+
+  describe('isWellFormed', () => {
+    const refused = [
+      '<p class=foo>x</p>', '<p a="1" a="2"/>', '<p a="b<c"/>', '<p a="1"b="2"/>', '<p a/>', '&#0;', '&#x1;', '&#xD800;', '&#x110000;',
+      '&nbsp;', '&', 'a ]]> b', '<!-- a -- b -->', '<!-- a --->', '<!-- xmlns:a --><a:b/>', '<a:b xmlns:a=""/>', '<a:b:c/>', '<b xmlns:a="u"/><a:c/>',
+      '<?xml version="1.0"?>', '<b><i></b></i>', '<br>', '<P></p>', '<![CDATA[ x', '\u0001', '<!DOCTYPE html>', '<p xmlns:xml="u"/>', '< p/>',
+    ]
+    const accepted = [
+      '', '&amp;&#233;&#xE9;', '<!-- < & - -->', '<![CDATA[ <<< & ]]>', '<?php echo "<p>" ?>', "<p a='>' b = \"'\" />", '<a:b xmlns:a="u" a:c="d"/>',
+      '<a:b xmlns:a="u"><a:c/></a:b>', '<é/>', '<p xml:lang="en"/>', '<br  />',
+    ]
+    it('agrees with a strict XML parser', () => {
+      const strict = (source: string) => {
+        let ok = true
+        const parser = new SaxesParser({ xmlns: true })
+        parser.on('error', () => (ok = false))
+        parser.write(source).close()
+        return ok
+      }
+      for (const body of refused) expect([body, isWellFormed(page(body), false)]).toEqual([body, false])
+      for (const body of accepted) expect([body, isWellFormed(page(body), false)]).toEqual([body, true])
+      const piece = fc.constantFrom(
+        ...refused, ...accepted, 'text', '<b>', '</b>', '<i>', '</i>', '<', '>', '"', "'", '--', '-->', '/', '=', ' ', ' a="1"', '<a:b>', '</a:b>', ' xmlns:a="u"',
+      )
+      fc.assert(
+        fc.property(fc.array(piece, { maxLength: 8 }), fc.constantFrom('', '<?xml version="1.0"?>', ' ', '<!--x-->', 'x'), fc.constantFrom('', '\n', '<!--x-->', 'x', '<b/>'), (parts, before, after) => {
+          const source = `${before}<html>${parts.join('')}</html>${after}`
+          expect(isWellFormed(source, false)).toBe(strict(source))
+        }),
+        { numRuns: 3000 },
+      )
+    })
+
+    it('checks what comes before and after the page', () => {
+      const html = page('<p>x</p>')
+      const doctype = legacy('')
+      for (const ok of ['', '<?xml version="1.0" encoding="utf-8" standalone=\'no\'?>\n', '<!DOCTYPE html>', doctype, `<!-- a -->${doctype}\n`]) {
+        expect([ok, isWellFormed(ok + html + '\n<!-- end -->', false)]).toEqual([ok, true])
+      }
+      for (const bad of ['text', '<!doctype html>', '<!DOCTYPE html PUBLIC "x">', '<!DOCTYPE html><!DOCTYPE html>', '\n<?xml version="1.0"?>', '<!DOCTYPE html [ <!ENTITY a "b"> >']) {
+        expect([bad, isWellFormed(bad + html, false)]).toEqual([bad, false])
+      }
+      expect(isWellFormed(html + 'text', false)).toBe(false)
+      expect(isWellFormed(html + html, false)).toBe(false)
+      expect(isWellFormed('', false)).toBe(false)
+      expect(isWellFormed(page('&nbsp;'), true)).toBe(true)
+      expect(isWellFormed(page('&nosuch;'), true)).toBe(false)
+    })
+
+    it('stays linear on hostile pages', () => {
+      const many = Array.from({ length: 40_000 }, (_, i) => `<p${i}:x xmlns:p${i}="u"/>`).join('')
+      const deep = '<b>'.repeat(200_000) + '</b>'.repeat(200_000)
+      const attributes = `<p ${Array.from({ length: 100_000 }, (_, i) => `a${i}="1"`).join(' ')}/>`
+      const subset = `<!DOCTYPE html [${'"'.repeat(200_000)}x`
+      quickly(2000, () => {
+        for (const body of [many, deep, attributes, '<!--'.repeat(200_000), '&'.repeat(500_000), '<'.repeat(500_000)]) isWellFormed(page(body), false)
+        isWellFormed(subset + page(''), false)
+      })
+    })
   })
 })

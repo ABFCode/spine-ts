@@ -321,6 +321,8 @@ export declare class Book {
     private idCache;
     private chunksCache;
     private blockCache;
+
+    private fallbackPaths;
     private itemsByPath?;
 
     constructor(archive: Archive, opts?: Pick<ParseOptions, 'blockAttributes'>);

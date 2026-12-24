@@ -7,7 +7,8 @@ import { contentTypeFromHref, isExternalHref } from '../util'
 import type { Book } from '../book'
 import { pageKind } from '../fallback'
 import { parseXhtmlBlocks } from '../xhtml'
-import { extractDocumentMetadata, isWellFormed, withHtml5Doctype } from './documentMetadata'
+import { extractDocumentMetadata, withHtml5Doctype } from './documentMetadata'
+import { isWellFormed } from './wellFormed'
 import { isArchivePath, XHTML_TYPE } from './model'
 import { blockInlines } from './xhtmlWriter'
 import type { ManifestItem, MetaValue, SpineItem, TOCItem, Warning } from '../types'
@@ -276,7 +277,10 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
     // to them, if blocks can hold it.
     const preserveDocument =
       opts?.preserveDocumentXhtml ?? (sound && (includeResources || uniqueUnmodeled.length > 0))
-    const updated = preserveDocument && sound && legacy && !epub2 && opts?.preserveDocumentXhtml === undefined
+    // An encoding that could not be decoded is still right in the original bytes.
+    const updated =
+      preserveDocument && sound && legacy && !epub2 && !document.includes('\ufffd') &&
+      opts?.preserveDocumentXhtml === undefined
     if (!preserveDocument && uniqueUnmodeled.length > 0) {
       const warning: Warning = {
         code: 'content',
