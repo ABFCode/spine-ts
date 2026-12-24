@@ -1,17 +1,20 @@
 // Chapters of serial fiction. Sites put the book's name, a counter, or markup
 // around the number ("Title-342화(342/684)", "Title - Chapter 569", "**Chapter
 // 12: X**", "134：X"), so no pattern of the line start finds them. What they
-// share is a number that counts up through the whole text, one per chapter.
+// share: lines of one shape, whose number counts up through the whole text.
 import { canonicalTitle, type Heading } from './split'
 
 const MAX_LINE = 140
-/** The numbers of a real count: nearly all there, with a chapter's text between. */
+/** A count has this many chapters at least, most of its numbers, and text between. */
 const ENOUGH = 5
 const COMPLETE = 0.6
+/** This many lines of one shape are no accident. */
+const SHAPE = 3
 /** Titles closer together than this are entries of a list. */
 const LIST_ENTRY = 150
 
 const HAN = '零〇○一二两三四五六七八九十百千'
+const N = '(\\d{1,5}(?:\\.\\d(?!\\d))?)'
 interface Mark {
   /** Finds the number in group 1. */
   match: RegExp
@@ -20,11 +23,11 @@ interface Mark {
 }
 // surest first
 const MARKS: readonly Mark[] = [
-  { match: /[(（[](\d{1,4})\s?\/\s?\d{2,4}[)）\]]\W{0,4}$/u, text: 300 }, // (342/684)
-  { match: /(?:^|[^\d.,])(\d{1,4})[)）]?\s?[화話话회回](?![\p{L}\p{N}])/u, text: 300 },
-  { match: /(?:^|[^\p{L}\p{N}])(?:chapter|episode|ep\.?|ch\.)\s?(\d{1,4})(?![\p{L}\p{N}])/iu, text: 300 },
-  { match: new RegExp(`(?:^|\\s)第\\s?(\\d{1,4}|[${HAN}]{1,8})\\s?[章回話话节節]`, 'u'), text: 300 },
-  { match: /^(\d{1,4})\s?[：:、]\s?(?=\S)/u, text: 900 }, // not "7. In the", a numbered paragraph
+  { match: /[(（[](\d{1,5})\s?\/\s?(\d{2,5})[)）\]]\W{0,4}$/u, text: 300 }, // (342/684)
+  { match: new RegExp(`(?<![\\d.,])${N}[)）]?\\s?[화話话회回](?![\\p{L}\\p{N}])`, 'gu'), text: 300 },
+  { match: new RegExp(`(?<![\\p{L}\\p{N}])(?:chapter|episode|ep\\.?|ch\\.)\\s?${N}(?![\\p{L}\\p{N}])`, 'giu'), text: 300 },
+  { match: new RegExp(`(?<!\\S)第\\s?(\\d{1,5}|[${HAN}]{1,8})\\s?[章回話话節节]`, 'gu'), text: 300 },
+  { match: /^(\d{1,5})\s?(?:：|:\s)\s?(?=\S)/u, text: 900 },
 ]
 const MARKUP = /^[*_#=~\s【[<〈《]+/
 
@@ -50,10 +53,25 @@ interface Place {
   /** Characters of the book before the line. */
   offset: number
   opens: boolean
+  text: string
+}
+
+/** The number a line counts with, and the shape of the line around it. */
+function read(mark: Mark, text: string): { n: number; shape: string } | undefined {
+  mark.match.lastIndex = 0
+  const found = mark.match.exec(text)
+  if (!found) return undefined
+  // "<< Chapter 4 | Chapter 6 >>" leads elsewhere
+  if (mark.match.global && mark.match.exec(text)) return undefined
+  const before = text.slice(0, found.index)
+  // a counter names the same total each time, but "(7/120)" alone is a page
+  if (found[2] && !/\p{L}/u.test(before)) return undefined
+  const shape = found[2] ?? before.toLowerCase().replace(/\d+/g, '#').replace(/[^\p{L}#]+/gu, '')
+  return { n: numberOf(found[1]), shape }
 }
 
 /** The longest run of places whose numbers rise, by patience sorting. */
-function rising(places: readonly Place[]): Place[] {
+function longestRise(places: readonly Place[]): Place[] {
   const tails: number[] = [] // index of the smallest last place of each length
   const previous: number[] = []
   places.forEach((place, i) => {
@@ -72,10 +90,18 @@ function rising(places: readonly Place[]): Place[] {
   return out.reverse()
 }
 
+/** Rising numbers, one run for each volume that starts at 1 again. */
+function runs(places: readonly Place[]): Place[][] {
+  // a contents list counts up as well, without any text between
+  const kept = places.filter((place, i) => !(places[i + 1]?.n === place.n + 1 && places[i + 1].offset - place.offset < LIST_ENTRY))
+  const starts = kept.flatMap((place, i) => (i > 0 && place.n <= 2 && kept[i - 1].n > SHAPE && kept[i + 1]?.n === place.n + 1 ? [i] : []))
+  return [0, ...starts].map((start, k) => longestRise(kept.slice(start, starts[k]))).filter((run) => run.length >= SHAPE)
+}
+
 /** Headings that count the chapters of a serial, or none. */
 export function serialHeadings(texts: readonly (readonly string[])[]): Heading[][] {
-  const found: Place[][] = MARKS.map(() => [])
-  let offset = 0
+  const shapes = MARKS.map(() => new Map<string, Place[]>())
+  let total = 0
   texts.forEach((lines, part) => {
     let opens = true
     lines.forEach((raw, line) => {
@@ -83,48 +109,80 @@ export function serialHeadings(texts: readonly (readonly string[])[]): Heading[]
       if (text === '') return
       if (text.length <= MAX_LINE) {
         const bare = text.replace(MARKUP, '')
-        MARKS.forEach(({ match }, kind) => {
-          const digits = match.exec(bare)?.[1]
-          if (digits) found[kind].push({ part, line, n: numberOf(digits), offset, opens })
+        MARKS.forEach((mark, kind) => {
+          const found = read(mark, bare)
+          if (!found) return
+          const place = { part, line, n: found.n, offset: total, opens, text }
+          const same = shapes[kind].get(found.shape)
+          if (same) same.push(place)
+          else shapes[kind].set(found.shape, [place])
         })
       }
       opens = false
-      offset += text.length
+      total += text.length
     })
   })
 
-  let best: Place[] = []
-  const counts = found.map((places, kind) => {
-    // a contents list counts up as well, without any text between
-    const count = rising(places.filter((place, i) => !(places[i + 1]?.n === place.n + 1 && places[i + 1].offset - place.offset < LIST_ENTRY)))
-    const lengths = count.map((place, i) => (count[i + 1]?.offset ?? offset) - place.offset).sort((a, b) => a - b)
-    const isCount =
-      count.length >= ENOUGH &&
-      count.length >= (count[count.length - 1].n - count[0].n + 1) * COMPLETE &&
-      lengths[lengths.length >> 1] >= MARKS[kind].text
-    if (isCount && count.length > best.length * 1.1) best = count
-    return isCount || MARKS[kind].text < 900 ? count : []
+  // Every shape is a count of its own; the best begins the list. So are all shapes
+  // of one mark together, but not a footer, which counts what is counted already.
+  const groups = shapes.flatMap((byShape, kind) => {
+    const alone = [...byShape.values()].filter((places) => places.length >= SHAPE)
+    const counted = new Set<number>()
+    const together = alone
+      .sort((a, b) => b.length - a.length || a[0].offset - b[0].offset)
+      .filter((places) => {
+        const isNew = places.filter(({ n }) => counted.has(n)).length <= places.length / 2
+        if (isNew) for (const { n } of places) counted.add(n)
+        return isNew
+      })
+    const all = together.length > 1 ? [together.flat().sort((a, b) => a.offset - b.offset)] : []
+    return [...alone, ...all].map((places) => ({ kind, places: runs(places).flat() })).filter(({ places }) => places.length >= SHAPE)
   })
-
-  if (best.length === 0) return texts.map(() => [])
-
-  // Another mark may count the chapters that this one misses.
-  const all = [...best]
-  for (const count of counts) {
-    if (count === best) continue
-    const have = [...all].sort((a, b) => a.offset - b.offset)
-    let at = 0
-    for (const place of count) {
-      while (at < have.length && have[at].offset <= place.offset) at++
-      const [before, after] = [have[at - 1], have[at]]
-      if ((!before || before.n < place.n) && (!after || after.n > place.n)) all.push(place)
-    }
+  const isCount = ({ kind, places }: (typeof groups)[number]) => {
+    const lengths = places.map((place, i) => (places[i + 1]?.offset ?? total) - place.offset).sort((a, b) => a - b)
+    const expected = places.reduce((sum, { n }, i) => sum + (i > 0 && n > places[i - 1].n ? n - places[i - 1].n : 1), 0)
+    return places.length >= ENOUGH && places.length >= expected * COMPLETE && lengths[lengths.length >> 1] >= MARKS[kind].text
   }
+  const most = groups.reduce((max, { places }) => Math.max(max, places.length), 0)
+  // "Next: chapter 5" is as regular as the titles, but the first title comes first
+  const [base] = groups
+    .filter((group) => group.places.length >= most * 0.5 && isCount(group))
+    .sort((a, b) => Number(a.kind === 4) - Number(b.kind === 4) || a.places[0].offset - b.places[0].offset || b.places.length - a.places.length)
+  if (!base) return texts.map(() => [])
+
+  // Other shapes fill the gaps: a translator may write titles in several ways.
+  let all = base.places
+  const fill = (places: readonly Place[], fits: (place: Place, before?: Place, after?: Place) => boolean) => {
+    let at = 0
+    const added = places.filter((place) => {
+      while (at < all.length && all[at].offset <= place.offset) at++
+      const [before, after] = [all[at - 1], all[at]]
+      return (!before || before.n < place.n) && (!after || after.n > place.n) && fits(place, before, after)
+    })
+    if (added.length > 0) all = longestRunsOf([...all, ...added])
+  }
+  for (const { kind, places } of groups.sort((a, b) => b.places.length - a.places.length)) {
+    if (kind === 4 || places === base.places) continue
+    const have = new Set(all.map(({ n }) => n))
+    // a footer counts what is counted already
+    if (places.filter(({ n }) => have.has(n)).length <= places.length / 2) fill(places, () => true)
+  }
+  const single = shapes.slice(0, 4).flatMap((byShape) => [...byShape.values()].filter((places) => places.length < SHAPE).flat())
+  fill(
+    single.sort((a, b) => a.offset - b.offset),
+    ({ n, text }, before, after) => before?.n === n - 1 && after !== undefined && after.n <= n + 2 && !/^["“”'‘「(]|[.?!,;:"”’」…]$/u.test(text),
+  )
 
   const headings: Heading[][] = texts.map(() => [])
-  for (const { part, line, opens } of all.sort((a, b) => a.offset - b.offset)) {
-    const title = canonicalTitle(texts[part][line])
+  for (const { part, line, opens, text } of all) {
+    const title = canonicalTitle(text.replace(/^\*\*(.*)\*\*$/, '$1'))
     headings[part].push({ line, end: line + 1, title, level: 1, rule: 'serial', authored: false, opens })
   }
   return headings
+}
+
+/** In order, and each line and number once. */
+function longestRunsOf(places: Place[]): Place[] {
+  const sorted = places.sort((a, b) => a.offset - b.offset)
+  return sorted.filter((place, i) => i === 0 || (place.offset !== sorted[i - 1].offset && place.n !== sorted[i - 1].n))
 }

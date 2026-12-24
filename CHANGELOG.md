@@ -12,8 +12,8 @@ Tested on 670 store-bought and converted books and 21 web novels.
   with a working list are cut as before.
 - Text import finds the chapters of serials, whose titles hold the number anywhere:
   `Title-342화(342/684)`, `Title - Chapter 569`, `**Chapter 12: X**`, `正文卷 第二章`,
-  `134：X`. In 11 web novels set aside until the end, 92% of the chapters are found, up
-  from 45%, and 93% of the cuts are right, up from 75%. The rule is named `serial`.
+  `134：X`. In 11 web novels set aside for scoring, 91% of the chapters are found, up
+  from 45%, and 92% of the cuts are right, up from 75%. The rule is named `serial`.
 
 ### Fixed
 

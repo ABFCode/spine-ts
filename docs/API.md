@@ -538,8 +538,9 @@ deliberately no charset guessing: when bytes do not decode cleanly, a
     Italian, Portuguese, German, and Dutch; CJK `第一章`/`第十二回`/`第三卷`;
     isolated numbers and roman numerals; and consistent ALL-CAPS lines.
   - Serials put the number anywhere in the title (`Title-342화(342/684)`,
-    `Title - Chapter 569`, `134：X`). Such lines are chapters when their numbers
-    count up through the book and this finds more than the patterns above.
+    `Title - Chapter 569`, `134：X`). Lines of one shape whose numbers count up
+    through the book are chapters (rule `serial`) when that finds more than the
+    other patterns and the contents page do.
   - When the book has a contents page, the titles listed there are found in the
     text, in order. That also works for unmarked titles such as `Economy`.
   - A chapter needs text: a list of chapters, or the second copy of a heading, is
