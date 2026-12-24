@@ -73,6 +73,17 @@ describe('text import', () => {
     expect(paragraphs(book)).toEqual([10, 10, 10])
   })
 
+  it('knows lines that are paragraphs from their varying lengths, or their several sentences', () => {
+    const words = (n: number) => Array.from({ length: n }, () => 'word').join(' ')
+    const uneven = Array.from({ length: 60 }, (_, i) => words(1 + ((i * i) % 17)))
+    expect(paragraphs(uneven.join('\n'))).toEqual([60])
+    const wrapped = Array.from({ length: 60 }, (_, i) => words(i % 6 === 5 ? 4 : 12 + (i % 2)))
+    expect(paragraphs(wrapped.join('\n'))).toEqual([1])
+    // half of the paragraphs have blank lines between them, as machine translations do
+    const mixed = Array.from({ length: 60 }, (_, i) => (i % 3 ? 'He went home.' : 'It rained. "Come in," she said. Nobody came.'))
+    expect(paragraphs(mixed.map((line, i) => (i % 2 ? `${line}\n` : line)).join('\n'))).toEqual([60])
+  })
+
   it('reads all chapters of a book the same way', () => {
     const story = Array.from({ length: 30 }, (_, i) => `He opened door ${i}.`).join('\n')
     const sheet = ['[Status]', 'Name: Kim', 'Level: 5', 'Class: none', 'He sighed.'].join('\n')

@@ -14,38 +14,39 @@ export type LineBreaks = 'space' | 'preserve'
 const NO_WRAP = 200
 
 /**
- * Has this book one paragraph per line, without blank lines between, as most
- * web novels have? Then nearly every line ends like a sentence; in wrapped text
- * only the last line of a paragraph does. Judged on the whole book, so that a
- * short scene or a status sheet is not read in another way than the rest.
+ * Has this book one paragraph per line, as most web novels have? Lines that are
+ * wrapped are nearly all of one length, and end anywhere. Judged on the whole
+ * book, so that a short scene or a status sheet is not read in another way than
+ * the rest.
  */
 export function hasLineParagraphs(texts: readonly string[]): boolean {
   let breaks = 0
-  let ended = 0
+  let ended = 0 // like a sentence
+  let several = 0 // lines of more than one sentence
   const lengths: number[] = []
   for (const text of texts) {
     const lines = text.trim().split('\n')
     lines.forEach((raw, i) => {
       const line = raw.trim()
       if (line === '' || i === lines.length - 1) return
-      if (lines[i + 1].trim() === '') breaks++
-      else {
-        lengths.push(line.length)
-        if (/[.!?…。！？~♥][\p{Pe}\p{Pf}"'*]*$|[」』”"]$/u.test(line)) ended++
+      if (lines[i + 1].trim() === '') {
+        breaks++
+        return
       }
+      lengths.push(line.length)
+      if (/[.!?…。！？~♥][\p{Pe}\p{Pf}"'*]*$|[」』”"]$/u.test(line)) ended++
+      if (/[.!?…]["”’)]*\s+["“‘(]?\p{Lu}/u.test(line)) several++
     })
   }
   const joined = lengths.length
   if (joined < 4) return false
   lengths.sort((a, b) => a - b)
   if (lengths[joined >> 1] >= NO_WRAP) return true
-  // the author's own blank lines mark the paragraphs
-  const share = joined / (joined + breaks)
-  if (share < 0.93) return false
-  if (ended >= joined * 0.75) return true
-  // Thai and others write no sentence marks. Wrapped lines are of one length.
-  const full = lengths[Math.floor(joined * 0.95)] * 0.8
-  return joined >= 20 && ended < joined * 0.05 && share >= 0.98 && lengths.filter((n) => n >= full).length < joined * 0.4
+  // With blank lines too, one line may be one sentence of a paragraph.
+  const hasBreaks = joined < (joined + breaks) * 0.93
+  if (ended >= joined * 0.75) return !hasBreaks || (joined >= 20 && several >= joined * 0.1)
+  const full = lengths[Math.floor(joined * 0.95)] * 0.75
+  return !hasBreaks && joined >= 20 && lengths.filter((n) => n >= full).length < joined * 0.4
 }
 
 /** Blank lines between the lines, so that they stay paragraphs. */

@@ -257,6 +257,7 @@ export interface Chunk {
 }
 
 declare class Archive {
+    private maxText;
     readonly names: string[];
     private data;
     private maxInflatedBytes?;
@@ -267,10 +268,13 @@ declare class Archive {
 
     private textBytes;
     private textTotal;
-    constructor(bytes: Uint8Array, maxInflatedBytes?: number);
+
+    constructor(bytes: Uint8Array, maxInflatedBytes?: number, maxText?: number);
     private entry;
     private key;
     has(p: string): boolean;
+
+    identity(p: string): number | string;
 
     compressedSize(p: string): number;
     bytes(p: string): Uint8Array<ArrayBuffer> | undefined;

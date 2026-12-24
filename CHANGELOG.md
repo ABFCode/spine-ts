@@ -14,11 +14,11 @@ Tested on 670 store-bought and converted books and 21 web novels.
   `Title-342화(342/684)`, `Title - Chapter 569`, `**Chapter 12: X**`, `正文卷 第二章`,
   `134：X`. In 11 web novels set aside for scoring, 91% of the chapters are found, up
   from 45%, and 92% of the cuts are right, up from 75%. The rule is named `serial`.
-- Text without blank lines keeps one paragraph per line, as most Korean and Chinese
-  web novels are written. Each chapter came out as a single paragraph.
+- Text with one paragraph per line, as most web novels have it, keeps its paragraphs.
+  Each chapter came out as a single one. Wrapped text is joined as before.
 - An `{ xhtml }` fragment is written as it is. It was rebuilt from its blocks, which
-  lost classes, spans and SVG without a word. A fragment that is not well-formed, or is HTML5 in an EPUB2 book, is
-  still rebuilt, and `onWarning` says so.
+  lost classes, spans and SVG without a word. A fragment that is not well-formed, or
+  that is HTML5 in an EPUB2 book, is still rebuilt, and `onWarning` says so.
 - An id on an empty element at the end of a paragraph belongs to the next block, where
   a reader lands. Chapters that start there no longer begin with that paragraph.
 - An entry of the reading order that the manifest does not have is dropped with a
@@ -56,6 +56,10 @@ Tested on 670 store-bought and converted books and 21 web novels.
   could clash with an existing one; CSS with `&` or `<` made the page unreadable; names
   with text such as `%41` were not found; an empty title made the book invalid; a cover
   without a `mediaType` was always called a JPEG.
+- `writeEpub` refuses a spec of the wrong shape with `invalid_spec` and the name of the
+  field. It failed with a `TypeError`, or wrote `undefined` into the book.
+- Small hostile files could take minutes or all memory: a page named thousands of times,
+  contents lists and folders of great depth, and long runs of the same element.
 - `writeEpub` warns when kept pages do not fit the target, about landmarks it drops, names
   that differ only in case, and encrypted files that are gone.
 
