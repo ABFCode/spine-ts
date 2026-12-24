@@ -1,10 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.18.0 - 2026-12-23
 
 Chapters in plain text are found far more reliably, and an app can show them for
 correction before the book is made. Only `@abfcode/spine/text` changes; books made
-from the same text will have different chapters than before.
+from the same text will have different chapters than before. Reading and rewriting
+EPUBs gave identical results to 0.17.0 in all 115 books compared.
 
 ### Added
 
@@ -23,6 +24,9 @@ from the same text will have different chapters than before.
   count only in a book without chapter headings.
 - Measured on 101 randomly chosen Gutenberg novels, kept aside until the end: 90%
   of cuts are right, up from 61%, with as many chapters found (67%).
+- In web-novel layouts (no blank lines, tabs, dividers, prose right under the
+  heading) every numbered chapter is found, as before, and a chapter list at the
+  front no longer doubles them.
 
 ## 0.17.0 - 2026-12-23
 

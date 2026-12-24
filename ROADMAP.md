@@ -191,10 +191,16 @@ preview ergonomics continue after this release.
 - [x] Rewriting keeps the rest of Dublin Core, package links, read-aloud timings,
       remote media, EPUB2 guides, page lists, and dates, and nested lists.
 
+## Milestone 13 — chapter detection in plain text (0.18.0) — DONE
+
+- [x] Chapters found from the book's own contents page and from headings judged
+      with the whole book in view, measured on random books kept aside.
+- [x] `findChapters`: a chapter list to preview, edit, and pass back.
+
 ## Next (unscheduled, demand-driven)
 
 - [ ] Execute the [post-0.12 product quality, performance, and 1.0 evidence
-      plan](docs/PLAN-post-0.12.md): splitter/preview quality, Markdown truth,
+      plan](docs/PLAN-post-0.12.md): Markdown truth,
       corpus/reader diversity, performance tracking, release verification,
       and consumer dogfood.
 - [ ] Optional full HTML5 entity table as a separate opt-in module.
