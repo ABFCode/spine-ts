@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-Tested on 670 store-bought and converted books.
+Tested on 670 store-bought and converted books and 21 web novels.
 
 ### Changed
 
@@ -10,6 +10,10 @@ Tested on 670 store-bought and converted books.
   one with the single entry "Start". 121 of the 670 books came out as one giant
   chapter; now 28 do, most of them without any sign of where chapters start. Books
   with a working list are cut as before.
+- Text import finds the chapters of serials, whose titles hold the number anywhere:
+  `Title-342화(342/684)`, `Title - Chapter 569`, `**Chapter 12: X**`, `正文卷 第二章`,
+  `134：X`. In 11 web novels set aside until the end, 92% of the chapters are found, up
+  from 45%, and 93% of the cuts are right, up from 75%. The rule is named `serial`.
 
 ## 0.19.0 - 2026-12-24
 

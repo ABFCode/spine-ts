@@ -1,0 +1,77 @@
+// Titles of serial fiction, whose number can stand anywhere in the line.
+import { describe, it, expect } from 'vitest'
+import { findChapters, textToSpec } from '../src/read/text'
+
+const PROSE = 'The road went on over the hill and nobody spoke of what had happened there. '
+const body = (length = 900) => PROSE.repeat(Math.ceil(length / PROSE.length))
+const range = (n: number, from = 1) => Array.from({ length: n }, (_, i) => i + from)
+const book = (n: number, title: (i: number) => string, length?: number) => range(n).map((i) => `${title(i)}\n\n${body(length)}`).join('\n\n')
+const found = (text: string) => findChapters(text).filter((c) => c.include).map((c) => c.title)
+const chapters = (text: string) => textToSpec(text, { metadata: { title: 'T' } }).chapters.map((c) => c.title)
+
+describe('chapters of serials', () => {
+  it.each<[string, (i: number) => string]>([
+    ['Korean, with a counter', (i) => `달빛 여관-${i}화(${i}/684)`],
+    ['Korean, number in brackets', (i) => `달빛 여관 (${i})화`],
+    ['Korean 회', (i) => `달빛 여관 ${i}회`],
+    ['Japanese', (i) => `月の宿 第${i}話`],
+    ['English after the book name', (i) => `Moon Inn - Chapter ${i} (${i}/684)`],
+    ['English episodes', (i) => `Moon Inn: Episode ${i}`],
+    ['markdown bold', (i) => `**Chapter ${i}: The Guest**`],
+    ['a volume before a Chinese number', (i) => `正文卷  第${['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二'][i - 1]}章 客人`],
+    ['a number and a name', (i) => `${i}：客人來了 (1/2)`],
+  ])('finds %s', (_, title) => {
+    expect(found(book(12, title))).toEqual(range(12).map((i) => title(i).replace(/\s+/g, ' ')))
+  })
+
+  it('names a chapter once when its first lines repeat the number', () => {
+    const text = book(12, (i) => `달빛 여관-${i}화(${i}/684)\n${i}회\n손님\nChapter ${i - 1} - 손님`)
+    expect(found(text)).toHaveLength(12)
+    // and with one file per chapter
+    const parts = range(12).map((i) => ({ name: `${i}.txt`, text: `달빛 여관 (${i})화\nChapter ${i - 1} - 손님\n\n${body()}` }))
+    expect(textToSpec(parts, { metadata: { title: 'T' } }).chapters).toHaveLength(12)
+  })
+
+  it('joins different ways of writing the title', () => {
+    const text = book(20, (i) => (i % 5 === 0 ? `Chapter ${i}: The Guest` : i % 3 ? `Moon Inn - Chapter ${i}` : `The Moon Inn. (${i}/684)`))
+    expect(found(text)).toHaveLength(20)
+  })
+
+  it('does not take a contents list for the chapters', () => {
+    const list = range(12).map((i) => `달빛 여관-${i}화`).join('\n')
+    const text = `${list}\n\n${body(300)}\n\n${book(12, (i) => `달빛 여관-${i}화`)}`
+    const all = findChapters(text).filter((c) => c.include)
+    expect(all).toHaveLength(12)
+    expect(all[0].line).toBeGreaterThan(12)
+  })
+
+  it('accepts missing chapters, a prologue, and volumes', () => {
+    const some = [1, 2, 3, 5, 6, 9, 10, 11, 14, 15].map((i) => `달빛 여관-${i}화\n\n${body()}`).join('\n\n')
+    expect(found(`Prologue\n\n${body()}\n\n${some}`)).toHaveLength(11)
+  })
+
+  it('is not misled by numbers in the story', () => {
+    const talk = (i: number) => `${body(400)}\n\n"Have you read chapter ${(i * 7) % 40}?"\n\n그는 ${(i * 5) % 30}화를 보았다.\n\n1. bread\n2. milk\n3. salt\n4. eggs\n5. tea\n\n${body(400)}`
+    const text = range(12).map((i) => `Moon Inn - Chapter ${i}\n\n${talk(i)}`).join('\n\n')
+    expect(found(text)).toEqual(range(12).map((i) => `Moon Inn - Chapter ${i}`))
+    expect(chapters(range(12).map(talk).join('\n\n'))).toHaveLength(1)
+  })
+
+  it('does not cut at numbered paragraphs', () => {
+    expect(chapters(range(12).map((i) => `${i}. ${body(1500)}`).join('\n\n'))).toHaveLength(1)
+    expect(chapters(range(12).map((i) => `${i}. Having kept a sharp eye on philosophers\nand having read between their lines, I say.\n\n${body()}`).join('\n\n'))).toHaveLength(1)
+  })
+
+  it('leaves books with ordinary headings as they were', () => {
+    const text = `Moon Inn\n\n${book(12, (i) => `CHAPTER ${i}. The Guest`)}`
+    expect(findChapters(text).filter((c) => c.include).every((c) => c.rule === 'chapter-word')).toBe(true)
+  })
+
+  it('stays fast on hostile text', () => {
+    const start = performance.now()
+    findChapters(range(150_000).map((i) => `x ${i % 9999}화 (${(i * 7) % 9999}/9999) chapter ${(i * 13) % 9999}`).join('\n'))
+    findChapters(range(40_000).map((i) => `여관 ${i % 9999}화\n\n${PROSE.repeat(5)}\n\nChapter ${i}\n`).join('\n'))
+    findChapters(`${'*'.repeat(130)}\n`.repeat(50_000))
+    expect(performance.now() - start).toBeLessThan(8000)
+  }, 30_000)
+})

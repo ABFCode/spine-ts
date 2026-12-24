@@ -5,6 +5,7 @@
 import { findContentsPage, isPrefix, words } from './contents'
 import type { Warn } from './input'
 import { announcesChapter } from './rules'
+import { serialHeadings } from './serial'
 import { canonicalTitle, type Heading } from './split'
 
 /** This many real chapter headings make any other kind of evidence noise. */
@@ -174,6 +175,17 @@ function firstFrom(sorted: readonly Heading[], line: number): number {
   return low
 }
 
+/** Lines at the top of a serial chapter that may name it again. */
+const TITLE_LINES = 6
+
+function namesSerial(line: number, serial: readonly Heading[], lines: readonly string[]): boolean {
+  const above = serial[firstFrom(serial, line + 1) - 1]
+  if (!above) return false
+  let filled = 0
+  for (let k = above.line; k < line && filled <= TITLE_LINES; k++) if (lines[k].trim() !== '') filled++
+  return filled <= TITLE_LINES
+}
+
 const ROMAN_DIGITS: Record<string, number> = { I: 1, V: 5, X: 10, L: 50, C: 100 }
 
 function romanValue(s: string): number {
@@ -227,12 +239,23 @@ export function refineHeadings(
     return count + strong.filter((h) => h.authored || !lists.some((list) => list.has(h))).length
   }, 0)
 
+  // Chapters that count up through the book, when the usual marks find fewer.
+  const serial = serialHeadings(texts)
+  const serials = serial.reduce((count, headings) => count + headings.length, 0)
+  // Only for titles that the rules do not know, or they decide better. The two may
+  // find as many: "Title (79)화", and "Chapter 78" below it.
+  const unknown = serial.reduce((count, headings, i) => {
+    const known = new Set(found[i].filter((h) => SURE.test(h.rule)).map((h) => h.line))
+    return count + headings.filter((h) => !known.has(h.line)).length
+  }, 0)
+  const useSerial = unknown >= CONVENTION && (serials > chapterHeadings || (serials >= chapterHeadings * 0.95 && unknown > serials / 2))
+
   return plausible.map((headings, i) => {
     const lines = texts[i]
     const guesses = headings.filter((h) => !h.authored)
-    const contents = findContentsPage(lines)
+    const contents = useSerial ? undefined : findContentsPage(lines)
     const numbered = !contents && parts.length === 1 ? numerals(lines) : []
-    const useNumerals = numbered.length > chapterHeadings
+    const useNumerals = !useSerial && numbered.length > chapterHeadings
 
     // "THE STORM" over the "I" of each story names it
     const firsts = useNumerals ? numbered.filter((n) => /^\P{L}*I\P{L}*$/u.test(n.title)) : []
@@ -240,6 +263,7 @@ export function refineHeadings(
 
     let kept = guesses.filter((h) => {
       if (contents && h.line >= contents.start && h.line < contents.end) return false
+      if (useSerial) return !/^(?:numbered-only|allcaps-short)$/.test(h.rule) && !namesSerial(h.line, serial[i], lines)
       if (h.rule === 'numbered-only') return !useNumerals
       if (h.rule !== 'allcaps-short') return true
       // a caps line that opens a file is that file's heading
@@ -271,7 +295,7 @@ export function refineHeadings(
         for (let k = h.line; k < h.end; k++) taken.add(k)
         return true
       })
-    const chosen = [headings.filter((h) => h.authored), listed, useNumerals ? numbered : [], kept].flatMap(claim)
+    const chosen = [headings.filter((h) => h.authored), listed, useNumerals ? numbered : [], useSerial ? serial[i] : [], kept].flatMap(claim)
     const skipped = claim(found[i]).map((h) => ({ ...h, skipped: true }))
     if (skipped.length > 0) {
       const at = skipped.slice(0, 10).map((h) => h.line + 1).join(', ')
