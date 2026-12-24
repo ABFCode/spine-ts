@@ -14,6 +14,19 @@ Tested on 670 store-bought and converted books and 21 web novels.
   `Title-342화(342/684)`, `Title - Chapter 569`, `**Chapter 12: X**`, `正文卷 第二章`,
   `134：X`. In 11 web novels set aside for scoring, 91% of the chapters are found, up
   from 45%, and 92% of the cuts are right, up from 75%. The rule is named `serial`.
+- Text without blank lines keeps one paragraph per line, as most Korean and Chinese
+  web novels are written. Each chapter came out as a single paragraph.
+- An `{ xhtml }` fragment is written as it is. It was rebuilt from its blocks, which
+  lost classes, spans and SVG without a word. A fragment that is not well-formed is
+  still rebuilt, and `onWarning` says so.
+- An id on an empty element at the end of a paragraph belongs to the next block, where
+  a reader lands. Chapters that start there no longer begin with that paragraph.
+- An entry of the reading order that the manifest does not have is dropped with a
+  warning. It was an empty page.
+- `bookToSpec` puts plain stylesheets in `cssHrefs` only, so taking one out works. They
+  stay in `headLinks` when one of them has a `media`, `title`, or other attribute.
+- `writeEpub` always writes a contents list, as EPUB demands, and warns if it had to
+  make one up.
 
 ### Fixed
 
@@ -24,6 +37,27 @@ Tested on 670 store-bought and converted books and 21 web novels.
 - A page in an older encoding, such as Windows-1251 or Shift_JIS, is read in the
   encoding it names, and becomes UTF-8 when the book is rewritten. Its letters came
   out as `�`.
+- Reading: a page whose `<head>` is never closed was empty; text with markup in titles,
+  descriptions and contents entries came out in the wrong order; declarations inside a
+  doctype left `]>` on the page, and their entities unread; CDATA sections were lost;
+  archives with backslashes in their names were empty; spaces around an `href` or
+  `idref` broke it; `epub:type` was missed under another prefix; `<ol>` with `start="0"`,
+  a negative start, or `reversed` was numbered wrongly; UTF-16 without a mark was
+  garbage; the frames and `epub:case` alternatives of a page were shown as text.
+- `blockAttributes` also covers text that stands directly in a `<div>` or other container.
+- The pieces of a long last paragraph share one range when empty blocks follow it.
+- Text import: page numbers, sentences such as "Book I borrowed from her", and comments
+  in code blocks were taken for chapters; words around a form feed or vertical tab were
+  joined; a zero-width space hid a heading; leaving the first heading out of an edited
+  list made the next one the book's title.
+- Writing: books turned from EPUB2 into EPUB3 kept `<meta>` elements that EPUB3 forbids;
+  EPUB2 pages built from blocks had empty bodies and rows and `start` attributes; list
+  items without a `listIndex` became a list each; a chapter added without an `href`
+  could clash with an existing one; CSS with `&` or `<` made the page unreadable; names
+  with text such as `%41` were not found; an empty title made the book invalid; a cover
+  without a `mediaType` was always called a JPEG.
+- `writeEpub` warns when kept pages do not fit the target, about landmarks it drops, names
+  that differ only in case, and encrypted files that are gone.
 
 ## 0.19.0 - 2026-12-24
 

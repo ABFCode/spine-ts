@@ -29,7 +29,9 @@
 //     which 18% of 670 converted books lack, added 14,453 to the 105,752 of
 //     0.19.0: 120,205. A quarter of it is chapter words, shared with the importer.
 //     Telling words in angle brackets from elements, by a list of HTML's, and
-//     reading the older encoding a page names added 5,916: 126,121.
+//     reading the older encoding a page names added 5,916: 126,121. The bugs a
+//     review of reading found (doctypes with declarations, missing `</head>`,
+//     ids, list numbers, UTF-16 without a mark) took 5,368 more: 131,489.
 import { readFileSync } from 'node:fs'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -80,7 +82,7 @@ const bytes = files.reduce((sum, f) => sum + meta.outputs[f].bytes, 0)
 // legitimate parser features (ruby suppression, ReDoS-safe helpers,
 // canonical serialization) grow it, so it's bumped deliberately with headroom
 // rather than tracking every KB. Baseline at the 1.0-hardening work: ~88KB.
-const maxBytes = 127_000
+const maxBytes = 135_000
 if (bytes > maxBytes) {
   throw new Error(
     `parser entry closure is ${bytes} bytes (${files.join(', ')}); limit is ${maxBytes}`,
