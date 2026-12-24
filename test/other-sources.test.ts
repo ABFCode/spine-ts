@@ -1,9 +1,10 @@
 // Shapes found in books from outside Project Gutenberg: W3C samples and tests,
 // comics, scanned books, calibre, and reader test sets.
 import { describe, it, expect } from 'vitest'
-import { parse, parseXhtmlBlocks, resolvePath } from '../src/index'
+import * as fc from 'fast-check'
+import { blockToText, parse, parseXhtmlBlocks, resolvePath } from '../src/index'
 import type { Warning } from '../src/types'
-import { bookToSpec, writeEpub } from '../src/write'
+import { blocksToXhtml, bookToSpec, writeEpub } from '../src/write'
 import { CONTAINER_XML, CHAPTER1, makeZip } from './helpers'
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x26, 0x4d, 0x3b, 0x00, 0xff, 0x3c, 0x61, 0x3e])
@@ -287,4 +288,50 @@ it('keeps every role of a person, and leaves an unstated language open', () => {
     expect(metadata.creators[0]).toMatchObject({ value: 'A', role: 'aut', otherRoles: ['ann', 'ill'] })
   }
   expect(book.metadata.language).toBe('und')
+})
+
+it('writes dates, vendor landmarks, brackets, and custom columns so that they are valid and survive', () => {
+  const column = '{"#note": "one  two\\n three"}'
+  const source = makeZip({
+    'META-INF/container.xml': CONTAINER_XML,
+    'OEBPS/content.opf': `<package xmlns="http://www.idpf.org/2007/opf" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:opf="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="u"><metadata><dc:title>T</dc:title><dc:identifier id="u">x</dc:identifier><dc:date opf:event="modification">2017-01-20</dc:date><meta property="calibre:user_metadata">${column}</meta></metadata>
+<manifest><item id="c" href="c%5B1%5D.xhtml" media-type="application/xhtml+xml"/><item id="n" href="nav.xhtml" properties="nav" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="c"/></spine></package>`,
+    'OEBPS/c[1].xhtml': CHAPTER1,
+    'OEBPS/nav.xhtml': page(`<nav epub:type="toc"><ol><li><a href="c%5B1%5D.xhtml">One</a></li></ol></nav><nav epub:type="landmarks"><ol>
+<li><a epub:type="ibooks:reader-start-page" href="c%5B1%5D.xhtml">Start</a></li><li><a epub:type="acme:thing" href="c%5B1%5D.xhtml">Unknown</a></li></ol></nav>`),
+  })
+  const { book } = rewrite(source)
+  const opf = book.openTextResource(book.rootfilePath) ?? ''
+  expect(opf).toContain('href="OEBPS/c%5B1%5D.xhtml"')
+  expect(opf).not.toContain('date-type')
+  expect(book.metadata.dates).toMatchObject([{ value: '2017-01-20', scheme: 'modification' }])
+  expect(book.metadata.properties['calibre:user_metadata']).toEqual([column])
+  expect(book.chapters()[0].text).toContain('Hello world')
+  expect(book.landmarks.map((item) => item.epubType)).toEqual(['ibooks:reader-start-page'])
+  expect(book.openTextResource('OEBPS/nav.xhtml')).toContain('epub:prefix="ibooks: http://vocabulary.itunes.apple.com/')
+})
+
+describe('a table inside a table cell', () => {
+  const inner = '<table><tr><td>T</td></tr></table>'
+  const cell = (html: string) => parseXhtmlBlocks(page(`<table><tr><td>${html}</td></tr></table>`))
+
+  it('keeps its place in the text', () => {
+    const text = (html: string) => blockToText(cell(html)[0])
+    expect(text(`<p>one</p>${inner}<p>two</p>`)).toBe('one\nT\ntwo')
+    expect(text(`${inner}two`)).toBe('T\ntwo')
+    expect(text(`a${inner}${inner}b <b>c</b>${inner}`)).toBe('a\nT\nT\nb c\nT')
+    const { table } = cell(`one${inner}`)[0]
+    expect(table?.rows[0].cells[0]).not.toHaveProperty('tablesAt')
+  })
+
+  it('survives being written', () => {
+    const piece = fc.constantFrom('a', ' b ', '<br/>', '<p>c</p>', '<b>d</b>', '<i> e</i>', inner, '<img src="x" alt="y"/>', '\u00a0', '<table><caption>k</caption><tr><td>l<table><tr><td>m</td></tr></table>n</td></tr></table>')
+    fc.assert(
+      fc.property(fc.array(piece, { maxLength: 7 }), (pieces) => {
+        const blocks = cell(pieces.join(''))
+        expect(parseXhtmlBlocks(blocksToXhtml(blocks))).toEqual(blocks)
+      }),
+      { numRuns: Number(process.env.PBT_RUNS ?? 300), seed: Number(process.env.PBT_SEED ?? 1729) },
+    )
+  })
 })

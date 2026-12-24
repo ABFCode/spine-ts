@@ -117,7 +117,7 @@ for (const [source, cfg] of Object.entries(manifest.sources)) {
     continue
   }
   const all = cfg.ids.flatMap((id) =>
-    formats.map((ext) => ({
+    formats.filter((ext) => ext === 'epub' || cfg.path.includes('{ext}')).map((ext) => ({
       remote: cfg.path.replaceAll('{id}', String(id)).replace('{ext}', ext),
       file: join(dir, `${id}.${ext}`),
       key: ext === 'epub' ? `${source}/${id}` : `${source}/${id}.${ext}`,

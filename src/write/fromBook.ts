@@ -37,7 +37,7 @@ function metaValue(value: MetaValue): WriteMetaValue {
     otherRoles: value.otherRoles,
     type: value.scheme || undefined,
     displaySeq: value.displaySeq || undefined,
-    properties: extra(value.refinements, ['file-as', 'role', 'date-type', 'display-seq']),
+    properties: extra(value.refinements, ['file-as', 'role', 'date-type', 'dcterms:type', 'display-seq']),
   }
 }
 

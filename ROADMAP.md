@@ -199,8 +199,8 @@ preview ergonomics continue after this release.
 
 ## Milestone 14 — books from other sources — DONE
 
-- [x] 366 test books from eight sources beside Gutenberg's 65, including comics,
-      right-to-left, vertical, fixed-layout, and scanned books.
+- [x] 435 test books beside Gutenberg's first 65, including comics, right-to-left,
+      vertical, fixed-layout, InDesign, and scanned books; a sweep over 3,498 more.
 - [x] Rewriting keeps every sound page as it is, checked by looks in Chromium and
       by content in calibre and Foliate's engine.
 

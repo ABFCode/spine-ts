@@ -56,7 +56,7 @@ export function encodeHref(href: string): string {
   if (isExternalHref(href)) return href
   const hash = href.indexOf('#')
   const path = hash === -1 ? href : href.slice(0, hash)
-  const encoded = path.replace(/%(?![0-9a-f]{2})|[\u0000-\u0020"<>\\^`{|}\u007f]/gi, (c) =>
+  const encoded = path.replace(/%(?![0-9a-f]{2})|[\u0000-\u0020"<>[\\\]^`{|}\u007f]/gi, (c) =>
     '%' + c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0'))
   return hash === -1 ? encoded : encoded + href.slice(hash)
 }

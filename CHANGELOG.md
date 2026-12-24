@@ -2,17 +2,17 @@
 
 ## Unreleased
 
-Until now every regular test book came from Project Gutenberg. 366 more from eight
-other sources were added: comics, right-to-left and vertical books, some thirty
-scripts, fixed layouts, scanned books, and the W3C's own tests. This release fixes
-what they showed.
+Until now every regular test book came from Project Gutenberg. 435 others were
+added, among them comics, right-to-left and vertical books, some thirty scripts,
+fixed layouts, scanned books, InDesign books, and the W3C's own tests; and 3,498
+full-size books were read and rewritten once. This release fixes what they showed.
 
 ### Changed
 
 - `bookToSpec` keeps every sound document exactly as it is and rebuilds only broken
   ones. Rebuilding dropped wrapper elements, inline classes, and picture sizes: of
-  583 sampled pages, 138 looked different after a rewrite; now only a page that was
-  broken on purpose does. Pass
+  583 sampled pages, 138 looked different after a rewrite. Now 2 of 3,386 do, and
+  both were broken before. Pass
   `preserveDocumentXhtml: false` to get blocks for every chapter, as before.
 - Where a book has both, the EPUB3 contents list is used, not the older NCX.
 - A path that starts with `/` is resolved from the root of the book, and `..` stops
@@ -23,6 +23,7 @@ what they showed.
 
 - `metadata.namedMeta`: `<meta name content>` entries, which calibre and Kindle tools
   use. Rewriting no longer drops them.
+- `cellParts(cell)` and `tablesAt` on table cells: text and nested tables in order.
 - `otherRoles` on people with several roles. Only the last was kept, so an author who
   is also the illustrator stopped being an author.
 
@@ -32,11 +33,13 @@ what they showed.
   as text: millions of characters of garbage in a short comic.
 - A page of a type nobody can read is shown as the fallback the book names, and keeps
   its file type when rewritten.
+- Text after a table that sits inside a table cell no longer comes before it.
 - A space after a non-breaking space is kept.
 - A contents entry that is only a picture is named after it.
 - A book without a title whose first page is missing can be rewritten.
 - Rewriting no longer writes a page's own id twice, or a landmark for the contents
-  page itself, both of which are invalid; and it reports other versions of the book
+  page itself, unescaped `[` and `]` in links, a date label EPUB3 does not have, or
+  Apple's landmark types undeclared, all of which are invalid; and it reports other versions of the book
   (such as braille) that it leaves out.
 
 ## 0.18.0 - 2026-12-23

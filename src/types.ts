@@ -275,6 +275,9 @@ export interface TableCell {
   rowspan?: number
   /** Tables nested inside this cell. */
   tables?: Table[]
+  /** For each of `tables`, how many `inlines` come before it. Absent when they
+   *  all come after the text. See `cellParts`. */
+  tablesAt?: number[]
 }
 
 export interface Figure {

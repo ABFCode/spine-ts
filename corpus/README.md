@@ -56,6 +56,10 @@ spine behavior change to review.
 | `koreader` | 43 | EPUB 2 with every XHTML 1.1 element |
 | `pro-git` | 11 | one technical book in eleven languages (Asciidoctor) |
 | `calibre` | 6 | calibre's own output |
+| `gutenberg-epub3` | 29 | Gutenberg's newer files, one per language, and tables inside tables |
+| `wolne-lektury` | 25 | Polish novels, plays, and poems |
+| `nasa` | 10 | large illustrated books from InDesign and calibre |
+| `anu-press` | 5 | academic books from InDesign, one of fixed layout |
 | `archive-org` | 7 | scanned books: no title, missing pages, garbled markup |
 
 The first 65 were all there was until December 2026. They come from one tool and
@@ -69,8 +73,15 @@ exporter, and OAPEN. Pin a version or commit where the source has one.
 `accepted` in the manifest gives the reason a rewrite of that book is meant to
 differ from its source. How much it differs is in the baseline, and must not change.
 
-Not covered yet: books from InDesign and other commercial tools, and text in an
-encoding other than Unicode.
+In December 2026 a one-off sweep read and rewrote 3,498 full-size books (1,849 from
+Gutenberg in 24 languages, 749 Wolne Lektury, 600 Standard Ebooks, 261 from GitHub
+projects, 32 NASA, 7 ANU Press): no crash, no lost chapter, no valid book made
+invalid. The books here from those sources are the ones that showed something.
+
+Heavy runs share the machine: cap them, for example with
+`systemd-run --user --scope -p MemoryMax=8G`.
+
+Not covered yet: text in an encoding other than Unicode.
 
 ## Splitter oracle (§5)
 

@@ -24,7 +24,8 @@
 //     1,478, to 99,790. 0.17.0 reads the metadata, guide, and page lists that
 //     rewriting used to drop, for a net 1,703 more: 101,493. Books from other
 //     sources than Gutenberg needed picture and foreign pages, fallbacks,
-//     name/content metadata, and repeated roles: 2,689 more, to 104,182.
+//     name/content metadata, repeated roles, and the place of nested tables:
+//     3,591 more, to 105,084.
 import { readFileSync } from 'node:fs'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'

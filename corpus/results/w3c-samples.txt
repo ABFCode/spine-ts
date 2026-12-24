@@ -18,8 +18,8 @@ indexing-for-eds-and-auths-3f	ok		ch=19	toc=0	spine=22	rt=1/1	21365a2a9210a565
 indexing-for-eds-and-auths-3md	ok		ch=19	toc=0	spine=23	rt=1/1	e3135401f32f5df1
 internallinks	ok		ch=19	toc=1	spine=7	rt=1/1	65606469fa550d18
 israelsailing	ok		ch=12	toc=0	spine=12	rt=1/1	8ca13002ba97dd02
-jlreq-in-english	ok		ch=138	toc=2	spine=159	rt=32/32	c3b6676b02b6a956
-jlreq-in-japanese	ok		ch=138	toc=2	spine=159	rt=35/35	95fc9eafcecf6a1d
+jlreq-in-english	ok		ch=138	toc=2	spine=159	rt=32/32	26fd077e5c22f152
+jlreq-in-japanese	ok		ch=138	toc=2	spine=159	rt=35/35	f14ff20aac41c0c9
 kusamakura-japanese-vertical-writing	ok		ch=15	toc=0	spine=16	rt=5/5	1e7b405bb4c787ca
 kusamakura-preview	ok		ch=2	toc=0	spine=3	rt=5/5	60a95767c44316c5
 kusamakura-preview-embedded	ok		ch=15	toc=0	spine=16	rt=5/5	1e7b405bb4c787ca

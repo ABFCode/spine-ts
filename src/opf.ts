@@ -298,7 +298,7 @@ export function parseOpf(
           }
           // any other package-level property (rendition:*, schema:*, ...)
           if (property && text) {
-            ;(meta.properties[property] ??= []).push(text)
+            ;(meta.properties[property] ??= []).push(raw) // may be JSON or prose, as calibre's
           }
           break
         }
@@ -421,7 +421,8 @@ function applyMetaProps(mv: MetaValue, props: Record<string, string>): void {
   if (props['role']) mv.role = props['role']
   if (props['display-seq']) mv.displaySeq = atoiSafe(props['display-seq'])
   if (props['title-type'] && !mv.scheme) mv.scheme = props['title-type']
-  if (props['date-type'] && !mv.scheme) mv.scheme = props['date-type']
+  const dateType = props['date-type'] || props['dcterms:type']
+  if (dateType && !mv.scheme) mv.scheme = dateType
 }
 
 /** Port of resolveCover — expects manifest items to have `path` resolved. */

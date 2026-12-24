@@ -3,6 +3,8 @@ export declare const VERSION = "<version>";
 
 export declare function flattenToc(items: TOCItem[]): FlatTOCItem[];
 
+export declare function cellParts(cell: TableCell): (Inline[] | Table)[];
+
 export declare function blocksToText(blocks: Block[], options?: TextOptions): string;
 
 export declare function blockToText(block: Block, options?: TextOptions): string;

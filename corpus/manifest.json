@@ -29,7 +29,6 @@
       ],
       "accepted": {
         "WCAG": "the braille version is left out, with a warning",
-        "israelsailing": "line breaks inside one metadata value",
         "kusamakura-japanese-vertical-writing": "the scheme of four metadata values",
         "kusamakura-preview": "the scheme of four metadata values",
         "kusamakura-preview-embedded": "the scheme of four metadata values"
@@ -201,6 +200,62 @@
       ],
       "accepted": {
         "*": "pages are XHTML but declared text/html, which EPUB3 does not allow"
+      }
+    },
+    "gutenberg-epub3": {
+      "note": "Project Gutenberg's newer files: one book per language, and five with tables inside tables",
+      "rsync": "rsync://rsync.ibiblio.org/gutenberg-epub/",
+      "path": "{id}/pg{id}-images-3.epub",
+      "ids": [
+        5139, 6263, 10014, 15949, 16157, 16523, 20865, 22009, 24316, 28592, 28606, 30774, 31757, 33720, 33817,
+        34225, 34635, 39561, 42774, 45696, 48526, 49289, 59290, 66553, 69899, 72634, 73440, 75087, 75409
+      ]
+    },
+    "wolne-lektury": {
+      "note": "Polish public-domain library: novels, plays, and poems",
+      "url": "https://wolnelektury.pl/media/book/epub/{id}.epub",
+      "ids": [
+        "bachantki", "bulhakow-diaboliada", "dziady", "galczynski-lekcja-dla-starych-tumanow",
+        "genesis-ksiega-rodzaju-bereszit", "gloria-victis-bog-wie-kto", "guzik-z-kamei",
+        "macocha-tom-pierwszy", "mirandola-tropy-swit", "pamiatki-soplicy-pan-oginski",
+        "pamiatki-soplicy-sawa", "pani-dudkowa", "papuzinska-wedrowcy", "pyl", "reigen",
+        "rej-zywot-czlowieka-poczciwego", "rolando-piesn-dwudziesta-szosta-set-seta",
+        "rolando-piesn-dziewiata-bitwa-po-bitwie", "sienkiewicz-legenda-zeglarska", "skowronek-bajki-nowe",
+        "slowik-i-paw", "slowka-zbior-dziwna-przygoda-rodziny-polanieckich", "strona-guermantes-czesc-druga",
+        "szewczenko-kobziarz-iwan-podkowa", "ze-raz-jeszcze"
+      ]
+    },
+    "nasa": {
+      "note": "Illustrated books made with Adobe InDesign and calibre",
+      "url": "https://{version}",
+      "ids": {
+        "sp-4548-epub": "www.nasa.gov/wp-content/uploads/2023/04/sp-4548-epub.epub",
+        "sp-4550": "www.nasa.gov/wp-content/uploads/2023/04/sp-4550.epub",
+        "sp-4413-epub": "www.nasa.gov/wp-content/uploads/2023/04/sp-4413-epub.epub",
+        "sp-4802-epub": "www.nasa.gov/wp-content/uploads/2023/04/sp-4802-epub.epub",
+        "nasa-at-50": "www.nasa.gov/wp-content/uploads/2023/06/nasa-at-50-ebook.epub",
+        "ascension": "www.nasa.gov/wp-content/uploads/2025/08/ascension-sp-4115-epub.epub",
+        "near-earth-objects": "www.nasa.gov/wp-content/uploads/2025/07/a-history-of-near-earth-object-research-sp-4235.epub",
+        "biospheres": "www.nasa.gov/wp-content/uploads/2023/02/When_Biospheres_Collide.epub",
+        "first-50-years": "www.nasa.gov/wp-content/uploads/2023/02/607085main_NASAsFirst50YearsHistoricalPerspectives-ebook.epub",
+        "aeronautics-1": "www.nasa.gov/wp-content/uploads/2015/01/601275main_NASAsContributionsToAeronauticsVolume1-ebook.epub"
+      },
+      "accepted": {
+        "sp-4413-epub": "a file in META-INF is kept, but no longer listed in the manifest",
+        "sp-4802-epub": "a series number without a series",
+        "first-50-years": "a series number without a series; a picture listed but not there",
+        "aeronautics-1": "a series number without a series; a picture listed but not there"
+      }
+    },
+    "anu-press": {
+      "note": "Open academic books made with Adobe InDesign",
+      "url": "https://press-files.anu.edu.au/downloads/press/{version}",
+      "ids": {
+        "indonesia": "n15344/epub/book.epub",
+        "mist": "n15914/epub/book.epub",
+        "songs": "n15164/epub/book.epub",
+        "fixed": "n14364/epub/fixed.epub",
+        "skipjack": "n16104/epub/book.epub"
       }
     }
   }

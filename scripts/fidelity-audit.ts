@@ -162,6 +162,8 @@ const toCheck: { id: string; source: string; written: string[] }[] = []
 
 try {
   for (const input of inputs) {
+    // jsdom frees the documents of the last book only when the event loop turns
+    await new Promise((resume) => setImmediate(resume))
     const bytes = new Uint8Array(readFileSync(input.path))
     const warnings: Warning[] = []
     const firstBook = parse(bytes)

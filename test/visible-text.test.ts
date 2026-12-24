@@ -67,9 +67,9 @@ describe('visible text matches an independent DOM reading', () => {
         const source = page(nodes.join(''))
         const got = blockSegments(parseXhtmlBlocks(source))
         const want = domText(source)
-        // The model keeps a table apart from the text around it in a cell or
-        // caption, so there only the lines are comparable, not their order.
-        if (/<(?:td|caption|figcaption)>.*<table/s.test(source)) {
+        // The model keeps a table apart from the text around it in a caption, so
+        // there only the lines are comparable, not their order.
+        if (/<(?:caption|figcaption)>.*<table/s.test(source)) {
           expect(got.sort()).toEqual(want.sort())
         } else {
           expect(got).toEqual(want)

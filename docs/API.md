@@ -165,7 +165,7 @@ interface Block {
   level?: number          // headings (1-6); nesting depth of quotes and list items (from 1)
   ordered?: boolean       // list items
   listIndex?: number
-  table?: Table           // rows -> cells: { inlines, header?, colspan?, rowspan?, tables? }
+  table?: Table           // rows -> cells: { inlines, header?, colspan?, rowspan?, tables?, tablesAt? }
   figure?: Figure         // { images, caption }
   inlines?: Inline[]
   anchors?: string[]      // ids that resolve to this block
@@ -235,7 +235,9 @@ the boundary becomes a `'\n'` text inline, like `<br>`. The first paragraph of
 `<li><p>…</p></li>` is the list item itself; later ones are paragraphs.
 
 A table's `<caption>` is the table block's `inlines`, and leads its extracted
-text. Nested tables attach to the containing cell (`cell.tables`). `colspan` /
+text. Nested tables attach to the containing cell (`cell.tables`); when text
+follows one, `cell.tablesAt` says where it sits, and `cellParts(cell)` gives text
+and tables in the order they are shown. `colspan` /
 `rowspan` are set only when > 1.
 
 **Element attributes (opt-in)**: with `parse(bytes, { blockAttributes: true })`,

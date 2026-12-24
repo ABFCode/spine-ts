@@ -119,7 +119,8 @@ export function buildOpf(spec: ResolvedSpec): string {
     })
   }
   emitValues('publisher', m.publishers)
-  emitValues('date', m.dates, 'date-type')
+  // EPUB3 has no term of its own for what a date means
+  emitValues('date', m.dates, 'dcterms:type')
   emitValues('description', m.descriptions)
   emitValues('subject', m.subjects)
   emitValues('rights', m.rightsEntries)
