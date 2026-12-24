@@ -161,6 +161,9 @@ export function textToSpec(input: TextInput, opts: TextIngestOptions = {}): Epub
   }
   const mode = resolveMode(opts.chapters)
   const lineBreaks: LineBreaks = opts.lineBreaks ?? 'space'
+  if (lineBreaks !== 'space' && lineBreaks !== 'preserve') {
+    throw new SpineError('invalid_input', "lineBreaks must be 'space' or 'preserve'")
+  }
   const cleaned = readParts(input, opts, warn)
 
   // Split first so the book title can fall back to an authored heading.

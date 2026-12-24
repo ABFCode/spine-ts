@@ -146,7 +146,31 @@ describe('text import', () => {
       ['Chapter 1 The Gate', 'Chapter 2 what now?', 'Chapter 3 A Friend', 'Chapter 4 The Road', 'Chapter 5 no way out!', 'Chapter 6 Home'],
       ['Chapter 1 Over', 'Chapter 2 Under', 'Chapter 3 Ends', 'Chapter 4 Begins', 'Chapter 5 End'],
     ]) expect(found(titles.map((t) => `${t}\n\n${body()}`).join('\n\n'))).toEqual(titles)
+    for (const line of ['Chapter 3 was where it all went wrong!', 'Part two of the plan had failed!', 'Book 2 when?']) {
+      expect(found(range(6).map((i) => `Chapter ${i}\n\n${body()}${i === 3 ? `\n\n${line}\n\n${body()}` : ''}`).join('\n\n'))).toEqual(range(6).map((i) => `Chapter ${i}`))
+    }
     const files = range(7).map((i) => ({ name: `${i}.txt`, text: `Chapter ${i}\n\nChapter ${i}: The Gate\n\n${body()}` }))
     expect(found(files)).toEqual(range(7).map((i) => `Chapter ${i}: The Gate`))
+  })
+
+  it('leaves a Project Gutenberg marker that the story quotes', () => {
+    const quote = 'She read "*** END OF THE PROJECT GUTENBERG EBOOK", and sighed.'
+    const story = range(4).map((i) => `Chapter ${i}\n\n${body()}${i === 2 ? `\n\n${quote}` : ''}`).join('\n\n')
+    const text = `Header\n\n*** START OF THE PROJECT GUTENBERG EBOOK A TALE THAT\nWRAPS ITS TITLE ***\n\n${story}\n\n*** END OF THE PROJECT GUTENBERG EBOOK A TALE ***\n\nLicence`
+    const spec = textToSpec(text, { stripBoilerplate: true, metadata: { title: 'T' } })
+    expect(spec.chapters.map((c) => c.title)).toEqual(range(4).map((i) => `Chapter ${i}`))
+    expect(JSON.stringify(spec)).not.toMatch(/Licence|WRAPS|Header/)
+  })
+
+  it('reads a contents list with tabs, dashes or ellipses before the page numbers', () => {
+    const titles = ['The Mail', 'Economy', 'A Cold Night', 'The Bridge', 'Letters', 'Home Again']
+    for (const leader of ['\t', ' ----- ', '……', ' · · · ']) {
+      const list = titles.map((t, i) => `${t}${leader}${i * 9 + 1}`).join('\n')
+      expect(found(`CONTENTS\n\n${list}\n\n\n${titles.map((t) => `${t}\n\n${body()}`).join('\n\n\n')}`), leader).toEqual(titles)
+    }
+  })
+
+  it('refuses an unknown value for lineBreaks', () => {
+    expect(() => textToSpec('x', { lineBreaks: 'keep' as 'preserve' })).toThrow('lineBreaks')
   })
 })

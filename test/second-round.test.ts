@@ -49,6 +49,9 @@ describe('reading', () => {
     expect(texts('<p>He became an <S Rank> hunter.</p><p>She cast <A Rank Skill: Fire> at him.</p><p><B Rank> is <b>strong</b>.</p><p><Time Stop> ended.</p><p><I am the one></p><p><A Class></p>')).toEqual([
       'He became an <S Rank> hunter.', 'She cast <A Rank Skill: Fire> at him.', '<B Rank> is strong.', '<Time Stop> ended.', '<I am the one>', '<A Class>',
     ])
+    for (const phrase of ['Head Hunter', 'Select Target', 'Li Family Sword Art', 'Option 1', 'Table of Ranks', 'Link Start', 'Sub Class', 'Time Span', 'Title Name', 'Body Type', 'Map Size']) {
+      expect(texts(`<ul><li>x</li></ul><p>You saw <${phrase}>.</p><p>next</p>`)).toEqual(['x', `You saw <${phrase}>.`, 'next'])
+    }
     expect(texts('<UL COMPACT><LI>x</LI></UL><HR NOSHADE><P CLASS>y</P><p class>z</p><TABLE BORDER><TR><TD NOWRAP>t</TD></TR></TABLE>').join('|')).toBe('x||y|z|')
     expect(texts('<p>before</p><pagebreak title=""/><p>a <tooltip data="">tip</tooltip> b</p>')).toEqual(['before', 'a tip b'])
   })

@@ -245,16 +245,20 @@ function joinTitle(headings: Heading[], serial: readonly Heading[], lines: reado
   return [{ ...first, line: top.line, title, opens: true }, ...rest]
 }
 
+/** The "5" of "Chapter 5 End". */
+const numberOf = (h: Heading | undefined) => /^\S+\s+([\p{L}\p{N}]+)/u.exec(h?.title ?? '')?.[1].toLowerCase()
+
 /** Does the line end like a sentence, or belong to one above or below? */
-function isSentence(h: Heading, lines: readonly string[]): boolean {
+function isSentence(h: Heading, lines: readonly string[], [before, after]: (Heading | undefined)[]): boolean {
   const above = lines[h.line - 1]?.trim() ?? ''
-  // "Chapter 5 no way out!" on its own is a title
-  return /[.,;]["'”’)]?$/.test(h.title) || (above !== '' && /[!?…]["'”’)]?$/.test(h.title)) || /[\p{L}\p{N},;-]$/u.test(above) || /^\p{Ll}/u.test(lines[h.end]?.trim() ?? '')
+  // "Chapter 5 no way out!" on its own, between chapters 4 and 6, is a title
+  const word = (other: Heading) => /^\S+/.exec(other.title)?.[0].toLowerCase()
+  const fits = above === '' && [before, after].every((other) => !other || (word(other) === word(h) && numberOf(other) !== numberOf(h)))
+  return /[.,;]["'”’)]?$/.test(h.title) || (!fits && /[!?…]["'”’)]?$/.test(h.title)) || /[\p{L}\p{N},;-]$/u.test(above) || /^\p{Ll}/u.test(lines[h.end]?.trim() ?? '')
 }
 
 /** "Chapter 5 End" closes chapter 5; "Chapter 9: End" is one. */
 function closingLines(headings: readonly Heading[]): Heading[] {
-  const numberOf = (h: Heading | undefined) => /^\S+\s+([\p{L}\p{N}]+)/u.exec(h?.title ?? '')?.[1].toLowerCase()
   const closing = headings.filter((h) => h.rule === 'chapter-word' && /^\S+\s+[\p{L}\p{N}]+\s+(?:ends?|over)\P{L}*$/iu.test(h.title))
   // where the titles have another shape, nothing but these lines was found
   const others = headings.filter((h) => h.rule === 'chapter-word').length - closing.length
@@ -273,7 +277,7 @@ export function refineHeadings(
   const texts = parts.map((part) => part.text.split('\n'))
   const plausible = found.map((headings, i) => {
     // "Book I borrowed from her", unless the titles of this book are like that
-    const goesOn = headings.filter((h) => GOES_ON.test(h.title) && /^(?:chapter|part)-word$/.test(h.rule) && isSentence(h, texts[i]))
+    const goesOn = headings.filter((h, k) => GOES_ON.test(h.title) && /^(?:chapter|part)-word$/.test(h.rule) && isSentence(h, texts[i], [headings[k - 1], headings[k + 1]]))
     const isStyle = goesOn.length > headings.filter((h) => /^(?:chapter|part)-word$/.test(h.rule)).length / 2
     const sentences = new Set(isStyle ? [] : goesOn)
     for (const h of closingLines(headings)) sentences.add(h)

@@ -44,8 +44,8 @@ const HTML_ATTRIBUTES = new Set(
     'sizes span spellcheck src srcdoc srclang srcset standby start step style summary tabindex target text title ' +
     'translate type usemap valign value valuetype version vlink vspace width wrap xmlns').split(' '),
 )
-/** These hold the page together, and begin no phrase of a story. */
-const STRUCTURE = /^(?:table|tbody|td|tfoot|th|thead|tr|col|colgroup|caption|input|img|image|br|hr|div|p|span|ul|ol|li|dl|dt|dd|h[1-6]|html|head|meta|frameset|iframe|pre|script|param|select|option|textarea)$/i
+/** The ones that are written without a value on purpose. */
+const BARE = /^(?:nowrap|noshade|compact|selected|checked|disabled|readonly|required|multiple|hidden|ismap|autofocus|controls|reversed)$/i
 
 /** Where a tag ends, past any `>` inside a quoted value. */
 function tagEnd(source: string, from: number): number {
@@ -86,18 +86,18 @@ function wordsOf(name: string, inside: string, closed: ReadonlySet<string>): str
 
 /** "<S Rank>", "<Time Stop>": begins like an element of HTML, goes on in words. */
 function isPhrase(name: string, inside: string, closed: ReadonlySet<string>): boolean {
-  if (!/^\p{Lu}/u.test(name) || STRUCTURE.test(name)) return false
+  if (!/^\p{Lu}/u.test(name) || (name.length > 1 && closed.has(name))) return false // `</Div>`, spelled the same
   const words = inside.slice(name.length).split(/[\s=]+/).filter((word) => /[\p{L}\p{N}]/u.test(word))
   const isAttribute = (word: string) => HTML_ATTRIBUTES.has(word.toLowerCase()) || /^(?:xml:|data-|aria-)/i.test(word)
   if (words.some((word) => !isAttribute(word))) return true
-  // "<A Class>", but not `<A CLASS>`, `<a class>` or `<B Class>x</B>`
-  return words.length > 0 && name.length === 1 && !closed.has(name.toLowerCase()) && words.every((word) => /^\p{Lu}\p{Ll}/u.test(word))
+  // "<A Class>" and "<Link Start>", but not `<A CLASS>`, `<a class>` or `<B Class>x</B>`
+  return words.length > 0 && !closed.has(name) && words.every((word) => /^\p{Lu}\p{Ll}/u.test(word) && !BARE.test(word))
 }
 
 /** Escape tags that are words; the rest of the source stays as it is. */
 export function escapeWords(source: string): string {
   const closed = new Set<string>()
-  for (const [, name] of source.matchAll(/<\/([^\s<>/]+)/g)) closed.add(name.toLowerCase())
+  for (const [, name] of source.matchAll(/<\/([^\s<>/]+)/g)) closed.add(name).add(name.toLowerCase())
   const tagName = /[a-z][^\s<>/=]*/iy
   let out = ''
   let copied = 0

@@ -80,17 +80,17 @@ function readParagraphs(lines: readonly string[]): Paragraph[] {
   return out
 }
 
-/** "The Mail . . . . 12" → "The Mail" */
+/** "The Mail . . . . 12", or with a tab or dashes → "The Mail" */
 export function withoutPageNumber(entry: string): string {
   const s = entry.trimEnd()
   let end = s.length
   while (end > 0 && /[0-9ivxlc]/i.test(s[end - 1])) end--
   let gap = end
-  while (gap > 0 && (s[gap - 1] === '.' || /\s/.test(s[gap - 1]))) gap--
+  while (gap > 0 && /[.…·_–—\s-]/.test(s[gap - 1])) gap--
   const between = s.slice(gap, end)
-  const leader = (between.match(/\./g)?.length ?? 0) >= 2
+  const leader = (between.match(/[.…·_–—-]/g)?.length ?? 0) >= 2
   // "CHAPTER  12" is a heading with a wide space, not chapter "CHAPTER" on page 12
-  const column = /^(?:\d+|[ivxlc]+)$/.test(s.slice(end)) && /\s{2}$/.test(between) && !announcesChapter(s.trim())
+  const column = /^(?:\d+|[ivxlc]+)$/.test(s.slice(end)) && /(?:\s{2}|\t)$/.test(between) && !announcesChapter(s.trim())
   return leader || column ? s.slice(0, gap) : s
 }
 
