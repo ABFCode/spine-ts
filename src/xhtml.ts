@@ -1,5 +1,6 @@
 // Block extraction: a state machine over start/text/end events, driven by
 // the in-tree streaming tokenizer.
+import { escapeWords, mayBeWords } from './strayTags'
 import { walkHtml } from './tokenizer'
 import { posixDir, resolvePath, trimTrailing } from './util'
 import { STYLE_FLAGS } from './types'
@@ -732,6 +733,17 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
 /** Parse an (X)HTML content document into structured blocks. */
 export function parseXhtmlBlocks(source: string, opts?: BlockParserOptions): Block[] {
   const parser = createBlockParser(opts)
-  walkHtml(source, parser)
-  return parser.finish()
+  let doubtful = false
+  walkHtml(source, {
+    ...parser,
+    onStart(tag, attrs) {
+      doubtful ||= mayBeWords(tag, attrs)
+      parser.onStart(tag, attrs)
+    },
+  })
+  const escaped = doubtful ? escapeWords(source) : source
+  if (escaped === source) return parser.finish()
+  const again = createBlockParser(opts)
+  walkHtml(escaped, again)
+  return again.finish()
 }

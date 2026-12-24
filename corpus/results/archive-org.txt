@@ -4,4 +4,4 @@ aozorabunko_00624	ok	metadata	ch=2	toc=0	spine=29	rt=1/1	88e65b7f03d5ad0d
 aozorabunko_00799	ok	metadata	ch=2	toc=0	spine=77	rt=1/1	ad1e244c9401681e
 aozorabunko_05039	ok	metadata	ch=2	toc=0	spine=57	rt=1/1	dc5c6e2c3beb906f
 deathtitian00hofmgoog	ok		ch=2	toc=0	spine=29	rt=2/2	b6078118e9eaeda9
-erwinundelmiree00goetgoog	ok	metadata	ch=2	toc=0	spine=78	rt=1/1	2200ccbdd2cb38cf
+erwinundelmiree00goetgoog	ok	metadata	ch=2	toc=0	spine=78	rt=1/1	4759c5932a710cc4

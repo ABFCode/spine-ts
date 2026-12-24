@@ -15,6 +15,11 @@ Tested on 670 store-bought and converted books and 21 web novels.
   `134：X`. In 11 web novels set aside until the end, 92% of the chapters are found, up
   from 45%, and 93% of the cuts are right, up from 75%. The rule is named `serial`.
 
+### Fixed
+
+- Words in angle brackets, such as `<Glory of Heaven>`, are read as text. They were
+  taken for unknown elements and dropped: 41,000 characters in 7 of 1,170 books.
+
 ## 0.19.0 - 2026-12-24
 
 Rewriting a book leaves its sound pages exactly as they are. Until now every regular
