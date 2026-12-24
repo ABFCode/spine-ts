@@ -22,7 +22,7 @@ full gate locally and in CI for writer changes and releases. Always review
 committed baseline diffs rather than accepting them mechanically.
 
 ```sh
-node scripts/corpus-fetch.mjs        # download the manifest from Project Gutenberg (polite, resumable)
+node scripts/corpus-fetch.mjs        # copy the manifest's books from a Project Gutenberg mirror (needs rsync; resumable)
 pnpm verify:corpus                   # parse all, check invariants, compare to baseline
 UPDATE_CORPUS=1 pnpm verify:corpus   # regenerate the baseline after a reviewed change
 pnpm verify:fidelity                 # fast six-book, two-pass relationship audit

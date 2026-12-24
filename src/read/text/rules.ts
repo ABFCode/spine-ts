@@ -30,16 +30,29 @@ export interface HeadingRule {
   maxMatches?: number
 }
 
-// Spelled-out numbers ("Chapter One", "Chapter Twenty-Two"). Deliberately a
-// closed list — a bare [a-z]+ would turn "Chapter and verse..." prose into a
-// break.
+// Spelled-out numbers ("Chapter One", "Chapter Twenty-Two") and ordinals
+// ("Capítulo primero"). Deliberately closed lists — a bare [a-z]+ would turn
+// "Chapter and verse..." prose into a break.
 const NUM_WORD =
   '(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|' +
   'thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|' +
-  'thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand)'
-const NUM_WORDS = `${NUM_WORD}(?:[-\\s]${NUM_WORD})*`
-const ROMAN = '[ivxlcdm]+'
-const NUMBERISH = `(?:\\d+|${ROMAN}|${NUM_WORDS})`
+  'thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|' +
+  'first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|last)'
+const ORDINAL =
+  '(?:premi[eè]re?|deuxi[eè]me|second[eo]?|troisi[eè]me|quatri[eè]me|cinqui[eè]me|' +
+  'sixi[eè]me|septi[eè]me|huiti[eè]me|neuvi[eè]me|dixi[eè]me|' +
+  'primer[oa]?|primeir[oa]|segund[oa]|tercer[oa]?|terceir[oa]|cuart[oa]|quart[oa]|quint[oa]|' +
+  'sext[oa]|s[eé]ptim[oa]|octav[oa]|noven[oa]|d[eé]cim[oa]|' +
+  'prim[oa]|terz[oa]|sest[oa]|ottav[oa]|non[oa]|unic[oa]|[uú]ltim[oa])'
+const GERMAN_ORDINAL =
+  '(?:erste|zweite|dritte|vierte|f[uü]nfte|sechste|sieben?te|achte|neunte|zehnte|elfte|zw[oö]lfte|' +
+  '(?:drei|vier|f[uü]nf|sech|sieb|acht|neun)zehnte|\\d+\\.)[rs]?'
+// canonical numerals only: 'd' of "part d'une" is not five hundred
+const ROMAN = '(?=[ivxlcdm])m{0,3}(?:cm|cd|d?c{0,3})(?:xc|xl|l?x{0,3})(?:ix|iv|v?i{0,4})'
+const NUMBERISH = `(?:\\d+[ºª]?|${ROMAN}|${NUM_WORD}(?:[-\\s]${NUM_WORD})*|${ORDINAL})(?![\\p{L}\\p{N}'’])`
+const CHAPTER = 'chapter|ch\\.?|chapitre|chap\\.?|cap[ií]tulo|cap\\.?|capitolo|kapitel|hoofdstuk|canto|chant|gesang'
+const PART = 'part|book|volume|vol\\.?|livre|tome|partie|libro|parte|buch|teil|band'
+const ACT = 'act|scene|acte|sc[eè]ne|acto|escena|atto|scena|akt|aufzug|auftritt'
 
 /** Markdown-style heading — also the sole built-in for `chapters: 'headings'`. */
 export const MD_HEADING_RULE: HeadingRule = Object.freeze({
@@ -66,21 +79,28 @@ export function announcesChapter(title: string): boolean {
 export const BUILTIN_RULES: readonly HeadingRule[] = Object.freeze([
   MD_HEADING_RULE,
   Object.freeze({
-    // NOTE: the roman-numeral branch admits letter-set words too ('Chapter
-    // Vivid Dreams' — v/i/d all in [ivxlcdm]). Deliberate: a line opening
-    // with 'Chapter <word>' is overwhelmingly a real chapter heading, and
-    // treating it as a break is the desired outcome; the closed NUM_WORD
-    // list is what keeps prose like 'Chapter and verse...' out.
     name: 'chapter-word',
-    match: new RegExp(`^(?:chapter|ch\\.?)\\s+${NUMBERISH}\\b`, 'i'),
+    match: new RegExp(`^(?:(?:${CHAPTER})\\s+${NUMBERISH}|${GERMAN_ORDINAL}\\s+(?:kapitel|gesang)(?!\\p{L}))`, 'iu'),
   }),
   Object.freeze({
     name: 'part-word',
-    match: new RegExp(`^(?:part|book|volume|vol\\.?)\\s+${NUMBERISH}\\b`, 'i'),
+    match: new RegExp(
+      `^(?:(?:${PART})\\s+${NUMBERISH}|${GERMAN_ORDINAL}\\s+(?:buch|teil|band)(?!\\p{L})|${ORDINAL}\\s+(?:partie|parte|livre)(?!\\p{L}))`,
+      'iu',
+    ),
   }),
   Object.freeze({
+    name: 'act-scene',
+    match: new RegExp(`^(?:${ACT})\\s+${NUMBERISH}`, 'iu'),
+    requireBlankAbove: true,
+    minMatches: 3, // a play has many; "Scene one." is also prose
+  }),
+  Object.freeze({
+    // The word alone, or with a title set off by punctuation: "Introduction to
+    // the reader's surprise" is prose.
     name: 'front-back',
-    match: /^(?:prologue|epilogue|introduction|foreword|afterword|preface)\b/i,
+    match:
+      /^(?:prologue|epilogue|introduction|foreword|afterword|preface|conclusion|pr[eé]face|avant-propos|[eé]pilogue|pr[oó]logo|ep[ií]logo|introducci[oó]n|vorwort|nachwort|prolog|epilog|einleitung|prefazione|introduzione)(?=[\s.:—-]*$|[.:—]\s)/iu,
     requireBlankAbove: true,
   }),
   Object.freeze({
@@ -112,3 +132,7 @@ export const BUILTIN_RULES: readonly HeadingRule[] = Object.freeze([
     maxMatches: 60,
   }),
 ])
+
+/** A built-in pattern that may misfire, as opposed to markdown headings and
+ *  rules the caller wrote, which are taken at their word. */
+export const isGuess = (rule: HeadingRule): boolean => rule !== MD_HEADING_RULE && BUILTIN_RULES.includes(rule)

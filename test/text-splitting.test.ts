@@ -82,9 +82,9 @@ describe('false positives (bias: under-split)', () => {
   })
 
   it('>= 3 consistent ALL-CAPS headings do split', () => {
-    const text = 'THE BEGINNING\n\nOne.\n\nTHE MIDDLE\n\nTwo.\n\nTHE END\n\nThree.'
+    const text = 'THE BEGINNING\n\nOne.\n\nTHE MIDDLE\n\nTwo.\n\nTHE LAST\n\nThree.'
     const spec = textToSpec(text, { metadata: { title: 'T' } })
-    expect(titles(spec)).toEqual(['THE BEGINNING', 'THE MIDDLE', 'THE END'])
+    expect(titles(spec)).toEqual(['THE BEGINNING', 'THE MIDDLE', 'THE LAST'])
   })
 
   it('an abundance of ALL-CAPS lines (a play) does NOT split — upper-bound guard', () => {
@@ -120,11 +120,11 @@ describe('false positives (bias: under-split)', () => {
   // requireBlankAbove guards (mutation-testing survivors, §8): a weak-rule
   // line glued to preceding text is not an isolated heading.
   it('ALL-CAPS lines without a blank line above do NOT split (requireBlankAbove)', () => {
-    const glued = 'body one\nTHE STORM\nbody\nTHE CALM\nmore\nTHE END'
+    const glued = 'body one\nTHE STORM\nbody\nTHE CALM\nmore\nTHE LAST'
     expect(textToSpec(glued, { metadata: { title: 'T' } }).chapters).toHaveLength(1)
     // with blank lines above, they split (leading 'body one' becomes the title page 'T')
-    const spaced = 'body one\n\nTHE STORM\n\nbody\n\nTHE CALM\n\nmore\n\nTHE END'
-    expect(titles(textToSpec(spaced, { metadata: { title: 'T' } }))).toEqual(['T', 'THE STORM', 'THE CALM', 'THE END'])
+    const spaced = 'body one\n\nTHE STORM\n\nbody\n\nTHE CALM\n\nmore\n\nTHE LAST'
+    expect(titles(textToSpec(spaced, { metadata: { title: 'T' } }))).toEqual(['T', 'THE STORM', 'THE CALM', 'THE LAST'])
   })
 
   it('front/back matter without a blank line above does NOT split', () => {
@@ -137,8 +137,8 @@ describe('false positives (bias: under-split)', () => {
     const text = [long, 'x', long, 'y', long].join('\n\n')
     expect(textToSpec(text, { metadata: { title: 'T' } }).chapters).toHaveLength(1)
     // 59-char consistent ALL-CAPS still split
-    const short = 'B'.repeat(59)
-    expect(titles(textToSpec([short, 'x', short, 'y', short].join('\n\n'), { metadata: { title: 'T' } }))).toEqual([short, short, short])
+    const short = 'B'.repeat(58)
+    expect(titles(textToSpec([`X${short}`, 'x', `Y${short}`, 'y', `Z${short}`].join('\n\n'), { metadata: { title: 'T' } }))).toEqual([`X${short}`, `Y${short}`, `Z${short}`])
   })
 
   it('scene breaks (* * *) are not chapter breaks', () => {
@@ -282,10 +282,10 @@ describe('review-finding regressions (phase 2)', () => {
 
   it('a stronger rule claiming a heading cannot starve a weak rule below its threshold', () => {
     // PROLOGUE is claimed by front-back; allcaps-short still counts it toward
-    // consistency, so THE MIDDLE / THE END survive.
-    const text = 'PROLOGUE\n\nzero.\n\nTHE MIDDLE\n\ntwo.\n\nTHE END\n\nthree.'
+    // consistency, so THE MIDDLE / THE LAST survive.
+    const text = 'PROLOGUE\n\nzero.\n\nTHE MIDDLE\n\ntwo.\n\nTHE LAST\n\nthree.'
     const spec = textToSpec(text, { metadata: { title: 'T' } })
-    expect(titles(spec)).toEqual(['PROLOGUE', 'THE MIDDLE', 'THE END'])
+    expect(titles(spec)).toEqual(['PROLOGUE', 'THE MIDDLE', 'THE LAST'])
   })
 
   it('irregular whitespace in break lines is canonicalized (round-trip-stable titles)', () => {

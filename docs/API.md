@@ -515,20 +515,27 @@ deliberately no charset guessing: when bytes do not decode cleanly, a
 
 `options.chapters` selects the splitting mode:
 
-- `'heuristic'` (default) — an ordered, named ruleset over heading-like
-  lines: markdown `#`/`##`/`###`, `Chapter 1` / `CHAPTER IV` / `Ch. 3` /
-  `Chapter Twenty-Two`, `Part`/`Book`/`Volume`, `Prologue`/`Epilogue`-style
-  front/back matter, CJK `第一章`/`第十二回`/`第三卷`, isolated bare numbers,
-  and consistent ALL-CAPS lines. Weak patterns carry isolation and
-  consistency guards; the bias is under-splitting — a marker-less wall stays
-  one chapter, never invented structure. With several parts, a pattern is too
-  common to be a heading (page numbers, a play's speakers) if it is so across
-  all of them, and common enough if it recurs within a part or opens several.
+- `'heuristic'` (default) — finds heading-like lines, then decides which of
+  them start a chapter with the whole book in view.
+  - It looks for markdown `#`/`##`/`###`; `Chapter 1` / `CHAPTER IV` / `Ch. 3` /
+    `Chapter Twenty-Two`, `Part`/`Book`/`Volume`, `Act`/`Scene`, and
+    `Prologue`/`Epilogue`-style front and back matter, also in French, Spanish,
+    Italian, Portuguese, German, and Dutch; CJK `第一章`/`第十二回`/`第三卷`;
+    isolated numbers and roman numerals; and consistent ALL-CAPS lines.
+  - When the book has a contents page, the titles listed there are found in the
+    text, in order. That also works for unmarked titles such as `Economy`.
+  - A chapter needs text: a list of chapters, or the second copy of a heading, is
+    not one. ALL-CAPS lines count only in a book without chapter headings.
+  - The bias is under-splitting: a marker-less wall stays one chapter, never
+    invented structure. With several parts, a pattern is too common to be a
+    heading (page numbers, a play's speakers) if it is so across all of them, and
+    common enough if it recurs within a part or opens several.
 - `'headings'` — markdown headings (plus your `rules`) only.
 - `'blank-runs'` — split on runs of `blankRunSize`+ blank lines.
 - `'per-part'` — one chapter per input part.
 - `'none'` — a single chapter spanning the whole input.
 - `{ match: RegExp }` — your own break detector.
+- a chapter list from `findChapters` — see [below](#previewing-chapters).
 
 Every decision — each cut (with rule name and line index), consistency
 filtering, fallbacks, boilerplate removal, title defaulting — emits a
@@ -536,7 +543,42 @@ structured warning through `options.onWarning`, so ingestion is fully
 auditable. The break line becomes the chapter title and a real heading
 block (markdown `##` keeps its level); custom rules are supplied via
 `options.rules` and run ahead of the built-ins (exported as
-`BUILTIN_RULES`).
+`BUILTIN_RULES`). Markdown headings and your own rules are always used; only the
+built-in guesses are second-guessed. A line passed over stays ordinary text.
+
+On 101 randomly chosen Gutenberg novels, 90% of the cuts are chapters in the
+EPUB edition and 67% of its entries are found (many of the rest are title pages
+and license text). Reference works, magazines, and poetry do worse, so let people
+check the result when it matters.
+
+### Previewing chapters
+
+`findChapters` lists what `textToSpec` would cut, plus the lines it passed over,
+so an app can show the list before making the book. The list is plain JSON. Edit
+it and pass it back as `chapters`; unedited, it gives the same book.
+
+```ts
+import { findChapters, textToEpub } from '@abfcode/spine/text'
+
+const chapters = findChapters(txtBytes)
+// [{ title: 'Chapter 1', include: true, excerpt: 'It was a cold morning…',
+//    heading: 'Chapter 1', part: 0, line: 12, lines: 1, level: 1, rule: 'chapter-word' }, …]
+
+chapters[0].title = 'The Boy'   // rename
+chapters[3].include = false     // not a chapter: its line stays in the text
+const bytes = textToEpub(txtBytes, { metadata: { title: 'My Rip' }, chapters })
+```
+
+- Use the same input and the same `encoding`, `decode`, and `stripBoilerplate`:
+  `line` counts in the resulting text. A list that does not fit the text is
+  refused with `invalid_input`, checked against `heading`.
+- To add a chapter, only `title` and `line` are needed (and `part` for several
+  inputs). The title replaces the line; `lines: 0` starts a chapter before the line
+  and keeps it.
+- Pass `metadata.title`, or a markdown `# My Book` at the top becomes the book
+  title instead of the chapter the list shows.
+- It works for the modes that look for headings (`'heuristic'`, `'headings'`,
+  `{ match }`).
 
 ### Titles, paragraphs, boilerplate
 
@@ -603,6 +645,7 @@ fails if an export is missing from this file).
 | --- | --- |
 | `textToSpec`, `textToEpub`, `textToBook` | the ingestion pipeline (spec is the primary artifact) |
 | `TextIngestOptions`, `ChapterMode`, `TextInput`, `TextPart` | ingestion options and inputs |
+| `findChapters`, `FoundChapter`, `ChapterChoice` | the chapter list to preview, edit, and pass back |
 | `HeadingRule`, `BUILTIN_RULES`, `MD_HEADING_RULE` | the chapter-detection ruleset |
 | `Segment` | a detected chapter segment (rule/level provenance) |
 | `Warning`, `WarningCode` | re-exported for `TextIngestOptions.onWarning` |

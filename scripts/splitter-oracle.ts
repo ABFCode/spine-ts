@@ -4,7 +4,7 @@
 // splitter SHOULD recover — at thousand-book scale, which 12 authored
 // fixtures can't provide.
 //
-// For each id with both editions cached: run the ordered ruleset on the
+// For each id with both editions cached: run chapter detection on the
 // (boilerplate-stripped) text, then match detected break titles against the
 // EPUB chapter titles. Aggregate into a calibration report — overall
 // precision/recall plus per-rule hit and match rates — committed and diffable.
@@ -25,8 +25,7 @@ import { resolve, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parse } from '../src/book'
 import { normalizeText } from '../src/read/text/input'
-import { splitByRules } from '../src/read/text/split'
-import { BUILTIN_RULES } from '../src/read/text/rules'
+import { findChapters } from '../src/read/text/index'
 import { stripGutenberg } from '../src/read/text/boilerplate'
 import {
   alignedDetected,
@@ -79,11 +78,13 @@ function oracleForBook(id: string, epubBytes: Uint8Array, txtBytes: Uint8Array):
 
   const text = stripGutenberg(normalizeText(new TextDecoder().decode(txtBytes)), () => {}, id)
   const rejections: GuardRejection[] = []
-  const segments = splitByRules(text, BUILTIN_RULES, (code, message) => {
-    if (code !== 'weak_rule_skipped') return
-    const rejection = parseGuardRejection(message)
-    if (rejection) rejections.push(rejection)
-  }, id).filter((s) => s.title && s.rule)
+  const segments = findChapters(text, {
+    onWarning: ({ code, message }) => {
+      if (code !== 'weak_rule_skipped') return
+      const rejection = parseGuardRejection(message)
+      if (rejection) rejections.push(rejection)
+    },
+  }).filter((chapter) => chapter.include)
 
   const detectedTitles = segments.map((segment) => normTitle(segment.title))
   const aligned = alignedDetected(epubTitles, detectedTitles)
@@ -91,7 +92,7 @@ function oracleForBook(id: string, epubBytes: Uint8Array, txtBytes: Uint8Array):
   const byRule: Record<string, { fired: number; matched: number }> = {}
   let matched = 0
   for (const [index, seg] of segments.entries()) {
-    const rule = seg.rule!
+    const rule = seg.rule
     byRule[rule] ??= { fired: 0, matched: 0 }
     byRule[rule].fired++
     if (aligned.has(index)) {

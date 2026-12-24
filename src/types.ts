@@ -160,6 +160,7 @@ export type WarningCode =
   | 'title_derived'
   | 'truncated_utf16'
   | 'lossy_decoding'
+  | 'headings_skipped'
   | 'weak_rule_skipped'
 
 export interface Warning {

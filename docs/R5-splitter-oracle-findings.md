@@ -95,3 +95,27 @@ The six reduced public-domain fixtures now live under
 their source integrity and preserved context; Phase B will add desired-behavior
 assertions alongside selector/rule changes, never snapshot the known-bad
 baseline as correct behavior.
+
+## Document-level detection (2026-12-23)
+
+Rules alone cannot tell a contents list from chapters or a signature from a
+heading, so `refine.ts` looks at the whole book after the rules have run, and
+`contents.ts` reads its contents page. Precision / recall against the EPUB
+edition, books with five or more EPUB chapters:
+
+| set | books | 0.17.0 | now |
+| --- | --- | --- | --- |
+| project corpus | 54 | 53.0 / 38.5 | 97.6 / 68.1 |
+| random novels, used to tune | 91 | 68.2 / 62.4 | 92.3 / 63.1 |
+| random novels, blind | 101 | 60.5 / 67.1 | 89.7 / 66.8 |
+| random other books, blind | 153 | 49.6 / 30.4 | 73.6 / 35.4 |
+
+The random books are 600 ids drawn with Python's `random.seed(20261223)`; the
+second half stayed unseen until the design was finished. The project corpus is
+mostly famous, tidy books and overstates quality: judge changes on a random set.
+Recall has a ceiling, because EPUB editions list title pages, license text, and
+picture captions as chapters.
+
+Tried and rejected: a rewrite that scored every kind of evidence at once (worse
+everywhere), looking for contents lists without a heading (no gain, seven times
+slower), and using bare numerals only when no chapter heading exists (worse).

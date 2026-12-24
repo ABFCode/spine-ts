@@ -1,0 +1,211 @@
+// Reading a book's own contents page. Most books list their chapters at the
+// front; finding each listed title in the text, in order, beats any guess at
+// what a heading looks like, and works for unmarked titles ("Economy") and in
+// any language.
+
+import { announcesChapter } from './rules'
+
+/** Words of a line, comparable across case, punctuation, and markup. */
+export function words(s: string): string[] {
+  return s
+    .toLowerCase()
+    .normalize('NFKC')
+    .replace(/['’]/g, '')
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean)
+}
+
+export const isPrefix = (a: readonly string[], b: readonly string[]): boolean =>
+  a.length <= b.length && a.every((word, i) => word === b[i])
+
+const CONTENTS_HEADING =
+  /^(?:the |table of |list of )?(?:contents|chapters)\b.{0,12}$|^table(?: des mati[eè]res)?\.?$|^(?:[ií]ndice|tabla|inhalt(?:sverzeichnis)?|sommaire|目次|目录|目錄)(?!\p{L}).{0,12}$/iu
+
+/** How far a contents page may run, and into a book how far it may start. */
+const MAX_ENTRY_LINES = 3000
+const EARLY = 0.3
+const LONGEST_ENTRY = 160
+/** Of the listed titles, the share that must be found in the text. */
+const MIN_FOUND = 0.45
+/** Bounds on the search, far above any real book. */
+const MAX_STARTS = 20
+const MAX_COMPARISONS = 200_000
+
+export interface ListedChapter {
+  line: number
+  /** Exclusive. A heading may span "CHAPTER I." and "The Period". */
+  end: number
+  title: string
+}
+
+export interface ContentsPage {
+  /** Lines of the list itself, end exclusive. */
+  start: number
+  end: number
+  chapters: ListedChapter[]
+}
+
+/** A run of lines with text; only a short one can be a heading. */
+interface Paragraph {
+  line: number
+  end: number
+  text: string
+  words: string[]
+}
+
+function readParagraphs(lines: readonly string[]): Paragraph[] {
+  const out: Paragraph[] = []
+  for (let i = 0; i < lines.length; ) {
+    if (lines[i].trim() === '') {
+      i++
+      continue
+    }
+    let end = i + 1
+    while (end < lines.length && lines[end].trim() !== '') end++
+    const text = lines.slice(i, Math.min(end, i + 6)).map((l) => l.trim()).join(' ')
+    out.push({ line: i, end, text, words: end - i <= 5 && text.length <= 300 ? words(text) : [] })
+    i = end
+  }
+  return out
+}
+
+/** "The Mail . . . . 12" → "The Mail" */
+export function withoutPageNumber(entry: string): string {
+  const s = entry.trimEnd()
+  let end = s.length
+  while (end > 0 && /[0-9ivxlc]/i.test(s[end - 1])) end--
+  let gap = end
+  while (gap > 0 && (s[gap - 1] === '.' || /\s/.test(s[gap - 1]))) gap--
+  const between = s.slice(gap, end)
+  const leader = (between.match(/\./g)?.length ?? 0) >= 2
+  // "CHAPTER  12" is a heading with a wide space, not chapter "CHAPTER" on page 12
+  const column = /^(?:\d+|[ivxlc]+)$/.test(s.slice(end)) && /\s{2}$/.test(between) && !announcesChapter(s.trim())
+  return leader || column ? s.slice(0, gap) : s
+}
+
+/** How many paragraphs from `at` form the listed heading; 0 when they do not. */
+function headingAt(paragraphs: readonly Paragraph[], at: number, entry: readonly string[]): number {
+  let sofar: string[] = []
+  for (let n = 1; n <= 3 && at + n <= paragraphs.length; n++) {
+    const next = paragraphs[at + n - 1].words
+    if (next.length === 0) break
+    sofar = sofar.concat(next)
+    if (sofar.length > entry.length) {
+      // the list wrapped or shortened a long title
+      return entry.length >= 4 && isPrefix(entry, sofar) && (n > 1 || sofar.length - entry.length <= 12) ? n : 0
+    }
+    if (!isPrefix(sofar, entry)) return 0
+    if (sofar.length === entry.length) return n
+  }
+  // the text has only the start of it: "CHAPTER I" for "CHAPTER I The Period"
+  const first = paragraphs[at].words
+  return first.length >= 2 && isPrefix(first, entry) && /^(?:\d+|[ivxlcdm]+)$/.test(first[first.length - 1]) ? 1 : 0
+}
+
+interface Link {
+  at: number
+  entry: number
+  previous?: Link
+}
+
+/** Find a contents page and the chapters it lists. Undefined when the book has
+ *  none, or its entries are mostly not to be found in the text. */
+export function findContentsPage(lines: readonly string[]): ContentsPage | undefined {
+  const limit = Math.min(lines.length, Math.max(400, Math.floor(lines.length * EARLY)))
+  const starts: number[] = []
+  for (let i = 0; i < limit && starts.length < MAX_STARTS; i++) if (CONTENTS_HEADING.test(lines[i].trim())) starts.push(i + 1)
+  if (starts.length === 0) return undefined
+
+  const paragraphs = readParagraphs(lines)
+  const byFirstWord = new Map<string, number[]>()
+  paragraphs.forEach(({ words: [first] }, i) => {
+    if (first === undefined) return
+    const list = byFirstWord.get(first)
+    if (list) list.push(i)
+    else byFirstWord.set(first, [i])
+  })
+  const candidates = (entry: readonly string[]) => byFirstWord.get(entry[0]) ?? []
+  let comparisons = 0
+  const heading = (at: number, entry: readonly string[]) =>
+    ++comparisons > MAX_COMPARISONS ? 0 : headingAt(paragraphs, at, entry)
+
+  const readList = (start: number): ContentsPage | undefined => {
+    if (comparisons > MAX_COMPARISONS) return undefined
+    const entries: { line: number; words: string[] }[] = []
+    // The list ends where the first chapter begins: at a listed title with
+    // prose under it.
+    let body = lines.length
+    let blanks = 0
+    for (let i = start; i < Math.min(body, start + MAX_ENTRY_LINES); i++) {
+      const text = lines[i].trim()
+      if (text === '') {
+        if (++blanks > 6 && entries.length > 0) break
+        continue
+      }
+      blanks = 0
+      if (text.length > LONGEST_ENTRY) break
+      const entry = words(withoutPageNumber(lines[i]))
+      if (entry.length === 0) continue
+      entries.push({ line: i, words: entry })
+      if (entries.length > 12) continue
+      for (const at of candidates(entry)) {
+        const { line } = paragraphs[at]
+        if (line >= body) break
+        const used = line > i + 1 ? heading(at, entry) : 0
+        let under = used > 0 ? paragraphs[at + used] : undefined
+        // a story's own first section: "I."
+        if (under && /^(?:\d{1,3}|[ivxlc]{1,7})$/.test(under.words.join(' '))) under = paragraphs[at + used + 1]
+        if (under && (under.end - under.line >= 3 || under.text.length > LONGEST_ENTRY)) body = line
+      }
+    }
+    const listed = entries.filter((e) => e.line < body)
+
+    // The longest run of entries found in the order they are listed: titles
+    // recur (every book of a novel may have a "CHAPTER I").
+    const best: Link[] = []
+    listed.forEach((entry, e) => {
+      if (comparisons > MAX_COMPARISONS) return
+      const found = candidates(entry.words).filter(
+        (at) => paragraphs[at].line >= body && heading(at, entry.words) > 0,
+      )
+      for (const at of found.reverse()) {
+        let low = 0
+        let high = best.length
+        while (low < high) {
+          const mid = (low + high) >> 1
+          if (best[mid].at < at) low = mid + 1
+          else high = mid
+        }
+        best[low] = { at, entry: e, previous: best[low - 1] }
+      }
+    })
+    const chain: Link[] = []
+    for (let link: Link | undefined = best[best.length - 1]; link; link = link.previous) chain.push(link)
+    chain.reverse()
+    // a chance match beyond the list must not spoil it
+    while (chain.length > 0 && chain.length / (chain[chain.length - 1].entry + 1) < MIN_FOUND) chain.pop()
+    if (chain.length < 3) return undefined
+    const last = chain[chain.length - 1].entry
+    return {
+      start,
+      end: listed[last].line + 1,
+      chapters: chain.map(({ at, entry }, i) => {
+        // never into the next heading: "PART I" may be listed as "PART I. CHAPTER I"
+        const end = Math.min(at + headingAt(paragraphs, at, listed[entry].words), chain[i + 1]?.at ?? Infinity)
+        const used = paragraphs.slice(at, end)
+        return {
+          line: used[0].line,
+          end: used[used.length - 1].end,
+          title: used.map((p) => p.text).join(' '),
+        }
+      }),
+    }
+  }
+
+  let longest: ContentsPage | undefined
+  for (const start of starts) {
+    const page = readList(start)
+    if (page && page.chapters.length > (longest?.chapters.length ?? 0)) longest = page
+  }
+  return longest
+}
