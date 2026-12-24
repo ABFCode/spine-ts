@@ -89,7 +89,7 @@ export function headingsFor(
   warn: Warn,
 ): Heading[][] | undefined {
   const mode = resolveMode(opts.chapters)
-  if (isChoices(mode)) return headingsFromChoices(parts, mode)
+  if (isChoices(mode)) return headingsFromChoices(parts, mode, opts.rules)
   if (typeof mode === 'object') return findHeadings(parts, [{ name: 'custom', match: mode.match }], warn)
   // caller rules run first in every mode — one contract, no per-mode quirk
   if (mode === 'headings') return findHeadings(parts, [...(opts.rules ?? []), MD_HEADING_RULE], warn)

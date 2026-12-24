@@ -9,8 +9,8 @@ import { announcesChapter } from './rules'
  *  "1-1" are one word: they number another chapter than "1". Only the start of
  *  an endless line is read, as normalizing it all can take minutes. */
 export function words(s: string): string[] {
-  const text = s.slice(0, 500).toLowerCase().normalize('NFKC').replace(/['’]/g, '')
-  return text.match(/\p{N}+[.–-]\p{N}+|[\p{L}\p{N}]+/gu) ?? []
+  const text = s.slice(0, 500).toLowerCase().normalize('NFKC').replace(/['’]/g, '').replace(/○/g, '〇')
+  return text.match(/\p{N}+(?:[.–-]\p{N}+)+|[\p{L}\p{N}]+/gu) ?? []
 }
 
 export const isPrefix = (a: readonly string[], b: readonly string[]): boolean =>

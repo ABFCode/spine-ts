@@ -1,8 +1,8 @@
 // The chapter list an app can show, let a person edit, and hand back.
 import { SpineError } from '../../errors'
 import type { NormalizedPart } from './input'
-import { MD_HEADING_RULE } from './rules'
-import { canonicalTitle, type Heading } from './split'
+import { MD_HEADING_RULE, type HeadingRule } from './rules'
+import { canonicalTitle, findHeadings, type Heading } from './split'
 
 /** Where one chapter starts. Plain JSON. */
 export interface ChapterChoice {
@@ -36,12 +36,26 @@ const EXCERPT = 120
 
 const textOf = (lines: readonly string[], from: number, to: number) => canonicalTitle(lines.slice(from, to).join(' '))
 
+/** textOf() === heading, without reading a long range for a short heading.
+ *  `filled` holds the numbers of the lines with text. */
+function isTextOf(heading: string, lines: readonly string[], filled: readonly number[], from: number, to: number): boolean {
+  let at = 0
+  for (let high = filled.length; at < high; ) {
+    const mid = (at + high) >> 1
+    if (filled[mid] < from) at = mid + 1
+    else high = mid
+  }
+  let read = ''
+  for (; filled[at] < to && read.length <= heading.length; at++) read += (read && ' ') + canonicalTitle(lines[filled[at]])
+  return read === heading
+}
+
 export function toFoundChapters(parts: readonly NormalizedPart[], headings: readonly Heading[][]): FoundChapter[] {
   return parts.flatMap((part, i) => {
     const lines = part.text.split('\n')
     return headings[i].map((h) => {
       let excerpt = ''
-      for (let k = h.end; k < lines.length && excerpt.length < EXCERPT; k++) excerpt += ` ${lines[k].trim().slice(0, EXCERPT * 4)}`
+      for (let k = h.end; k < lines.length && excerpt.length < EXCERPT; k++) excerpt += ` ${canonicalTitle(lines[k].slice(0, 5000))}`
       return {
         title: h.title,
         line: h.line + 1,
@@ -61,7 +75,11 @@ export function toFoundChapters(parts: readonly NormalizedPart[], headings: read
 const invalid = (message: string) => new SpineError('invalid_input', message)
 
 /** Check a chapter list against the text it is for. */
-export function headingsFromChoices(parts: readonly NormalizedPart[], choices: readonly ChapterChoice[]): Heading[][] {
+export function headingsFromChoices(
+  parts: readonly NormalizedPart[],
+  choices: readonly ChapterChoice[],
+  rules: readonly HeadingRule[] = [],
+): Heading[][] {
   const linesOf = new Map(parts.map((part) => [part.index, part.text.split('\n')]))
   const places = Array.from(choices, (choice, i) => {
     const at = `chapters[${i}]`
@@ -93,20 +111,30 @@ export function headingsFromChoices(parts: readonly NormalizedPart[], choices: r
     })
   }
 
-  for (const { at, heading, lines, line, end } of places) {
+  const filledOf = new Map(
+    [...linesOf].map(([part, lines]) => [part, lines.flatMap((line, k) => (line.trim() === '' ? [] : k))]),
+  )
+  for (const { at, heading, part, lines, line, end } of places) {
     // with no line of its own, there is nothing to compare
-    if (heading === undefined || end === line || textOf(lines, line, end) === heading) continue
+    if (heading === undefined || end === line || isTextOf(heading, lines, filledOf.get(part)!, line, end)) continue
     throw invalid(`${at}: line ${line + 1} is not "${heading.slice(0, 60)}"; use the text and options the list was made from`)
   }
 
+  // The first heading may be the book's title (see textToSpec), unless it was
+  // renamed: then it is a chapter.
+  const first = parts.flatMap((part) => byPart.get(part.index)!)[0]
+  const wasRenamed = (title: string) => {
+    const source = [{ name: '', text: first.lines.slice(first.line, first.end).join('\n') }]
+    return findHeadings(source, [...rules, MD_HEADING_RULE], () => {})[0][0]?.title !== title
+  }
+
   return parts.map((part) =>
-    byPart.get(part.index)!.map(({ title, level, rule, lines, line, end }): Heading => {
-      const heading = textOf(lines, line, end)
+    byPart.get(part.index)!.map((place): Heading => {
+      const { line, end, level, rule } = place
       // a cleared title falls back to the heading, or its words would vanish
-      const chosen = canonicalTitle(title) || heading
-      // a heading that was renamed is a chapter, never the book's title
-      const renamed = rule === MD_HEADING_RULE.name && canonicalTitle(heading.replace(/^#+/, '')) !== chosen
-      return { line, end, title: chosen, level, rule: renamed ? 'chosen' : rule, authored: true, opens: false }
+      const title = canonicalTitle(place.title) || textOf(place.lines, line, end)
+      const renamed = place === first && rule === MD_HEADING_RULE.name && wasRenamed(title)
+      return { line, end, title, level, rule: renamed ? 'chosen' : rule, authored: true, opens: false }
     }),
   )
 }

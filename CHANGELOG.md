@@ -3,10 +3,10 @@
 ## 0.18.0 - 2026-12-23
 
 Chapters in plain text are found far more reliably, and an app can show them for
-correction before the book is made. Apart from two writer fixes, only
-`@abfcode/spine/text` changes; books made from the same text will have different
-chapters than before. Reading and rewriting EPUBs gave identical results to 0.17.0
-in all 115 books compared.
+correction before the book is made. Apart from stricter file names in the writer,
+only `@abfcode/spine/text` changes; books made from the same text will have
+different chapters than before. Reading and rewriting EPUBs gave identical results
+to 0.17.0 in all 115 books compared.
 
 ### Added
 
@@ -34,8 +34,8 @@ in all 115 books compared.
 
 - `writeEpub` throws `duplicate_href` for two names of one file, such as `a b.xhtml`
   and `a%20b.xhtml`. One of the two chapters was silently lost.
-- `writeEpub` refuses a file named only with digits, or `__proto__`: it broke the
-  order of the archive or went missing.
+- `writeEpub` refuses file names no reader opens reliably: only digits, `__proto__`,
+  escaped twice (`%2520`), or with an escaped `..`.
 - Chinese chapter numbers written with `○`, as in `第一○回`, are found.
 - A frozen `RegExp`, or one from an iframe, works as a chapter rule.
 - `blank-runs` no longer takes seconds on thousands of blank lines.

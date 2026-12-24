@@ -34,7 +34,7 @@ function inProse(h: Heading, lines: readonly string[]): boolean {
   // a sentence that stops, or a divider, ends the paragraph above
   const unfinished = /[\p{L}\p{N},;]$/u.test(above)
   // nothing but "Chapter 5", "Chapter 5: …" or "Chapter 5 - …" is clear wherever it stands
-  const clear = /^\S+\s+[\p{L}\p{N}][\p{L}\p{N}.-]*(?:$|\s?:|\s[–—-]\s)/u.test(h.title)
+  const clear = /^\S+\s+[\p{L}\p{N}][\p{L}\p{N}.-]*(?:$|\s?[:：、–—]|\s-\s)/u.test(h.title)
   if (unfinished && !clear && (isWrapped(above) || /^\p{Ll}/u.test(h.title))) return true
   // "Part I openly declare that…": the sentence goes on after the number, or
   // starts on the same line: "CHAPTER II. (Right Whale).—In one respect this is"
@@ -64,6 +64,9 @@ function repeatedLists(found: readonly Heading[], lines: readonly string[]): Set
     for (let q = from; q < titles.length && ++comparisons <= MAX_COMPARISONS; q++) if (sameTitle(title, titles[q])) return q
     return -1
   }
+  const before = [0] // text ahead of each heading
+  for (const count of text) before.push(before[before.length - 1] + count)
+  const isPart = (k: number) => found[k]?.rule === 'part-word'
   for (let i = 0; i < found.length; ) {
     let j = i
     while (j < found.length && text[j] < SUMMARY) j++
@@ -72,18 +75,22 @@ function repeatedLists(found: readonly Heading[], lines: readonly string[]): Set
       if (end - i < 3) continue
       let at = end
       let again = 0
-      let volume = false
+      let first = end // where the titles come again
+      let volumes = false
       for (let k = i; k < end; k++) {
         const q = next(titles[k], at)
-        if (q === -1) {
-          volume ||= k > i && found[k].rule === 'part-word' && text[k - 1] > 0
-          continue
+        if (q === -1) continue
+        // "Volume 1", its chapters, "Volume 2", and chapter 1 again
+        if (again === 0) {
+          first = q
+          volumes = isPart(k - 1) && isPart(q - 1) && !sameTitle(titles[k - 1], titles[q - 1])
         }
         again++
         at = q + 1
       }
-      // short chapters, then "Volume 2" and its own chapter 1, are no list
-      if (volume || again / (end - i) < 0.7) continue
+      // of two copies, the list is the one without the text
+      const hasMoreText = before[at] - before[first] > before[end] - before[i]
+      if (volumes || !hasMoreText || again / (end - i) < 0.7) continue
       // the heading with text under it may be chapter one, not the last entry
       const last = end === j + 1 && titles.slice(i, j).some((t) => sameTitle(t, titles[j])) ? j : end
       for (let k = i; k < last; k++) drop.add(found[k])
@@ -121,7 +128,8 @@ function withoutText(found: readonly Heading[], lines: readonly string[]): Set<H
       for (let k = i; k < j; k++) drop.add(found[k])
       // the last entry: right below the others, with a blank line after it
       const last = found[j]
-      if (last && last.line === found[j - 1].end && !lines[last.end]?.trim()) drop.add(last)
+      const again = last && titles.slice(i, j).some((t) => sameTitle(t, titles[j])) // chapter one
+      if (last && !again && last.line === found[j - 1].end && !lines[last.end]?.trim()) drop.add(last)
     }
     i = j + 1
   }

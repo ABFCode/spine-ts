@@ -2,7 +2,7 @@
 // internal build plan. All hrefs are archive-root-relative (the same
 // convention the parser emits), so bookToSpec output plugs straight in.
 import { SpineError } from '../errors'
-import { contentTypeFromHref, isExternalHref, posixClean, stableId, canonicalEntryPath } from '../util'
+import { contentTypeFromHref, isExternalHref, posixClean, stableId } from '../util'
 import type { Block, Warning, WarningCode } from '../types'
 
 export interface WriteMetaValue {
@@ -496,6 +496,22 @@ export function isArchivePath(href: string): boolean {
 
 export const XHTML_TYPE = 'application/xhtml+xml'
 
+/** The one file an href can open, however it is escaped. Readers differ in how
+ *  often they decode a name, so names that ever become equal are the same. */
+function openedPath(href: string): string {
+  let path = href
+  for (let i = 0; i < 5 && path.includes('%'); i++) {
+    path = path.replace(/(?:%[0-9a-f]{2})+/gi, (escapes) => {
+      try {
+        return decodeURIComponent(escapes)
+      } catch {
+        return escapes
+      }
+    })
+  }
+  return path
+}
+
 export function resolveSpec(spec: EpubSpec): ResolvedSpec {
   if (!spec || typeof spec !== 'object') invalid('spec must be an object')
   if (!spec.metadata || !spec.metadata.title || spec.metadata.title.trim() === '') {
@@ -518,7 +534,9 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
     if (!allowMetaInf && href.toLowerCase().startsWith('meta-inf/')) {
       invalid(`${kind} path cannot use the reserved META-INF directory: ${href}`)
     }
-    if (writerEntries.has(canonicalEntryPath(href))) invalid(`${kind} path is owned by writeEpub: ${href}`)
+    if (/(?:^|\/)(?:\.|%2e){1,2}(?:\/|$)/i.test(href)) invalid(`${kind} path must be a clean archive path: ${href}`)
+    if (/%25[0-9a-f]{2}/i.test(href)) invalid(`${kind} path is escaped twice: ${href}`)
+    if (writerEntries.has(openedPath(href))) invalid(`${kind} path is owned by writeEpub: ${href}`)
     // object keys to the zip library: a number would come before the mimetype
     if (/^\d+$/.test(href) || href === '__proto__') invalid(`${kind} path needs a real file name: ${href}`)
   }
@@ -528,7 +546,7 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
   // by the file a reader opens: "a b.xhtml" and "a%20b.xhtml" are one
   const seenPaths = new Set<string>()
   const claimPath = (href: string) => {
-    const path = isExternalHref(href) ? href : canonicalEntryPath(href)
+    const path = isExternalHref(href) ? href : openedPath(href)
     if (seenPaths.has(path)) throw new SpineError('duplicate_href', `duplicate archive path: ${href}`)
     seenPaths.add(path)
   }
@@ -623,6 +641,7 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
   }
 
   const containerEntries: ContainerEntrySpec[] = []
+  const containerNames = new Set<string>()
   for (const item of spec.containerEntries ?? []) {
     const lower = item.href.toLowerCase()
     validateArchivePath(item.href, 'container entry', true)
@@ -636,7 +655,9 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
       invalid(`${item.href} cannot be authored because writeEpub does not create valid signatures/hashes`)
     }
     if (!item.bytes) invalid(`container entry ${item.href} has no bytes`)
-    claimPath(item.href)
+    // never opened through an href, so only the exact name counts
+    if (containerNames.has(item.href)) throw new SpineError('duplicate_href', `duplicate archive path: ${item.href}`)
+    containerNames.add(item.href)
     containerEntries.push(item)
   }
 
@@ -648,7 +669,7 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
       const ext = mediaType === 'image/png' ? 'png' : mediaType === 'image/gif' ? 'gif' : 'jpg'
       coverHref = spec.cover.href ?? `images/cover.${ext}`
       validateArchivePath(coverHref, 'cover')
-      const coverPath = canonicalEntryPath(coverHref)
+      const coverPath = openedPath(coverHref)
       if (seenPaths.has(coverPath)) {
         // cover.bytes is the authoritative claimant of its own path: a
         // colliding IMAGE resource (e.g. the source cover surviving
@@ -657,12 +678,13 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
         // path. Anything else there — a chapter, a stylesheet — is a real
         // authoring error and still throws.
         const at = resources.findIndex(
-          (r) => canonicalEntryPath(r.href) === coverPath && (r.mediaType ?? '').startsWith('image/'),
+          (r) => openedPath(r.href) === coverPath && (r.mediaType ?? '').startsWith('image/'),
         )
         if (at === -1) {
           throw new SpineError('duplicate_href', `duplicate archive path: ${coverHref}`)
         }
         warn('resource', `cover replaces resource at ${coverHref}`, coverHref)
+        coverHref = resources[at].href // as other entries refer to it
         resources[at] = { href: coverHref, bytes: spec.cover.bytes, mediaType }
       } else {
         seenPaths.add(coverPath)
@@ -686,10 +708,12 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
   // contents page in the spine is a chapter like any other.
   const free = (href: string): string => {
     const dot = href.lastIndexOf('.')
-    let name = href
-    for (let i = 1; seenPaths.has(canonicalEntryPath(name)); i++) name = `${href.slice(0, dot)}-${i}${href.slice(dot)}`
-    seenPaths.add(canonicalEntryPath(name))
-    return name
+    const stem = openedPath(href.slice(0, dot))
+    const extension = openedPath(href.slice(dot))
+    let suffix = ''
+    for (let i = 1; seenPaths.has(stem + suffix + extension); i++) suffix = `-${i}`
+    seenPaths.add(stem + suffix + extension)
+    return href.slice(0, dot) + suffix + href.slice(dot)
   }
   if (spec.navHref !== undefined) {
     validateArchivePath(spec.navHref, 'nav')
