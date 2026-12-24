@@ -168,6 +168,23 @@ describe('chunks', () => {
     expect(chunks.at(-1)!.anchors).toContain('end')
   })
 
+  it('limits size mode to 4000 characters by default, and paragraph mode not at all', () => {
+    const body = `<p>${words(2000)}</p>`
+    expect(words(2000).length).toBeGreaterThan(8000)
+    const sizes = texts(body, { mode: 'size' }).map((t) => t.length)
+    expect(sizes.length).toBeGreaterThan(2)
+    expect(Math.max(...sizes)).toBeLessThanOrEqual(4000)
+    expect(Math.max(...sizes)).toBeGreaterThan(3900)
+    expect(texts(body)).toEqual([words(2000)])
+  })
+
+  it('lists each id once, in the chunk that holds it', () => {
+    const b = book('<p id="a">one</p><p id="b">two</p><p id="c"></p>')
+    expect(b.chunks().map((c) => c.anchors)).toEqual([['a'], ['b', 'c']])
+    expect(b.chunks({ mode: 'size' }).map((c) => c.anchors)).toEqual([['a', 'b', 'c']])
+    expect(book('<p id="only"></p>').chunks()).toEqual([])
+  })
+
   it('chunkIndexAt finds the chunk of a link or a chapter', () => {
     const b = book('<h1 id="a">A</h1><p>one</p><h1 id="b">B</h1><p>two</p>')
     const chunks = b.chunks({ mode: 'size', maxChars: 6 })

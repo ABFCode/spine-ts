@@ -1,6 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.17.0 - 2026-12-23
+
+The API release. Chunks, links, options, and errors now work the way their names
+suggest, and rewriting a book keeps the details it still dropped. Code that uses
+chunks, `resolveAnchor`, `Config`, or the `Err*` instances needs changes. Text,
+blocks, and chapter positions were identical to 0.16.0 in all 154 books compared,
+so stored positions stay valid; stored chunks do not.
 
 ### Breaking
 
@@ -30,7 +36,8 @@
   `coverage`, and `format` (`Metadata.dublinCore`); package links to outside
   records (`Metadata.links`); read-aloud durations and other metadata about
   manifest items; remote media; EPUB2 guides (as `landmarks`), date events, and
-  NCX page lists.
+  NCX page lists. Package links to a file inside the book are dropped, with a
+  warning.
 - Nested lists and quotes stay nested, and `<li value>` is honoured.
 - `require('@abfcode/spine')` works on Node versions that can require ES modules.
 
@@ -39,7 +46,8 @@
 - `pubDate` is the publication date when an EPUB2 book lists another date first.
 - Covers named by href, or by the id of the cover page, are found.
 - Metadata inside `<dc-metadata>` and `<x-metadata>` wrappers is read.
-- Titles and contents labels broken over several source lines are one line.
+- Titles and contents labels broken over several source lines are one line, and
+  doubled spaces in them are single.
 
 ## 0.16.0 - 2026-12-23
 
