@@ -235,21 +235,21 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
   // in any serialized form, so the canonical model keeps them merged.
   // '\n' inlines (the <br> marker) stay separate outside <pre>.
   const mergeInlineRuns = (inlines: Inline[], isPre: boolean) => {
-    for (let k = inlines.length - 1; k > 0; k--) {
-      const a = inlines[k - 1]
-      const b = inlines[k]
-      if (a.kind === 'image' || b.kind === 'image') continue
-      if (!isPre && (a.text === '\n' || b.text === '\n')) continue
-      if (
-        a.kind === b.kind &&
-        a.href === b.href &&
-        a.epubType === b.epubType &&
-        STYLE_FLAGS.every((f) => (a[f] === true) === (b[f] === true))
-      ) {
-        a.text = (a.text ?? '') + (b.text ?? '')
-        inlines.splice(k, 1)
-      }
+    const isSame = (a: Inline, b: Inline) =>
+      a.kind !== 'image' &&
+      b.kind !== 'image' &&
+      (isPre || (a.text !== '\n' && b.text !== '\n')) &&
+      a.kind === b.kind &&
+      a.href === b.href &&
+      a.epubType === b.epubType &&
+      STYLE_FLAGS.every((f) => (a[f] === true) === (b[f] === true))
+    // in place, and in one pass: a paragraph can have a million runs
+    let kept = 0
+    for (let k = 1; k < inlines.length; k++) {
+      if (isSame(inlines[kept], inlines[k])) inlines[kept].text = (inlines[kept].text ?? '') + (inlines[k].text ?? '')
+      else inlines[++kept] = inlines[k]
     }
+    if (inlines.length > 0) inlines.length = kept + 1
   }
 
   const flush = () => {

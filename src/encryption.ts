@@ -2,7 +2,7 @@
 // mean DRM: many EPUBs use it solely for font obfuscation, which does not
 // affect content parsing. Real DRM encrypts spine documents, which makes the
 // book unreadable — that case must fail loudly, not produce garbage.
-import { parseXmlLenient, elementsByLocal, attr } from './minidom'
+import { parseXmlLenient, childrenByLocal, elementsByLocal, attr } from './minidom'
 import { decodeHrefPath, posixClean } from './util'
 import type { Archive } from './container'
 
@@ -29,10 +29,12 @@ export function parseEncryption(archive: Archive): EncryptedEntry[] {
   if (!root) return []
   const out: EncryptedEntry[] = []
   for (const ed of elementsByLocal(root, 'EncryptedData')) {
-    const algorithm = elementsByLocal(ed, 'EncryptionMethod')
+    // its own children only: one inside another must not be read again and again
+    const algorithm = childrenByLocal(ed, 'EncryptionMethod')
       .map((el) => attr(el, 'Algorithm'))
       .find((v) => v !== '') ?? ''
-    const uri = elementsByLocal(ed, 'CipherReference')
+    const uri = childrenByLocal(ed, 'CipherData')
+      .flatMap((el) => childrenByLocal(el, 'CipherReference'))
       .map((el) => attr(el, 'URI'))
       .find((v) => v !== '') ?? ''
     if (uri) {

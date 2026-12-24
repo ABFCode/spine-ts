@@ -265,6 +265,9 @@ export class Book {
     )
   }
 
+  /** Every id of the book and the first page that has it. */
+  private allIds: Map<string, number> | undefined
+
   private idsIn(spineIndex: number): Map<string, number> {
     let ids = this.idCache.get(spineIndex)
     if (!ids) {
@@ -296,11 +299,15 @@ export class Book {
       return undefined
     }
     if (path === '') {
-      for (let i = 0; candidates.length > 0 && i < this.spine.length; i++) {
-        const found = locate(i)
-        if (found) return found
+      if (candidates.length === 0) return undefined
+      if (!this.allIds) {
+        this.allIds = new Map()
+        for (let i = 0; i < this.spine.length; i++) {
+          for (const id of this.idsIn(i).keys()) if (!this.allIds.has(id)) this.allIds.set(id, i)
+        }
       }
-      return undefined
+      const found = candidates.flatMap((id) => this.allIds!.get(id) ?? [])
+      return found.length > 0 ? locate(Math.min(...found)) : undefined
     }
     this.spineIndex ??= spineIndexByHref(this.spine)
     const spineIndex = this.spineIndex.get(posixClean(path.replace(/^\//, '')))
@@ -393,6 +400,9 @@ function checkEncryption(archive: Archive, book: Book): void {
     ENCRYPTION_PATH,
   )
 }
+
+/** More pages shown again than this are no design. */
+const MAX_REPEATS = 20
 
 /** Port of parse.go's openWithConfig — parse an EPUB from bytes into a Book. */
 export function parse(bytes: Uint8Array, opts: ParseOptions = {}): Book {
@@ -495,6 +505,12 @@ export function parse(bytes: Uint8Array, opts: ParseOptions = {}): Book {
   if (lost.length > 0) {
     book.warn('spine', `reading order names ${lost.length} item(s) the manifest does not have: ${lost.slice(0, 5).map((s) => s.idRef).join(', ')}`, rootfilePath)
     book.spine = book.spine.filter((s) => s.href)
+  }
+  // A book may show a page again. Thousands of copies cost a file nothing, though.
+  const pages = new Set(book.spine.map((s) => s.href))
+  if (book.spine.length - pages.size > MAX_REPEATS) {
+    book.warn('spine', `reading order repeats ${book.spine.length - pages.size} page(s); each is read once`, rootfilePath)
+    book.spine = book.spine.filter((s) => pages.delete(s.href))
   }
 
   if (book.manifest.size === 0 && fallbacks.scanArchive) {

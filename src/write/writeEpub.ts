@@ -7,6 +7,7 @@ import { resolveSpec, XHTML_TYPE, type EpubSpec, type ResolvedChapter } from './
 import { extractDocumentMetadata } from './documentMetadata'
 import { isWellFormed } from './wellFormed'
 import { decodeText } from '../container'
+import { attr, elementsByLocal, parseXmlLenient } from '../minidom'
 import { parseXhtmlBlocks } from '../xhtml'
 import { isExternalHref, resolvePath } from '../util'
 import type { Block } from '../types'
@@ -148,8 +149,10 @@ export function writeEpub(input: EpubSpec): Uint8Array<ArrayBuffer> {
     spec.warn('content', `${misfits.length} page(s) are ${is} and stay as they are, but ${needs}: keep the target of the source, or rebuild them (preserveDocumentXhtml: false)`, misfits[0])
   }
   if (spec.encryptionXml) {
-    for (const [, uri] of decodeText(spec.encryptionXml).matchAll(/CipherReference[^>]*\sURI\s*=\s*["']([^"']+)/g)) {
-      if (!linkable.has(resolvePath('', uri))) spec.warn('resource', `encryption.xml names ${uri}, which is not in the book`, uri)
+    const { root } = parseXmlLenient(decodeText(spec.encryptionXml))
+    for (const el of root ? elementsByLocal(root, 'CipherReference') : []) {
+      const uri = attr(el, 'URI')
+      if (uri && !linkable.has(resolvePath('', uri))) spec.warn('resource', `encryption.xml names ${uri}, which is not in the book`, uri)
     }
   }
 

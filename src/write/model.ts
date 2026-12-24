@@ -2,6 +2,7 @@
 // internal build plan. All hrefs are archive-root-relative (the same
 // convention the parser emits), so bookToSpec output plugs straight in.
 import { SpineError } from '../errors'
+import { checkSpec } from './checkSpec'
 import { extractDocumentMetadata } from './documentMetadata'
 import { contentTypeFromHref, isExternalHref, posixClean, stableId } from '../util'
 import type { Block, Warning, WarningCode } from '../types'
@@ -522,6 +523,10 @@ const ESCAPED = new RegExp(
 
 /** The one file an href can open, however it is escaped. Readers differ in how
  *  often they decode a name, so names that ever become equal are the same. */
+/** Far above any real book: a page links others with one `../` per folder. */
+const MAX_FOLDERS = 64
+const MAX_PATH = 4096
+
 function openedPath(href: string): string {
   let path = href
   for (let i = 0; i < 5 && path.includes('%'); i++) {
@@ -550,7 +555,7 @@ function imageType(bytes: Uint8Array): string {
 }
 
 export function resolveSpec(spec: EpubSpec): ResolvedSpec {
-  if (!spec || typeof spec !== 'object') invalid('spec must be an object')
+  checkSpec(spec)
   if (!spec.metadata || !spec.metadata.title || spec.metadata.title.trim() === '') {
     invalid('metadata.title is required')
   }
@@ -576,6 +581,9 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
     if (writerEntries.has(openedPath(href))) invalid(`${kind} path is owned by writeEpub: ${href}`)
     // object keys to the zip library: a number would come before the mimetype
     if (/^\d+$/.test(href) || href === '__proto__') invalid(`${kind} path needs a real file name: ${href}`)
+    // a drive letter of Windows, folders without end, and what a zip can name
+    if (/^[a-z]:/i.test(openedPath(href))) invalid(`${kind} path must be inside the archive: ${href}`)
+    if (href.length > MAX_PATH || href.split('/').length > MAX_FOLDERS) invalid(`${kind} path is too long: ${href.slice(0, 80)}…`)
   }
 
   // chapters: assign hrefs, flatten the tree into spine order
@@ -806,6 +814,7 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
     })
 
   // css referenced by chapters must exist
+  const styles = new Set(resources.map((r) => r.href))
   for (const ch of flat) {
     // A complete source document is copied verbatim; cssHrefs is descriptive
     // metadata in that mode and is not used to generate its <head>.
@@ -816,7 +825,7 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
     if (rawDocument) continue
     for (const css of ch.cssHrefs) {
       const cssPath = css.split(/[?#]/u)[0]
-      if (!isExternalHref(css) && !resources.some((r) => r.href === cssPath)) {
+      if (!isExternalHref(css) && !styles.has(cssPath)) {
         throw new SpineError(
           'unresolved_reference',
           `chapter "${ch.title}" links stylesheet ${css} which is not among resources`,

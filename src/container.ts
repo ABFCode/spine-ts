@@ -3,7 +3,7 @@
 import { strFromU8 } from 'fflate'
 import { canonicalEntryPath, posixClean } from './util'
 import { parseXmlLenient, elementsByLocal, attr } from './minidom'
-import { readCentralDirectory, readEntry, type ZipEntry } from './zip'
+import { MAX_INFLATED_BYTES, readCentralDirectory, readEntry, type ZipEntry } from './zip'
 import type { WarningCode } from './types'
 import { SpineError } from './errors'
 
@@ -71,9 +71,9 @@ export function decodeText(b: Uint8Array): string {
   if (b.length >= 4 && b[0] === 0x3c && b[1] === 0 && b[3] === 0) return decodeUtf16(b, true, 0)
   if (b.length >= 4 && b[0] === 0 && b[1] === 0x3c && b[2] === 0) return decodeUtf16(b, false, 0)
   if (b.length >= 3 && b[0] === 0xef && b[1] === 0xbb && b[2] === 0xbf) {
-    return strFromU8(b.subarray(3))
+    return decodeUtf8(b.subarray(3))
   }
-  const text = strFromU8(b)
+  const text = decodeUtf8(b)
   return isUtf8(b, text) ? text : (legacyDecoder(b)?.decode(b) ?? text)
 }
 
@@ -90,9 +90,22 @@ function isUtf8(b: Uint8Array, text: string): boolean {
   return letters > flaws
 }
 
+/** fflate's own decoder, for runtimes without TextDecoder, throws when a file is
+ *  cut in the middle of a letter. */
+function decodeUtf8(b: Uint8Array): string {
+  for (let cut = 0; cut < 4; cut++) {
+    try {
+      return strFromU8(cut === 0 ? b : b.subarray(0, b.length - cut)) + (cut === 0 ? '' : '\ufffd')
+    } catch {
+      // try with one byte less
+    }
+  }
+  return strFromU8(b, true)
+}
+
 /** Is this file in an older encoding that it names? Many name one they do not use. */
 export function isLegacyEncoded(b: Uint8Array): boolean {
-  return legacyDecoder(b) !== undefined && !isUtf8(b, strFromU8(b))
+  return legacyDecoder(b) !== undefined && !isUtf8(b, decodeUtf8(b))
 }
 
 /**
@@ -111,6 +124,7 @@ export class Archive {
   private entryByCanonical = new Map<string, ZipEntry>()
   /** decompressed bytes of entries read as text; never handed out */
   private textBytes = new Map<ZipEntry, Uint8Array<ArrayBuffer>>()
+  private textTotal = 0
 
   constructor(bytes: Uint8Array, maxInflatedBytes?: number) {
     if (!bytes || bytes.byteLength === 0) throw new SpineError('empty_input', 'empty input')
@@ -159,9 +173,13 @@ export class Archive {
   text(p: string): string | undefined {
     const entry = this.entry(p)
     if (entry === undefined) return undefined
-    const b = this.textBytes.get(entry) ?? readEntry(this.data, entry, this.maxInflatedBytes)
-    if (b === undefined) return undefined
-    this.textBytes.set(entry, b)
+    let b = this.textBytes.get(entry)
+    if (!b) {
+      // The limit for one file holds for all text together, which is kept.
+      b = readEntry(this.data, entry, this.maxInflatedBytes)
+      if (b === undefined || (this.textTotal += b.length) > (this.maxInflatedBytes ?? MAX_INFLATED_BYTES)) return undefined
+      this.textBytes.set(entry, b)
+    }
     return decodeText(b)
   }
 }

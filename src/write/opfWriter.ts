@@ -229,7 +229,7 @@ export function buildOpf(spec: ResolvedSpec): string {
   const references = epub2
     ? spec.landmarks.map((l) => {
         const name = l.epubType ?? 'bodymatter'
-        const type = GUIDE_TYPES[name] ?? (name.startsWith('other.') ? name : `other.${name}`)
+        const type = (Object.hasOwn(GUIDE_TYPES, name) ? GUIDE_TYPES[name] : undefined) ?? (name.startsWith('other.') ? name : `other.${name}`)
         return `<reference type="${escapeAttr(type)}" title="${escapeAttr(l.label)}" href="${escapeAttr(encodeHref(l.href))}"/>`
       })
     : []
@@ -237,7 +237,7 @@ export function buildOpf(spec: ResolvedSpec): string {
   // ── spine ──
   const spineAttrs =
     (spec.target !== 'epub3' ? ' toc="ncx"' : '') +
-    (!epub2 && m.pageProgression ? ` page-progression-direction="${m.pageProgression}"` : '')
+    (!epub2 && m.pageProgression ? ` page-progression-direction="${escapeAttr(m.pageProgression)}"` : '')
   const spine = spec.chapters.map((ch, i) => {
     const props = ch.spineProperties.join(' ')
     const propAttr = !epub2 && props ? ` properties="${escapeAttr(props)}"` : ''
@@ -249,7 +249,7 @@ export function buildOpf(spec: ResolvedSpec): string {
   const opfNamespace = epub2 ? ' xmlns:opf="http://www.idpf.org/2007/opf"' : ''
   return (
     `<?xml version="1.0" encoding="UTF-8"?>${nl}` +
-    `<package xmlns="http://www.idpf.org/2007/opf" xmlns:dc="http://purl.org/dc/elements/1.1/"${opfNamespace} version="${version}" unique-identifier="uid"${!epub2 && spec.packagePrefix ? ` prefix="${escapeAttr(spec.packagePrefix)}"` : ''}${spec.packageLanguage ? ` xml:lang="${escapeAttr(spec.packageLanguage)}"` : ''}${spec.packageDir ? ` dir="${spec.packageDir}"` : ''}>${nl}` +
+    `<package xmlns="http://www.idpf.org/2007/opf" xmlns:dc="http://purl.org/dc/elements/1.1/"${opfNamespace} version="${version}" unique-identifier="uid"${!epub2 && spec.packagePrefix ? ` prefix="${escapeAttr(spec.packagePrefix)}"` : ''}${spec.packageLanguage ? ` xml:lang="${escapeAttr(spec.packageLanguage)}"` : ''}${spec.packageDir ? ` dir="${escapeAttr(spec.packageDir)}"` : ''}>${nl}` +
     `${pad}<metadata>${nl}${metadataXml}${nl}${pad}</metadata>${nl}` +
     `${pad}<manifest>${nl}${indent(manifest)}${nl}${pad}</manifest>${nl}` +
     `${pad}<spine${spineAttrs}>${nl}${indent(spine)}${nl}${pad}</spine>${nl}` +

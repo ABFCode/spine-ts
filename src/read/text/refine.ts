@@ -2,7 +2,7 @@
 // what its contents page says, whether a chapter has any text, and which kinds
 // of heading it uses. Measured against real books (docs/R5): a heading that
 // fails is skipped, so its line stays ordinary text and nothing is lost.
-import { findContentsPage, isPrefix, words } from './contents'
+import { searchBudget, findContentsPage, isPrefix, words } from './contents'
 import type { Warn } from './input'
 import { announcesChapter } from './rules'
 import { serialHeadings } from './serial'
@@ -265,10 +265,11 @@ export function refineHeadings(
     return count + strong.filter((h) => h.authored || !lists.some((list) => list.has(h))).length
   }, 0)
 
+  const budget = searchBudget()
   const refined = plausible.map((headings, i) => {
     const lines = texts[i]
     const guesses = headings.filter((h) => !h.authored)
-    const contents = findContentsPage(lines)
+    const contents = findContentsPage(lines, budget)
     const numbered = !contents && parts.length === 1 ? numerals(lines) : []
     const useNumerals = numbered.length > chapterHeadings
 

@@ -19,7 +19,7 @@ export interface ZipEntry {
 // trust the central directory's declared uncompressed size for this bound —
 // it is 0 for streaming/data-descriptor zips and attacker-controlled in a
 // forged one — so the cap is enforced on the actual output stream instead.
-const MAX_INFLATED_BYTES = 256 * 1024 * 1024
+export const MAX_INFLATED_BYTES = 256 * 1024 * 1024
 
 // DEFLATE cannot expand its input further than this (258 bytes per 2 bits).
 const MAX_DEFLATE_RATIO = 1032

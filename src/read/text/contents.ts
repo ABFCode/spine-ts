@@ -36,6 +36,12 @@ const FIRST_ENTRIES = 12
 const MAX_STARTS = 20
 const MAX_COMPARISONS = 200_000
 
+/** Shared by all parts of one book. */
+export interface SearchBudget {
+  left: number
+}
+export const searchBudget = (): SearchBudget => ({ left: MAX_COMPARISONS })
+
 export interface ListedChapter {
   line: number
   /** Exclusive. A heading may span "CHAPTER I." and "The Period". */
@@ -120,7 +126,7 @@ interface Link {
 
 /** Find a contents page and the chapters it lists. Undefined when the book has
  *  none, or its entries are mostly not to be found in the text. */
-export function findContentsPage(lines: readonly string[]): ContentsPage | undefined {
+export function findContentsPage(lines: readonly string[], budget: SearchBudget = { left: MAX_COMPARISONS }): ContentsPage | undefined {
   const limit = Math.min(lines.length, Math.max(400, Math.floor(lines.length * EARLY)))
   const starts: number[] = []
   for (let i = 0; i < limit && starts.length < MAX_STARTS; i++) if (CONTENTS_HEADING.test(lines[i].trim())) starts.push(i + 1)
@@ -135,15 +141,14 @@ export function findContentsPage(lines: readonly string[]): ContentsPage | undef
     else byFirstWord.set(first, [i])
   })
   const candidates = (entry: readonly string[]) => byFirstWord.get(entry[0]) ?? []
-  let comparisons = 0
   const heading = (at: number, entry: readonly string[]) =>
-    ++comparisons > MAX_COMPARISONS ? 0 : headingAt(paragraphs, at, entry)
+    --budget.left < 0 ? 0 : headingAt(paragraphs, at, entry)
 
   /** Is there a chapter's worth of text before the next listed title? In the
    *  list itself, the next title is on the next line. */
   const opensChapter = (from: number, entries: readonly Entry[]) => {
     let text = 0
-    for (let at = from; at < paragraphs.length && comparisons <= MAX_COMPARISONS; at++) {
+    for (let at = from; at < paragraphs.length && budget.left >= 0; at++) {
       if (entries.some((e) => heading(at, e.words) > 0)) return false
       text += paragraphs[at].text.length
       if (text >= CHAPTER_TEXT) return true
@@ -172,7 +177,7 @@ export function findContentsPage(lines: readonly string[]): ContentsPage | undef
   }
 
   const readList = (start: number): ContentsPage | undefined => {
-    if (comparisons > MAX_COMPARISONS) return undefined
+    if (budget.left < 0) return undefined
     const entries: Entry[] = []
     let body = lines.length
     let blanks = 0
@@ -196,7 +201,7 @@ export function findContentsPage(lines: readonly string[]): ContentsPage | undef
     // recur (every book of a novel may have a "CHAPTER I").
     const best: Link[] = []
     listed.forEach((entry, e) => {
-      if (comparisons > MAX_COMPARISONS) return
+      if (budget.left < 0) return
       const all = candidates(entry.words)
       let from = 0
       for (let high = all.length; from < high; ) {
@@ -204,7 +209,7 @@ export function findContentsPage(lines: readonly string[]): ContentsPage | undef
         if (paragraphs[all[mid]].line < body) from = mid + 1
         else high = mid
       }
-      const found = all.slice(from, from + MAX_COMPARISONS - comparisons).filter((at) => heading(at, entry.words) > 0)
+      const found = all.slice(from, from + Math.max(0, budget.left)).filter((at) => heading(at, entry.words) > 0)
       for (const at of found.reverse()) {
         let low = 0
         let high = best.length

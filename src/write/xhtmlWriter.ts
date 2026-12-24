@@ -274,7 +274,7 @@ function serializeBlock(block: Block, ctx: Ctx): string {
     case 'blockquote': // wrapped in <blockquote> by serializeBlocks grouping
       return `<p${attrs(pairs)}>${extra}${serializeInlines(block.inlines, false, ctx)}</p>`
     case 'heading': {
-      let level = block.level ?? 1
+      let level = Math.trunc(Number(block.level ?? 1)) || 1
       if (level < 1) level = 1
       if (level > 6) level = 6
       return `<h${level}${attrs(pairs)}>${extra}${serializeInlines(block.inlines, false, ctx)}</h${level}>`
@@ -322,7 +322,7 @@ function serializeLists(items: Block[], ctx: Ctx): string {
         out += `<${tag}><li>${listsAt(level + 1)}</li></${tag}>`
         continue
       }
-      const start = ordered && !ctx.epub2 && (first.listIndex ?? 1) !== 1 ? ` start="${first.listIndex}"` : ''
+      const start = ordered && !ctx.epub2 && (first.listIndex ?? 1) !== 1 ? ` start="${Number(first.listIndex)}"` : ''
       const rows: string[] = []
       let previous: Block | undefined
       while (
@@ -417,15 +417,16 @@ export function documentXhtml(body: string, opts?: XhtmlWriterOptions): string {
   const langAttrs = opts?.language
     ? ` lang="${escapeAttr(opts.language)}" xml:lang="${escapeAttr(opts.language)}"`
     : ''
-  const dirAttr = opts?.dir ? ` dir="${opts.dir}"` : ''
+  const dirAttr = opts?.dir ? ` dir="${escapeAttr(opts.dir)}"` : ''
   const prefixAttr = !epub2 && opts?.epubPrefix
     ? ` epub:prefix="${escapeAttr(opts.epubPrefix)}"`
     : ''
   const headLinks = [...(opts?.headLinks ?? [])]
+  const linked = new Set(headLinks.filter((link) => (link.rel ?? '').split(/\s+/u).includes('stylesheet')).map((link) => link.href))
   for (const href of opts?.cssHrefs ?? []) {
-    if (!headLinks.some((link) => link.href === href && (link.rel ?? '').split(/\s+/u).includes('stylesheet'))) {
-      headLinks.push({ href, rel: 'stylesheet', type: 'text/css' })
-    }
+    if (linked.has(href)) continue
+    linked.add(href)
+    headLinks.push({ href, rel: 'stylesheet', type: 'text/css' })
   }
   const css = headLinks
     .map((link) => `<link${attrs([

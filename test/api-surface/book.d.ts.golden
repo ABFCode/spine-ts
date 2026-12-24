@@ -266,6 +266,7 @@ declare class Archive {
     private entryByCanonical;
 
     private textBytes;
+    private textTotal;
     constructor(bytes: Uint8Array, maxInflatedBytes?: number);
     private entry;
     private key;
@@ -351,6 +352,8 @@ export declare class Book {
     chapters(opts?: ChapterOptions): Chapter[];
 
     iterChapters(opts?: ChapterOptions): Generator<Chapter, void, undefined>;
+
+    private allIds;
     private idsIn;
 
     resolveAnchor(href: string): AnchorRef | undefined;

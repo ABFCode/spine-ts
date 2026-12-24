@@ -169,7 +169,14 @@ export function serialHeadings(texts: readonly (readonly string[])[]): Heading[]
   // Other shapes fill the gaps: a translator may write titles in several ways.
   let all = base.places
   const fill = (places: readonly Place[], fits: (place: Place, before?: Place, after?: Place) => boolean) => {
+    if (places.length === 0) return
+    // start where the first of them stands
     let at = 0
+    for (let high = all.length; at < high; ) {
+      const mid = (at + high) >> 1
+      if (all[mid].offset <= places[0].offset) at = mid + 1
+      else high = mid
+    }
     const added = places.filter((place) => {
       while (at < all.length && all[at].offset <= place.offset) at++
       const [before, after] = [all[at - 1], all[at]]

@@ -12,7 +12,7 @@ import { declaredAsUtf8, extractDocumentMetadata, withHtml5Doctype } from './doc
 import { isWellFormed } from './wellFormed'
 import { isArchivePath, XHTML_TYPE } from './model'
 import { blockInlines } from './xhtmlWriter'
-import type { ManifestItem, MetaValue, SpineItem, TOCItem, Warning } from '../types'
+import type { ManifestItem, MetaValue, TOCItem, Warning } from '../types'
 import type {
   ChapterSpec,
   DocumentLinkSpec,
@@ -157,17 +157,12 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
   }
 
   // The writer accepts one entry per path; a repeated itemref reads twice.
-  const spine: SpineItem[] = []
   const packaged = new Set<string>()
-  for (const item of book.spine) {
-    if (!item.href) continue
-    if (packaged.has(item.href)) {
-      report('spine', `${item.href} is listed twice in the reading order; kept once`, item.href)
-      continue
-    }
-    packaged.add(item.href)
-    spine.push(item)
-  }
+  const spine = book.spine.filter(({ href }) => {
+    if (!href) return false
+    if (packaged.has(href)) report('spine', `${href} is listed twice in the reading order; kept once`, href)
+    return !packaged.has(href) && packaged.add(href)
+  })
 
   // resources: everything in the manifest that is not a content document,
   // the nav/ncx (regenerated), or the OPF itself
