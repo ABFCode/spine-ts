@@ -25,6 +25,8 @@ interface Break {
   rule: HeadingRule
   title: string
   level: number
+  /** The first line of its part that has content. */
+  opens: boolean
 }
 
 /** Titles come from real break lines which may carry tabs/double spaces; the
@@ -32,106 +34,147 @@ interface Break {
  *  heading block and TOC label diverge after one round-trip. */
 const canonicalTitle = (s: string) => s.replace(/\s+/g, ' ').trim()
 
-/** Split on the ordered ruleset. First matching rule wins per line; weak
- *  rules are dropped document-wide when they matched fewer than their
- *  `minMatches`. Zero surviving breaks → the documented fallback: one
- *  segment, never invented structure. */
+/** Split one text on the ordered ruleset; see splitPartsByRules. */
 export function splitByRules(text: string, rules: readonly HeadingRule[], warn: Warn, path: string): Segment[] {
-  const lines = text.split('\n')
+  return splitPartsByRules([{ name: path, text }], rules, warn)[0]
+}
+
+/** Split the parts of one document on the ordered ruleset. First matching rule
+ *  wins per line; a line claimed by a rule that turns out to be unusable goes
+ *  to the next rule that matches. No surviving break in a part → the documented
+ *  fallback: one segment, never invented structure.
+ *
+ *  Weak rules (`minMatches`/`maxMatches`) are a chapter convention only in a
+ *  Goldilocks band — too few matches (once or twice) is a dedication/stray;
+ *  too many (hundreds) is dialogue/page-numbers/poetry, not headings. Across
+ *  several parts, too many is judged on the whole document, or every file of a
+ *  paginated book would pass on its own. Too few is judged per part, or the
+ *  odd shouted line in each of 300 files would add up to a convention. A match
+ *  that OPENS its part is the exception: enough parts opening the same way is
+ *  one heading per file. */
+export function splitPartsByRules(
+  parts: readonly { name: string; text: string }[],
+  rules: readonly HeadingRule[],
+  warn: Warn,
+): Segment[][] {
   // Defensive copy for stateful flags: a caller-supplied /g or /y regex would
   // otherwise carry lastIndex across lines and skip matches.
   const compiled = rules.map((rule) => ({
     rule,
     re: rule.match.global || rule.match.sticky
-      ? new RegExp(rule.match.source, rule.match.flags.replace(/[gy]/g, ''))
+      ? new RegExp(rule.match.source, rule.match.flags.replace('g', ''))
       : rule.match,
   }))
-  const consistencyRules = compiled.filter(({ rule }) => (rule.minMatches ?? 1) > 1 || rule.maxMatches !== undefined)
-
-  const breaks: Break[] = []
-  const countByRule = new Map<string, number>()
-  const bump = (name: string) => countByRule.set(name, (countByRule.get(name) ?? 0) + 1)
-  let prevBlank = true // document start counts as a blank line above
-  for (let i = 0; i < lines.length; i++) {
-    const trimmed = lines[i].trim()
-    if (trimmed === '') {
-      prevBlank = true
-      continue
-    }
-    let claimed: HeadingRule | undefined
-    for (const { rule, re } of compiled) {
-      if (rule.requireBlankAbove && !prevBlank) continue
-      const m = trimmed.match(re)
-      if (!m) continue
-      const raw = rule.title ? rule.title(trimmed, m) : trimmed
-      // A title fn returning '' must not delete the break line's content —
-      // fall back to the line itself.
-      const title = canonicalTitle(raw) || canonicalTitle(trimmed)
-      const level = typeof rule.level === 'function' ? rule.level(trimmed, m) : (rule.level ?? 1)
-      breaks.push({ line: i, rule, title, level })
-      bump(rule.name)
-      claimed = rule
-      break // first rule wins
-    }
-    // Consistency counts must reflect the document's convention, not claiming
-    // order: a stronger rule stealing one heading (front-back taking
-    // 'PROLOGUE' from allcaps-short) must not starve a weak rule below its
-    // threshold and silently drop its legitimate breaks.
-    for (const { rule, re } of consistencyRules) {
-      if (rule === claimed) continue
-      if (rule.requireBlankAbove && !prevBlank) continue
-      if (re.test(trimmed)) bump(rule.name)
-    }
-    prevBlank = false
+  const weakRules = compiled.filter(({ rule }) => (rule.minMatches ?? 1) > 1 || rule.maxMatches !== undefined)
+  const matchRule = ({ rule, re }: (typeof compiled)[number], line: string, blankAbove: boolean) => {
+    if (rule.requireBlankAbove && !blankAbove) return null
+    re.lastIndex = 0 // a sticky pattern stays anchored to the line start
+    return line.match(re)
   }
-
-  // Number of breaks each rule actually CLAIMED (distinct from countByRule,
-  // which additionally counts lines a stronger rule stole — see the recount
-  // above). The two bounds use different counts on purpose:
-  //   - lower bound (minMatches) uses the convention count, so a stronger
-  //     rule stealing a heading can't starve a weak rule below threshold;
-  //   - upper bound (maxMatches) uses the CLAIMED count, so a book with 57
-  //     legit allcaps chapters isn't dropped just because front-back/part-word
-  //     also matched a few of its lines and pushed the convention count > 60.
-  const claimedByRule = new Map<string, number>()
-  for (const b of breaks) claimedByRule.set(b.rule.name, (claimedByRule.get(b.rule.name) ?? 0) + 1)
-
-  // Consistency guard: a weak rule is a chapter convention only in a
-  // Goldilocks band — too few matches (once or twice) is a dedication/stray;
-  // too many (hundreds) is dialogue/page-numbers/poetry, not headings.
-  const inBand = (rule: HeadingRule) =>
-    (countByRule.get(rule.name) ?? 0) >= (rule.minMatches ?? 1) &&
-    (claimedByRule.get(rule.name) ?? 0) <= (rule.maxMatches ?? Infinity)
-  const kept = breaks.filter((b) => inBand(b.rule))
-  for (const { rule } of consistencyRules) {
-    const count = countByRule.get(rule.name) ?? 0
-    const claimed = claimedByRule.get(rule.name) ?? 0
-    if (count > 0 && count < (rule.minMatches ?? 1)) {
-      warn('weak_rule_skipped', `rule ${rule.name} matched ${count} line(s), below its consistency threshold of ${rule.minMatches}; not used`, path)
-    } else if (rule.maxMatches !== undefined && claimed > rule.maxMatches) {
-      warn('weak_rule_skipped', `rule ${rule.name} claimed ${claimed} break(s), above its upper bound of ${rule.maxMatches} (not a heading convention); not used`, path)
+  const eachLine = (lines: string[], visit: (trimmed: string, i: number, blankAbove: boolean, opens: boolean) => void) => {
+    let blankAbove = true // the start of a part counts as a blank line above
+    let opens = true
+    for (let i = 0; i < lines.length; i++) {
+      const trimmed = lines[i].trim()
+      if (trimmed !== '') {
+        visit(trimmed, i, blankAbove, opens)
+        opens = false
+      }
+      blankAbove = trimmed === ''
     }
   }
 
-  if (kept.length === 0) {
+  // Lines each weak rule matches, whether or not a stronger rule claims them:
+  // front-back taking 'PROLOGUE' from allcaps-short must not starve the weak
+  // rule below its threshold and silently drop its legitimate breaks.
+  const openers = new Map<HeadingRule, number>()
+  const bump = (counts: Map<HeadingRule, number>, rule: HeadingRule) => counts.set(rule, (counts.get(rule) ?? 0) + 1)
+  const documents = parts.map((part) => {
+    const lines = part.text.split('\n')
+    const matches = new Map<HeadingRule, number>()
+    eachLine(lines, (trimmed, _i, blankAbove, opens) => {
+      for (const candidate of weakRules) {
+        if (!matchRule(candidate, trimmed, blankAbove)) continue
+        bump(matches, candidate.rule)
+        if (opens) bump(openers, candidate.rule)
+      }
+    })
+    return { path: part.name, lines, matches }
+  })
+
+  const overused = new Set<HeadingRule>()
+  const isOpener = (rule: HeadingRule, opens: boolean) => opens && (openers.get(rule) ?? 0) >= (rule.minMatches ?? 1)
+  const claimBreaks = () =>
+    documents.map(({ lines, matches }) => {
+      const breaks: Break[] = []
+      eachLine(lines, (trimmed, line, blankAbove, opens) => {
+        for (const candidate of compiled) {
+          const { rule } = candidate
+          const enough = (rule.minMatches ?? 1) <= 1 || (matches.get(rule) ?? 0) >= rule.minMatches!
+          if (overused.has(rule) || (!enough && !isOpener(rule, opens))) continue
+          const m = matchRule(candidate, trimmed, blankAbove)
+          if (!m) continue
+          const raw = rule.title ? rule.title(trimmed, m) : trimmed
+          // A title fn returning '' must not delete the break line's content —
+          // fall back to the line itself.
+          const title = canonicalTitle(raw) || canonicalTitle(trimmed)
+          const level = typeof rule.level === 'function' ? rule.level(trimmed, m) : (rule.level ?? 1)
+          breaks.push({ line, rule, title, level, opens })
+          break // first rule wins
+        }
+      })
+      return breaks
+    })
+
+  // The upper bound counts CLAIMED lines, so a book with 57 legit allcaps
+  // chapters isn't dropped just because front-back/part-word also matched a
+  // few of its lines. Dropping a rule hands its lines to later rules, which
+  // can push one of those over its own bound: repeat until nothing changes.
+  let breaks = claimBreaks()
+  for (let settled = false; !settled; ) {
+    settled = true
+    for (const { rule } of weakRules) {
+      if (rule.maxMatches === undefined || overused.has(rule)) continue
+      const claimed = breaks.flat().filter((b) => b.rule === rule && !(parts.length > 1 && isOpener(rule, b.opens))).length
+      if (claimed <= rule.maxMatches) continue
+      overused.add(rule)
+      settled = false
+      warn('weak_rule_skipped', `rule ${rule.name} claimed ${claimed} break(s), above its upper bound of ${rule.maxMatches} (not a heading convention); not used`, parts.length === 1 ? parts[0].name : '')
+    }
+    if (!settled) breaks = claimBreaks()
+  }
+
+  return documents.map(({ path, lines, matches }, i) => {
+    for (const { rule } of weakRules) {
+      const count = matches.get(rule) ?? 0
+      if (count > 0 && count < (rule.minMatches ?? 1) && !overused.has(rule) && !breaks[i].some((b) => b.rule === rule)) {
+        warn('weak_rule_skipped', `rule ${rule.name} matched ${count} line(s), below its consistency threshold of ${rule.minMatches}; not used`, path)
+      }
+    }
+    return cutAtBreaks(lines, breaks[i], warn, path)
+  })
+}
+
+function cutAtBreaks(lines: string[], breaks: Break[], warn: Warn, path: string): Segment[] {
+  if (breaks.length === 0) {
     warn('no_chapter_breaks', 'no chapter breaks found; whole input is one chapter', path)
-    return [{ title: '', text }]
+    return [{ title: '', text: lines.join('\n') }]
   }
 
   const segments: Segment[] = []
-  const leading = lines.slice(0, kept[0].line).join('\n')
+  const leading = lines.slice(0, breaks[0].line).join('\n')
   if (/\S/.test(leading)) segments.push({ title: '', text: leading, leading: true })
-  for (let k = 0; k < kept.length; k++) {
-    const start = kept[k].line
-    const end = k + 1 < kept.length ? kept[k + 1].line : lines.length
-    warn('chapter_break', `rule ${kept[k].rule.name} at line ${start + 1}: "${kept[k].title.slice(0, 80)}"`, path)
+  for (let k = 0; k < breaks.length; k++) {
+    const start = breaks[k].line
+    const end = k + 1 < breaks.length ? breaks[k + 1].line : lines.length
+    warn('chapter_break', `rule ${breaks[k].rule.name} at line ${start + 1}: "${breaks[k].title.slice(0, 80)}"`, path)
     // The break line becomes the title (and is re-emitted as a heading block
     // by textToSpec), so the body starts after it.
     segments.push({
-      title: kept[k].title,
+      title: breaks[k].title,
       text: lines.slice(start + 1, end).join('\n'),
-      rule: kept[k].rule.name,
-      level: kept[k].level,
+      rule: breaks[k].rule.name,
+      level: breaks[k].level,
     })
   }
   return segments

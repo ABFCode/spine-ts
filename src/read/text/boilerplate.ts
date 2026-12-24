@@ -7,16 +7,22 @@ import type { Warn } from './input'
 const PG_START = /\*{3}\s*START OF TH(?:E|IS) PROJECT GUTENBERG/i
 const PG_END = /\*{3}\s*END OF TH(?:E|IS) PROJECT GUTENBERG/i
 
-/** Remove a PG header (everything through the START sentinel) and/or footer
- *  (everything from the END sentinel). Text without sentinels is returned
- *  unchanged. */
+/** Remove PG headers (everything through a START sentinel) and footers
+ *  (everything from an END sentinel), once per book in a file that joins
+ *  several. Text without sentinels is returned unchanged. */
 export function stripGutenberg(text: string, warn: Warn, path: string): string {
   // Fast path: the overwhelming majority of opted-in texts aren't PG files;
   // skip the line split entirely when no sentinel can possibly match.
   if (!/PROJECT GUTENBERG/i.test(text)) return text
   const lines = text.split('\n')
-  let start = -1
-  let end = lines.length
+  const bodies: string[] = []
+  // Inside a START…END pair, `from` is where the body began; outside one, it
+  // is where the undecided or discarded lines began.
+  let from = 0
+  let inBook = false
+  let footers = 0
+  const stripped = (what: string, end: number) =>
+    warn('boilerplate_stripped', `Project Gutenberg ${what} removed (lines ${from + 1}-${end})`, path)
   // A START-less END sentinel only counts once real content precedes it —
   // otherwise a malformed file with a footer fragment at the top would have
   // its entire body classified as license text and silently discarded
@@ -25,23 +31,19 @@ export function stripGutenberg(text: string, warn: Warn, path: string): string {
   // genuinely an empty book.
   let seenContent = false
   for (let i = 0; i < lines.length; i++) {
-    if (start === -1 && PG_START.test(lines[i])) {
-      start = i
-      continue
-    }
-    if (PG_END.test(lines[i])) {
-      if (start === -1 && !seenContent) continue
-      end = i
-      break
-    }
-    if (!seenContent && lines[i].trim() !== '') seenContent = true
+    if (!inBook && PG_START.test(lines[i])) {
+      stripped(footers > 0 ? 'footer and next header' : 'header', i + 1)
+      from = i + 1
+      inBook = true
+    } else if (PG_END.test(lines[i]) && (inBook || (footers === 0 && seenContent))) {
+      bodies.push(lines.slice(from, i).join('\n'))
+      from = i
+      inBook = false
+      footers++
+    } else if (lines[i].trim() !== '') seenContent = true
   }
-  if (start === -1 && end === lines.length) return text
-  if (start !== -1) {
-    warn('boilerplate_stripped', `Project Gutenberg header removed (lines 1-${start + 1})`, path)
-  }
-  if (end !== lines.length) {
-    warn('boilerplate_stripped', `Project Gutenberg footer removed (lines ${end + 1}-${lines.length})`, path)
-  }
-  return lines.slice(start + 1, end).join('\n')
+  if (!inBook && footers === 0) return text
+  if (inBook) bodies.push(lines.slice(from).join('\n'))
+  else stripped('footer', lines.length)
+  return bodies.join('\n\n')
 }

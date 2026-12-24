@@ -18,10 +18,11 @@ export interface HeadingRule {
    *  weak patterns from firing mid-paragraph. */
   requireBlankAbove?: boolean
   /** Drop this rule's breaks unless it matched at least this many lines in
-   *  the document — a consistency guard for weak patterns (bias:
+   *  its part, or opened this many parts — a consistency guard for weak patterns (bias:
    *  under-splitting beats shredding). */
   minMatches?: number
-  /** Drop this rule's breaks when it matched MORE than this many lines — the
+  /** Drop this rule's breaks when it claimed MORE than this many lines in the
+   *  whole document, lines that open a part aside — the
    *  upper-bound guard for weak patterns. A pattern that fires hundreds of
    *  times isn't a chapter convention: ALL-CAPS lines that abundant are
    *  dialogue/character-names/poetry, bare numbers that abundant are page
@@ -43,11 +44,21 @@ const NUMBERISH = `(?:\\d+|${ROMAN}|${NUM_WORDS})`
 /** Markdown-style heading — also the sole built-in for `chapters: 'headings'`. */
 export const MD_HEADING_RULE: HeadingRule = Object.freeze({
   name: 'md-heading',
-  match: /^#{1,3}\s+\S/,
+  // a letter or digit somewhere: '# # #' is a manuscript scene break
+  match: /^#{1,3}\s(?=.*[\p{L}\p{N}])/u,
   title: (line: string) => line.replace(/^#{1,3}\s+/, ''),
   // '## X' keeps its h2-ness instead of flattening to h1
   level: (line: string) => (line.match(/^#+/)?.[0].length ?? 1),
 })
+
+/** Does an authored heading announce a chapter, rather than name the book?
+ *  ('Introduction' does; 'Introduction to Algorithms' names one.) */
+export function announcesChapter(title: string): boolean {
+  if (/^(?:prologue|epilogue|introduction|foreword|afterword|preface)\P{L}*$/iu.test(title)) return true
+  return BUILTIN_RULES.some(
+    (rule) => /^(?:chapter-word|part-word|cjk-chapter|numbered-only)$/.test(rule.name) && rule.match.test(title),
+  )
+}
 
 // Frozen (array and rules): these are read live by every textToSpec call, so
 // a consumer mutating them would silently repoint splitting process-wide.

@@ -98,7 +98,7 @@ export interface AnchorRef {
     href: string;
 }
 
-export type WarningCode = 'container' | 'opf' | 'spine' | 'toc' | 'metadata' | 'content' | 'entity' | 'resource' | 'drm' | 'viewport' | 'boilerplate_stripped' | 'chapter_break' | 'no_chapter_breaks' | 'empty_part' | 'title_defaulted' | 'title_derived' | 'truncated_utf16' | 'weak_rule_skipped';
+export type WarningCode = 'container' | 'opf' | 'spine' | 'toc' | 'metadata' | 'content' | 'entity' | 'resource' | 'drm' | 'viewport' | 'boilerplate_stripped' | 'chapter_break' | 'no_chapter_breaks' | 'empty_part' | 'title_defaulted' | 'title_derived' | 'truncated_utf16' | 'lossy_decoding' | 'weak_rule_skipped';
 export interface Warning {
     code: WarningCode;
     message: string;

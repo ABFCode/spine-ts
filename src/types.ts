@@ -145,6 +145,7 @@ export type WarningCode =
   | 'title_defaulted'
   | 'title_derived'
   | 'truncated_utf16'
+  | 'lossy_decoding'
   | 'weak_rule_skipped'
 
 export interface Warning {
