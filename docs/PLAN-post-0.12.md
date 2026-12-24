@@ -207,6 +207,12 @@ tuned against noise.
 
 ## Phase B — document-level splitter selection and preview/edit flow
 
+**Status: BUILT (2026-12-23).** Results are in `R5-splitter-oracle-findings.md`.
+Two choices differ from the sketch below: the artifact is one flat list
+(`findChapters`), passed back through the existing `chapters` option instead of a
+separate `analyzeText`, and there are no confidence classes, because `rule` says
+what was found and no class could be backed by a measurement.
+
 **Goal:** materially improve safe automatic cuts while exposing ambiguous
 structure for confirmation instead of pretending certainty.
 

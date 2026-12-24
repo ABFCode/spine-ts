@@ -1,14 +1,19 @@
 // Wild-corpus fetcher (docs/PLAN-hardening-1.0.md §4). Downloads the manifest
 // book IDs into a gitignored cache: idempotent (skips what exists), resumable,
-// rate-limited (polite to the source), and checksum-recorded. Never runs in
-// CI PR lanes. Books are public domain; the cache is git-ignored.
+// and checksum-recorded. Never runs in CI PR lanes. Books are public domain;
+// the cache is git-ignored.
+//
+// It copies from an official Project Gutenberg mirror over rsync, in one
+// connection. Their website is for people only and blocks programs:
+// https://www.gutenberg.org/policy/robot_access.html
 //
 // Usage:
-//   node scripts/corpus-fetch.mjs [--limit N] [--source gutenberg] [--force]
+//   node scripts/corpus-fetch.mjs [--text] [--limit N] [--source gutenberg] [--force]
 //   SPINE_CORPUS_DIR=/path node scripts/corpus-fetch.mjs
-import { readFileSync, writeFileSync, existsSync, mkdirSync, renameSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { resolve, dirname, join } from 'node:path'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -24,88 +29,56 @@ const limit = Number(flag('--limit', Infinity))
 const only = flag('--source', null)
 const force = args.includes('--force')
 // also fetch the plain-text edition (for the splitter oracle, §5)
-const withText = args.includes('--text')
-const DELAY_MS = Number(process.env.SPINE_CORPUS_DELAY_MS ?? 800) // politeness
-
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
-const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex')
+const formats = args.includes('--text') ? ['epub', 'txt'] : ['epub']
 
 const lockPath = join(cacheDir, 'lock.json')
-
 const lock = existsSync(lockPath) ? JSON.parse(readFileSync(lockPath, 'utf8')) : {}
 
 let fetched = 0
 let skipped = 0
 let failed = 0
-let done = 0
 
 for (const [source, cfg] of Object.entries(manifest.sources)) {
   if (only && source !== only) continue
   const dir = join(cacheDir, source)
   mkdirSync(dir, { recursive: true })
-  for (const id of cfg.ids) {
-    if (done >= limit) break
-    const file = join(dir, `${id}.epub`)
-    const key = `${source}/${id}`
-    if (force || !existsSync(file)) {
-      const url = cfg.urlTemplate.replace(/\{id\}/g, String(id))
-      try {
-        const res = await fetch(url, { signal: AbortSignal.timeout(60_000) })
-        if (res.status !== 200) {
-          console.warn(`  ${res.status}  ${key}`)
-          failed++
-        } else {
-          const bytes = new Uint8Array(await res.arrayBuffer())
-          if (!(bytes[0] === 0x50 && bytes[1] === 0x4b)) {
-            console.warn(`  not-a-zip  ${key} (${bytes.length}b)`)
-            failed++
-          } else {
-            // atomic write: a crash mid-download leaves no half file for the
-            // runner to parse (the .tmp is discarded, the entry re-fetches)
-            const tmp = file + '.tmp'
-            writeFileSync(tmp, bytes)
-            renameSync(tmp, file)
-            lock[key] = { sha256: sha256(bytes), bytes: bytes.length }
-            fetched++
-            done++
-          }
-        }
-      } catch (e) {
-        console.warn(`  ERROR  ${key} — ${e.name}`)
-        failed++
-      }
-      await sleep(DELAY_MS)
-    } else {
-      skipped++
-    }
+  const all = cfg.ids.flatMap((id) =>
+    formats.map((ext) => ({
+      remote: cfg.path.replaceAll('{id}', String(id)).replace('{ext}', ext),
+      file: join(dir, `${id}.${ext}`),
+      key: ext === 'epub' ? `${source}/${id}` : `${source}/${id}.${ext}`,
+      ext,
+    })),
+  )
+  const missing = all.filter(({ file }) => force || !existsSync(file))
+  skipped += all.length - missing.length
+  const wanted = missing.slice(0, Math.max(0, limit - fetched))
+  if (wanted.length === 0) continue
 
-    // optional plain-text edition (splitter oracle, §5) — fetched
-    // independently, so it still runs when the epub was already cached
-    if (withText && cfg.textUrlTemplate) {
-      const txtFile = join(dir, `${id}.txt`)
-      if (force || !existsSync(txtFile)) {
-        const txtUrl = cfg.textUrlTemplate.replace(/\{id\}/g, String(id))
-        try {
-          const res = await fetch(txtUrl, { signal: AbortSignal.timeout(60_000) })
-          if (res.status === 200) {
-            const bytes = new Uint8Array(await res.arrayBuffer())
-            const tmp = txtFile + '.tmp'
-            writeFileSync(tmp, bytes)
-            renameSync(tmp, txtFile)
-            lock[`${key}.txt`] = { sha256: sha256(bytes), bytes: bytes.length }
-            fetched++
-            done++ // count text downloads toward --limit too
-          } else {
-            console.warn(`  ${res.status}  ${key}.txt`)
-          }
-        } catch (e) {
-          console.warn(`  ERROR  ${key}.txt — ${e.name}`)
-        }
-        await sleep(DELAY_MS)
-      } else {
-        skipped++
+  // download beside the cache, then move: a crash leaves no half file in it
+  const incoming = mkdtempSync(join(cacheDir, '.incoming-'))
+  try {
+    const { status, error } = spawnSync(
+      'rsync',
+      ['-t', '--relative', '--ignore-missing-args', '--timeout=60', '--files-from=-', cfg.rsync, incoming],
+      { input: wanted.map(({ remote }) => remote).join('\n') + '\n', stdio: ['pipe', 'inherit', 'inherit'] },
+    )
+    if (error) throw new Error(`corpus-fetch needs rsync: ${error.message}`)
+    if (status !== 0) console.warn(`  rsync exited with ${status}; keeping what arrived`)
+    for (const { remote, file, key, ext } of wanted) {
+      const path = join(incoming, remote)
+      const bytes = existsSync(path) ? readFileSync(path) : undefined
+      if (!bytes || (ext === 'epub' && !(bytes[0] === 0x50 && bytes[1] === 0x4b))) {
+        console.warn(`  ${bytes ? 'not-a-zip' : 'missing'}  ${key}`)
+        failed++
+        continue
       }
+      renameSync(path, file)
+      lock[key] = { sha256: createHash('sha256').update(bytes).digest('hex'), bytes: bytes.length }
+      fetched++
     }
+  } finally {
+    rmSync(incoming, { recursive: true, force: true })
   }
 }
 

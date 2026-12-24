@@ -4,7 +4,7 @@
 // splitting decisions are pinned by tests on the warning stream, not just the
 // output.
 import { SpineError } from '../../errors'
-import type { HeadingRule } from './rules'
+import { isGuess, type HeadingRule } from './rules'
 import type { Warn } from './input'
 
 /** A chapter segment produced by splitting one part. */
@@ -20,29 +20,44 @@ export interface Segment {
   level?: number
 }
 
-interface Break {
+/** A heading found in one part. Lines are 0-based. */
+export interface Heading {
   line: number
-  rule: HeadingRule
+  /** Exclusive; equal to `line` when the title is not in the text. */
+  end: number
   title: string
   level: number
+  rule: string
+  /** A caller's rule or authored markup, not a guess of ours. */
+  authored: boolean
   /** The first line of its part that has content. */
   opens: boolean
+  /** Looked like a heading, but starts no chapter. */
+  skipped?: boolean
 }
 
 /** Titles come from real break lines which may carry tabs/double spaces; the
  *  parser's whitespace contract collapses those, so canonicalize here or the
  *  heading block and TOC label diverge after one round-trip. */
-const canonicalTitle = (s: string) => s.replace(/\s+/g, ' ').trim()
+export const canonicalTitle = (s: string) => s.replace(/\s+/g, ' ').trim()
 
 /** Split one text on the ordered ruleset; see splitPartsByRules. */
 export function splitByRules(text: string, rules: readonly HeadingRule[], warn: Warn, path: string): Segment[] {
   return splitPartsByRules([{ name: path, text }], rules, warn)[0]
 }
 
-/** Split the parts of one document on the ordered ruleset. First matching rule
+/** Split the parts of one document at every heading the rules find. */
+export function splitPartsByRules(
+  parts: readonly { name: string; text: string }[],
+  rules: readonly HeadingRule[],
+  warn: Warn,
+): Segment[][] {
+  return findHeadings(parts, rules, warn).map((found, i) => cutAtHeadings(parts[i], found, warn))
+}
+
+/** Find headings with the ordered ruleset. First matching rule
  *  wins per line; a line claimed by a rule that turns out to be unusable goes
- *  to the next rule that matches. No surviving break in a part → the documented
- *  fallback: one segment, never invented structure.
+ *  to the next rule that matches.
  *
  *  Weak rules (`minMatches`/`maxMatches`) are a chapter convention only in a
  *  Goldilocks band — too few matches (once or twice) is a dedication/stray;
@@ -52,11 +67,11 @@ export function splitByRules(text: string, rules: readonly HeadingRule[], warn: 
  *  odd shouted line in each of 300 files would add up to a convention. A match
  *  that OPENS its part is the exception: enough parts opening the same way is
  *  one heading per file. */
-export function splitPartsByRules(
+export function findHeadings(
   parts: readonly { name: string; text: string }[],
   rules: readonly HeadingRule[],
   warn: Warn,
-): Segment[][] {
+): Heading[][] {
   // Defensive copy for stateful flags: a caller-supplied /g or /y regex would
   // otherwise carry lastIndex across lines and skip matches.
   const compiled = rules.map((rule) => ({
@@ -106,7 +121,7 @@ export function splitPartsByRules(
   const isOpener = (rule: HeadingRule, opens: boolean) => opens && (openers.get(rule) ?? 0) >= (rule.minMatches ?? 1)
   const claimBreaks = () =>
     documents.map(({ lines, matches }) => {
-      const breaks: Break[] = []
+      const breaks: (Omit<Heading, 'rule'> & { rule: HeadingRule })[] = []
       eachLine(lines, (trimmed, line, blankAbove, opens) => {
         for (const candidate of compiled) {
           const { rule } = candidate
@@ -119,7 +134,7 @@ export function splitPartsByRules(
           // fall back to the line itself.
           const title = canonicalTitle(raw) || canonicalTitle(trimmed)
           const level = typeof rule.level === 'function' ? rule.level(trimmed, m) : (rule.level ?? 1)
-          breaks.push({ line, rule, title, level, opens })
+          breaks.push({ line, end: line + 1, rule, title, level, authored: !isGuess(rule), opens })
           break // first rule wins
         }
       })
@@ -144,39 +159,37 @@ export function splitPartsByRules(
     if (!settled) breaks = claimBreaks()
   }
 
-  return documents.map(({ path, lines, matches }, i) => {
+  return documents.map(({ path, matches }, i) => {
     for (const { rule } of weakRules) {
       const count = matches.get(rule) ?? 0
       if (count > 0 && count < (rule.minMatches ?? 1) && !overused.has(rule) && !breaks[i].some((b) => b.rule === rule)) {
         warn('weak_rule_skipped', `rule ${rule.name} matched ${count} line(s), below its consistency threshold of ${rule.minMatches}; not used`, path)
       }
     }
-    return cutAtBreaks(lines, breaks[i], warn, path)
+    return breaks[i].map((b) => ({ ...b, rule: b.rule.name }))
   })
 }
 
-function cutAtBreaks(lines: string[], breaks: Break[], warn: Warn, path: string): Segment[] {
-  if (breaks.length === 0) {
+/** Cut one part at its headings. None → the documented fallback: one segment,
+ *  never invented structure. A skipped heading stays ordinary text. */
+export function cutAtHeadings(part: { name: string; text: string }, found: readonly Heading[], warn: Warn): Segment[] {
+  const path = part.name
+  const cuts = found.filter((h) => !h.skipped)
+  if (cuts.length === 0) {
     warn('no_chapter_breaks', 'no chapter breaks found; whole input is one chapter', path)
-    return [{ title: '', text: lines.join('\n') }]
+    return [{ title: '', text: part.text }]
   }
 
+  const lines = part.text.split('\n')
   const segments: Segment[] = []
-  const leading = lines.slice(0, breaks[0].line).join('\n')
+  const leading = lines.slice(0, cuts[0].line).join('\n')
   if (/\S/.test(leading)) segments.push({ title: '', text: leading, leading: true })
-  for (let k = 0; k < breaks.length; k++) {
-    const start = breaks[k].line
-    const end = k + 1 < breaks.length ? breaks[k + 1].line : lines.length
-    warn('chapter_break', `rule ${breaks[k].rule.name} at line ${start + 1}: "${breaks[k].title.slice(0, 80)}"`, path)
-    // The break line becomes the title (and is re-emitted as a heading block
-    // by textToSpec), so the body starts after it.
-    segments.push({
-      title: breaks[k].title,
-      text: lines.slice(start + 1, end).join('\n'),
-      rule: breaks[k].rule.name,
-      level: breaks[k].level,
-    })
-  }
+  cuts.forEach(({ line, end, title, rule, level }, k) => {
+    warn('chapter_break', `rule ${rule} at line ${line + 1}: "${title.slice(0, 80)}"`, path)
+    // The heading becomes the title (and is re-emitted as a heading block by
+    // textToSpec), so the body starts after it.
+    segments.push({ title, text: lines.slice(end, cuts[k + 1]?.line).join('\n'), rule, level })
+  })
   return segments
 }
 

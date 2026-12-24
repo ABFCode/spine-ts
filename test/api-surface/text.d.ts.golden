@@ -27,9 +27,44 @@ interface HeadingRule {
 
 export declare const MD_HEADING_RULE: HeadingRule;
 export declare const BUILTIN_RULES: readonly HeadingRule[];
+
+interface Segment {
+
+    title: string;
+    text: string;
+
+    leading?: boolean;
+
+    rule?: string;
+
+    level?: number;
+}
+
+interface ChapterChoice {
+    title: string;
+
+    line: number;
+
+    part?: number;
+
+    lines?: number;
+
+    level?: number;
+
+    include?: boolean;
+
+    heading?: string;
+
+    rule?: string;
+}
+
+interface FoundChapter extends Required<ChapterChoice> {
+
+    excerpt: string;
+}
 type ChapterMode = 'heuristic' | 'headings' | 'blank-runs' | 'per-part' | 'none' | {
     match: RegExp;
-};
+} | readonly ChapterChoice[];
 interface TextIngestOptions {
 
     metadata?: Partial<WriteMetadata>;
@@ -54,19 +89,9 @@ interface TextIngestOptions {
 }
 export declare function textToSpec(input: TextInput, opts?: TextIngestOptions): EpubSpec;
 
-interface Segment {
-
-    title: string;
-    text: string;
-
-    leading?: boolean;
-
-    rule?: string;
-
-    level?: number;
-}
+export declare function findChapters(input: TextInput, opts?: TextIngestOptions): FoundChapter[];
 
 export declare function textToEpub(input: TextInput, opts?: TextIngestOptions): Uint8Array<ArrayBuffer>;
 
 export declare function textToBook(input: TextInput, opts?: TextIngestOptions): Book;
-export type { ChapterMode, HeadingRule, Segment, TextIngestOptions, TextInput, TextPart, Warning, WarningCode };
+export type { ChapterChoice, ChapterMode, FoundChapter, HeadingRule, Segment, TextIngestOptions, TextInput, TextPart, Warning, WarningCode };

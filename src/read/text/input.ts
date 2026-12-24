@@ -33,6 +33,8 @@ export interface DecodeOptions {
 export interface NormalizedPart {
   name: string
   text: string
+  /** Position in the caller's input, before empty parts are dropped. */
+  index: number
 }
 
 export type Warn = (code: WarningCode, message: string, path?: string) => void
@@ -126,13 +128,13 @@ export function normalizeInput(input: TextInput, opts: DecodeOptions, warn: Warn
   if (typeof input === 'string') {
     const text = normalizeText(input)
     if (!hasContent(text)) throw new SpineError('empty_input', 'empty input')
-    return [{ name: '', text }]
+    return [{ name: '', text, index: 0 }]
   }
   if (isBytes(input)) {
     if (input.byteLength === 0) throw new SpineError('empty_input', 'empty input')
     const text = normalizeText(decodeBytes(input, opts, 'input', warn))
     if (!hasContent(text)) throw new SpineError('empty_input', 'empty input')
-    return [{ name: '', text }]
+    return [{ name: '', text, index: 0 }]
   }
   if (!Array.isArray(input)) {
     throw new SpineError('invalid_input', 'input must be a string, Uint8Array, or array of parts')
@@ -159,7 +161,7 @@ export function normalizeInput(input: TextInput, opts: DecodeOptions, warn: Warn
     } else {
       throw new SpineError('invalid_input', `part ${path} needs text or bytes`)
     }
-    parts.push({ name: part.name, text: normalizeText(text) })
+    parts.push({ name: part.name, text: normalizeText(text), index: i })
   }
   if (!parts.some((p) => hasContent(p.text))) throw new SpineError('empty_input', 'empty input')
   return parts

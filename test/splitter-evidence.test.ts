@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { findChapters } from '../src/read/text/index'
 
 interface EvidenceManifest {
   schemaVersion: number
@@ -39,4 +40,19 @@ describe('real-book splitter evidence', () => {
       for (const marker of fixture.preserves) expect(text).toContain(marker)
     })
   }
+
+  const cut = (file: string) =>
+    findChapters(readFileSync(resolve(fixtureDir, file), 'utf8')).filter((c) => c.include).map((c) => c.title.slice(0, 40))
+
+  it('finds the chapters of real books', () => {
+    expect(cut('pg13951-french-chapitre.txt')).toEqual(['CHAPITRE PREMIER', 'CHAPITRE II.'])
+    expect(cut('pg2000-spanish-capitulo.txt')).toEqual([
+      'Primera parte del ingenioso hidalgo don ', 'Capítulo primero. Que trata de la condic',
+      'Capítulo II. Que trata de la primera sal', 'Capítulo III. Donde se cuenta la gracios',
+    ])
+    expect(cut('pg2542-drama.txt')).toEqual(['ACT I', 'ACT II', 'ACT III']) // no speaker names
+    expect(cut('pg4363-duplicate-toc-body.txt')).toEqual([ // not the contents list as well
+      'PREFACE', 'CHAPTER I. PREJUDICES OF PHILOSOPHERS', 'CHAPTER II. THE FREE SPIRIT',
+    ])
+  })
 })

@@ -5,7 +5,9 @@ import { SpineError } from '../../errors'
 import type { Warning, Block } from '../../types'
 import type { ChapterContent, ChapterSpec, EpubSpec, WriteMetadata, WriteOptions } from '../../write/model'
 import { normalizeInput, type NormalizedPart, type TextInput, type Warn } from './input'
-import { splitPartsByRules, splitByBlankRuns, type Segment } from './split'
+import { cutAtHeadings, findHeadings, splitByBlankRuns, type Heading, type Segment } from './split'
+import { refineHeadings } from './refine'
+import { headingsFromChoices, type ChapterChoice } from './chapters'
 import { announcesChapter, BUILTIN_RULES, MD_HEADING_RULE, type HeadingRule } from './rules'
 import { textToBlocks, type LineBreaks } from './paragraphs'
 import { stripGutenberg } from './boilerplate'
@@ -17,12 +19,14 @@ export type ChapterMode =
   | 'per-part'
   | 'none'
   | { match: RegExp }
+  | readonly ChapterChoice[]
 
 export interface TextIngestOptions {
   /** Merged into the resulting EpubSpec.metadata; title defaults to a
    *  derived value (sole part name, else 'Untitled', with a warning). */
   metadata?: Partial<WriteMetadata>
-  /** How to cut chapters. Default: 'heuristic'. */
+  /** How to cut chapters. Default: 'heuristic'. A list from `findChapters`,
+   *  edited or not, cuts exactly there. */
   chapters?: ChapterMode
   /** For 'blank-runs'. Default 4. */
   blankRunSize?: number
@@ -47,6 +51,9 @@ export interface TextIngestOptions {
 
 const KNOWN_MODES = new Set<string>(['heuristic', 'headings', 'blank-runs', 'per-part', 'none'])
 
+// Array.isArray does not narrow a readonly array out of a union
+const isChoices = (mode: ChapterMode): mode is readonly ChapterChoice[] => Array.isArray(mode)
+
 /** Validate the mode at the options boundary: unknown modes are caller
  *  errors, never a silent fallback. */
 function resolveMode(mode: ChapterMode | undefined): ChapterMode {
@@ -57,8 +64,8 @@ function resolveMode(mode: ChapterMode | undefined): ChapterMode {
     }
     return mode
   }
-  if (typeof mode === 'object' && mode !== null && mode.match instanceof RegExp) return mode
-  throw new SpineError('invalid_input', 'chapters mode must be a known string or { match: RegExp }')
+  if (isChoices(mode) || (typeof mode === 'object' && mode !== null && mode.match instanceof RegExp)) return mode
+  throw new SpineError('invalid_input', 'chapters mode must be a known string, { match: RegExp }, or a chapter list')
 }
 
 /** 'dir/my_novel-01.txt' → 'my novel 01'. The name is a filename, not a URL:
@@ -72,22 +79,46 @@ function titleFromPartName(name: string): string {
     .trim()
 }
 
-/** Split the normalized parts into chapter segments per the resolved mode. */
+/** The headings a mode finds; undefined for the modes that do not use any. */
+export function headingsFor(
+  parts: readonly NormalizedPart[],
+  opts: TextIngestOptions,
+  warn: Warn,
+): Heading[][] | undefined {
+  const mode = resolveMode(opts.chapters)
+  if (isChoices(mode)) return headingsFromChoices(parts, mode)
+  if (typeof mode === 'object') return findHeadings(parts, [{ name: 'custom', match: mode.match }], warn)
+  // caller rules run first in every mode — one contract, no per-mode quirk
+  if (mode === 'headings') return findHeadings(parts, [...(opts.rules ?? []), MD_HEADING_RULE], warn)
+  if (mode === 'heuristic') {
+    const found = findHeadings(parts, [...(opts.rules ?? []), ...BUILTIN_RULES], warn)
+    return refineHeadings(parts, found, warn)
+  }
+  return undefined
+}
+
+/** Decode, normalize, and strip the input; parts without content are dropped.
+ *  Boilerplate goes before splitting so PG headers can't contribute chapter
+ *  breaks or front matter. */
+export function readParts(input: TextInput, opts: TextIngestOptions, warn: Warn): NormalizedPart[] {
+  const cleaned: NormalizedPart[] = []
+  normalizeInput(input, opts, warn).forEach((part, index) => {
+    const text = opts.stripBoilerplate ? stripGutenberg(part.text, warn, part.name) : part.text
+    if (/\S/.test(text)) cleaned.push({ name: part.name, text, index })
+    else warn('empty_part', 'part has no content; skipped', part.name)
+  })
+  if (cleaned.length === 0) throw new SpineError('empty_input', 'empty input')
+  return cleaned
+}
+
+/** Split the parts into chapter segments per the resolved mode. */
 function splitParts(parts: NormalizedPart[], mode: ChapterMode, opts: TextIngestOptions, warn: Warn): Segment[][] {
-  if (typeof mode === 'object') {
-    return splitPartsByRules(parts, [{ name: 'custom', match: mode.match }], warn)
+  const headings = headingsFor(parts, opts, warn)
+  if (headings) return parts.map((part, i) => cutAtHeadings(part, headings[i], warn))
+  if (mode === 'blank-runs') {
+    return parts.map((part) => splitByBlankRuns(part.text, opts.blankRunSize ?? 4, warn, part.name))
   }
-  switch (mode) {
-    case 'heuristic':
-      return splitPartsByRules(parts, opts.rules ? [...opts.rules, ...BUILTIN_RULES] : BUILTIN_RULES, warn)
-    case 'headings':
-      // caller rules run first in every mode — one contract, no per-mode quirk
-      return splitPartsByRules(parts, [...(opts.rules ?? []), MD_HEADING_RULE], warn)
-    case 'blank-runs':
-      return parts.map((part) => splitByBlankRuns(part.text, opts.blankRunSize ?? 4, warn, part.name))
-    default: // 'per-part': one segment, whole part
-      return parts.map((part) => [{ title: '', text: part.text }])
-  }
+  return parts.map((part) => [{ title: '', text: part.text }]) // 'per-part'
 }
 
 /** Titled segments carry their break line as a real heading block (the
@@ -127,25 +158,8 @@ export function textToSpec(input: TextInput, opts: TextIngestOptions = {}): Epub
     opts.onWarning?.({ code, message, path })
   }
   const mode = resolveMode(opts.chapters)
-  const parts = normalizeInput(input, opts, warn)
-
-  // Book title: explicit > sole part name > 'Untitled' (warned). Trim-based
-  // emptiness so a whitespace title defaults here instead of surfacing the
-  // writer's invalid_spec later.
   const lineBreaks: LineBreaks = opts.lineBreaks ?? 'space'
-
-  // Boilerplate stripping happens before splitting so PG headers can't
-  // contribute chapter breaks or front matter.
-  const cleaned: NormalizedPart[] = []
-  for (const part of parts) {
-    const text = opts.stripBoilerplate ? stripGutenberg(part.text, warn, part.name) : part.text
-    if (!/\S/.test(text)) {
-      warn('empty_part', 'part has no content; skipped', part.name)
-      continue
-    }
-    cleaned.push({ name: part.name, text })
-  }
-  if (cleaned.length === 0) throw new SpineError('empty_input', 'empty input')
+  const cleaned = readParts(input, opts, warn)
 
   // Split first so the book title can fall back to an authored heading.
   const partSegments =
@@ -156,6 +170,8 @@ export function textToSpec(input: TextInput, opts: TextIngestOptions = {}): Epub
           segments,
         }))
 
+  // Trim-based emptiness: a whitespace title defaults here instead of
+  // surfacing the writer's invalid_spec later.
   // Title precedence: explicit > authored md '#' H1 (the author's own title
   // outranks a filename) > sole part filename > 'Untitled'.
   let title = opts.metadata?.title?.trim() ?? ''

@@ -1,5 +1,29 @@
 # Changelog
 
+## Unreleased
+
+Chapters in plain text are found far more reliably, and an app can show them for
+correction before the book is made. Only `@abfcode/spine/text` changes; books made
+from the same text will have different chapters than before.
+
+### Added
+
+- `findChapters(input, options)` lists the chapters `textToSpec` would cut and the
+  lines it passed over, as plain JSON. Edit the list and pass it as `chapters`.
+- Chapter words in French, Spanish, Italian, Portuguese, German, and Dutch; acts
+  and scenes; roman numerals alone on a line.
+- Warning code `headings_skipped`.
+
+### Changed
+
+- A book's contents page is read, and the titles it lists are found in the text.
+  *Walden*, whose chapters have no marker at all, is now cut correctly.
+- Lists of chapters, repeated headings, signatures, signs, "THE END", and sentences
+  such as "part I should have been sorry" no longer start chapters. ALL-CAPS lines
+  count only in a book without chapter headings.
+- Measured on 101 randomly chosen Gutenberg novels, kept aside until the end: 90%
+  of cuts are right, up from 61%, with as many chapters found (67%).
+
 ## 0.17.0 - 2026-12-23
 
 The API release. Chunks, links, options, and errors now work the way their names

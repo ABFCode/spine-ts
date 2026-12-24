@@ -11,56 +11,56 @@
     "205": {
       "role": "lead",
       "metric": "include",
-      "classification": "ambiguous-preview-case",
-      "note": "Walden uses unmarked title-case sections; repeated book-level all-caps lines are false cuts."
+      "classification": "resolved-by-contents-page",
+      "note": "Walden's unmarked title-case sections are found through its contents page; no false cuts."
     },
     "1342": {
       "role": "lead",
       "metric": "include",
-      "classification": "duplicate-sequence-and-noise",
-      "note": "Chapter sequence is mixed with title-page, contents, and caption noise."
+      "classification": "ground-truth-limitation",
+      "note": "Every chapter is found; the EPUB glues picture captions onto half of its titles, so they do not match."
     },
     "2000": {
       "role": "lead",
       "metric": "include",
-      "classification": "localized-miss-and-front-matter-noise",
-      "note": "Spanish Capítulo headings are missed while all-caps front matter is cut."
+      "classification": "localized-with-front-matter-noise",
+      "note": "Capítulo headings are found; a few front-matter poems in capitals are still cut."
     },
     "2542": {
       "role": "lead",
       "metric": "include",
-      "classification": "genre-specific-miss",
-      "note": "ACT headings are real; abundant speaker labels make generic all-caps unsafe."
+      "classification": "resolved-by-contents-page",
+      "note": "The three acts are found and speaker names are not cut."
     },
     "4300": {
       "role": "lead",
       "metric": "include",
-      "classification": "ambiguous-preview-case",
-      "note": "Ulysses has real structure but no globally safe automatic convention."
+      "classification": "partly-resolved-by-contents-page",
+      "note": "Episodes are found through the contents page; newspaper-style subheads stay in the text."
     },
     "4363": {
       "role": "lead",
       "metric": "include",
-      "classification": "duplicate-sequence",
-      "note": "The table-of-contents chapter sequence and body sequence are both detected."
+      "classification": "resolved-duplicate-sequence",
+      "note": "The contents list is no longer cut as a second set of chapters."
     },
     "5423": {
       "role": "lead",
       "metric": "include",
-      "classification": "localized-structural-miss",
-      "note": "French LIVRE and roman-plus-title structure is missed."
+      "classification": "localized-numeral-sections",
+      "note": "LIVRE and roman sections are found; numerals whose title stands on the next line match only in part."
     },
     "6130": {
       "role": "lead",
       "metric": "include",
-      "classification": "duplicate-sequence-and-boilerplate",
-      "note": "The Iliad contains contents and body BOOK sequences plus front-matter noise."
+      "classification": "resolved-duplicate-sequence",
+      "note": "Only the body BOOK sequence and authored front matter are cut."
     },
     "13951": {
       "role": "lead",
       "metric": "include",
-      "classification": "localized-miss-and-false-positive",
-      "note": "French CHAPITRE headings are missed and part d'une is falsely treated as a roman-numbered part."
+      "classification": "resolved-by-contents-page",
+      "note": "CHAPITRE headings are found; part d'une is no longer a roman-numbered part."
     },
     "600": {
       "role": "positive-control",
@@ -101,8 +101,32 @@
     "3333": {
       "role": "lead",
       "metric": "include",
-      "classification": "localized-structural-miss",
-      "note": "Os Lusíadas adds Portuguese paired evidence; ten Canto headings are currently missed."
+      "classification": "partly-resolved-localized",
+      "note": "Eight of ten Canto headings are found; there are no false cuts."
+    },
+    "46": {
+      "role": "lead",
+      "metric": "exclude",
+      "classification": "ground-truth-limitation",
+      "note": "All five staves are found by their printed titles, which the EPUB splits and words differently."
+    },
+    "3207": {
+      "role": "lead",
+      "metric": "exclude",
+      "classification": "fine-grained-ground-truth",
+      "note": "Leviathan's EPUB lists every margin note as a section; its parts and chapters are found."
+    },
+    "35899": {
+      "role": "lead",
+      "metric": "include",
+      "classification": "bare-title-sections",
+      "note": "An essay and appendices under plain titles; only the introduction and numbered sections are cut."
+    },
+    "2650": {
+      "role": "lead",
+      "metric": "include",
+      "classification": "chapter-epigraph-noise",
+      "note": "Parts are found; one quoted line in capitals is a false cut."
     }
   }
 }

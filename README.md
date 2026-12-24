@@ -103,10 +103,10 @@ const epub = textToEpub(txtBytes, { metadata: { title: 'My Rip' } })
 const book = textToBook(txtBytes) // or parse it in one step
 ```
 
-Chapters come from an ordered heuristic ruleset (`Chapter 1` / `CHAPTER IV` /
-`Ch. 3` / markdown headings / CJK `第一章` / ALL-CAPS conventions...) with
-guards biased toward under-splitting — a marker-less wall stays one chapter,
-and every cut is observable through `onWarning`. Handles legacy encodings
+Chapters are found from the book's own contents page and from headings
+(`Chapter 1` / `CAPÍTULO IV` / markdown / CJK `第一章` / ALL-CAPS conventions...),
+with a bias toward under-splitting: a marker-less wall stays one chapter. Show the
+list first with `findChapters`, let people fix it, and pass it back. Handles legacy encodings
 (`gb18030`, `shift-jis`, ...), multi-file rips, Gutenberg boilerplate, and
 poetry; output passes epubcheck warning-free. Full options in
 [the API reference](docs/API.md#text-ingestion-experimental-until-10).

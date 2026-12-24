@@ -8,6 +8,8 @@ import { textToSpec, type TextIngestOptions } from './textToSpec'
 import type { TextInput } from './input'
 
 export { textToSpec }
+export { findChapters } from './findChapters'
+export type { ChapterChoice, FoundChapter } from './chapters'
 export type { TextIngestOptions, ChapterMode } from './textToSpec'
 export { BUILTIN_RULES, MD_HEADING_RULE } from './rules'
 export type { HeadingRule } from './rules'
