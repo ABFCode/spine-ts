@@ -1,6 +1,8 @@
 // OPF (package document) parsing: metadata, manifest, spine, cover, EPUB3
 // refinements/collections. Traverses the lenient in-tree XML model.
 import { parseXmlLenient, attr as xattr, childByLocal, textOf, type XElement } from './minidom'
+import { collapseWhitespace } from './xhtml'
+import { contentTypeFromHref } from './util'
 import type {
   Collection,
   Identifier,
@@ -8,6 +10,7 @@ import type {
   Metadata,
   MetaValue,
   SpineItem,
+  TOCItem,
   WarningCode,
 } from './types'
 
@@ -19,6 +22,8 @@ export interface OpfData {
   coverId: string
   /** Value of the dc:identifier the package names as its unique-identifier. */
   uniqueIdentifier: string
+  /** EPUB2 `<guide>` references, as landmarks (hrefs still relative). */
+  guide: TOCItem[]
   version: string
   /** Raw EPUB3 package `prefix` declaration. */
   packagePrefix: string
@@ -50,12 +55,23 @@ export function emptyMetadata(): Metadata {
     modified: '',
     collections: [],
     coverHref: '',
+    dublinCore: Object.create(null) as Record<string, MetaValue[]>,
+    links: [],
     // keyed by names from the file, so `constructor` must not find anything
     properties: Object.create(null) as Record<string, string[]>,
   }
 }
 
 const attr = xattr
+
+// EPUB2 guide types → EPUB3 landmark types, where the names differ.
+const GUIDE_TYPES: Record<string, string> = {
+  text: 'bodymatter',
+  start: 'bodymatter',
+  'title-page': 'titlepage',
+  'copyright-page': 'copyright-page',
+  acknowledgements: 'acknowledgments',
+}
 
 function splitProps(s: string): string[] {
   const fields = s.split(/\s+/).filter(Boolean)
@@ -97,6 +113,7 @@ export function parseOpf(
     spineToc: '',
     coverId: '',
     uniqueIdentifier: '',
+    guide: [],
     version: '',
     packagePrefix: '',
     packageLanguage: '',
@@ -124,23 +141,29 @@ export function parseOpf(
     list.push(mv)
     metaTargets.set(id, list)
   }
-  const addDate = (id: string, value: string, language: string) => {
+  const addDate = (id: string, value: string, language: string, event = '') => {
     const mv = mkMeta(id, value, language)
+    mv.scheme = event // EPUB2 opf:event: publication, modification, …
     meta.dates.push(mv)
     track(id, mv)
-    if (!meta.pubDate) meta.pubDate = value
   }
 
   // ---- metadata ----
   const metadataEl = childByLocal(pkg, 'metadata')
   if (metadataEl) {
-    for (const el of metadataEl.children) {
+    // OEB-era books wrap the entries once more
+    const entries = metadataEl.children.flatMap((el) =>
+      el.local === 'dc-metadata' || el.local === 'x-metadata' ? el.children : el,
+    )
+    for (const el of entries) {
       const name = el.local
       const id = attr(el, 'id')
       const lang = attr(el, 'lang')
       const fileAs = attr(el, 'file-as')
       const role = attr(el, 'role')
-      const text = textOf(el).trim()
+      const raw = textOf(el).trim()
+      // names and labels are one line however the file is indented
+      const text = name === 'description' || name === 'rights' ? raw : collapseWhitespace(raw)
       switch (name) {
         case 'title':
           if (text) {
@@ -194,7 +217,7 @@ export function parseOpf(
           }
           break
         case 'date':
-          if (text) addDate(id, text, lang)
+          if (text) addDate(id, text, lang, attr(el, 'event'))
           break
         case 'description':
           if (text) {
@@ -208,6 +231,28 @@ export function parseOpf(
             const mv = mkMeta(id, text, lang)
             meta.rights.push(mv)
             track(id, mv)
+          }
+          break
+        case 'source':
+        case 'type':
+        case 'relation':
+        case 'coverage':
+        case 'format':
+          if (text) {
+            const mv = mkMeta(id, text, lang)
+            ;(meta.dublinCore[name] ??= []).push(mv)
+            track(id, mv)
+          }
+          break
+        case 'link':
+          // a refining link describes one entry by an id that does not survive
+          if (attr(el, 'href') && !attr(el, 'refines')) {
+            meta.links.push({
+              rel: attr(el, 'rel'),
+              href: attr(el, 'href'),
+              mediaType: attr(el, 'media-type'),
+              properties: splitProps(attr(el, 'properties')),
+            })
           }
           break
         case 'meta': {
@@ -271,6 +316,8 @@ export function parseOpf(
         mediaOverlayId: attr(el, 'media-overlay') || undefined,
         path: '',
       }
+      const about = refinements.get(item.id)
+      if (about) item.refinements = about
       if (item.id) manifest.set(item.id, item)
     }
   }
@@ -291,6 +338,14 @@ export function parseOpf(
       }
       if (item.idRef) spine.push(item)
     }
+  }
+
+  // ---- guide (EPUB2) ----
+  for (const el of childByLocal(pkg, 'guide')?.children ?? []) {
+    const type = attr(el, 'type').toLowerCase()
+    const href = attr(el, 'href')
+    if (el.local !== 'reference' || !href) continue
+    data.guide.push({ id: '', label: attr(el, 'title') || type, href, epubType: GUIDE_TYPES[type] ?? type, children: [] })
   }
 
   applyRefinements(metaTargets, identifierTargets, collectionTargets, refinements, meta)
@@ -337,7 +392,13 @@ function applyRefinements(
   if (!meta.title && meta.titles.length) meta.title = meta.titles[0].value
   if (!meta.language && meta.languages.length) meta.language = meta.languages[0]
   if (!meta.publisher && meta.publishers.length) meta.publisher = meta.publishers[0].value
-  if (!meta.pubDate && meta.dates.length) meta.pubDate = meta.dates[0].value
+  // an unlabelled date is the publication date; a labelled other one is not,
+  // unless it is all there is
+  const pubDate =
+    meta.dates.find((d) => d.scheme === 'publication' || d.scheme === 'issued') ??
+    meta.dates.find((d) => !d.scheme) ??
+    meta.dates[0]
+  if (pubDate) meta.pubDate = pubDate.value
 }
 
 function applyMetaProps(mv: MetaValue, props: Record<string, string>): void {
@@ -351,12 +412,14 @@ function applyMetaProps(mv: MetaValue, props: Record<string, string>): void {
 
 /** Port of resolveCover — expects manifest items to have `path` resolved. */
 export function resolveCover(manifest: Map<string, ManifestItem>, coverId: string): string {
-  if (coverId) {
-    const item = manifest.get(coverId)
-    if (item) return item.path
-  }
-  for (const item of manifest.values()) {
-    if (item.properties.includes('cover-image')) return item.path
-  }
-  return ''
+  const isImage = (item: ManifestItem | undefined): item is ManifestItem =>
+    item !== undefined && (item.mediaType || contentTypeFromHref(item.path)).toLowerCase().startsWith('image/')
+  const items = [...manifest.values()]
+  // `<meta name="cover">` should name an item id; some books put the id of the
+  // cover PAGE there, and some an href.
+  const named = manifest.get(coverId)
+  if (isImage(named)) return named.path
+  const marked = items.find((item) => item.properties.includes('cover-image'))
+  if (marked) return marked.path
+  return items.find((item) => coverId !== '' && item.href === coverId && isImage(item))?.path ?? ''
 }

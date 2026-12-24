@@ -1,5 +1,46 @@
 # Changelog
 
+## Unreleased
+
+### Breaking
+
+- **Chunks.** `Chunk` now has `index`, `start`, and `end` in chapter coordinates;
+  `spineIndex`, `blockIndexFrom`, `blockIndexTo`, `startOffset`, `endOffset`, and
+  `blocks` are gone. Use `book.blocksInRange(chunk.start, chunk.end)`.
+- `Chunk.id` is unique across books. Two books could share every id, so an index
+  holding both overwrote itself.
+- `maxChars` counts characters, not bytes, and is a true limit: a longer
+  paragraph is split at a sentence or word. Chinese and Japanese chunks came out
+  at a third of the size asked for.
+- **Links.** `resolveAnchor` returns `{ href, spineIndex, blockIndex, id? }`. A
+  document without the id, or an href without one, resolves to the document's
+  start and has no `id`; it no longer resolves to the same id in another
+  document. A bare `id` must be written `#id`. `AnchorRef.chunkId` and `offset`,
+  `Book.anchors`, and `TOCItem.target` are gone: use `chunkIndexAt(chunks, at)`.
+- **Options.** `Config` is now `ParseOptions`, without `chunking`; pass options
+  to `chunks()`. Every field of `fallbacks` and `TextOptions` is optional.
+  `resolveTextOptions` and `DEFAULT_TEXT_OPTIONS` are gone.
+- **Errors.** The `Err*` instances are gone; use `isSpineError(e, code)`. So are
+  the codes `malformed_opf` and `malformed_toc`, which `parse` never threw.
+- Quotes and list items carry `level`, their nesting depth.
+
+### Added
+
+- Rewriting keeps what it still dropped: `dc:source`, `type`, `relation`,
+  `coverage`, and `format` (`Metadata.dublinCore`); package links to outside
+  records (`Metadata.links`); read-aloud durations and other metadata about
+  manifest items; remote media; EPUB2 guides (as `landmarks`), date events, and
+  NCX page lists.
+- Nested lists and quotes stay nested, and `<li value>` is honoured.
+- `require('@abfcode/spine')` works on Node versions that can require ES modules.
+
+### Fixed
+
+- `pubDate` is the publication date when an EPUB2 book lists another date first.
+- Covers named by href, or by the id of the cover page, are found.
+- Metadata inside `<dc-metadata>` and `<x-metadata>` wrappers is read.
+- Titles and contents labels broken over several source lines are one line.
+
 ## 0.16.0 - 2026-12-23
 
 The correctness release: a review of the whole library found text that was

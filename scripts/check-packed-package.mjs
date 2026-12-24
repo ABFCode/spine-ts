@@ -23,11 +23,11 @@ try {
 
   writeFileSync(
     resolve(temp, 'consumer.ts'),
-    `import { parse, type Book, type Config } from '@abfcode/spine'
+    `import { chunkIndexAt, parse, type Book, type Chunk, type ParseOptions } from '@abfcode/spine'
 import { writeEpub, type EpubSpec, type WriteOptions } from '@abfcode/spine/write'
 import { textToBook, type TextIngestOptions, type WarningCode } from '@abfcode/spine/text'
 
-const config: Partial<Config> = { maxInflatedBytes: 1024 }
+const config: ParseOptions = { maxInflatedBytes: 1024, fallbacks: { generateTOC: false } }
 const spec: EpubSpec = { metadata: { title: 'Packed types' }, chapters: [{ title: 'One', content: [{ kind: 'paragraph', inlines: [{ kind: 'text', text: 'Body' }] }] }] }
 const options: WriteOptions | undefined = spec.options
 const bytes: Uint8Array<ArrayBuffer> = writeEpub({ ...spec, options })

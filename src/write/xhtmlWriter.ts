@@ -282,58 +282,77 @@ function serializeBlock(block: Block, ctx: Ctx): string {
   }
 }
 
-/**
- * Serialize a run of blocks, grouping consecutive list items into lists and
- * consecutive blockquote blocks into a single <blockquote>.
- */
-function serializeBlocksCtx(blocks: Block[], ctx: Ctx): string {
+/** The run of blocks of one kind starting at `from`. */
+function runEnd(blocks: Block[], from: number): number {
+  let to = from + 1
+  while (to < blocks.length && blocks[to].kind === blocks[from].kind) to++
+  return to
+}
+
+// capped: a hostile book chooses its own nesting depth
+const depth = (block: Block): number => Math.min(64, Math.max(1, block.level ?? 1))
+
+/** Consecutive list items as lists, nested by `level`. */
+function serializeLists(items: Block[], ctx: Ctx): string {
+  const sep = ctx.pretty ? '\n' : ''
+  let i = 0
+  const listsAt = (level: number): string => {
+    let out = ''
+    while (i < items.length && depth(items[i]) >= level) {
+      const first = items[i]
+      const ordered = first.ordered === true
+      const tag = ordered ? 'ol' : 'ul'
+      if (depth(first) > level) {
+        // no item to nest in: the source's was only a wrapper
+        out += `<${tag}><li>${listsAt(level + 1)}</li></${tag}>`
+        continue
+      }
+      const start = ordered && (first.listIndex ?? 1) !== 1 ? ` start="${first.listIndex}"` : ''
+      const rows: string[] = []
+      let previous: Block | undefined
+      while (
+        i < items.length &&
+        depth(items[i]) === level &&
+        (items[i].ordered === true) === ordered &&
+        (!previous || items[i].listIndex === (previous.listIndex ?? 0) + 1)
+      ) {
+        const item = items[i++]
+        previous = item
+        const { extra } = anchorParts(item.anchors)
+        const nested = i < items.length && depth(items[i]) > level ? sep + listsAt(level + 1) : ''
+        rows.push(`<li${attrs(blockAttrPairs(item, ctx))}>${extra}${serializeInlines(item.inlines, false, ctx)}${nested}</li>`)
+      }
+      out += `${out ? sep : ''}<${tag}${start}>${sep}${rows.join(sep)}${sep}</${tag}>`
+    }
+    return out
+  }
+  return listsAt(1)
+}
+
+/** Consecutive quoted blocks in one <blockquote>, nested by `level`. */
+function serializeQuotes(blocks: Block[], ctx: Ctx): string {
   const sep = ctx.pretty ? '\n' : ''
   const out: string[] = []
-  let i = 0
-  while (i < blocks.length) {
-    const block = blocks[i]
-    if (block.kind === 'list_item') {
-      const ordered = block.ordered === true
-      const items: Block[] = [block]
-      let j = i + 1
-      while (
-        j < blocks.length &&
-        blocks[j].kind === 'list_item' &&
-        (blocks[j].ordered === true) === ordered &&
-        blocks[j].listIndex === (blocks[j - 1].listIndex ?? 0) + 1
-      ) {
-        items.push(blocks[j])
-        j++
-      }
-      const tag = ordered ? 'ol' : 'ul'
-      const start = ordered && (block.listIndex ?? 1) !== 1 ? ` start="${block.listIndex}"` : ''
-      const lis = items
-        .map((item) => {
-          const pairs = blockAttrPairs(item, ctx)
-          const { extra } = anchorParts(item.anchors)
-          return `<li${attrs(pairs)}>${extra}${serializeInlines(item.inlines, false, ctx)}</li>`
-        })
-        .join(sep)
-      out.push(`<${tag}${start}>${sep}${lis}${sep}</${tag}>`)
-      i = j
-      continue
-    }
-    if (block.kind === 'blockquote') {
-      const items: Block[] = [block]
-      let j = i + 1
-      while (j < blocks.length && blocks[j].kind === 'blockquote') {
-        items.push(blocks[j])
-        j++
-      }
-      const ps = items.map((b) => serializeBlock(b, ctx)).join(sep)
-      out.push(`<blockquote>${sep}${ps}${sep}</blockquote>`)
-      i = j
-      continue
-    }
+  let open = 0
+  for (const block of blocks) {
+    for (; open < depth(block); open++) out.push('<blockquote>')
+    for (; open > depth(block); open--) out.push('</blockquote>')
     out.push(serializeBlock(block, ctx))
-    i++
   }
+  for (; open > 0; open--) out.push('</blockquote>')
   return out.join(sep)
+}
+
+function serializeBlocksCtx(blocks: Block[], ctx: Ctx): string {
+  const out: string[] = []
+  for (let i = 0; i < blocks.length; ) {
+    const { kind } = blocks[i]
+    const grouped = kind === 'list_item' ? serializeLists : kind === 'blockquote' ? serializeQuotes : undefined
+    const end = grouped ? runEnd(blocks, i) : i + 1
+    out.push(grouped ? grouped(blocks.slice(i, end), ctx) : serializeBlock(blocks[i], ctx))
+    i = end
+  }
+  return out.join(ctx.pretty ? '\n' : '')
 }
 
 /** Serialize blocks into a complete (or body-only) XHTML document. */

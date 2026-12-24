@@ -105,17 +105,34 @@ export function buildNcx(spec: ResolvedSpec, toc: NavEntry[]): string {
         )
       })
       .join(nl)
+  const pages = fromSpecEntries(spec.pageList)
+  // `value` is a number, and unique: a repeated page number goes without
+  const seen = new Set<number>()
+  const numbers = pages.map((p) => {
+    const n = /^\d{1,9}$/.test(p.label) ? Number(p.label) : 0
+    return seen.has(n) ? 0 : (seen.add(n), n)
+  })
+  const pageTargets = pages.map((p, i) => {
+    const type = numbers[i] > 0 ? 'normal' : /^[ivxlcdm]+$/i.test(p.label) ? 'front' : 'special'
+    return (
+      `<pageTarget id="page${i + 1}" type="${type}"${numbers[i] > 0 ? ` value="${numbers[i]}"` : ''}>` +
+      `<navLabel><text>${escapeText(p.label)}</text></navLabel><content src="${escapeAttr(encodeHref(p.href))}"/></pageTarget>`
+    )
+  })
   return (
     `<?xml version="1.0" encoding="UTF-8"?>${nl}` +
     `<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1">${nl}` +
     `<head>${nl}` +
     `<meta name="dtb:uid" content="${escapeAttr(spec.identifier.value)}"/>${nl}` +
     `<meta name="dtb:depth" content="1"/>${nl}` +
-    `<meta name="dtb:totalPageCount" content="0"/>${nl}` +
-    `<meta name="dtb:maxPageNumber" content="0"/>${nl}` +
+    `<meta name="dtb:totalPageCount" content="${pages.length}"/>${nl}` +
+    `<meta name="dtb:maxPageNumber" content="${numbers.reduce((max, n) => Math.max(max, n), 0)}"/>${nl}` +
     `</head>${nl}` +
     `<docTitle><text>${escapeText(spec.metadata.title)}</text></docTitle>${nl}` +
     `<navMap>${nl}${points(toc, '')}${nl}</navMap>${nl}` +
+    (pages.length > 0
+      ? `<pageList>${nl}<navLabel><text>Pages</text></navLabel>${nl}${pageTargets.join(nl)}${nl}</pageList>${nl}`
+      : '') +
     `</ncx>${nl}`
   )
 }

@@ -3,7 +3,7 @@
 // TextDecoder; caller-supplied decode as the escape valve), then line-ending
 // and BOM cleanup. See docs/PLAN-text-ingestion.md §3.5.
 import { decodeText, decodeUtf16 } from '../../container'
-import { SpineError, ErrEmptyInput } from '../../errors'
+import { SpineError } from '../../errors'
 import { stripIllegalXml } from '../../write/escape'
 import type { WarningCode } from '../../types'
 
@@ -125,19 +125,19 @@ const hasContent = (text: string): boolean => /\S/.test(text)
 export function normalizeInput(input: TextInput, opts: DecodeOptions, warn: Warn): NormalizedPart[] {
   if (typeof input === 'string') {
     const text = normalizeText(input)
-    if (!hasContent(text)) throw ErrEmptyInput
+    if (!hasContent(text)) throw new SpineError('empty_input', 'empty input')
     return [{ name: '', text }]
   }
   if (isBytes(input)) {
-    if (input.byteLength === 0) throw ErrEmptyInput
+    if (input.byteLength === 0) throw new SpineError('empty_input', 'empty input')
     const text = normalizeText(decodeBytes(input, opts, 'input', warn))
-    if (!hasContent(text)) throw ErrEmptyInput
+    if (!hasContent(text)) throw new SpineError('empty_input', 'empty input')
     return [{ name: '', text }]
   }
   if (!Array.isArray(input)) {
     throw new SpineError('invalid_input', 'input must be a string, Uint8Array, or array of parts')
   }
-  if (input.length === 0) throw ErrEmptyInput
+  if (input.length === 0) throw new SpineError('empty_input', 'empty input')
   const parts: NormalizedPart[] = []
   for (let i = 0; i < input.length; i++) {
     const part = input[i]
@@ -161,6 +161,6 @@ export function normalizeInput(input: TextInput, opts: DecodeOptions, warn: Warn
     }
     parts.push({ name: part.name, text: normalizeText(text) })
   }
-  if (!parts.some((p) => hasContent(p.text))) throw ErrEmptyInput
+  if (!parts.some((p) => hasContent(p.text))) throw new SpineError('empty_input', 'empty input')
   return parts
 }

@@ -121,11 +121,12 @@ for (const ch of book.iterChapters()) {
 }
 ```
 
-### Chunks (fixed-size text windows)
+### Chunks (for search and retrieval)
 
 ```ts
 const chunks = book.chunks({ mode: 'size', maxChars: 2000 })
-// each chunk: stable id, text, spineIndex, block range, anchors
+// up to 2,000 characters each, with an id unique across books, and start/end
+// positions to get back to the content: book.blocksInRange(chunk.start, chunk.end)
 ```
 
 ### Reader rendering

@@ -38,7 +38,7 @@ export function summarize(book: Book) {
     warnings: book.warnings.map((w) => w.code),
     spineLength: book.spine.length,
     toc: flattenToc(book.toc).map((t) => ({ depth: t.depth, label: t.label, href: t.href })),
-    chunkCount: book.chunks({ mode: 'paragraph', maxChars: 4000 }).length,
+    chunkCount: book.chunks().length,
     fullTextSha1: sha1(sectionTexts.join('\n\n')),
     sections,
   }

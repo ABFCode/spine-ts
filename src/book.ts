@@ -1,15 +1,9 @@
 // Port of book.go + content.go + parse.go orchestration, including fallback recovery.
 import { Archive, parseContainer, findOpfs } from './container'
 import { parseOpf, resolveCover, emptyMetadata, type OpfData } from './opf'
-import { resolveTocPath, parseToc, assignTocIds } from './toc'
-import {
-  chunkBlocks,
-  resolveTocAnchors,
-  blockToText,
-  resolveTextOptions,
-  DEFAULT_TEXT_OPTIONS,
-} from './chunk'
-import { iterChaptersOf, blocksInRangeOf } from './chapters'
+import { resolveTocPath, parseToc, assignTocIds, resolveTocHrefs } from './toc'
+import { blockToText, chunkBook } from './chunk'
+import { iterChaptersOf, blocksInRangeOf, spineIndexByHref } from './chapters'
 import { parseXhtmlBlocks } from './xhtml'
 import { findUnknownEntities } from './entities'
 import {
@@ -27,7 +21,7 @@ import {
   fallbackSpineFromManifest,
   scanXhtmlForFallbacks,
 } from './fallback'
-import { ErrMalformedOPF, ErrNoRootfile, ErrNoSpine, SpineError } from './errors'
+import { SpineError } from './errors'
 import { ENCRYPTION_PATH, nonFontEncrypted, parseEncryption } from './encryption'
 import type {
   AnchorRef,
@@ -46,17 +40,23 @@ import type {
   WarningCode,
 } from './types'
 
+/** What `parse` may do about a damaged book. */
 export interface FallbackPolicy {
+  /** container.xml is missing, broken, or names a missing OPF: scan for one. */
   scanArchive: boolean
+  /** No usable reading order: use the HTML documents in path order. */
   inferSpine: boolean
+  /** No contents list: derive one from headings. */
   generateTOC: boolean
+  /** No title or cover: take them from the first document. */
   generateMetadata: boolean
 }
 
-export interface Config {
-  chunking: ChunkingOptions
+export interface ParseOptions {
+  /** Use this OPF instead of the one container.xml names. */
   rootfilePath?: string
-  fallbacks: FallbackPolicy
+  /** All on by default. */
+  fallbacks?: Partial<FallbackPolicy>
   /** Populate `block.attrs` (class/lang/dir/style) from content elements. */
   blockAttributes?: boolean
   /**
@@ -70,18 +70,6 @@ export interface Config {
   maxInflatedBytes?: number
 }
 
-const DEFAULT_FALLBACKS: FallbackPolicy = {
-  scanArchive: true,
-  inferSpine: true,
-  generateTOC: true,
-  generateMetadata: true,
-}
-
-const DEFAULT_CONFIG: Config = {
-  chunking: { mode: 'paragraph', maxChars: 4000 },
-  fallbacks: DEFAULT_FALLBACKS,
-}
-
 export class Book {
   metadata: Metadata = emptyMetadata()
   toc: TOCItem[] = []
@@ -92,7 +80,6 @@ export class Book {
   /** Reading direction ('rtl' for e.g. manga/Arabic books). */
   pageProgression: 'ltr' | 'rtl' | 'default' = 'default'
   warnings: Warning[] = []
-  anchors = new Map<string, AnchorRef>()
   rootfilePath = ''
   basePath = ''
   /** The identifier the package declares as its own ('' when it names none);
@@ -104,18 +91,19 @@ export class Book {
   packagePrefix = ''
   packageLanguage = ''
   packageDir: 'ltr' | 'rtl' | 'auto' | '' = ''
-  private anchorsById = new Map<string, AnchorRef>()
-  private anchorsResolved = false
   private archive: Archive
-  private cfg: Config
+  private blockAttributes: boolean
+  private spineIndex?: Map<string, number>
+  /** Per document: element id → block index. */
+  private idCache = new Map<number, Map<string, number>>()
   private chunksCache = new Map<string, Chunk[]>()
   private blockCache = new Map<string, Block[]>()
 
   /** @internal Construct via `parse()` (or `textToBook()`) — this signature
    *  may change in a minor release (the planned Source seam). */
-  constructor(archive: Archive, cfg: Config) {
+  constructor(archive: Archive, opts: Pick<ParseOptions, 'blockAttributes'> = {}) {
     this.archive = archive
-    this.cfg = cfg
+    this.blockAttributes = opts.blockAttributes === true
   }
 
   warn(code: WarningCode, message: string, path = ''): void {
@@ -164,6 +152,7 @@ export class Book {
     const text = this.archive.text(clean)
     if (text === undefined) {
       this.warn('content', 'spine document not found', clean)
+      this.blockCache.set(clean, []) // warn once
       return []
     }
     const unknown = findUnknownEntities(text)
@@ -177,7 +166,7 @@ export class Book {
     }
     const blocks = parseXhtmlBlocks(text, {
       baseHref: clean,
-      blockAttributes: this.cfg.blockAttributes,
+      blockAttributes: this.blockAttributes,
     })
     this.blockCache.set(clean, blocks)
     return blocks
@@ -200,48 +189,16 @@ export class Book {
     return undefined
   }
 
-  chunks(opts?: ChunkingOptions): Chunk[] {
-    const chunkOpts = opts ?? this.cfg.chunking
-    const textOpts = resolveTextOptions(chunkOpts.text)
-    // all text options, present and future
-    const cacheKey = `${chunkOpts.mode}:${chunkOpts.maxChars ?? 4000}:${JSON.stringify(textOpts)}`
-    const cached = this.chunksCache.get(cacheKey)
-    if (cached) return cached
-    const out: Chunk[] = []
-    const anchorMap = new Map<string, AnchorRef>()
-    const anchorById = new Map<string, AnchorRef>()
-    let chunkIndex = 0
-    for (let spineIndex = 0; spineIndex < this.spine.length; spineIndex++) {
-      const item = this.spine[spineIndex]
-      if (!item.href) {
-        this.warn('spine', 'missing href for spine item')
-        continue
-      }
-      const blocks = this.blocksByHref(item.href)
-      chunkIndex = chunkBlocks(
-        blocks,
-        item.href,
-        spineIndex,
-        chunkIndex,
-        chunkOpts,
-        textOpts,
-        anchorMap,
-        anchorById,
-        (c) => out.push(c),
-      )
+  /** The book's text in pieces, for search and retrieval (cached per options). */
+  chunks(opts: ChunkingOptions = {}): Chunk[] {
+    const cacheKey = `${opts.mode}:${opts.maxChars}:${JSON.stringify(opts.text ?? {})}`
+    let chunks = this.chunksCache.get(cacheKey)
+    if (!chunks) {
+      const identity = [this.uniqueIdentifier || this.metadata.identifiers[0]?.value, this.metadata.title].join('\n')
+      chunks = chunkBook({ identity, spine: this.spine, blocks: (i) => this.blocks(i) }, opts)
+      this.chunksCache.set(cacheKey, chunks)
     }
-    // Anchor maps and TOC targets bind to the FIRST chunk computation
-    // (deterministic), not the most recent one.
-    if (!this.anchorsResolved) {
-      this.anchors = anchorMap
-      this.anchorsById = anchorById
-      resolveTocAnchors(this.toc, anchorMap, anchorById)
-      resolveTocAnchors(this.landmarks, anchorMap, anchorById)
-      resolveTocAnchors(this.pageList, anchorMap, anchorById)
-      this.anchorsResolved = true
-    }
-    this.chunksCache.set(cacheKey, out)
-    return out
+    return chunks
   }
 
   /** All chapters, eagerly. See iterChapters for options. */
@@ -256,28 +213,57 @@ export class Book {
    */
   iterChapters(opts?: ChapterOptions): Generator<Chapter, void, undefined> {
     return iterChaptersOf(
-      { spine: this.spine, toc: this.toc, blocks: (i) => this.blocks(i) },
+      {
+        spine: this.spine,
+        toc: this.toc,
+        blocks: (i) => this.blocks(i),
+        resolveAnchor: (href) => this.resolveAnchor(href),
+      },
       opts,
     )
   }
 
+  private idsIn(spineIndex: number): Map<string, number> {
+    let ids = this.idCache.get(spineIndex)
+    if (!ids) {
+      ids = new Map()
+      const blocks = this.blocks(spineIndex)
+      for (let i = 0; i < blocks.length; i++) {
+        for (const id of blocks[i].anchors ?? []) if (!ids.has(id)) ids.set(id, i)
+      }
+      this.idCache.set(spineIndex, ids)
+    }
+    return ids
+  }
+
   /**
-   * Resolve `path#id`, `#id`, or a bare `id` to its location. Computes the
-   * default chunking on first use if chunks() has not been called yet.
+   * Where an internal href leads: `path#id`, `path`, or an `#id` anywhere in
+   * the book. An id the document does not have resolves to the document's
+   * start, as in a browser, and leaves `id` unset on the result. Undefined
+   * when no document in the reading order matches.
    */
   resolveAnchor(href: string): AnchorRef | undefined {
-    if (!this.anchorsResolved) this.chunks()
-    if (href.includes('#')) {
-      const [path, frag] = splitHrefAnchor(href)
-      const id = decodeFragment(frag)
-      return (
-        this.anchors.get(href) ??
-        this.anchors.get(anchorKey(path, id)) ??
-        this.anchorsById.get(frag) ??
-        this.anchorsById.get(id)
-      )
+    const [path, fragment] = splitHrefAnchor(href)
+    // hrefs escape an id, `id` attributes do not; some books escape both
+    const candidates = fragment === '' ? [] : [fragment, decodeFragment(fragment)]
+    const locate = (spineIndex: number): AnchorRef | undefined => {
+      for (const id of candidates) {
+        const blockIndex = this.idsIn(spineIndex).get(id)
+        if (blockIndex !== undefined) return { href: this.spine[spineIndex].href, spineIndex, blockIndex, id }
+      }
+      return undefined
     }
-    return this.anchors.get(href) ?? this.anchorsById.get(href)
+    if (path === '') {
+      for (let i = 0; candidates.length > 0 && i < this.spine.length; i++) {
+        const found = locate(i)
+        if (found) return found
+      }
+      return undefined
+    }
+    this.spineIndex ??= spineIndexByHref(this.spine)
+    const spineIndex = this.spineIndex.get(posixClean(path.replace(/^\//, '')))
+    if (spineIndex === undefined) return undefined
+    return locate(spineIndex) ?? { href: this.spine[spineIndex].href, spineIndex, blockIndex: 0 }
   }
 
   /** Port of deriveTOCFromHeadings — build a TOC from heading blocks. */
@@ -289,7 +275,7 @@ export class Book {
       const blocks = this.blocksByHref(item.href)
       for (const block of blocks) {
         if (block.kind !== 'heading') continue
-        let label = blockToText(block, DEFAULT_TEXT_OPTIONS)
+        let label = blockToText(block)
         if (!label) label = 'Untitled'
         let level = block.level ?? 0
         if (level <= 0) level = 1
@@ -359,41 +345,37 @@ function checkEncryption(archive: Archive, book: Book): void {
   )
 }
 
-function mergeConfig(opts?: Partial<Config>): Config {
-  return {
-    chunking: opts?.chunking ?? DEFAULT_CONFIG.chunking,
-    rootfilePath: opts?.rootfilePath,
-    fallbacks: { ...DEFAULT_FALLBACKS, ...opts?.fallbacks },
-    blockAttributes: opts?.blockAttributes === true,
-    maxInflatedBytes: opts?.maxInflatedBytes,
-  }
-}
-
 /** Port of parse.go's openWithConfig — parse an EPUB from bytes into a Book. */
-export function parse(bytes: Uint8Array, opts?: Partial<Config>): Book {
-  const cfg = mergeConfig(opts)
-  const archive = new Archive(bytes, cfg.maxInflatedBytes)
-  const book = new Book(archive, cfg)
+export function parse(bytes: Uint8Array, opts: ParseOptions = {}): Book {
+  const fallbacks: FallbackPolicy = {
+    scanArchive: true,
+    inferSpine: true,
+    generateTOC: true,
+    generateMetadata: true,
+    ...opts.fallbacks,
+  }
+  const archive = new Archive(bytes, opts.maxInflatedBytes)
+  const book = new Book(archive, opts)
 
   let rootfiles: string[] = []
   try {
     rootfiles = parseContainer(archive, (c, m, p) => book.warn(c, m, p))
   } catch (e) {
     book.warn('container', String(e), 'META-INF/container.xml')
-    if (cfg.fallbacks.scanArchive) rootfiles = findOpfs(archive)
+    if (fallbacks.scanArchive) rootfiles = findOpfs(archive)
     else throw e
   }
 
   // A container can name an OPF that is not there (a wrong case or slash).
-  if (!cfg.rootfilePath && cfg.fallbacks.scanArchive && !rootfiles.some((p) => archive.has(p))) {
+  if (!opts.rootfilePath && fallbacks.scanArchive && !rootfiles.some((p) => archive.has(p))) {
     for (const p of rootfiles) book.warn('container', `rootfile not found: ${p}; scanning archive`, p)
     rootfiles = findOpfs(archive)
   }
-  if (cfg.rootfilePath && !archive.has(cfg.rootfilePath)) {
-    throw new SpineError('no_rootfile', `rootfilePath is not in the archive: ${cfg.rootfilePath}`)
+  if (opts.rootfilePath && !archive.has(opts.rootfilePath)) {
+    throw new SpineError('no_rootfile', `rootfilePath is not in the archive: ${opts.rootfilePath}`)
   }
 
-  let rootfilePath = cfg.rootfilePath || ''
+  let rootfilePath = opts.rootfilePath || ''
   let opf: OpfData | null = null
   if (!rootfilePath && rootfiles.length > 0) {
     if (rootfiles.length > 1) {
@@ -408,19 +390,19 @@ export function parse(bytes: Uint8Array, opts?: Partial<Config>): Book {
   if (rootfilePath && !opf) {
     const text = archive.text(rootfilePath)
     opf = text === undefined ? null : parseOpf(text, (c, m) => book.warn(c, m, rootfilePath))
-    if (text !== undefined && !opf) book.warn('opf', ErrMalformedOPF.message, rootfilePath)
+    if (text !== undefined && !opf) book.warn('opf', 'malformed opf', rootfilePath)
   }
 
   // No rootfile at all: scan-archive fallback.
   if (!rootfilePath && rootfiles.length === 0) {
-    if (!cfg.fallbacks.scanArchive) throw ErrNoRootfile
+    if (!fallbacks.scanArchive) throw new SpineError('no_rootfile', 'no rootfile found')
     book.warn('container', 'no rootfile found; scanning archive', '')
     book.manifest = fallbackManifestFromArchive(archive)
-    if (cfg.fallbacks.inferSpine) book.spine = fallbackSpineFromManifest(book.manifest)
-    if (book.spine.length === 0) throw ErrNoSpine
+    if (fallbacks.inferSpine) book.spine = fallbackSpineFromManifest(book.manifest)
+    if (book.spine.length === 0) throw new SpineError('no_spine', 'no spine content found')
     checkEncryption(archive, book)
-    if (cfg.fallbacks.generateMetadata) book.fillMissingMetadata()
-    if (cfg.fallbacks.generateTOC) book.toc = book.deriveTocFromHeadings()
+    if (fallbacks.generateMetadata) book.fillMissingMetadata()
+    if (fallbacks.generateTOC) book.toc = book.deriveTocFromHeadings()
     return book
   }
 
@@ -432,6 +414,7 @@ export function parse(bytes: Uint8Array, opts?: Partial<Config>): Book {
       spineToc: '',
       coverId: '',
       uniqueIdentifier: '',
+      guide: [],
       version: '',
       packagePrefix: '',
       packageLanguage: '',
@@ -460,20 +443,22 @@ export function parse(bytes: Uint8Array, opts?: Partial<Config>): Book {
     if (!s.href && s.idRef) s.href = book.manifest.get(s.idRef)?.path ?? ''
   }
 
-  if (book.manifest.size === 0 && cfg.fallbacks.scanArchive) {
+  if (book.manifest.size === 0 && fallbacks.scanArchive) {
     book.manifest = fallbackManifestFromArchive(archive)
   }
-  if (!book.spine.some((s) => s.href) && cfg.fallbacks.inferSpine) {
+  if (!book.spine.some((s) => s.href) && fallbacks.inferSpine) {
     book.spine = fallbackSpineFromManifest(book.manifest)
-    if (book.spine.length === 0) throw ErrNoSpine
+    if (book.spine.length === 0) throw new SpineError('no_spine', 'no spine content found')
     book.warn('spine', 'no usable reading order; using HTML files in path order', rootfilePath)
   }
 
   checkEncryption(archive, book)
 
+  for (const link of book.metadata.links) link.href = resolvePath(book.basePath, link.href)
+
   const cover = resolveCover(book.manifest, opf.coverId)
   if (cover) book.metadata.coverHref = cover
-  if (cfg.fallbacks.generateMetadata) book.fillMissingMetadata()
+  if (fallbacks.generateMetadata) book.fillMissingMetadata()
 
   const tocPath = resolveTocPath(book.manifest, opf.spineToc)
   if (tocPath) {
@@ -486,20 +471,25 @@ export function parse(bytes: Uint8Array, opts?: Partial<Config>): Book {
       book.warn('toc', String(e), tocPath)
     }
   }
-  // An NCX holds no landmarks or page list; the EPUB3 nav beside it may, and
-  // also stands in for an NCX that is missing or empty.
+  // An NCX holds no landmarks; the EPUB3 nav beside it may, and also stands in
+  // for an NCX that is missing or empty. EPUB2's own landmarks are its guide.
   const navPath = [...book.manifest.values()].find((i) => i.properties.includes('nav'))?.path
   if (navPath && navPath !== tocPath) {
     try {
       const nav = parseToc(archive, navPath, (c, m, p) => book.warn(c, m, p))
       if (book.toc.length === 0) book.toc = nav.toc
       book.landmarks = nav.landmarks
-      book.pageList = nav.pageList
+      if (nav.pageList.length > 0) book.pageList = nav.pageList
     } catch (e) {
       book.warn('toc', String(e), navPath)
     }
   }
-  if (book.toc.length === 0 && cfg.fallbacks.generateTOC) {
+  if (book.landmarks.length === 0 && opf.guide.length > 0) {
+    assignTocIds(opf.guide, [])
+    resolveTocHrefs(opf.guide, rootfilePath)
+    book.landmarks = opf.guide
+  }
+  if (book.toc.length === 0 && fallbacks.generateTOC) {
     book.toc = book.deriveTocFromHeadings()
   }
 

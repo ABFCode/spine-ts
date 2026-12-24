@@ -167,6 +167,7 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
       properties: item?.properties.filter((p) => p !== 'cover-image' && p !== 'nav') ?? [],
       fallbackHref: relationshipHref(item?.fallbackId),
       mediaOverlayHref: relationshipHref(item?.mediaOverlayId),
+      refinements: item?.refinements,
     })
     return true
   }
@@ -174,6 +175,13 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
   let coverHref: string | undefined
   for (const item of book.manifest.values()) {
     if (!item.path || packaged.has(item.path)) continue
+    if (isExternalHref(item.path)) {
+      if (!includeResources || !item.mediaType) continue
+      packaged.add(item.path)
+      const { path: href, mediaType, properties, refinements } = item
+      resources.push({ href, mediaType, properties, refinements, fallbackHref: relationshipHref(item.fallbackId) })
+      continue
+    }
     if (item.properties.includes('nav')) {
       // The nav is regenerated in place, so links to it keep working.
       if (isArchivePath(item.path) && /\.x?html?$/i.test(item.path)) navHref ??= item.path
@@ -222,6 +230,7 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
       spineProperties: item.properties,
       fallbackHref: relationshipHref(manifestItem?.fallbackId),
       mediaOverlayHref: relationshipHref(manifestItem?.mediaOverlayId),
+      refinements: manifestItem?.refinements,
       linear: item.linear,
       excludeFromToc: true, // the real TOC is supplied explicitly below
     }
@@ -307,7 +316,7 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
       inlineStyles: documentMetadata.inlineStyles,
       manifestProperties: preserveDocument
         ? [...new Set([...(properties ?? []), ...declared])]
-        : properties?.filter((property) => !unmodeledProperties.has(property)),
+        : properties?.filter((property) => !unmodeledProperties.has(property) && property !== 'remote-resources'),
     }
   })
   // Only now is the set of packaged files complete.
@@ -317,6 +326,11 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
     item.mediaOverlayHref = relationship(item.mediaOverlayHref, 'media overlay', from)
   }
 
+  const links = meta.links.flatMap(({ rel, href, mediaType, properties }) => {
+    if (rel && isExternalHref(href)) return [{ rel, href, mediaType: mediaType || undefined, properties }]
+    report('metadata', `metadata link "${rel}" to ${href} is a file inside the book; dropped`, href)
+    return []
+  })
   // A contents list with no working entry is invalid, and useless to a reader.
   const works = (entry: TocEntrySpec): boolean =>
     packaged.has(entry.href.split(/[?#]/u)[0]) || (entry.children ?? []).some(works)
@@ -335,7 +349,11 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
       publisher: meta.publisher || undefined,
       publishers: meta.publishers.length > 0 ? meta.publishers.map(metaValue) : undefined,
       date: meta.pubDate || undefined,
-      dates: meta.dates.length > 0 ? meta.dates.map(metaValue) : undefined,
+      // entry 0 of a refined array speaks for the simple field
+      dates:
+        meta.dates.length > 0
+          ? [...meta.dates].sort((a, b) => Number(b.value === meta.pubDate) - Number(a.value === meta.pubDate)).map(metaValue)
+          : undefined,
       modified: meta.modified || undefined,
       description: meta.descriptions[0]?.value,
       descriptions: meta.descriptions.length > 0 ? meta.descriptions.map(metaValue) : undefined,
@@ -348,6 +366,11 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
         type: c.type || undefined,
         position: c.position || undefined,
       })),
+      dublinCore:
+        Object.keys(meta.dublinCore).length > 0
+          ? Object.fromEntries(Object.entries(meta.dublinCore).map(([name, entries]) => [name, entries.map(metaValue)]))
+          : undefined,
+      links: links.length > 0 ? links : undefined,
       pageProgression: book.pageProgression === 'default' ? undefined : book.pageProgression,
       properties: Object.keys(meta.properties).length > 0
         ? Object.fromEntries(Object.entries(meta.properties).map(([key, list]) => [key, [...list]]))

@@ -8,8 +8,9 @@
 // - 'spine': one chapter per spine document.
 import { blocksToText, blockToText, resolveTextOptions } from './chunk'
 import { flattenToc } from './toc'
-import { decodeFragment, isExternalHref, posixClean, posixExt, splitHrefAnchor } from './util'
+import { isExternalHref, posixClean, posixExt, splitHrefAnchor } from './util'
 import type {
+  AnchorRef,
   Block,
   Chapter,
   ChapterOptions,
@@ -24,6 +25,7 @@ export interface ChapterSource {
   spine: SpineItem[]
   toc: TOCItem[]
   blocks(spineIndex: number): Block[]
+  resolveAnchor(href: string): AnchorRef | undefined
 }
 
 function cleanBase(href: string): string {
@@ -79,7 +81,7 @@ function pickTitle(
   return title || fallback
 }
 
-function spineIndexByHref(spine: SpineItem[]): Map<string, number> {
+export function spineIndexByHref(spine: SpineItem[]): Map<string, number> {
   const map = new Map<string, number>()
   spine.forEach((item, i) => {
     const key = cleanBase(item.href)
@@ -125,33 +127,13 @@ export function blocksInRangeOf(
 
 function tocCutPoints(src: ChapterSource, maxDepth: number): CutPoint[] {
   if (src.toc.length === 0) return []
-  const byHref = spineIndexByHref(src.spine)
-
-  // id -> blockIndex maps, built lazily per spine item.
-  const anchorCache = new Map<number, Map<string, number>>()
-  const anchorBlock = (si: number, id: string): number | undefined => {
-    let map = anchorCache.get(si)
-    if (!map) {
-      map = new Map<string, number>()
-      src.blocks(si).forEach((b, bi) => {
-        for (const a of b.anchors ?? []) {
-          if (!map!.has(a)) map!.set(a, bi)
-        }
-      })
-      anchorCache.set(si, map)
-    }
-    return map.get(id)
-  }
-
   const points = new Map<string, CutPoint>()
   for (const item of flattenToc(src.toc)) {
     if (item.depth >= maxDepth) continue
-    const base = cleanBase(item.href)
-    if (!base) continue
-    const si = byHref.get(base)
-    if (si === undefined) continue
-    const frag = splitHrefAnchor(item.href)[1]
-    const bi = frag ? anchorBlock(si, frag) ?? anchorBlock(si, decodeFragment(frag)) ?? 0 : 0
+    if (!item.href) continue
+    const at = src.resolveAnchor(item.href)
+    if (!at) continue
+    const { spineIndex: si, blockIndex: bi } = at
     const key = `${si}:${bi}`
     const existing = points.get(key)
     // Duplicate targets keep the SHALLOWEST entry: when a deep subsection

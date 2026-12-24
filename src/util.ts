@@ -117,9 +117,18 @@ export function anchorKey(href: string, id: string): string {
 // chance; at 53 bits it is negligible. Parts are NUL-joined so ('ab','c')
 // and ('a','bc') hash differently.
 export function stableId(...parts: string[]): string {
+  return 'id_' + hash53(parts.join(String.fromCharCode(0)), 0)
+}
+
+/** An id that must stay unique across many books: 106 bits, not 53. */
+export function globalId(...parts: string[]): string {
   const str = parts.join(String.fromCharCode(0))
-  let h1 = 0xdeadbeef
-  let h2 = 0x41c6ce57
+  return hash53(str, 0) + hash53(str, 1)
+}
+
+function hash53(str: string, seed: number): string {
+  let h1 = 0xdeadbeef ^ seed
+  let h2 = 0x41c6ce57 ^ seed
   for (let i = 0; i < str.length; i++) {
     const ch = str.charCodeAt(i)
     h1 = Math.imul(h1 ^ ch, 2654435761)
@@ -130,7 +139,7 @@ export function stableId(...parts: string[]): string {
   h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507)
   h2 ^= Math.imul(h1 ^ (h1 >>> 13), 3266489909)
   const n = 4294967296 * (2097151 & h2) + (h1 >>> 0)
-  return 'id_' + n.toString(16).padStart(14, '0')
+  return n.toString(16).padStart(14, '0')
 }
 
 const EXT_TYPES: Record<string, string> = {

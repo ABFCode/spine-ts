@@ -18,6 +18,8 @@ export type {
   WritePerson,
   WriteIdentifier,
   WriteCollection,
+  WriteLink,
+  DublinCoreElement,
   ChapterSpec,
   ChapterContent,
   InlineStyleSpec,

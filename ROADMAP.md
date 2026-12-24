@@ -181,8 +181,15 @@ preview ergonomics continue after this release.
       and page lists survive.
 - [x] Inflation cap enforced while inflating; returned bytes owned by the caller.
 
-Known to be dropped when rewriting: media-overlay durations, remote manifest
-items, `dc:source`/`type`/`relation`/`coverage`/`format`, and EPUB2 date events.
+## Milestone 12 — API cleanup and complete rewriting (0.17.0) — DONE
+
+- [x] Chunks share chapter coordinates, have ids unique across books, and hold
+      `maxChars` as a true limit in characters.
+- [x] Links resolve on their own, without chunking the book first.
+- [x] Every option optional; error codes and exports that could not be relied on
+      removed.
+- [x] Rewriting keeps the rest of Dublin Core, package links, read-aloud timings,
+      remote media, EPUB2 guides, page lists, and dates, and nested lists.
 
 ## Next (unscheduled, demand-driven)
 

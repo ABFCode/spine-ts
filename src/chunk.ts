@@ -1,18 +1,21 @@
-// Chunk generation, block→text extraction, and anchor-map building.
-import { anchorKey, decodeFragment, isExternalHref, stableId, trimTrailing, collapseSpacesAroundNewlines } from './util'
+// Block→text extraction and chunk generation.
+import { SpineError } from './errors'
+import { globalId, trimTrailing, collapseSpacesAroundNewlines } from './util'
 import type {
-  AnchorRef,
   Block,
+  ChapterPosition,
   ChunkingOptions,
   Chunk,
   Inline,
   Figure,
+  SpineItem,
   Table,
   TextOptions,
-  TOCItem,
 } from './types'
 
-export const DEFAULT_TEXT_OPTIONS: TextOptions = {
+export type ResolvedTextOptions = Required<TextOptions>
+
+export const DEFAULT_TEXT_OPTIONS: ResolvedTextOptions = {
   preserveLineBreaks: true,
   includeHeadings: true,
   headingMarkers: false,
@@ -22,17 +25,13 @@ export const DEFAULT_TEXT_OPTIONS: TextOptions = {
 }
 
 /** Fill unset text-option fields with the defaults. */
-export function resolveTextOptions(overrides?: Partial<TextOptions>): TextOptions {
-  return { ...DEFAULT_TEXT_OPTIONS, ...overrides }
+export function resolveTextOptions(options: TextOptions = {}): ResolvedTextOptions {
+  const set = Object.entries(options).filter(([, value]) => value !== undefined)
+  return { ...DEFAULT_TEXT_OPTIONS, ...Object.fromEntries(set) }
 }
 
-const encoder = new TextEncoder()
-const byteLen = (s: string): number => encoder.encode(s).length
-
-function inlineToText(inline: Inline, opts: TextOptions): string {
-  // `?? '[image]'`: a stale full-TextOptions object from an untyped (JS)
-  // caller predates the field — never concatenate the string "undefined".
-  if (inline.kind === 'image') return inline.alt ? inline.alt : (opts.imagePlaceholder ?? '[image]')
+function inlineToText(inline: Inline, opts: ResolvedTextOptions): string {
+  if (inline.kind === 'image') return inline.alt || opts.imagePlaceholder
   if (inline.text === '\n' && !opts.preserveLineBreaks) return ' '
   return inline.text ?? ''
 }
@@ -40,18 +39,18 @@ function inlineToText(inline: Inline, opts: TextOptions): string {
 // Inline texts carry their own separator spaces (since 0.1.1), so runs are
 // concatenated directly — injecting spaces would corrupt fused runs like
 // `(<i>sic</i>)`. Only the '\n'→' ' conversion for <br> can double a space.
-function joinInlines(inlines: Inline[], opts: TextOptions, prefix = ''): string {
+function joinInlines(inlines: Inline[], opts: ResolvedTextOptions, prefix = ''): string {
   let s = prefix
   for (const inline of inlines) s += inlineToText(inline, opts)
   s = opts.preserveLineBreaks ? collapseSpacesAroundNewlines(s) : s.replace(/ {2,}/g, ' ')
   return s.trim()
 }
 
-function inlinesToText(inlines: Inline[], opts: TextOptions): string {
+function inlinesToText(inlines: Inline[], opts: ResolvedTextOptions): string {
   return joinInlines(inlines, opts)
 }
 
-function cellToText(cell: { inlines: Inline[]; tables?: Table[] }, opts: TextOptions): string {
+function cellToText(cell: { inlines: Inline[]; tables?: Table[] }, opts: ResolvedTextOptions): string {
   let s = inlinesToText(cell.inlines, opts)
   for (const nested of cell.tables ?? []) {
     const t = tableToText(nested, opts)
@@ -60,30 +59,32 @@ function cellToText(cell: { inlines: Inline[]; tables?: Table[] }, opts: TextOpt
   return s
 }
 
-function tableToText(table: Table, opts: TextOptions): string {
+function tableToText(table: Table, opts: ResolvedTextOptions): string {
   const rows = table.rows.map((row) => row.cells.map((c) => cellToText(c, opts)).join('\t'))
   return rows.join('\n').trim()
 }
 
-function figureToText(fig: Figure, opts: TextOptions): string {
+function figureToText(fig: Figure, opts: ResolvedTextOptions): string {
   const caption = inlinesToText(fig.caption, opts)
   if (caption) return caption
   return fig.images.map((img) => inlineToText(img, opts)).join(' ').trim()
 }
 
 /** Concatenate the text of all blocks, blank-line separated. */
-export function blocksToText(blocks: Block[], opts: TextOptions = DEFAULT_TEXT_OPTIONS): string {
-  let s = ''
-  for (const block of blocks) {
-    const text = blockToText(block, opts)
-    if (text === '') continue
-    s = s === '' ? text : s + '\n\n' + text
-  }
-  return s
+export function blocksToText(blocks: Block[], options?: TextOptions): string {
+  const opts = resolveTextOptions(options)
+  return blocks
+    .map((block) => extract(block, opts))
+    .filter((text) => text !== '')
+    .join(SEPARATOR)
 }
 
 /** Extract a block's plain text. */
-export function blockToText(block: Block, opts: TextOptions = DEFAULT_TEXT_OPTIONS): string {
+export function blockToText(block: Block, options?: TextOptions): string {
+  return extract(block, resolveTextOptions(options))
+}
+
+function extract(block: Block, opts: ResolvedTextOptions): string {
   if (block.table) {
     const caption = inlinesToText(block.inlines ?? [], opts)
     const rows = tableToText(block.table, opts)
@@ -110,126 +111,115 @@ export function blockToText(block: Block, opts: TextOptions = DEFAULT_TEXT_OPTIO
   return joinInlines(inlines, opts, prefix)
 }
 
-/** Port of chunkBlocks. Emits chunks; returns the next chunkIndex. */
-export function chunkBlocks(
-  blocks: Block[],
-  href: string,
-  spineIndex: number,
-  chunkStart: number,
-  opts: ChunkingOptions,
-  textOpts: TextOptions,
-  anchorMap: Map<string, AnchorRef>,
-  anchorByID: Map<string, AnchorRef>,
-  emit: (c: Chunk) => void,
-): number {
-  let current: Chunk | null = null
-  let chunkIndex = chunkStart
-  let textLen = 0
-  let offset = 0
-
-  const flush = () => {
-    if (!current) return
-    current.text = current.text.trim()
-    emit(current)
-    offset += textLen
-    current = null
-    textLen = 0
+/** Where to cut `text[from..]` so the piece is at most `max` long: after the
+ *  last sentence, else the last space, in its second half; else mid-word, but
+ *  never inside a surrogate pair. */
+function cutPoint(text: string, from: number, max: number): number {
+  const limit = from + max
+  const half = from + Math.ceil(max / 2)
+  let space = -1
+  for (let i = limit; i > half; i--) {
+    if ('。！？'.includes(text[i - 1])) return i
+    if (!/\s/.test(text[i])) continue
+    if (text[i] === '\n' || /[.!?…]["'”’)\]]?$/.test(text.slice(Math.max(from, i - 2), i))) return i
+    if (space === -1) space = i
   }
+  if (space !== -1) return space
+  const splitsPair = /[\ud800-\udbff]/.test(text[limit - 1]) && /[\udc00-\udfff]/.test(text[limit])
+  return !splitsPair ? limit : max > 1 ? limit - 1 : limit + 1
+}
 
-  const startChunk = (blockIndex: number) => {
-    current = {
-      id: stableId(href, String(spineIndex), String(chunkIndex)),
-      text: '',
-      href,
-      spineIndex,
-      blockIndexFrom: blockIndex,
-      blockIndexTo: blockIndex,
-      startOffset: offset,
-      endOffset: offset,
-      anchors: [],
-      blocks: [],
-    }
-    chunkIndex++
-    textLen = 0
+function splitText(text: string, max: number): string[] {
+  const pieces: string[] = []
+  let from = 0
+  while (text.length - from > max) {
+    const to = cutPoint(text, from, max)
+    pieces.push(text.slice(from, to))
+    from = to
+    while (/\s/.test(text[from] ?? '')) from++
   }
+  if (from < text.length) pieces.push(text.slice(from))
+  return pieces
+}
 
-  const appendBlock = (block: Block, blockIndex: number, blockText: string) => {
-    if (!current) startChunk(blockIndex)
-    const c = current!
-    if (blockText !== '' && c.text !== '') {
-      c.text += '\n\n'
-      textLen += 2
+interface ChunkSource {
+  /** Tells this book's chunks from another's. */
+  identity: string
+  spine: SpineItem[]
+  blocks(spineIndex: number): Block[]
+}
+
+const SEPARATOR = '\n\n'
+
+export function chunkBook(src: ChunkSource, opts: ChunkingOptions = {}): Chunk[] {
+  const mode = opts.mode ?? 'paragraph'
+  const max = opts.maxChars ?? (mode === 'size' ? 4000 : Infinity)
+  if (!(max >= 1)) throw new SpineError('invalid_input', `maxChars must be at least 1, got ${max}`)
+  const textOpts = resolveTextOptions(opts.text)
+  const out: Chunk[] = []
+
+  src.spine.forEach(({ href }, spineIndex) => {
+    if (!href) return
+    const blocks = src.blocks(spineIndex)
+    const position = (blockIndex: number): ChapterPosition =>
+      blockIndex < blocks.length ? { spineIndex, blockIndex } : { spineIndex: spineIndex + 1, blockIndex: 0 }
+    const firstChunk = out.length
+    let from = 0 // first block of the chunk being filled
+    let filled = 0 // end of its last block with text
+    let text = ''
+    const emit = (to: number, body: string) => {
+      const index = out.length
+      out.push({
+        id: globalId(src.identity, String(spineIndex), href, String(from), String(index - firstChunk), body),
+        index,
+        text: body,
+        href,
+        start: position(from),
+        end: position(to),
+        anchors: blocks.slice(from, to).flatMap((b) => b.anchors ?? []),
+      })
     }
-    if (blockText !== '') {
-      c.text += blockText
-      textLen += byteLen(blockText)
+    const flush = () => {
+      if (text === '') return
+      emit(filled, text)
+      from = filled
+      text = ''
     }
-    c.blockIndexTo = blockIndex
-    c.endOffset = offset + textLen
-    c.blocks.push(block)
-    if (block.anchors && block.anchors.length > 0) {
-      c.anchors.push(...block.anchors)
-      for (const id of block.anchors) {
-        const ref: AnchorRef = {
-          spineIndex,
-          blockIndex,
-          chunkId: c.id,
-          offset: offset + textLen - byteLen(blockText),
-          href: href + '#' + id,
-        }
-        const key = anchorKey(href, id)
-        if (!anchorMap.has(key)) anchorMap.set(key, ref)
-        if (!anchorByID.has(id)) anchorByID.set(id, ref)
+
+    blocks.forEach((block, i) => {
+      const own = extract(block, textOpts)
+      // A block without text (an anchor, a dropped image) joins the next one.
+      if (own === '') return
+      if (mode === 'paragraph' || text.length + SEPARATOR.length + own.length > max) flush()
+      if (own.length > max) {
+        for (const piece of splitText(own, max)) emit(i + 1, piece)
+        from = i + 1
+      } else {
+        text = text === '' ? own : text + SEPARATOR + own
+        filled = i + 1
       }
-    }
-  }
-
-  blocks.forEach((block, i) => {
-    const text = blockToText(block, textOpts)
-    const blockLen = byteLen(text)
-    if (opts.mode === 'size') {
-      if (textLen > 0 && textLen + blockLen > (opts.maxChars ?? 4000)) flush()
-      appendBlock(block, i, text)
-    } else if (opts.mode === 'paragraph') {
-      appendBlock(block, i, text)
-      if (blockLen > 0) flush()
-    } else {
-      appendBlock(block, i, text)
+    })
+    flush()
+    // Trailing blocks without text belong to the last chunk.
+    const last = out[out.length - 1]
+    if (from < blocks.length && out.length > firstChunk) {
+      last.end = position(blocks.length)
+      last.anchors.push(...blocks.slice(from).flatMap((b) => b.anchors ?? []))
     }
   })
-  flush()
-  return chunkIndex
+  return out
 }
 
-function splitFragment(href: string): [string, string] {
-  const i = href.indexOf('#')
-  return i === -1 ? [href, ''] : [href.slice(0, i), href.slice(i + 1)]
-}
-
-/** Port of resolveTOCAnchors — fills TOCItem.target from the anchor maps. */
-export function resolveTocAnchors(
-  items: TOCItem[],
-  anchors: Map<string, AnchorRef>,
-  anchorsByID: Map<string, AnchorRef>,
-): void {
-  for (const item of items) {
-    if (item.href) {
-      const [base, frag] = splitFragment(item.href)
-      if (frag) {
-        if (isExternalHref(base)) {
-          // external, skip
-        } else {
-          const id = decodeFragment(frag)
-          const byKey = anchors.get(anchorKey(base, frag)) ?? anchors.get(anchorKey(base, id))
-          const byId = anchorsByID.get(frag) ?? anchorsByID.get(id)
-          if (byKey) {
-            item.target = { ...byKey, href: base + '#' + frag }
-          } else if (byId) {
-            item.target = { ...byId }
-          }
-        }
-      }
-    }
-    if (item.children.length > 0) resolveTocAnchors(item.children, anchors, anchorsByID)
+/** Index of the chunk that holds a position (a chapter's `start`, a resolved
+ *  anchor), else of the next one; -1 when there are no chunks. */
+export function chunkIndexAt(chunks: readonly Chunk[], at: ChapterPosition): number {
+  let low = 0
+  let high = chunks.length - 1
+  while (low < high) {
+    const mid = (low + high) >> 1
+    const { end } = chunks[mid]
+    if (end.spineIndex > at.spineIndex || (end.spineIndex === at.spineIndex && end.blockIndex > at.blockIndex)) high = mid
+    else low = mid + 1
   }
+  return high
 }

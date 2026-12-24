@@ -30,7 +30,7 @@ describe('API docs cover the public surface', () => {
   const api = readFileSync(resolve('docs/API.md'), 'utf8')
   // Floors, so a new declaration format this regex cannot read fails here
   // instead of silently checking nothing. Lower one only when removing exports.
-  it.each([['index', 62], ['write', 29], ['text', 13]] as const)('every %s export is named in docs/API.md', (entry, floor) => {
+  it.each([['index', 57], ['write', 31], ['text', 13]] as const)('every %s export is named in docs/API.md', (entry, floor) => {
     const names = publicNames(golden(entry))
     expect(names.length, `only ${names.length} ${entry} exports recognized`).toBeGreaterThanOrEqual(floor)
     const missing = names.filter((n) => !api.includes(n))
