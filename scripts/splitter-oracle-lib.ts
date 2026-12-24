@@ -37,17 +37,19 @@ export function titlesMatch(a: string, b: string): boolean {
 }
 
 const CJK_DIGIT: Record<string, number> = {
-  '零': 0, '〇': 0, '一': 1, '二': 2, '两': 2, '三': 3, '四': 4,
+  '零': 0, '〇': 0, '○': 0, '一': 1, '二': 2, '两': 2, '三': 3, '四': 4,
   '五': 5, '六': 6, '七': 7, '八': 8, '九': 9,
 }
 const CJK_UNIT: Record<string, number> = { '十': 10, '百': 100, '千': 1000, '万': 10_000 }
 
 /** Extract an integer from 第十二回 / 第12章 / 第１２卷 headings. */
 export function cjkOrdinal(title: string): number | undefined {
-  const match = title.match(/^第([0-9０-９一二三四五六七八九十百千万零〇两]+)[章回节節卷部]/)
+  const match = title.match(/^第([0-9０-９一二三四五六七八九十百千万零〇○两]+)[章回节節卷部]/)
   if (!match) return undefined
   const token = match[1].replace(/[０-９]/g, (char) => String(char.charCodeAt(0) - 0xff10))
   if (/^\d+$/.test(token)) return Number(token)
+  // 一○三 is written like 103
+  if (![...token].some((char) => char in CJK_UNIT)) return Number([...token].map((char) => CJK_DIGIT[char] ?? char).join(''))
   let total = 0
   let digit = 0
   for (const char of token) {

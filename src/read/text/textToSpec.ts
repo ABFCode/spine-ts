@@ -30,9 +30,9 @@ export interface TextIngestOptions {
   chapters?: ChapterMode
   /** For 'blank-runs'. Default 4. */
   blankRunSize?: number
-  /** Extra heading rules. In 'heuristic' mode they run BEFORE the built-ins
-   *  (see BUILTIN_RULES); in 'headings' mode they run after md-heading and
-   *  are the only other rules. */
+  /** Extra heading rules. They run before the built-ins in 'heuristic' mode
+   *  (see BUILTIN_RULES) and before markdown headings, the only other rule, in
+   *  'headings' mode. */
   rules?: HeadingRule[]
   /** Strip Project Gutenberg / common boilerplate. Default false. */
   stripBoilerplate?: boolean
@@ -51,6 +51,9 @@ export interface TextIngestOptions {
 
 const KNOWN_MODES = new Set<string>(['heuristic', 'headings', 'blank-runs', 'per-part', 'none'])
 
+// instanceof fails for a RegExp from an iframe
+const isRegExp = (value: unknown): boolean => Object.prototype.toString.call(value) === '[object RegExp]'
+
 // Array.isArray does not narrow a readonly array out of a union
 const isChoices = (mode: ChapterMode): mode is readonly ChapterChoice[] => Array.isArray(mode)
 
@@ -64,7 +67,7 @@ function resolveMode(mode: ChapterMode | undefined): ChapterMode {
     }
     return mode
   }
-  if (isChoices(mode) || (typeof mode === 'object' && mode !== null && mode.match instanceof RegExp)) return mode
+  if (isChoices(mode) || (typeof mode === 'object' && mode !== null && isRegExp(mode.match))) return mode
   throw new SpineError('invalid_input', 'chapters mode must be a known string, { match: RegExp }, or a chapter list')
 }
 
@@ -86,7 +89,7 @@ export function headingsFor(
   warn: Warn,
 ): Heading[][] | undefined {
   const mode = resolveMode(opts.chapters)
-  if (isChoices(mode)) return headingsFromChoices(parts, mode)
+  if (isChoices(mode)) return headingsFromChoices(parts, mode, opts.rules)
   if (typeof mode === 'object') return findHeadings(parts, [{ name: 'custom', match: mode.match }], warn)
   // caller rules run first in every mode — one contract, no per-mode quirk
   if (mode === 'headings') return findHeadings(parts, [...(opts.rules ?? []), MD_HEADING_RULE], warn)
@@ -129,8 +132,7 @@ function segmentContent(seg: Segment, lineBreaks: LineBreaks): ChapterContent {
   if (!seg.title) {
     return lineBreaks === 'preserve' ? textToBlocks(seg.text, lineBreaks) : { text: seg.text }
   }
-  const level = Math.min(6, Math.max(1, Math.trunc(seg.level ?? 1) || 1))
-  const heading: Block = { kind: 'heading', level, inlines: [{ kind: 'text', text: seg.title }], anchors: [] }
+  const heading: Block = { kind: 'heading', level: seg.level ?? 1, inlines: [{ kind: 'text', text: seg.title }], anchors: [] }
   return [heading, ...textToBlocks(seg.text, lineBreaks)]
 }
 

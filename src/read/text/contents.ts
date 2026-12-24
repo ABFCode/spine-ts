@@ -5,14 +5,12 @@
 
 import { announcesChapter } from './rules'
 
-/** Words of a line, comparable across case, punctuation, and markup. */
+/** Words of a line, comparable across case, punctuation, and markup. "1.5" and
+ *  "1-1" are one word: they number another chapter than "1". Only the start of
+ *  an endless line is read, as normalizing it all can take minutes. */
 export function words(s: string): string[] {
-  return s
-    .toLowerCase()
-    .normalize('NFKC')
-    .replace(/['’]/g, '')
-    .split(/[^\p{L}\p{N}]+/u)
-    .filter(Boolean)
+  const text = s.slice(0, 500).toLowerCase().normalize('NFKC').replace(/['’]/g, '').replace(/○/g, '〇')
+  return text.match(/\p{N}+(?:[.–-]\p{N}+)+|[\p{L}\p{N}]+/gu) ?? []
 }
 
 export const isPrefix = (a: readonly string[], b: readonly string[]): boolean =>
@@ -21,12 +19,19 @@ export const isPrefix = (a: readonly string[], b: readonly string[]): boolean =>
 const CONTENTS_HEADING =
   /^(?:the |table of |list of )?(?:contents|chapters)\b.{0,12}$|^table(?: des mati[eè]res)?\.?$|^(?:[ií]ndice|tabla|inhalt(?:sverzeichnis)?|sommaire|目次|目录|目錄)(?!\p{L}).{0,12}$/iu
 
+/** Column headers and picture markers inside a list. */
+const NOT_AN_ENTRY = /^(?:pages?|pag|seite|p[aá]gina|chapters?|chapter page|illustrations?)$/
+
 /** How far a contents page may run, and into a book how far it may start. */
 const MAX_ENTRY_LINES = 3000
 const EARLY = 0.3
 const LONGEST_ENTRY = 160
 /** Of the listed titles, the share that must be found in the text. */
 const MIN_FOUND = 0.45
+/** Characters that no contents page has between two of its entries. */
+const CHAPTER_TEXT = 600
+/** Listed titles tried as the first chapter. */
+const FIRST_ENTRIES = 12
 /** Bounds on the search, far above any real book. */
 const MAX_STARTS = 20
 const MAX_COMPARISONS = 200_000
@@ -102,6 +107,11 @@ function headingAt(paragraphs: readonly Paragraph[], at: number, entry: readonly
   return first.length >= 2 && isPrefix(first, entry) && /^(?:\d+|[ivxlcdm]+)$/.test(first[first.length - 1]) ? 1 : 0
 }
 
+interface Entry {
+  line: number
+  words: string[]
+}
+
 interface Link {
   at: number
   entry: number
@@ -129,11 +139,41 @@ export function findContentsPage(lines: readonly string[]): ContentsPage | undef
   const heading = (at: number, entry: readonly string[]) =>
     ++comparisons > MAX_COMPARISONS ? 0 : headingAt(paragraphs, at, entry)
 
+  /** Is there a chapter's worth of text before the next listed title? In the
+   *  list itself, the next title is on the next line. */
+  const opensChapter = (from: number, entries: readonly Entry[]) => {
+    let text = 0
+    for (let at = from; at < paragraphs.length && comparisons <= MAX_COMPARISONS; at++) {
+      if (entries.some((e) => heading(at, e.words) > 0)) return false
+      text += paragraphs[at].text.length
+      if (text >= CHAPTER_TEXT) return true
+    }
+    return false
+  }
+
+  /** The list ends where the first chapter begins: at a listed title with a
+   *  chapter under it. */
+  const findBody = (entries: readonly Entry[]) => {
+    let body = lines.length
+    for (const entry of entries) {
+      for (const at of candidates(entry.words)) {
+        const { line } = paragraphs[at]
+        if (line >= body) break
+        const used = line > entry.line + 1 ? heading(at, entry.words) : 0
+        if (used === 0) continue
+        let under = paragraphs[at + used]
+        // a story's own first section: "I."
+        if (under && /^(?:\d{1,3}|[ivxlc]{1,7})$/.test(under.words.join(' '))) under = paragraphs[at + used + 1]
+        const prose = under && (under.end - under.line >= 3 || under.text.length > LONGEST_ENTRY)
+        if (prose || opensChapter(at + used, entries.filter((e) => e.line < line))) body = line
+      }
+    }
+    return body
+  }
+
   const readList = (start: number): ContentsPage | undefined => {
     if (comparisons > MAX_COMPARISONS) return undefined
-    const entries: { line: number; words: string[] }[] = []
-    // The list ends where the first chapter begins: at a listed title with
-    // prose under it.
+    const entries: Entry[] = []
     let body = lines.length
     let blanks = 0
     for (let i = start; i < Math.min(body, start + MAX_ENTRY_LINES); i++) {
@@ -145,19 +185,11 @@ export function findContentsPage(lines: readonly string[]): ContentsPage | undef
       blanks = 0
       if (text.length > LONGEST_ENTRY) break
       const entry = words(withoutPageNumber(lines[i]))
-      if (entry.length === 0) continue
+      if (entry.length === 0 || NOT_AN_ENTRY.test(entry.join(' '))) continue
       entries.push({ line: i, words: entry })
-      if (entries.length > 12) continue
-      for (const at of candidates(entry)) {
-        const { line } = paragraphs[at]
-        if (line >= body) break
-        const used = line > i + 1 ? heading(at, entry) : 0
-        let under = used > 0 ? paragraphs[at + used] : undefined
-        // a story's own first section: "I."
-        if (under && /^(?:\d{1,3}|[ivxlc]{1,7})$/.test(under.words.join(' '))) under = paragraphs[at + used + 1]
-        if (under && (under.end - under.line >= 3 || under.text.length > LONGEST_ENTRY)) body = line
-      }
+      if (entries.length === FIRST_ENTRIES) body = findBody(entries)
     }
+    if (entries.length < FIRST_ENTRIES) body = findBody(entries)
     const listed = entries.filter((e) => e.line < body)
 
     // The longest run of entries found in the order they are listed: titles
@@ -165,9 +197,14 @@ export function findContentsPage(lines: readonly string[]): ContentsPage | undef
     const best: Link[] = []
     listed.forEach((entry, e) => {
       if (comparisons > MAX_COMPARISONS) return
-      const found = candidates(entry.words).filter(
-        (at) => paragraphs[at].line >= body && heading(at, entry.words) > 0,
-      )
+      const all = candidates(entry.words)
+      let from = 0
+      for (let high = all.length; from < high; ) {
+        const mid = (from + high) >> 1
+        if (paragraphs[all[mid]].line < body) from = mid + 1
+        else high = mid
+      }
+      const found = all.slice(from, from + MAX_COMPARISONS - comparisons).filter((at) => heading(at, entry.words) > 0)
       for (const at of found.reverse()) {
         let low = 0
         let high = best.length
@@ -191,13 +228,18 @@ export function findContentsPage(lines: readonly string[]): ContentsPage | undef
       end: listed[last].line + 1,
       chapters: chain.map(({ at, entry }, i) => {
         // never into the next heading: "PART I" may be listed as "PART I. CHAPTER I"
-        const end = Math.min(at + headingAt(paragraphs, at, listed[entry].words), chain[i + 1]?.at ?? Infinity)
-        const used = paragraphs.slice(at, end)
-        return {
-          line: used[0].line,
-          end: used[used.length - 1].end,
-          title: used.map((p) => p.text).join(' '),
+        const stop = Math.min(at + headingAt(paragraphs, at, listed[entry].words), chain[i + 1]?.at ?? Infinity)
+        const used = paragraphs.slice(at, stop)
+        // the heading ends with the line that completes it; prose may be glued on
+        const line = used[0].line
+        let end = line
+        const title: string[] = []
+        for (let count = 0; end < used[used.length - 1].end && count < listed[entry].words.length; end++) {
+          if (lines[end].trim() === '') continue
+          title.push(lines[end].trim())
+          count += words(lines[end]).length
         }
+        return { line, end: end, title: title.join(' ') }
       }),
     }
   }

@@ -496,6 +496,32 @@ export function isArchivePath(href: string): boolean {
 
 export const XHTML_TYPE = 'application/xhtml+xml'
 
+/** Escapes that decode: whole, valid UTF-8 characters. Not the slash, which
+ *  readers keep escaped. */
+const ESCAPED = new RegExp(
+  '(?:' +
+    [
+      '%(?!2f)[0-7][0-9a-f]',
+      '%(?:c[2-9a-f]|d[0-9a-f])%[89ab][0-9a-f]',
+      '%(?:e0%[ab]|e[1-9abcef]%[89ab]|ed%[89])[0-9a-f]%[89ab][0-9a-f]',
+      '%(?:f0%[9ab]|f[1-3]%[89ab]|f4%8)[0-9a-f]%[89ab][0-9a-f]%[89ab][0-9a-f]',
+    ].join('|') +
+    ')+',
+  'gi',
+)
+
+/** The one file an href can open, however it is escaped. Readers differ in how
+ *  often they decode a name, so names that ever become equal are the same. */
+function openedPath(href: string): string {
+  let path = href
+  for (let i = 0; i < 5 && path.includes('%'); i++) {
+    const decoded = path.replace(ESCAPED, decodeURIComponent)
+    if (decoded === path) break
+    path = decoded
+  }
+  return path.replace(/%2f/g, '%2F')
+}
+
 export function resolveSpec(spec: EpubSpec): ResolvedSpec {
   if (!spec || typeof spec !== 'object') invalid('spec must be an object')
   if (!spec.metadata || !spec.metadata.title || spec.metadata.title.trim() === '') {
@@ -515,15 +541,25 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
   const validateArchivePath = (href: string, kind: string, allowMetaInf = false) => {
     if (isExternalHref(href)) invalid(`${kind} path must be inside the archive: ${href}`)
     if (!isArchivePath(href)) invalid(`${kind} path must be a clean archive path: ${href}`)
-    if (!allowMetaInf && href.toLowerCase().startsWith('meta-inf/')) {
+    if (!allowMetaInf && openedPath(href).toLowerCase().startsWith('meta-inf/')) {
       invalid(`${kind} path cannot use the reserved META-INF directory: ${href}`)
     }
-    if (writerEntries.has(href)) invalid(`${kind} path is owned by writeEpub: ${href}`)
+    if (/(?:^|\/)(?:\.|%2e){1,2}(?:\/|$)/i.test(href)) invalid(`${kind} path must be a clean archive path: ${href}`)
+    if (/%25[0-9a-f]{2}/i.test(href)) invalid(`${kind} path is escaped twice: ${href}`)
+    if (writerEntries.has(openedPath(href))) invalid(`${kind} path is owned by writeEpub: ${href}`)
+    // object keys to the zip library: a number would come before the mimetype
+    if (/^\d+$/.test(href) || href === '__proto__') invalid(`${kind} path needs a real file name: ${href}`)
   }
 
   // chapters: assign hrefs, flatten the tree into spine order
   const flat: ResolvedChapter[] = []
-  const seenHrefs = new Set<string>()
+  // by the file a reader opens: "a b.xhtml" and "a%20b.xhtml" are one
+  const seenPaths = new Set<string>()
+  const claimPath = (href: string) => {
+    const path = isExternalHref(href) ? href : openedPath(href)
+    if (seenPaths.has(path)) throw new SpineError('duplicate_href', `duplicate archive path: ${href}`)
+    seenPaths.add(path)
+  }
   let auto = 0
   const resolveChapter = (c: ChapterSpec): ResolvedChapter => {
     if (!c.title && c.title !== '') invalid('chapter.title is required')
@@ -541,10 +577,7 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
       invalid(`chapter ${href} of type ${mediaType} needs its source as xhtmlBytes`)
     }
     validateArchivePath(href, 'chapter')
-    if (seenHrefs.has(href)) {
-      throw new SpineError('duplicate_href', `duplicate archive path: ${href}`)
-    }
-    seenHrefs.add(href)
+    claimPath(href)
     const resolved: ResolvedChapter = {
       title: c.title,
       href,
@@ -609,10 +642,7 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
     if (!r.href) invalid('resource.href is required')
     const remote = isExternalHref(r.href) && r.bytes === undefined
     if (!remote) validateArchivePath(r.href, 'resource')
-    if (seenHrefs.has(r.href)) {
-      throw new SpineError('duplicate_href', `duplicate archive path: ${r.href}`)
-    }
-    seenHrefs.add(r.href)
+    claimPath(r.href)
     const mediaType = r.mediaType || contentTypeFromHref(r.href)
     if (r.bytes) resources.push({ ...r, bytes: r.bytes, mediaType })
     else if (!remote) invalid(`resource ${r.href} has no bytes`)
@@ -621,6 +651,7 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
   }
 
   const containerEntries: ContainerEntrySpec[] = []
+  const containerNames = new Set<string>()
   for (const item of spec.containerEntries ?? []) {
     const lower = item.href.toLowerCase()
     validateArchivePath(item.href, 'container entry', true)
@@ -634,10 +665,9 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
       invalid(`${item.href} cannot be authored because writeEpub does not create valid signatures/hashes`)
     }
     if (!item.bytes) invalid(`container entry ${item.href} has no bytes`)
-    if (seenHrefs.has(item.href)) {
-      throw new SpineError('duplicate_href', `duplicate archive path: ${item.href}`)
-    }
-    seenHrefs.add(item.href)
+    // never opened through an href, so only the exact name counts
+    if (containerNames.has(item.href)) throw new SpineError('duplicate_href', `duplicate archive path: ${item.href}`)
+    containerNames.add(item.href)
     containerEntries.push(item)
   }
 
@@ -649,7 +679,8 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
       const ext = mediaType === 'image/png' ? 'png' : mediaType === 'image/gif' ? 'gif' : 'jpg'
       coverHref = spec.cover.href ?? `images/cover.${ext}`
       validateArchivePath(coverHref, 'cover')
-      if (seenHrefs.has(coverHref)) {
+      const coverPath = openedPath(coverHref)
+      if (seenPaths.has(coverPath)) {
         // cover.bytes is the authoritative claimant of its own path: a
         // colliding IMAGE resource (e.g. the source cover surviving
         // bookToSpec on a rewrite round-trip) is replaced IN PLACE (order
@@ -657,15 +688,16 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
         // path. Anything else there — a chapter, a stylesheet — is a real
         // authoring error and still throws.
         const at = resources.findIndex(
-          (r) => r.href === coverHref && (r.mediaType ?? '').startsWith('image/'),
+          (r) => openedPath(r.href) === coverPath && (r.mediaType ?? '').startsWith('image/'),
         )
         if (at === -1) {
           throw new SpineError('duplicate_href', `duplicate archive path: ${coverHref}`)
         }
         warn('resource', `cover replaces resource at ${coverHref}`, coverHref)
+        coverHref = resources[at].href // as other entries refer to it
         resources[at] = { href: coverHref, bytes: spec.cover.bytes, mediaType }
       } else {
-        seenHrefs.add(coverHref)
+        seenPaths.add(coverPath)
         resources.push({ href: coverHref, bytes: spec.cover.bytes, mediaType })
       }
     } else if (spec.cover.href) {
@@ -686,10 +718,12 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
   // contents page in the spine is a chapter like any other.
   const free = (href: string): string => {
     const dot = href.lastIndexOf('.')
-    let name = href
-    for (let i = 1; seenHrefs.has(name); i++) name = `${href.slice(0, dot)}-${i}${href.slice(dot)}`
-    seenHrefs.add(name)
-    return name
+    const stem = openedPath(href.slice(0, dot))
+    const extension = openedPath(href.slice(dot))
+    let suffix = ''
+    for (let i = 1; seenPaths.has(stem + suffix + extension); i++) suffix = `-${i}`
+    seenPaths.add(stem + suffix + extension)
+    return href.slice(0, dot) + suffix + href.slice(dot)
   }
   if (spec.navHref !== undefined) {
     validateArchivePath(spec.navHref, 'nav')

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { strFromU8 } from 'fflate'
+import { unzipSync } from 'fflate'
 import { parse, isSpineError, flattenToc } from '../src/index'
 import {
   writeEpub,
@@ -597,6 +598,51 @@ describe('cover replaces colliding resource', () => {
     const second = parse(writeEpub(spec2))
     expect(second.cover()?.bytes.length).toBe(PNG.length)
     expect(second.metadata.title).toBe('T')
+  })
+
+  it.each([['a%3fb.xhtml', 'a%3Fb.xhtml'], ['a b.xhtml', 'a%20b.xhtml'], ['100% done%3f.xhtml', '100% done%3F.xhtml']])('two names of one file throw duplicate_href: %s, %s', (...hrefs) => {
+    const chapters = hrefs.map((href) => ({ href, title: href, content: { text: href } }))
+    expect(() => writeEpub({ metadata: { title: 'T' }, chapters })).toThrowError(expect.objectContaining({ code: 'duplicate_href' }))
+  })
+
+  it('refuses a chapter path no reader would find', () => {
+    for (const href of ['%256Eav.xhtml', '%2e/a.xhtml', 'x/%2E%2e/a.xhtml', '%4DETA-INF/x.xhtml']) {
+      expect(() => writeEpub({ metadata: { title: 'T' }, chapters: [{ href, title: 'C', content: { text: 'x' } }] }))
+        .toThrowError(expect.objectContaining({ code: 'invalid_spec' }))
+    }
+  })
+
+  it('keeps an escaped slash apart from a folder, as readers do', () => {
+    const chapters = ['text%2Fone.xhtml', 'text/one.xhtml'].map((href) => ({ href, title: href, content: { text: href } }))
+    expect(parse(writeEpub({ metadata: { title: 'T' }, chapters })).spine).toHaveLength(2)
+  })
+
+  it('is fast with thousands of names that cannot be decoded', { timeout: 60_000 }, () => {
+    const resources = Array.from({ length: 4000 }, (_, i) => ({ href: `${i}-${(i % 2 ? '%ff-' : '%c0%80%ff').repeat(40)}.txt`, bytes: new Uint8Array([1]), mediaType: 'text/plain' }))
+    const start = performance.now()
+    writeEpub({ metadata: { title: 'T' }, chapters: [{ title: 'C', content: { text: 'x' } }], resources })
+    expect(performance.now() - start).toBeLessThan(2500)
+  })
+
+  it('keeps the name of the cover it replaces, which other entries refer to', () => {
+    const png = (href: string, n: number) => ({ href, bytes: new Uint8Array([n]), mediaType: 'image/png' })
+    const book = parse(writeEpub({
+      metadata: { title: 'T' }, chapters: [{ title: 'C', content: { text: 'x' } }], cover: png('a%20b.png', 2),
+      resources: [png('a b.png', 1), { ...png('c.png', 3), fallbackHref: 'a b.png' }],
+    }))
+    expect(book.cover()?.bytes).toEqual(new Uint8Array([2]))
+  })
+
+  it('keeps container entries whose names only look alike', () => {
+    const containerEntries = ['META-INF/a b.xml', 'META-INF/a%20b.xml'].map((href) => ({ href, bytes: new Uint8Array([60]) }))
+    const files = unzipSync(writeEpub({ metadata: { title: 'T' }, chapters: [{ title: 'C', content: { text: 'x' } }], containerEntries }))
+    expect(Object.keys(files)).toEqual(expect.arrayContaining(['META-INF/a b.xml', 'META-INF/a%20b.xml']))
+  })
+
+  it.each(['1', '__proto__'])('refuses the file name %s, which would break the archive', (href) => {
+    const resources = [{ href, bytes: new Uint8Array([1]), mediaType: 'image/png' }]
+    expect(() => writeEpub({ metadata: { title: 'T' }, chapters: [{ title: 'C', content: { text: 'x' } }], resources }))
+      .toThrowError(expect.objectContaining({ code: 'invalid_spec' }))
   })
 
   it('a CHAPTER on the cover path still throws duplicate_href', () => {

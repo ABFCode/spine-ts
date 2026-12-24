@@ -544,9 +544,10 @@ auditable. The break line becomes the chapter title and a real heading
 block (markdown `##` keeps its level); custom rules are supplied via
 `options.rules` and run ahead of the built-ins (exported as
 `BUILTIN_RULES`). Markdown headings and your own rules are always used; only the
-built-in guesses are second-guessed. A line passed over stays ordinary text.
+built-in rules are second-guessed, also when you pass one in `rules`. A line passed
+over stays ordinary text.
 
-On 101 randomly chosen Gutenberg novels, 90% of the cuts are chapters in the
+On 101 randomly chosen Gutenberg novels, 88% of the cuts are chapters in the
 EPUB edition and 67% of its entries are found (many of the rest are title pages
 and license text). Reference works, magazines, and poetry do worse, so let people
 check the result when it matters.
@@ -574,9 +575,9 @@ const bytes = textToEpub(txtBytes, { metadata: { title: 'My Rip' }, chapters })
   refused with `invalid_input`, checked against `heading`.
 - To add a chapter, only `title` and `line` are needed (and `part` for several
   inputs). The title replaces the line; `lines: 0` starts a chapter before the line
-  and keeps it.
+  and keeps it. Leave `heading` out when you move an entry to another line.
 - Pass `metadata.title`, or a markdown `# My Book` at the top becomes the book
-  title instead of the chapter the list shows.
+  title instead of the chapter the list shows. A heading you renamed stays a chapter.
 - It works for the modes that look for headings (`'heuristic'`, `'headings'`,
   `{ match }`).
 
