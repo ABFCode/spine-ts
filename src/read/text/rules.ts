@@ -49,7 +49,7 @@ const GERMAN_ORDINAL =
   '(?:drei|vier|f[uü]nf|sech|sieb|acht|neun)zehnte|\\d+\\.)[rs]?'
 // canonical numerals only: 'd' of "part d'une" is not five hundred
 const ROMAN = '(?=[ivxlcdm])m{0,3}(?:cm|cd|d?c{0,3})(?:xc|xl|l?x{0,3})(?:ix|iv|v?i{0,4})'
-const NUMBERISH = `(?:\\d+[ºª]?|${ROMAN}|${NUM_WORD}(?:[-\\s]${NUM_WORD})*|${ORDINAL})(?![\\p{L}\\p{N}'’])`
+const NUMBERISH = `(?:\\d+[ºª]?|${ROMAN}|${NUM_WORD}(?:[-\\s]${NUM_WORD})*|${ORDINAL})(?:(?=[\\p{sc=Han}\\p{sc=Hiragana}\\p{sc=Katakana}\\p{sc=Hangul}])|(?![\\p{L}\\p{N}'’]))`
 const CHAPTER = 'chapter|ch\\.?|chapitre|chap\\.?|cap[ií]tulo|cap\\.?|capitolo|kapitel|hoofdstuk|canto|chant|gesang'
 const PART = 'part|book|volume|vol\\.?|livre|tome|partie|libro|parte|buch|teil|band'
 const ACT = 'act|scene|acte|sc[eè]ne|acto|escena|atto|scena|akt|aufzug|auftritt'
@@ -97,10 +97,10 @@ export const BUILTIN_RULES: readonly HeadingRule[] = Object.freeze([
   }),
   Object.freeze({
     // The word alone, or with a title set off by punctuation: "Introduction to
-    // the reader's surprise" is prose.
+    // the reader's surprise" is prose, while "Prologue The Fall" is not.
     name: 'front-back',
     match:
-      /^(?:prologue|epilogue|introduction|foreword|afterword|preface|conclusion|pr[eé]face|avant-propos|[eé]pilogue|pr[oó]logo|ep[ií]logo|introducci[oó]n|vorwort|nachwort|prolog|epilog|einleitung|prefazione|introduzione)(?=[\s.:—-]*$|[.:—]\s)/iu,
+      /^(?:prologue|epilogue|introduction|foreword|afterword|preface|conclusion|pr[eé]face|avant-propos|[eé]pilogue|pr[oó]logo|ep[ií]logo|introducci[oó]n|vorwort|nachwort|prolog|epilog|einleitung|prefazione|introduzione)(?=[\s.:—–-]*$|\s?[.:—–-]\s|\s\(?(?:\d+|[ivx]+)\)?$)|^(?:prologue|epilogue|prolog|epilog)\s.{0,50}[^\s.,;]$/iu,
     requireBlankAbove: true,
   }),
   Object.freeze({

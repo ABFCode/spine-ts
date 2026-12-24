@@ -40,7 +40,7 @@ export function toFoundChapters(parts: readonly NormalizedPart[], headings: read
     const lines = part.text.split('\n')
     return headings[i].map((h) => {
       let excerpt = ''
-      for (let k = h.end; k < lines.length && excerpt.length < EXCERPT; k++) excerpt += ` ${lines[k].trim()}`
+      for (let k = h.end; k < lines.length && excerpt.length < EXCERPT; k++) excerpt += ` ${lines[k].trim().slice(0, EXCERPT * 4)}`
       return {
         title: h.title,
         line: h.line + 1,
@@ -77,7 +77,8 @@ export function headingsFromChoices(parts: readonly NormalizedPart[], choices: r
     if (!Number.isInteger(level) || level < 1 || level > 6) throw invalid(`${at}: level must be 1 to 6, got ${level}`)
     const start = line - 1
     const heading = textOf(lines, start, start + span)
-    if (choice.heading !== undefined && choice.heading !== heading) {
+    if (choice.heading !== undefined && typeof choice.heading !== 'string') throw invalid(`${at}: heading must be a string`)
+    if (choice.heading !== undefined && span > 0 && choice.heading !== heading) {
       throw invalid(`${at}: line ${line} is not "${choice.heading.slice(0, 60)}"; use the text and options the list was made from`)
     }
     // a cleared title falls back to the heading, or its words would vanish

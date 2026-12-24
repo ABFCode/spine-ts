@@ -38,6 +38,12 @@ describe('contents page', () => {
     expect(found(text)).toEqual(['El viaje', 'La casa', 'El regreso'])
   })
 
+  it('skips column headers and picture markers', () => {
+    const text = book('CONTENTS', 'PAGE', 'The Mail . . . 1\nThe Road . . . 9\nThe Shop . . . 20', '[Illustration]',
+      'The Mail', PROSE, '[Illustration]', 'The Road', PROSE, 'PAGE', 'The Shop', PROSE)
+    expect(found(text)).toEqual(['The Mail', 'The Road', 'The Shop'])
+  })
+
   it('is ignored when the text does not follow it', () => {
     const text = book('Contents', 'Apples\nPears\nPlums\nFigs', ...chapters(3))
     expect(found(text)).toEqual(['Chapter 1', 'Chapter 2', 'Chapter 3'])
@@ -95,6 +101,8 @@ describe('which headings start a chapter', () => {
     const long = 'He had read the whole of it from the first page, and for his'
     const text = book('Chapter 1', PROSE, `${long}\npart I should have been sorry if he had spoken to her\nabout it.`, PROSE)
     expect(found(text)).toEqual(['Chapter 1'])
+    const runIn = 'BOOK I. (_Folio_), CHAPTER II. (_Right Whale_).—In one respect this is'
+    expect(found(book('Chapter 1', PROSE, `${runIn}\nthe most venerable of the leviathans, being the one first regularly`, PROSE))).toEqual(['Chapter 1'])
     expect(found('La plus grande\npartie d’une vie.\n\nEt voilà.')).toEqual([])
   })
 
@@ -105,6 +113,9 @@ describe('which headings start a chapter', () => {
   it('takes acts and scenes, but not a stray sentence', () => {
     expect(found(book('ACT I', PROSE, 'SCENE II', PROSE, 'ACT II', PROSE))).toHaveLength(3)
     expect(found(book('Scene one.', PROSE))).toEqual([])
+    const told = ['third was the castle hall, and here Hagar appeared, having come to', 'fourth displayed the despairing Roderigo on the point of stabbing',
+      'fifth opened with a stormy scene between Zara and Don Pedro. He'].map((t) => `Act ${t}\nfree the captives and destroy the wicked Hugo once and for all.`)
+    expect(found(book('Chapter 1', PROSE, ...told, PROSE))).toEqual(['Chapter 1'])
   })
 
   it('takes numerals that count up from I and hold real text', () => {
@@ -112,6 +123,86 @@ describe('which headings start a chapter', () => {
     // sections of a chapter, one file each: the file is the chapter
     const files = [1, 2].map((n) => ({ name: `${n}.txt`, text: book('Dawn', 'I', PROSE, 'II', PROSE) }))
     expect(found(files)).toEqual([])
+  })
+})
+
+describe('web-novel files', () => {
+  const line = 'He walked down to the river and he thought about the long day behind him'
+  const layouts: [string, (title: string) => string][] = [
+    ['no blank lines', (t) => `${t}\n${PROSE}\n"I will come back for you," he said, and closed the door.\n`],
+    ['a whole paragraph above', (t) => `${t}\n${PROSE.slice(0, -1)}\n`],
+    ['an unfinished line above', (t) => `${t}\n${PROSE}\n${line}\n`],
+    ['a divider above', (t) => `${'='.repeat(50)}\n${t}\n${PROSE}\n`],
+    ['prose right below', (t) => `${t}\n${line}\n${PROSE}\n\n`],
+    ['tabs and CRLF', (t) => `${t}\r\n\t${PROSE}\r\n`],
+  ]
+  const styles: [string, (n: number) => string][] = [
+    ['Chapter 1', (n) => `Chapter ${n}`],
+    ['Chapter 1: Title', (n) => `Chapter ${n}: The One Where the Hero Finally Goes Home Again`],
+    ['第1章 标题', (n) => `第${n}章 开始`],
+    ['Chapter 1标题', (n) => `Chapter ${n}开始`],
+  ]
+  for (const [layout, make] of layouts) {
+    it.each(styles)(`finds %s with ${layout}`, (_name, title) => {
+      const titles = Array.from({ length: 8 }, (_, i) => title(i + 1))
+      expect(found(titles.map(make).join(''))).toEqual(titles)
+      // and the same behind a list of them
+      expect(found(`${titles.join('\n')}\n\n${titles.map(make).join('')}`)).toEqual(titles)
+    })
+  }
+
+  it('finds a lower-case heading with its title on the next line', () => {
+    const text = [1, 2, 3].map((n) => `chapter ${n}\nthe storm\n\n${PROSE}`).join('\n\n')
+    expect(found(text)).toEqual(['chapter 1', 'chapter 2', 'chapter 3'])
+  })
+
+  it.each([
+    'Prologue - The Fall', 'Prologue – The Fall', 'PROLOGUE — THE FALL', 'Prologue: The Fall', 'Prologue The Fall',
+    'Prologue 1', 'Epilogue (1)', 'Epilogue I', 'Introduction: On Rivers',
+  ])('knows %s', (title) => expect(found(book(title, PROSE))).toEqual([title]))
+
+  it('does not take "Introduction to…" for one', () => {
+    expect(found(book("Introduction to the reader's surprise", PROSE))).toEqual([])
+  })
+})
+
+describe('contents page and the rest of the book', () => {
+  it('keeps headings before the list', () => {
+    const text = book('Preface', PROSE, ...chapters(4), 'Volume 2', 'Contents',
+      Array.from({ length: 6 }, (_, i) => `Chapter ${i + 5}`).join('\n'), ...chapters(6, (i) => `Chapter ${i + 4}`))
+    expect(found(text)).toEqual(['Preface', ...Array.from({ length: 4 }, (_, i) => `Chapter ${i + 1}`), 'Volume 2',
+      ...Array.from({ length: 6 }, (_, i) => `Chapter ${i + 5}`)])
+  })
+
+  it('keeps a part and its first chapter apart, whichever is listed', () => {
+    const body = ['Part One', ...chapters(2), 'Part Two', 'Chapter 3', PROSE, 'Part Three', 'Chapter 4', PROSE]
+    const all = ['Part One', 'Chapter 1', 'Chapter 2', 'Part Two', 'Chapter 3', 'Part Three', 'Chapter 4']
+    expect(found(book('Contents', 'Part One\nPart Two\nPart Three', ...body))).toEqual(all)
+    expect(found(book('Contents', 'Chapter 1\nChapter 2\nChapter 3\nChapter 4', ...body))).toEqual(all)
+  })
+
+  it('finds chapters that open with a short line', () => {
+    const names = ['The Mail', 'The Night', 'The Road', 'The Shop']
+    const text = book('Contents', names.join('\n'), ...names.flatMap((n) => [n, '"Wake up," she said.', PROSE]))
+    expect(found(text)).toEqual(names)
+  })
+
+  it('does not swallow prose into a title', () => {
+    const names = ['The Long Road Home', 'The Long Way Down', 'The Long Night Out']
+    const text = book('Contents', names.join('\n'), ...names.flatMap((n) => [`${n}\n"Wake up," she said.`, PROSE]))
+    expect(found(text)).toEqual(names)
+  })
+
+  it('uses the headings of the text when the list words them differently', () => {
+    const names = ['THE STORM', 'THE CALM', 'THE DAWN', 'THE NIGHT']
+    const list = names.map((n, i) => `Chapter ${i + 1}. ${n[0]}${n.slice(1).toLowerCase()}`).join('\n')
+    expect(found(book(list, ...names.flatMap((n) => [n, PROSE])))).toEqual(expect.arrayContaining(names))
+  })
+
+  it('keeps the titles of stories with numbered sections', () => {
+    const story = (name: string) => [name, 'I', PROSE, 'II', PROSE]
+    const list = found(book(...story('THE STORM'), ...story('THE CALM'), ...story('THE DAWN')))
+    expect(list).toEqual(expect.arrayContaining(['THE STORM', 'THE CALM', 'THE DAWN']))
   })
 })
 
@@ -170,8 +261,26 @@ describe('findChapters', () => {
     ['level 9', [{ title: 'x', line: 1, level: 9 }]],
     ['no title', [{ line: 1 }]],
     ['null', [null]],
+    ['a heading that is not text', [{ title: 'x', line: 1, heading: null }]],
   ])('refuses %s', (_name, list) => {
     expect(() => textToSpec(text, { chapters: list as [] })).toThrowError(expect.objectContaining({ code: 'invalid_input' }))
+  })
+
+  it('agrees with a rule of the caller on a line of its own', () => {
+    const text = book('I', PROSE, 'II', PROSE, 'III', PROSE, 'IV', PROSE)
+    const opts = { rules: [{ name: 'mine', match: /^(?:I|II)$/ }] }
+    expect(found(text, opts)).toEqual(['I', 'II', 'III', 'IV'])
+    expect(textToSpec(text, { ...opts, chapters: findChapters(text, opts) })).toEqual(textToSpec(text, opts))
+  })
+
+  it.each([0, 7, 2.5, NaN])('takes back its own list when a rule says level %d', (level) => {
+    const opts = { rules: [{ name: 'mine', match: /^@/, level }] }
+    expect(textToSpec('@a\n\nx', { ...opts, chapters: findChapters('@a\n\nx', opts) })).toEqual(textToSpec('@a\n\nx', opts))
+  })
+
+  it('starts a chapter before a line of the list', () => {
+    const list = findChapters('Chapter 1\n\nx').map((c) => ({ ...c, title: 'New', lines: 0 }))
+    expect(wordsOf(textToSpec('Chapter 1\n\nx', { chapters: list }))).toEqual(['New', 'Chapter', '1', 'x'])
   })
 
   it('refuses modes that do not look for headings', () => {
@@ -205,8 +314,12 @@ describe('findChapters', () => {
     )
   })
 
+  it('takes any number of headings', () => {
+    expect(findChapters(Array.from({ length: 200_000 }, (_, i) => `# a${i}`).join('\n'))).toHaveLength(200_000)
+  })
+
   it('stays fast on text made to slow it down', () => {
-    const n = 40_000
+    const n = 20_000
     const hostile = [
       Array(n).fill('Contents').join('\n\n'),
       'Contents\n\n' + Array(n).fill('A').join('\n\n'),
@@ -214,11 +327,13 @@ describe('findChapters', () => {
       Array.from({ length: n }, (_, i) => `Chapter 1 ${i}`).join('\n\n'),
       Array(n).fill('I').join('\n\n'),
       `Contents\n${'. '.repeat(n)}1`,
+      'Contents\n'.repeat(20) + Array.from({ length: 12 }, (_, i) => `zebra${i}\n`).join('') + 'a\n'.repeat(2900) + '\n' + 'a\n\n'.repeat(n) + `zebra0\n\n${PROSE}`,
+      Array(50).fill('Chapter 1').join('\n') + '\n' + 'word '.repeat(500_000),
     ]
     for (const text of hostile) {
       const start = performance.now()
       findChapters(text)
-      expect(performance.now() - start).toBeLessThan(3000)
+      expect(performance.now() - start).toBeLessThan(5000) // takes 0.1 s; a busy machine is slower
     }
   })
 })

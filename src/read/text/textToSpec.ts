@@ -129,8 +129,7 @@ function segmentContent(seg: Segment, lineBreaks: LineBreaks): ChapterContent {
   if (!seg.title) {
     return lineBreaks === 'preserve' ? textToBlocks(seg.text, lineBreaks) : { text: seg.text }
   }
-  const level = Math.min(6, Math.max(1, Math.trunc(seg.level ?? 1) || 1))
-  const heading: Block = { kind: 'heading', level, inlines: [{ kind: 'text', text: seg.title }], anchors: [] }
+  const heading: Block = { kind: 'heading', level: seg.level ?? 1, inlines: [{ kind: 'text', text: seg.title }], anchors: [] }
   return [heading, ...textToBlocks(seg.text, lineBreaks)]
 }
 

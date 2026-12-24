@@ -133,7 +133,8 @@ export function findHeadings(
           // A title fn returning '' must not delete the break line's content —
           // fall back to the line itself.
           const title = canonicalTitle(raw) || canonicalTitle(trimmed)
-          const level = typeof rule.level === 'function' ? rule.level(trimmed, m) : (rule.level ?? 1)
+          const given = typeof rule.level === 'function' ? rule.level(trimmed, m) : (rule.level ?? 1)
+          const level = Math.min(6, Math.max(1, Math.trunc(given) || 1))
           breaks.push({ line, end: line + 1, rule, title, level, authored: !isGuess(rule), opens })
           break // first rule wins
         }
