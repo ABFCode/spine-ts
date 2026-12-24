@@ -26,7 +26,9 @@ export function resolveSubset(source: string): string {
   const values = new Map<string, string>()
   for (const [, name, a, b] of source.slice(from, to).matchAll(/<!ENTITY\s+([\w.-]+)\s+(?:"([^"<%]*)"|'([^'<%]*)')\s*>/g)) {
     const value = a ?? b
-    if (!values.has(name) && !/&(?!#)/.test(value)) values.set(name, value)
+    // `&#38;#160;` is how XML writes `&#160;` here. The five of XML itself mean
+    // the same with or without a declaration.
+    if (!values.has(name) && !/&(?!#)/.test(value) && !/^(?:amp|lt|gt|quot|apos)$/.test(name)) values.set(name, value.replace(/&#(?:38|x26);(?=#)/gi, '&'))
   }
   const head = source.slice(0, start.index) + start[0].slice(0, -1) + '>'
   const rest = source.slice(end + 1)

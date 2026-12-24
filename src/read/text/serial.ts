@@ -97,7 +97,9 @@ function runs(places: readonly Place[]): Place[][] {
   // a contents list counts up as well, without any text between
   const kept = places.filter((place, i) => !(places[i + 1]?.n === place.n + 1 && places[i + 1].offset - place.offset < LIST_ENTRY))
   const starts = kept.flatMap((place, i) => (i > 0 && place.n <= 2 && kept[i - 1].n > SHAPE && kept[i + 1]?.n === place.n + 1 ? [i] : []))
-  return [0, ...starts].map((start, k) => longestRise(kept.slice(start, starts[k]))).filter((run) => run.length >= SHAPE)
+  const all = [0, ...starts].map((start, k) => longestRise(kept.slice(start, starts[k])))
+  // the last volume may have just begun
+  return all.some((run) => run.length >= SHAPE) ? all.filter((run, k) => run.length >= SHAPE || (k > 0 && run.length === 2)) : []
 }
 
 /** How many of `others` lie between the first and the last of `places`. */

@@ -86,7 +86,12 @@ function hasLegacyXhtmlDoctype(source: string): boolean {
 
 /** The CSS of a `<style>`, which XHTML may escape or put in a CDATA section. */
 function cssOf(raw: string): string {
-  return decodeEntities(raw.replace(/<!\[CDATA\[|\]\]>/g, ''), false, true)
+  const [before, ...sections] = raw.split('<![CDATA[')
+  const decode = (text: string) => decodeEntities(text.replaceAll(']]>', ''), false, true)
+  return sections.reduce((css, section) => {
+    const end = section.indexOf(']]>')
+    return end === -1 ? css + section : css + section.slice(0, end) + decode(section.slice(end))
+  }, decode(before))
 }
 
 export function extractDocumentMetadata(source: string, baseHref = ''): DocumentMetadata {

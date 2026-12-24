@@ -83,7 +83,7 @@ interface ListState {
   index: number
   step: 1 | -1
   /** Items of a list that counts down to 1: numbered when it ends. */
-  items?: Block[]
+  items?: { item: Block; value?: number }[]
 }
 
 export interface BlockParser {
@@ -118,6 +118,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
   let hasContent = false
   /** Where ids came from that no block has taken yet. */
   let moved: { block: Block; ids: string[] } | null = null
+  let movedIn: { block: Block; ids: string[] } | null = null // what the open block took over
   const listStack: ListState[] = []
   const styleDepth: Record<StyleFlag, number> = { emph: 0, strong: 0, code: 0, sub: 0, sup: 0 }
   // One entry per open <a>; href '' for anchor-only <a name> so pops balance.
@@ -259,6 +260,13 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
       mergeInlineRuns(cur.inlines, cur.kind === 'pre')
       if (cur.kind !== 'pre') trimEdgeSpaces(cur.inlines)
     }
+    // nothing but ids that came from the block before: they go on
+    if (movedIn && !cur.inlines?.length && !cur.table && !cur.figure && cur.anchors!.length === movedIn.ids.length) {
+      moved = movedIn
+      pendingAnchors = [...movedIn.ids, ...pendingAnchors]
+      cur = null
+      return
+    }
     const empty =
       (!cur.inlines || cur.inlines.length === 0) &&
       (!cur.anchors || cur.anchors.length === 0) &&
@@ -268,8 +276,9 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
       cur = null
       return
     }
-    // An empty `<a id>` that ends a paragraph marks what follows it.
-    if (closingAnchors > 0 && !cur.table && !cur.figure) {
+    // An empty `<a id>` that ends a paragraph marks what follows it; one that
+    // ends a heading marks the heading.
+    if (closingAnchors > 0 && cur.kind !== 'heading' && !cur.table && !cur.figure) {
       const ids = cur.anchors!.splice(-closingAnchors)
       moved = { block: cur, ids }
       pendingAnchors = [...ids, ...pendingAnchors]
@@ -285,6 +294,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
     pendingAnchors = []
     closingAnchors = 0
     hasContent = false
+    movedIn = moved
     moved = null
     if (kind === 'heading') block.level = level
     if (kind === 'blockquote') block.level = blockQuoteDepth
@@ -454,12 +464,13 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
   const onStart = (tag: string, attrs: Record<string, string>) => {
     if (tag === 'html') typeName = epubTypeName(attrs) ?? typeName
     if (tag === 'head' && !inBody) inHead = true
-    if (tag === 'body' || tag === 'svg' || BLOCK_TAGS.has(tag)) {
+    if (skipDepth === 0 && (tag === 'body' || tag === 'svg' || BLOCK_TAGS.has(tag))) {
       // `</head>` may be missing
       inBody = true
       inHead = false
     }
     if (HIDDEN_TAGS.has(tag) || (tag === 'title' && !inBody)) {
+      if (tag === 'iframe' && skipDepth === 0 && !inHead && attrs['id']) addAnchor(attrs['id'])
       skipDepth++
       return
     }
@@ -498,7 +509,8 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
         break
       case 'li': {
         const list = listStack[listStack.length - 1]
-        if (list) list.index = /^-?\d{1,9}$/.test(attrs['value'] ?? '') ? Number(attrs['value']) : list.index + list.step
+        const isNumbered = /^\s*[+-]?\d{1,9}\s*$/.test(attrs['value'] ?? '')
+        if (list) list.index = isNumbered ? Number(attrs['value']) : list.index + list.step
         if (contained) break
         const item = openBlock('list_item')
         applyBlockAttrs(attrs)
@@ -506,7 +518,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
           item.level = listStack.length
           item.ordered = list.ordered
           item.listIndex = list.index
-          list.items?.push(item)
+          list.items?.push({ item, value: isNumbered ? list.index : undefined })
         }
         break
       }
@@ -668,9 +680,15 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
     if (BLOCK_TAGS.has(tag) && tag !== 'table' && tag !== 'figure') boundary(tag, false)
     switch (tag) {
       case 'ul':
-      case 'ol':
-        listStack.pop()?.items?.forEach((item, i, { length }) => (item.listIndex = length - i))
+      case 'ol': {
+        const items = listStack.pop()?.items ?? []
+        let index = items.length
+        for (const { item, value } of items) {
+          index = value ?? index
+          item.listIndex = index--
+        }
         break
+      }
       case 'a':
         if (linkStack.length > 0) {
           const link = linkStack.pop()!

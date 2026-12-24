@@ -113,7 +113,7 @@ describe('writing', () => {
     expect(messages).toEqual([])
     const broken = write(book([{ title: 'A', content: { xhtml: '<p class="note">Hi <br> <math><mi>x</mi></math>' } }]))
     expect(broken.files['text/ch00001.xhtml']).toContain('<p class="note">')
-    expect(broken.messages[0]).toContain('not well-formed; rebuilt from its blocks, without math')
+    expect(broken.messages[0]).toContain('rebuilt from its blocks, without math')
   })
 
   it('escapes every percent sign of a name', () => {

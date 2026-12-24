@@ -1,4 +1,5 @@
 // Port of book.go + content.go + parse.go orchestration, including fallback recovery.
+import { resolveSubset } from './doctype'
 import { Archive, parseContainer, findOpfs } from './container'
 import { parseOpf, resolveCover, emptyMetadata, type OpfData } from './opf'
 import { resolveNavPath, resolveNcxPath, parseToc, assignTocIds, resolveTocHrefs } from './toc'
@@ -161,12 +162,12 @@ export class Book {
     }
     const text = this.archive.text(clean)
     if (text === undefined) {
-      this.warn('content', 'spine document not found', clean)
+      this.warn('content', this.archive.has(clean) ? 'page is damaged, or over the size limit' : 'spine document not found', clean)
       this.blockCache.set(clean, []) // warn once
       return []
     }
     if (text.includes('\ufffd')) this.warn('content', 'some letters could not be decoded, here or by an earlier conversion', clean)
-    const unknown = findUnknownEntities(text)
+    const unknown = findUnknownEntities(resolveSubset(text))
     if (unknown.length > 0) {
       this.warn(
         'entity',

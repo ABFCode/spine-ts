@@ -9,7 +9,7 @@ import { cutAtHeadings, findHeadings, splitByBlankRuns, type Heading, type Segme
 import { refineHeadings } from './refine'
 import { headingsFromChoices, type ChapterChoice } from './chapters'
 import { announcesChapter, BUILTIN_RULES, MD_HEADING_RULE, type HeadingRule } from './rules'
-import { separateParagraphs, textToBlocks, type LineBreaks } from './paragraphs'
+import { hasLineParagraphs, separateLines, textToBlocks, type LineBreaks } from './paragraphs'
 import { stripGutenberg } from './boilerplate'
 
 export type ChapterMode =
@@ -130,7 +130,7 @@ function splitParts(parts: NormalizedPart[], mode: ChapterMode, opts: TextIngest
  *  block representation. */
 function segmentContent(seg: Segment, lineBreaks: LineBreaks): ChapterContent {
   if (!seg.title) {
-    return lineBreaks === 'preserve' ? textToBlocks(seg.text, lineBreaks) : { text: separateParagraphs(seg.text) }
+    return lineBreaks === 'preserve' ? textToBlocks(seg.text, lineBreaks) : { text: seg.text }
   }
   const heading: Block = { kind: 'heading', level: seg.level ?? 1, inlines: [{ kind: 'text', text: seg.title }], anchors: [] }
   return [heading, ...textToBlocks(seg.text, lineBreaks)]
@@ -218,6 +218,11 @@ export function textToSpec(input: TextInput, opts: TextIngestOptions = {}): Epub
       }
       break
     }
+  }
+
+  if (lineBreaks === 'space' && hasLineParagraphs(partSegments.flatMap(({ segments }) => segments.map((seg) => seg.text)))) {
+    for (const { segments } of partSegments) for (const seg of segments) seg.text = separateLines(seg.text)
+    for (const part of cleaned) part.text = separateLines(part.text)
   }
 
   const chapters: ChapterSpec[] = []

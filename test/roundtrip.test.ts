@@ -363,7 +363,7 @@ function predict(blocks: MBlock[]): PBlock[] {
       anchors: [...(last ? last.block.anchors.splice(last.block.anchors.length - last.ids) : []), ...pending, ...ownIds],
     }
     pending = []
-    last = p.kind !== 'table' && closing.content && closing.ids > 0 ? { block: p, ids: closing.ids } : null
+    last = p.kind !== 'table' && p.kind !== 'heading' && closing.content && closing.ids > 0 ? { block: p, ids: closing.ids } : null
     out.push(p)
     return p
   }

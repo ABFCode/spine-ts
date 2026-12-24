@@ -540,9 +540,10 @@ function openedPath(href: string): string {
 /** What EPUB3 wants declared about a page that is given as XHTML. */
 function propertiesOf(content: ChapterContent): string[] {
   if (Array.isArray(content) || !('xhtml' in content)) return []
-  const { unmodeledFeatures: features } = extractDocumentMetadata(content.xhtml)
+  const { unmodeledFeatures: features, mediaHrefs } = extractDocumentMetadata(content.xhtml)
   const property = { svg: 'svg', math: 'mathml', script: 'scripted', form: 'scripted' }
-  return Object.entries(property).flatMap(([tag, name]) => (features.includes(tag) ? [name] : []))
+  const used = Object.entries(property).flatMap(([tag, name]) => (features.includes(tag) ? [name] : []))
+  return mediaHrefs.some((href) => /^(?:https?:)?\/\//i.test(href)) ? [...used, 'remote-resources'] : used
 }
 
 /** What kind of picture these bytes are; JPEG if nothing says otherwise. */
@@ -554,8 +555,8 @@ function imageType(bytes: Uint8Array): string {
   return /<svg[\s>]/i.test(head) ? 'image/svg+xml' : 'image/jpeg'
 }
 
-export function resolveSpec(spec: EpubSpec): ResolvedSpec {
-  checkSpec(spec)
+export function resolveSpec(input: EpubSpec): ResolvedSpec {
+  const spec = checkSpec(input)
   if (!spec.metadata || !spec.metadata.title || spec.metadata.title.trim() === '') {
     invalid('metadata.title is required')
   }
@@ -901,7 +902,7 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
       // and across object key-insertion order (canonicalJson)
       value:
         'urn:spine:' +
-        stableId(
+        stableId([
           canonicalJson(metadata),
           ...flat.map((c) =>
             c.href + ':' +
@@ -910,7 +911,7 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
               : canonicalJson(c.content)),
           ),
           ...resources.map((r) => r.href + ':' + (r.mediaType ?? '') + ':' + bytesFingerprint(r.bytes)),
-        ).slice(3),
+        ].join('\0')).slice(3),
     }
 
   // fixed-layout books require a viewport in every content document
@@ -919,7 +920,8 @@ export function resolveSpec(spec: EpubSpec): ResolvedSpec {
   let viewport = spec.options?.fixedLayout
   if (isFixed && !viewport) {
     viewport = { width: 1200, height: 1600 }
-    warn('viewport', 'pre-paginated layout without options.fixedLayout; defaulting viewport to 1200x1600')
+    const isWhole = ({ content }: ResolvedChapter) => !Array.isArray(content) && ('xhtmlBytes' in content || ('xhtml' in content && /<html[\s>]/i.test(content.xhtml)))
+    if (!flat.every((c) => c.viewport || isWhole(c))) warn('viewport', 'pre-paginated layout without options.fixedLayout; defaulting viewport to 1200x1600')
   }
 
   return {

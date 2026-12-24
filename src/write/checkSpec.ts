@@ -17,19 +17,18 @@ const isObject = (value: unknown): value is Shape => typeof value === 'object' &
 const isBytes = (value: unknown): boolean => Object.prototype.toString.call(value) === '[object Uint8Array]'
 
 const object = (value: unknown, at: string): Shape => (isObject(value) ? value : fail(at, 'an object'))
-const list = (value: unknown, at: string): unknown[] => (value === undefined ? [] : Array.isArray(value) ? value : fail(at, 'an array'))
+const list = (value: unknown, at: string): unknown[] => (value == null ? [] : Array.isArray(value) ? value : fail(at, 'an array'))
 function strings(value: Shape, at: string, names: string[]): void {
-  for (const name of names) if (value[name] !== undefined && typeof value[name] !== 'string') fail(`${at}.${name}`, 'a string')
+  for (const name of names) if (value[name] != null && typeof value[name] !== 'string') fail(`${at}.${name}`, 'a string')
 }
 
-/** Text, or a value with its refinements. */
-function values(value: Shape, at: string, names: string[]): void {
+/** Objects that say `key`; some fields also take the text alone. */
+function values(value: Shape, at: string, names: string[], key: string, orText: boolean): void {
   for (const name of names) {
     list(value[name], `${at}.${name}`).forEach((entry, i) => {
-      if (typeof entry === 'string') return
-      const shape = object(entry, `${at}.${name}[${i}]`)
-      const key = name === 'authors' || name === 'contributors' || name === 'collections' ? 'name' : 'value'
-      if (typeof shape[key] !== 'string') fail(`${at}.${name}[${i}].${key}`, 'a string')
+      if (orText && typeof entry === 'string') return
+      const here = `${at}.${name}[${i}]`
+      if (typeof object(entry, here)[key] !== 'string') fail(`${here}.${key}`, 'a string')
     })
   }
 }
@@ -51,7 +50,7 @@ function chapters(value: unknown, at: string, depth = 1): void {
     const chapter = object(entry, here)
     if (typeof chapter.title !== 'string') fail(`${here}.title`, 'a string')
     strings(chapter, here, ['href', 'mediaType', 'language', 'documentTitle', 'epubPrefix', 'viewport'])
-    if (chapter.dir !== undefined && !['ltr', 'rtl', 'auto'].includes(chapter.dir as string)) fail(`${here}.dir`, "'ltr', 'rtl' or 'auto'")
+    if (chapter.dir != null && !['ltr', 'rtl', 'auto'].includes(chapter.dir as string)) fail(`${here}.dir`, "'ltr', 'rtl' or 'auto'")
     const { content } = chapter
     const isContent =
       Array.isArray(content)
@@ -66,29 +65,51 @@ function chapters(value: unknown, at: string, depth = 1): void {
   })
 }
 
-export function checkSpec(input: EpubSpec): void {
+/** JSON from other languages says `null` where a field is absent. */
+function withoutNulls<T>(value: T): T {
+  if (Array.isArray(value)) {
+    const items = value.map(withoutNulls)
+    return items.some((item, i) => item !== value[i]) ? (items as T) : value
+  }
+  if (!isObject(value) || Object.getPrototypeOf(value) !== Object.prototype) return value
+  const kept = Object.entries(value).flatMap(([name, item]) => (item === null ? [] : [[name, name === 'content' ? item : withoutNulls(item)] as const]))
+  return kept.length < Object.keys(value).length || kept.some(([name, item]) => item !== value[name]) ? (Object.fromEntries(kept) as T) : value
+}
+
+/** The spec, without fields that are `null`. */
+export function checkSpec(input: EpubSpec): EpubSpec {
   const spec = object(input, 'spec')
   const metadata = object(spec.metadata, 'metadata')
   strings(metadata, 'metadata', ['title', 'language', 'publisher', 'date', 'modified', 'description', 'rights'])
-  values(metadata, 'metadata', ['titles', 'authors', 'contributors', 'languages', 'identifiers', 'publishers', 'dates', 'descriptions', 'subjects', 'rightsEntries', 'collections'])
-  if (metadata.identifier !== undefined) values({ identifier: [metadata.identifier] }, 'metadata', ['identifier'])
-  if (metadata.series !== undefined) object(metadata.series, 'metadata.series')
+  values(metadata, 'metadata', ['authors', 'contributors'], 'name', true)
+  values(metadata, 'metadata', ['publishers', 'dates', 'descriptions', 'subjects', 'rightsEntries'], 'value', true)
+  values(metadata, 'metadata', ['titles', 'identifiers'], 'value', false)
+  values(metadata, 'metadata', ['collections'], 'name', false)
+  if (!list(metadata.languages, 'metadata.languages').every((item) => typeof item === 'string')) fail('metadata.languages', 'an array of strings')
+  for (const [name, key] of [['identifier', 'value'], ['series', 'name']] as const) {
+    if (metadata[name] != null && typeof object(metadata[name], `metadata.${name}`)[key] !== 'string') fail(`metadata.${name}.${key}`, 'a string')
+  }
   chapters(spec.chapters, 'chapters')
   for (const [name, needsBytes] of [['resources', false], ['containerEntries', true]] as const) {
     list(spec[name], name).forEach((entry, i) => {
       const file = object(entry, `${name}[${i}]`)
       if (typeof file.href !== 'string') fail(`${name}[${i}].href`, 'a string')
-      if ((needsBytes || file.bytes !== undefined) && !isBytes(file.bytes)) fail(`${name}[${i}].bytes`, 'a Uint8Array')
+      if ((needsBytes || file.bytes != null) && !isBytes(file.bytes)) fail(`${name}[${i}].bytes`, 'a Uint8Array')
       strings(file, `${name}[${i}]`, ['mediaType', 'fallbackHref', 'mediaOverlayHref'])
+      if (!list(file.properties, `${name}[${i}].properties`).every((item) => typeof item === 'string')) fail(`${name}[${i}].properties`, 'an array of strings')
     })
   }
-  if (spec.cover !== undefined) {
+  if (spec.cover != null) {
     const cover = object(spec.cover, 'cover')
     strings(cover, 'cover', ['href', 'mediaType'])
-    if (cover.bytes !== undefined && !isBytes(cover.bytes)) fail('cover.bytes', 'a Uint8Array')
+    if (cover.bytes != null && !isBytes(cover.bytes)) fail('cover.bytes', 'a Uint8Array')
   }
   strings(spec, 'spec', ['navHref', 'coverHref', 'packagePrefix', 'packageLanguage'])
-  if (spec.encryptionXml !== undefined && !isBytes(spec.encryptionXml)) fail('encryptionXml', 'a Uint8Array')
+  if (spec.encryptionXml != null && !isBytes(spec.encryptionXml)) fail('encryptionXml', 'a Uint8Array')
   for (const name of ['toc', 'landmarks', 'pageList']) entries(spec[name], name)
-  if (spec.options !== undefined) object(spec.options, 'options')
+  if (spec.options != null) {
+    const { target } = object(spec.options, 'options')
+    if (target != null && !['epub3', 'epub3+ncx', 'epub2'].includes(target as string)) fail('options.target', "'epub3', 'epub3+ncx' or 'epub2'")
+  }
+  return withoutNulls(input)
 }

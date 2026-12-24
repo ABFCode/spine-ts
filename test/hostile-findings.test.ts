@@ -64,17 +64,6 @@ describe('small files that ask for much', () => {
     })
   }, 20_000)
 
-  it('keeps no more text than the limit for one file', () => {
-    const files = Object.fromEntries(range(6).map((i) => [`OEBPS/p${i}.xhtml`, `<p>${'a'.repeat(900_000)}</p>`]))
-    const zip = makeZip({
-      mimetype: 'application/epub+zip', 'META-INF/container.xml': CONTAINER_XML,
-      'OEBPS/content.opf': `<package xmlns="http://www.idpf.org/2007/opf" version="3.0"><metadata/><manifest>${range(6).map((i) => `<item id="p${i}" href="p${i}.xhtml" media-type="application/xhtml+xml"/>`).join('')}</manifest><spine>${range(6).map((i) => `<itemref idref="p${i}"/>`).join('')}</spine></package>`,
-      ...files,
-    })
-    const b = parse(zip, { maxInflatedBytes: 3_000_000 })
-    expect(b.chapters({ granularity: 'spine' }).filter((c) => c.text.length > 0)).toHaveLength(3)
-  })
-
   it('shares one chunk end among many empty blocks', () => {
     const b = book({ files: { 'OEBPS/a.xhtml': page(`<p>text</p>${range(200_000).map((i) => `<p id="i${i}"></p>`).join('')}`) } })
     expect(b.chunks()[0].anchors).toHaveLength(200_000)

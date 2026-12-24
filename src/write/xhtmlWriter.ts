@@ -411,7 +411,7 @@ export function documentXhtml(body: string, opts?: XhtmlWriterOptions): string {
   if (epub2 && body.trim() === '') body = '<div></div>' // XHTML 1 has no empty body
 
   const epubNs =
-    !epub2 && (body.includes(' epub:type="') || opts?.epubPrefix)
+    !epub2 && (/<epub:|\sepub:[\w-]+\s*=/.test(body) || opts?.epubPrefix)
       ? ' xmlns:epub="http://www.idpf.org/2007/ops"'
       : ''
   const langAttrs = opts?.language
@@ -457,7 +457,7 @@ export function documentXhtml(body: string, opts?: XhtmlWriterOptions): string {
     ? `<meta name="viewport" content="${escapeAttr(viewportContent)}"/>${nl}`
     : ''
   const metadata = (opts?.headMetadata ?? [])
-    .flatMap((meta) => (epub2 ? [meta] : html5Meta(meta)))
+    .flatMap((meta) => (!epub2 ? html5Meta(meta) : meta.attributes?.charset === undefined ? [meta] : []))
     .map((meta) => `<meta${attrs([
       ['name', meta.name],
       ['property', meta.property],

@@ -45,7 +45,6 @@ function inProse(h: Heading, lines: readonly string[]): boolean {
   }
   if (h.rule === 'front-back') return h.title.length > SENTENCE && /[.!?…,;]["'”’)]?$/.test(h.title)
   if (!/^(?:chapter-word|part-word|act-scene)$/.test(h.rule)) return false
-  if (/^\S+\s\S+\s(?:ends?|over)\P{L}*$/iu.test(h.title)) return true // "Chapter 5 End"
   const above = (lines[h.line - 1] ?? '').trim()
   // a sentence that stops, or a divider, ends the paragraph above
   const unfinished = /[\p{L}\p{N},;]$/u.test(above)
@@ -237,11 +236,26 @@ function numerals(lines: readonly string[]): Heading[] {
 }
 
 /** In a file of its own, a chapter that is named twice has one title. */
-function joinTitle(headings: Heading[], serial: readonly Heading[], texts: readonly (readonly string[])[]): Heading[] {
+function joinTitle(headings: Heading[], serial: readonly Heading[], lines: readonly string[]): Heading[] {
   const [first, ...rest] = headings
   const top = serial.find((h) => h.opens)
-  if (texts.length === 1 || !first || !top || first.authored || first.line <= top.line || first.line - top.end > 2) return headings
+  if (!first || !top || first.authored || first.line <= top.line || first.line - top.end > 2) return headings
+  if (lines.slice(top.end, first.line).some((line) => line.trim() !== '')) return headings // would be lost
   return [{ ...first, line: top.line, title: `${top.title} ${first.title}`, opens: true }, ...rest]
+}
+
+/** Does the line end like a sentence, or belong to one above or below? */
+function isSentence(h: Heading, lines: readonly string[]): boolean {
+  return /[.!?…,;]["'”’)]?$/.test(h.title) || /[\p{L}\p{N},;-]$/u.test(lines[h.line - 1]?.trim() ?? '') || /^\p{Ll}/u.test(lines[h.end]?.trim() ?? '')
+}
+
+/** "Chapter 5 End" closes chapter 5; "Chapter 9: End" is one. */
+function closingLines(headings: readonly Heading[]): Heading[] {
+  const numberOf = (h: Heading | undefined) => /^\S+\s+([\p{L}\p{N}]+)/u.exec(h?.title ?? '')?.[1].toLowerCase()
+  const closing = headings.filter((h) => h.rule === 'chapter-word' && /^\S+\s+[\p{L}\p{N}]+\s+(?:ends?|over)\P{L}*$/iu.test(h.title))
+  if (closing.length >= CONVENTION) return closing
+  const before = new Map(headings.map((h, i) => [h, headings[i - 1]]))
+  return closing.filter((h) => numberOf(before.get(h)) === numberOf(h))
 }
 
 /** Decide which found headings start a chapter; the rest come back `skipped`. */
@@ -253,9 +267,10 @@ export function refineHeadings(
   const texts = parts.map((part) => part.text.split('\n'))
   const plausible = found.map((headings, i) => {
     // "Book I borrowed from her", unless the titles of this book are like that
-    const goesOn = headings.filter((h) => GOES_ON.test(h.title) && /^(?:chapter|part)-word$/.test(h.rule))
+    const goesOn = headings.filter((h) => GOES_ON.test(h.title) && /^(?:chapter|part)-word$/.test(h.rule) && isSentence(h, texts[i]))
     const isStyle = goesOn.length > headings.filter((h) => /^(?:chapter|part)-word$/.test(h.rule)).length / 2
     const sentences = new Set(isStyle ? [] : goesOn)
+    for (const h of closingLines(headings)) sentences.add(h)
     return headings.filter((h) => h.authored || (!inProse(h, texts[i]) && !sentences.has(h)))
   })
   // a list of chapters does not show how the text itself marks them
@@ -352,7 +367,7 @@ function withSerial(refined: Heading[][], plausible: readonly Heading[][], texts
       before = chapter
     })
   })
-  if (unknown < CONVENTION || missed < Math.max(CONVENTION, total * 0.05)) return refined.map((headings, i) => joinTitle(headings, serial[i], texts))
+  if (unknown < CONVENTION || missed < Math.max(CONVENTION, total * 0.05)) return texts.length === 1 ? refined : refined.map((headings, i) => joinTitle(headings, serial[i], texts[i]))
 
   return refined.map((usual, i) => {
     // lines with text, and their length, before each line

@@ -18,15 +18,22 @@ const MAX_WORDS = 1000
 
 /** Could this start tag be words? Cheap, to find the few pages worth a second look. */
 export function mayBeWords(tag: string, attrs: Record<string, string>): boolean {
-  if (ELEMENTS.has(tag)) return false
-  for (const name in attrs) if (attrs[name] !== '') return false
+  let isBare = true
+  for (const name in attrs) {
+    if (attrs[name] !== '') return false
+    isBare = false
+  }
+  if (ELEMENTS.has(tag)) return !isBare // "<S Rank>"
   return !/:./.test(tag) // a namespace prefix; but "<Rage: 10>" is words
 }
 
 // Their content is text already.
 const RAW = /^(?:script|style|xmp|iframe|noembed|noframes|title|textarea)$/i
 /** Attributes that are never words of a story. */
-const ATTRIBUTE = /^(?:xmlns|id|hidden|style|lang)$/i
+const ATTRIBUTE = /^(?:xmlns|id|hidden|style|lang|title|class|name|type|value|data|alt|src|href|width|height|data-.*)$/i
+/** Attributes of HTML that old pages write without a value. */
+const BARE =
+  /^(?:compact|nowrap|noshade|border|selected|checked|disabled|readonly|multiple|noresize|ismap|reversed|controls|autoplay|loop|muted|defer|async|nohref|declare|open|clear|align|valign|xml:.*)$/i
 
 /** Where a tag ends, past any `>` inside a quoted value. */
 function tagEnd(source: string, from: number): number {
@@ -40,6 +47,12 @@ function tagEnd(source: string, from: number): number {
     stop.lastIndex = close + 1
   }
   return source.length
+}
+
+/** What a short tag holds; empty if it does not end. */
+function insideOf(source: string, at: number): string {
+  const end = source.slice(at, at + MAX_WORDS).search(/>|(?!^)</)
+  return end !== -1 && source[at + end] === '>' ? source.slice(at + 1, at + end) : ''
 }
 
 /** The words of an unknown tag, or undefined if it is an element after all. */
@@ -57,6 +70,14 @@ function wordsOf(name: string, inside: string, closed: ReadonlySet<string>): str
   // real but unknown: <pagebreak/>, <Break/>, <lettrine>T</lettrine>
   if (/[\p{L}\p{N}]/u.test(rest)) return inside
   return /^\p{Lu}/u.test(name) && !isClosed && !rest.includes('/') ? inside : undefined
+}
+
+/** "<S Rank>", "<Time Stop>": begins like an element of HTML, goes on in words. */
+function isPhrase(name: string, inside: string): boolean {
+  if (!/^\p{Lu}/u.test(name)) return false
+  const words = inside.slice(name.length).split(/[\s=]+/).filter((word) => /[\p{L}\p{N}]/u.test(word))
+  // "<A Class>" is a phrase, `<P CLASS>` and `<P class>` are not
+  return words.length > 0 && !words.some((word) => BARE.test(word) || (ATTRIBUTE.test(word) && !/^\p{Lu}\p{Ll}/u.test(word)))
 }
 
 /** Escape tags that are words; the rest of the source stays as it is. */
@@ -79,7 +100,7 @@ export function escapeWords(source: string): string {
       next = end === -1 ? source.length : end + 3
     } else if (name === undefined) {
       if (inGraphic > 0 && /^<\/(?:math|svg)\s*>/i.test(source.slice(at, at + 40))) inGraphic--
-    } else if (ELEMENTS.has(name.toLowerCase())) {
+    } else if (ELEMENTS.has(name.toLowerCase()) && !(inGraphic === 0 && isPhrase(name, insideOf(source, at)))) {
       next = tagEnd(source, tagName.lastIndex)
       if (/^(?:math|svg)$/i.test(name) && source[next - 2] !== '/') inGraphic++
       if (RAW.test(name) && source[next - 2] !== '/') {
@@ -88,11 +109,11 @@ export function escapeWords(source: string): string {
         next = close.exec(source)?.index ?? source.length
       }
     } else if (inGraphic === 0) {
-      const end = source.slice(at, at + MAX_WORDS).search(/>|(?!^)</)
-      const words = end !== -1 && source[at + end] === '>' ? wordsOf(name, source.slice(at + 1, at + end), closed) : undefined
-      if (words !== undefined) {
+      const inside = insideOf(source, at)
+      const words = inside && wordsOf(name, inside, closed)
+      if (words) {
         out += `${source.slice(copied, at)}&lt;${words}&gt;`
-        copied = next = at + end + 1
+        copied = next = at + inside.length + 2
       }
     }
     at = source.indexOf('<', next)

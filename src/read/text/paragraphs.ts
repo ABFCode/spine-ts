@@ -14,22 +14,45 @@ export type LineBreaks = 'space' | 'preserve'
 const NO_WRAP = 200
 
 /**
- * Web novels have one paragraph per line, without blank lines between. There
- * nearly every line ends like a sentence; in wrapped text only the last line of
- * a paragraph does. Blank lines are added, so that they stay paragraphs.
+ * Has this book one paragraph per line, without blank lines between, as most
+ * web novels have? Then nearly every line ends like a sentence; in wrapped text
+ * only the last line of a paragraph does. Judged on the whole book, so that a
+ * short scene or a status sheet is not read in another way than the rest.
  */
-export function separateParagraphs(text: string): string {
-  const lines = text.split('\n').map((line) => line.trim())
-  const joined = lines.filter((line, i) => line !== '' && lines[i + 1])
-  if (joined.length < 4) return text
-  const ended = joined.filter((line) => /[.!?…。！？~♥][\p{Pe}\p{Pf}"'*]*$|[」』”"]$/u.test(line)).length
-  const lengths = joined.map((line) => line.length).sort((a, b) => a - b)
-  if (ended < joined.length * 0.75 && lengths[lengths.length >> 1] < NO_WRAP) return text
-  return text.replace(/\n/g, '\n\n')
+export function hasLineParagraphs(texts: readonly string[]): boolean {
+  let breaks = 0
+  let ended = 0
+  const lengths: number[] = []
+  for (const text of texts) {
+    const lines = text.trim().split('\n')
+    lines.forEach((raw, i) => {
+      const line = raw.trim()
+      if (line === '' || i === lines.length - 1) return
+      if (lines[i + 1].trim() === '') breaks++
+      else {
+        lengths.push(line.length)
+        if (/[.!?…。！？~♥][\p{Pe}\p{Pf}"'*]*$|[」』”"]$/u.test(line)) ended++
+      }
+    })
+  }
+  const joined = lengths.length
+  if (joined < 4) return false
+  lengths.sort((a, b) => a - b)
+  if (lengths[joined >> 1] >= NO_WRAP) return true
+  // the author's own blank lines mark the paragraphs
+  const share = joined / (joined + breaks)
+  if (share < 0.93) return false
+  if (ended >= joined * 0.75) return true
+  // Thai and others write no sentence marks. Wrapped lines are of one length.
+  const full = lengths[Math.floor(joined * 0.95)] * 0.8
+  return joined >= 20 && ended < joined * 0.05 && share >= 0.98 && lengths.filter((n) => n >= full).length < joined * 0.4
 }
 
+/** Blank lines between the lines, so that they stay paragraphs. */
+export const separateLines = (text: string): string => text.replace(/\n/g, '\n\n')
+
 export function textToBlocks(text: string, lineBreaks: LineBreaks): Block[] {
-  if (lineBreaks !== 'preserve') return textToParagraphBlocks(separateParagraphs(text))
+  if (lineBreaks !== 'preserve') return textToParagraphBlocks(text)
   const blocks: Block[] = []
   for (const para of text.split(/\n\s*\n/)) {
     const lines = para

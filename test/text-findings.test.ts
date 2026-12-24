@@ -2,7 +2,6 @@
 import { describe, it, expect } from 'vitest'
 import { findChapters, textToSpec } from '../src/read/text'
 import type { Block } from '../src/types'
-import { separateParagraphs } from '../src/read/text/paragraphs'
 import { textToBook } from '../src/read/text'
 
 const PROSE = 'The road went on over the hill and nobody spoke of what had happened there. '
@@ -60,9 +59,49 @@ describe('text import', () => {
     const lines = ['그는 정원으로 걸어갔다.', '"왔구나."', '그녀가 말했다.', '불이 켜졌다…', '아무도 없었다!']
     const book = textToBook(`제1화\n\n${lines.join('\n')}`, { metadata: { title: 'T' }, chapters: { match: /^제\d+화/ } })
     expect(book.blocks(0).slice(1).map((b) => b.inlines![0].text)).toEqual(lines)
-    // wrapped prose, verse, and a single line break stay joined
-    for (const text of ['The road went on over the hill and\nnobody spoke of what had happened\nthere. The lamp was lit, and the\nfire was low, and no one came.\nThe door stood open until dawn\nand the rain blew in.', 'Tyger Tyger, burning bright,\nIn the forests of the night;\nWhat immortal hand or eye,\nCould frame thy fearful symmetry?', 'One.\nTwo.']) {
-      expect(separateParagraphs(text)).toBe(text)
-    }
+  })
+
+  const paragraphs = (text: string) => textToSpec(text, { metadata: { title: 'T' } }).chapters.map((c) => (Array.isArray(c.content) ? c.content.filter((b) => b.kind === 'paragraph').length : (c.content as { text: string }).text.split(/\n\s*\n/).filter((x) => x.trim()).length))
+
+  it('keeps the paragraphs an author marks with blank lines', () => {
+    // one sentence per line, as many write Markdown
+    expect(paragraphs('One came.\nTwo went.\nThree sat.\nFour ate.\nFive slept.\n\nThe end\nof it.')).toEqual([2])
+    expect(paragraphs('Tyger Tyger, burning bright,\nIn the forests of the night;\nWhat immortal hand or eye,\nCould frame thy fearful symmetry?')).toEqual([1])
+    const prose = 'The road went on over the hill and nobody\nspoke of what had happened there. The lamp\nwas lit, and the fire was low, and no one\ncame. The door stood open until dawn and\nthe rain blew in.'
+    const scene = 'Who goes there?\nA friend.\nThen let us carry the lantern down to the river before the tide and\nsee whether the boat has come.\nGood.\nCome along.\nI will.'
+    const book = [prose, scene, prose].map((t, i) => `Chapter ${i + 1}\n\n${t}${`\n\n${prose}`.repeat(9)}`).join('\n\n')
+    expect(paragraphs(book)).toEqual([10, 10, 10])
+  })
+
+  it('reads all chapters of a book the same way', () => {
+    const story = Array.from({ length: 30 }, (_, i) => `He opened door ${i}.`).join('\n')
+    const sheet = ['[Status]', 'Name: Kim', 'Level: 5', 'Class: none', 'He sighed.'].join('\n')
+    expect(paragraphs([story, `${story}\n${sheet}`, sheet].map((t, i) => `Chapter ${i + 1}\n${t}`).join('\n'))).toEqual([30, 35, 5])
+    const thai = Array.from({ length: 40 }, (_, i) => 'กขคงจฉชซ'.repeat(1 + ((i * 7) % 11))).join('\n')
+    expect(paragraphs(thai)).toEqual([40])
+  })
+
+  it('finds chapters between scene dividers, but not in code', () => {
+    const parts = range(3).map((i) => `Chapter ${i}\n\n${body()}\n\n~~~\n\n${body()}`).join('\n\n')
+    expect(found(parts)).toHaveLength(3)
+    expect(found(parts.replaceAll('\n\n', '\n'))).toHaveLength(3)
+    const code = `# One\n\n${body()}\n\n\`\`\`\`md\n\`\`\`\n# not this\n\`\`\`\n\`\`\`\`\n\n# Two\n\n${body()}\n\n~~~sh\n# nor this\n~~~\n\n# Three\n\n${body()}`
+    expect(found(code)).toEqual(['One', 'Two', 'Three'])
+  })
+
+  it('keeps titles that go on in small letters, or say End', () => {
+    for (const titles of [
+      ['Chapter 1', 'Chapter 2', 'Chapter 3 part 1', 'Chapter 3 part 2', 'Chapter 5', 'Chapter 6'],
+      ['Chapter 1 The Door', 'Chapter 2 de Sade writes', 'Chapter 3 The Key', 'Chapter 4 van Hoek returns', 'Chapter 5 The Lock'],
+      ['Chapter 1: Start', 'Chapter 2: Middle', 'Chapter 3: End'],
+      ['Chapter 1', 'Chapter 2', 'Chapter 3 End'],
+    ]) expect(found(titles.map((t) => `${t}\n\n${body()}`).join('\n\n'))).toEqual(titles)
+    expect(found(range(2).map((i) => `Chapter ${i}\n\n${body()}\n\nChapter ${i} End`).join('\n\n'))).toEqual(['Chapter 1', 'Chapter 2'])
+  })
+
+  it('loses no line between two titles of a file', () => {
+    const parts = range(4).map((i) => ({ name: `${i}.txt`, text: `Moon Inn (${i})화\nTranslated by Kim\nChapter ${i} - Guest\n\n${body()}` }))
+    const spec = textToSpec(parts, { metadata: { title: 'T' } })
+    expect(JSON.stringify(spec.chapters).match(/Translated by Kim/g)).toHaveLength(4)
   })
 })

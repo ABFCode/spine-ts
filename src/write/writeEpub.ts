@@ -8,6 +8,7 @@ import { extractDocumentMetadata } from './documentMetadata'
 import { isWellFormed } from './wellFormed'
 import { decodeText } from '../container'
 import { attr, elementsByLocal, parseXmlLenient } from '../minidom'
+import { decodeEntities } from '../entities'
 import { parseXhtmlBlocks } from '../xhtml'
 import { isExternalHref, resolvePath } from '../util'
 import type { Block } from '../types'
@@ -31,9 +32,19 @@ function chapterBlocks(chapter: ResolvedChapter): Block[] | null {
   return null // raw xhtml
 }
 
-/** Can this stand in a body as it is? */
-const isFragment = (xhtml: string): boolean =>
-  isWellFormed(`<body xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops">${xhtml}</body>`, false)
+const HTML5_ONLY =
+  /<(?:article|aside|audio|canvas|data|details|dialog|figcaption|figure|footer|header|main|mark|meter|nav|output|picture|progress|section|source|summary|template|time|track|video|wbr|epub:\w+)[\s/>]|\sepub:[\w-]+\s*=/
+
+/** The fragment as it can stand in a body, or undefined if it cannot. */
+function fragment(xhtml: string, target: string): string | undefined {
+  // XML knows only five names
+  const body = xhtml.includes('<![CDATA[')
+    ? xhtml
+    : xhtml.replace(/&([A-Za-z][A-Za-z0-9]*);/g, (entity, name) => (/^(?:amp|lt|gt|quot|apos)$/.test(name) ? entity : decodeEntities(entity)))
+  if (/<(?:head|body)[\s/>]/i.test(body) || (target === 'epub2' && HTML5_ONLY.test(body))) return undefined
+  const page = `<body xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops">${body}</body>`
+  return isWellFormed(page, false) ? body : undefined
+}
 
 function chapterXhtml(
   chapter: ResolvedChapter,
@@ -68,7 +79,8 @@ function chapterXhtml(
   // Accept either a complete document (used verbatim — including any
   // viewport meta, which is the caller's responsibility) or a fragment.
   if (/<html[\s>]/i.test(xhtml)) return xhtml
-  if (isFragment(xhtml)) return documentXhtml(xhtml, opts)
+  const body = fragment(xhtml, target)
+  if (body !== undefined) return documentXhtml(body, opts)
   return blocksToXhtml(parseXhtmlBlocks(xhtml, { baseHref: chapter.href, blockAttributes: true }), opts)
 }
 
@@ -89,7 +101,7 @@ function chapterBytes(
 /** What a chapter shows and links to, as archive paths or URLs. */
 function references(
   chapter: ResolvedChapter,
-): { mediaHrefs: string[]; linkHrefs: string[]; legacyXhtml?: boolean; unmodeledFeatures?: string[] } {
+): { mediaHrefs: string[]; linkHrefs: string[]; legacyXhtml?: boolean; hasNav?: boolean; unmodeledFeatures?: string[] } {
   const blocks = chapterBlocks(chapter)
   if (blocks === null) {
     const content = chapter.content as { xhtml: string } | { xhtmlBytes: Uint8Array }
@@ -98,7 +110,7 @@ function references(
     const found = extractDocumentMetadata(source, chapter.href)
     // a page without a doctype fits either version
     const hasDoctype = /<!doctype/i.test(source.slice(0, 4096))
-    return { ...found, legacyXhtml: hasDoctype ? found.legacyXhtml : undefined }
+    return { ...found, legacyXhtml: hasDoctype ? found.legacyXhtml : undefined, hasNav: /<nav[\s>]/i.test(source) }
   }
   const mediaHrefs: string[] = []
   const linkHrefs: string[] = []
@@ -128,13 +140,14 @@ export function writeEpub(input: EpubSpec): Uint8Array<ArrayBuffer> {
     new Set(hrefs.filter((href) => !isExternalHref(href)).map((href) => href.split(/[?#]/u)[0]).filter((path) => path && !linkable.has(path)))
   // reading every document again is only worth it when someone listens
   const misfits: string[] = []
+  let wasEpub3 = input.navHref != null
   for (const ch of input.options?.onWarning ? spec.chapters : []) {
-    const { mediaHrefs, linkHrefs, legacyXhtml, unmodeledFeatures } = references(ch)
-    // many EPUB2 books have HTML5 pages; those with a nav document were EPUB3
-    if (spec.target === 'epub2' ? legacyXhtml === false && input.navHref !== undefined : legacyXhtml) misfits.push(ch.href)
-    if (!Array.isArray(ch.content) && 'xhtml' in ch.content && !/<html[\s>]/i.test(ch.content.xhtml) && !isFragment(ch.content.xhtml)) {
+    const { mediaHrefs, linkHrefs, legacyXhtml, hasNav, unmodeledFeatures } = references(ch)
+    wasEpub3 ||= hasNav === true
+    if (spec.target === 'epub2' ? legacyXhtml === false : legacyXhtml) misfits.push(ch.href)
+    if (!Array.isArray(ch.content) && 'xhtml' in ch.content && !/<html[\s>]/i.test(ch.content.xhtml) && fragment(ch.content.xhtml, spec.target) === undefined) {
       const lost = unmodeledFeatures?.length ? `, without ${unmodeledFeatures.join(', ')}` : ''
-      spec.warn('content', `the XHTML of "${ch.title}" is not well-formed; rebuilt from its blocks${lost}`, ch.href)
+      spec.warn('content', `the XHTML of "${ch.title}" cannot be used as it is; rebuilt from its blocks${lost}`, ch.href)
     }
     for (const path of missing(mediaHrefs)) {
       spec.warn('resource', `image ${path} referenced by "${ch.title}" is not among resources`, ch.href)
@@ -144,7 +157,8 @@ export function writeEpub(input: EpubSpec): Uint8Array<ArrayBuffer> {
     }
   }
 
-  if (misfits.length > 0) {
+  // many EPUB2 books have HTML5 pages; those with a nav document were EPUB3
+  if (misfits.length > 0 && (spec.target !== 'epub2' || wasEpub3)) {
     const [is, needs] = spec.target === 'epub2' ? ['HTML5', 'EPUB2 needs XHTML 1.1'] : ['XHTML 1', 'EPUB3 needs HTML5']
     spec.warn('content', `${misfits.length} page(s) are ${is} and stay as they are, but ${needs}: keep the target of the source, or rebuild them (preserveDocumentXhtml: false)`, misfits[0])
   }

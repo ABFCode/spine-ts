@@ -125,6 +125,11 @@ describe('chapters of serials', () => {
     expect(found(`${book(12, (i) => `검의 길 ${i}화`)}\n\n${book(5, (i) => `검의 길 외전 ${i}화`)}`)).toHaveLength(17)
   })
 
+  it('follows a last volume that has just begun', () => {
+    const volume = (v: number, n: number) => book(n, (i) => `My Saga Vol ${v} - Chapter ${i}`)
+    expect(found([volume(1, 6), volume(2, 6), volume(3, 2)].join('\n\n'))).toHaveLength(14)
+  })
+
   it('has no chapters in a contents list at the front', () => {
     const list = range(8).map((i) => `Chapter ${i}: Thing ${i}`).join('\n')
     expect(found(`${list}\n\n${book(8, (i) => `**Chapter ${i}: Thing ${i}**`, 1600)}`)).toHaveLength(8)

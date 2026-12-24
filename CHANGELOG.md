@@ -17,7 +17,7 @@ Tested on 670 store-bought and converted books and 21 web novels.
 - Text without blank lines keeps one paragraph per line, as most Korean and Chinese
   web novels are written. Each chapter came out as a single paragraph.
 - An `{ xhtml }` fragment is written as it is. It was rebuilt from its blocks, which
-  lost classes, spans and SVG without a word. A fragment that is not well-formed is
+  lost classes, spans and SVG without a word. A fragment that is not well-formed, or is HTML5 in an EPUB2 book, is
   still rebuilt, and `onWarning` says so.
 - An id on an empty element at the end of a paragraph belongs to the next block, where
   a reader lands. Chapters that start there no longer begin with that paragraph.

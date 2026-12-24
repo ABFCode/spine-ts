@@ -55,6 +55,23 @@ export function splitPartsByRules(
   return findHeadings(parts, rules, warn).map((found, i) => cutAtHeadings(parts[i], found, warn))
 }
 
+/** Where fenced code starts and ends. A bare `~~~`, or one with blank lines
+ *  around it, divides scenes. */
+function codeBlocks(lines: readonly string[]): Map<number, number> {
+  const blocks = new Map<number, number>()
+  let open: { line: number; fence: string; isCode: boolean } | undefined
+  lines.forEach((line, i) => {
+    const [, fence, info] = /^ {0,3}(`{3,}|~{3,})([^]*)/.exec(line) ?? []
+    if (!fence) return
+    const hasInfo = /^\s*[\w.+-]+\s*$/.test(info)
+    if (open && fence[0] === open.fence[0] && fence.length >= open.fence.length && info.trim() === '') {
+      if (open.isCode && (lines[open.line + 1].trim() !== '' || lines[i - 1].trim() !== '')) blocks.set(open.line, i)
+      open = undefined
+    } else if (!open) open = { line: i, fence, isCode: hasInfo || fence[0] === '`' }
+  })
+  return blocks
+}
+
 /** Find headings with the ordered ruleset. First matching rule
  *  wins per line; a line claimed by a rule that turns out to be unusable goes
  *  to the next rule that matches.
@@ -89,13 +106,12 @@ export function findHeadings(
   const eachLine = (lines: string[], visit: (trimmed: string, i: number, blankAbove: boolean, opens: boolean) => void) => {
     let blankAbove = true // the start of a part counts as a blank line above
     let opens = true
-    const fences = lines.flatMap((line, i) => (/^\s{0,3}(?:```|~~~)/.test(line) ? [i] : []))
-    let fence = 0
+    const code = codeBlocks(lines)
     for (let i = 0; i < lines.length; i++) {
       // code between two fences has no headings
-      if (i === fences[fence] && fence + 1 < fences.length) {
-        i = fences[fence + 1]
-        fence += 2
+      const end = code.get(i)
+      if (end !== undefined) {
+        i = end
         blankAbove = false
         opens = false
         continue

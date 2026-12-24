@@ -126,7 +126,8 @@ export class Archive {
   private textBytes = new Map<ZipEntry, Uint8Array<ArrayBuffer>>()
   private textTotal = 0
 
-  constructor(bytes: Uint8Array, maxInflatedBytes?: number) {
+  /** @param maxText for all text of a book together, since it is kept */
+  constructor(bytes: Uint8Array, maxInflatedBytes?: number, private maxText = Math.max(MAX_INFLATED_BYTES, maxInflatedBytes ?? 0)) {
     if (!bytes || bytes.byteLength === 0) throw new SpineError('empty_input', 'empty input')
     this.data = bytes
     this.maxInflatedBytes = maxInflatedBytes
@@ -175,9 +176,9 @@ export class Archive {
     if (entry === undefined) return undefined
     let b = this.textBytes.get(entry)
     if (!b) {
-      // The limit for one file holds for all text together, which is kept.
+      if (this.textTotal > this.maxText) return undefined
       b = readEntry(this.data, entry, this.maxInflatedBytes)
-      if (b === undefined || (this.textTotal += b.length) > (this.maxInflatedBytes ?? MAX_INFLATED_BYTES)) return undefined
+      if (b === undefined || (this.textTotal += b.length) > this.maxText) return undefined
       this.textBytes.set(entry, b)
     }
     return decodeText(b)
