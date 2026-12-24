@@ -162,6 +162,41 @@ describe('identity and metadata', () => {
     expect(book.metadata.identifiers).toHaveLength(2)
   })
 
+  it('carries every metadata field through a rewrite', () => {
+    const refine = (id: string, property: string, value: string) => `<meta refines="#${id}" property="${property}">${value}</meta>`
+    const metadata =
+      ids +
+      '<dc:title id="t2" xml:lang="fr">Sous-titre</dc:title>' + refine('t2', 'title-type', 'subtitle') + refine('t2', 'file-as', 'Sous') + refine('t2', 'display-seq', '2') +
+      '<dc:creator id="a" xml:lang="ja">Author</dc:creator>' + refine('a', 'role', 'aut') + refine('a', 'file-as', 'Author, An') + refine('a', 'display-seq', '1') + refine('a', 'alternate-script', 'X') +
+      '<dc:contributor id="b">Editor</dc:contributor>' + refine('b', 'role', 'edt') +
+      '<dc:language>fr</dc:language>' +
+      '<dc:publisher id="p" xml:lang="en">Pub</dc:publisher>' + refine('p', 'file-as', 'Pub, The') + '<dc:publisher>Second</dc:publisher>' +
+      '<dc:date>2001-02-03</dc:date>' +
+      '<dc:description xml:lang="en">About</dc:description><dc:description>More</dc:description>' +
+      '<dc:subject>Sea</dc:subject><dc:subject>Whales</dc:subject>' +
+      '<dc:rights>CC0</dc:rights><dc:rights>Again</dc:rights>' +
+      '<meta property="belongs-to-collection" id="s">Saga</meta>' + refine('s', 'collection-type', 'series') + refine('s', 'group-position', '2.5') +
+      '<meta property="belongs-to-collection" id="u">Box</meta>' + refine('u', 'collection-type', 'set') +
+      '<meta property="schema:accessMode">textual</meta><meta property="schema:accessMode">visual</meta>' +
+      '<meta property="dcterms:modified">2020-01-01T00:00:00Z</meta>'
+    const bytes = source({ metadata })
+    // ids are regenerated; everything else must hold
+    const plain = (value: unknown) => JSON.parse(JSON.stringify(value, (key, v) => (key === 'id' ? undefined : v)))
+    const before = parse(bytes).metadata
+    const after = rewrite(bytes).book.metadata
+    before.identifiers.reverse() // the package's own comes first
+    expect(plain(after)).toEqual(plain(before))
+    expect(before).toMatchObject({ series: 'Saga', seriesIndex: '2.5', languages: ['fr', 'en'], publisher: 'Pub', pubDate: '2001-02-03' })
+    expect(before.creators[0]).toMatchObject({ role: 'aut', fileAs: 'Author, An', language: 'ja', displaySeq: 1 })
+  })
+
+  it('carries the reading direction, and only when the source has one', () => {
+    const rtl = unzipSync(source())
+    const opf = strFromU8(rtl['OEBPS/content.opf']).replace('<spine>', '<spine page-progression-direction="rtl">')
+    expect(rewrite(makeZip({ ...rtl, 'OEBPS/content.opf': opf })).book.pageProgression).toBe('rtl')
+    expect(rewrite(source()).opf).not.toContain('page-progression-direction')
+  })
+
   it('does not sort a renamed book under its old title', () => {
     const metadata = `${ids}<meta refines="#t" property="file-as">Old, The</meta><dc:title id="t">The Old</dc:title>`
     const { opf } = rewrite(source({ metadata }), (spec) => { spec.metadata.title = 'New' })

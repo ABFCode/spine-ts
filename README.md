@@ -40,7 +40,7 @@ npm install @abfcode/spine
   into your UI. (Links keep the book's own URLs: allow only the schemes you
   support before rendering them.)
 - **Typed and verified, deeply.** TypeScript-first, stable error `code`s,
-  structured warnings, and 2,800+ tests across a dozen harnesses — unit,
+  structured warnings, and 3,000+ tests across a dozen harnesses — unit,
   html5lib conformance, property-based laws, generative + mutational fuzzing,
   a hostile-input suite (zip bombs, ReDoS, entity expansion), golden corpora,
   differential-vs-jsdom, generated round-trips, warning-free epubcheck, a

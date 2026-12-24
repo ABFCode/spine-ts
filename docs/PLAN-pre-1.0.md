@@ -13,7 +13,8 @@ unexported, writer-internal metaValue did not leak), every public export now
 named in docs/API.md (export index) and GATED by test/api-docs.test.ts, Book
 member docs completed. 0.11.0 released and
 npm-published (2026-07-10); CI + Publish green. REMAINING before the
-owner's go/no-go: (1) Librium bumps to ^0.11.0 (validated twice against
+owner's go/no-go (as of 0.11.0; Librium reached ^0.15.0 in 2026-08, and the
+0.16.0 correctness review restarted the bake time): (1) Librium bumps to ^0.11.0 (validated twice against
 the packed tarball — zero code changes needed; the upgrade also unlocks
 deleting Librium's dual-layer metadata override in rewriteEpubCore.ts, its
 cover-path pre-filtering, and its BlobPart casts / worker-transfer

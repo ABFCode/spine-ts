@@ -67,8 +67,8 @@ the compatibility promise for all three subpaths (`.`, `/write`, `/text`).
   `textToBook()`; the signature may change in a minor release).
 
 **Runtimes:** ESM-only. Targets ES2022 with no DOM or Node-API dependency;
-CI runs the suite on current Node and smoke-tests Bun and Deno, and the
-browser benchmark exercises Web Workers in headless Chromium. Named legacy
+CI runs the suite on current Node; every release also smoke-tests Bun and Deno,
+and the browser benchmark exercises Web Workers in headless Chromium. Named legacy
 text encodings need a platform `TextDecoder` (everything else, including
 UTF-16 EPUBs, decodes in-tree).
 

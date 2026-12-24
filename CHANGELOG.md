@@ -1,11 +1,31 @@
 # Changelog
 
-## Unreleased
+## 0.16.0 - 2026-12-23
+
+The correctness release: a review of the whole library found text that was
+silently lost or misplaced, books that could not be rewritten, limits that did
+not hold, and text imports cut in the wrong places. The function signatures are
+unchanged, but the output is not.
+
+### Breaking
+
+- **Re-parse stored books.** Most books now split into slightly different
+  blocks, so stored block and chunk positions (bookmarks, reading progress,
+  search indexes) can point somewhere else. Chapter counts and titles were
+  unchanged in every one of 154 books compared.
+- `parse()` throws `no_spine` for a file with nothing readable in it, as
+  documented. It returned an empty `Book` without a warning.
+- `parse()` throws `no_rootfile` when `rootfilePath` is not in the archive. It
+  was ignored.
+- Archive paths in parsed output are percent-decoded: `my pic.png`, not
+  `my%20pic.png`. `openResource()` accepts either.
+- `writeEpub` writes the generated nav document at the source's path for specs
+  from `bookToSpec`, and drops contents entries for files not in the book, with
+  a warning.
 
 ### Fixed
 
-Content that was silently lost, joined, or attributed to the wrong chapter.
-Extracted text and block counts change for most books; re-parse stored output.
+Content that was silently lost, joined, or attributed to the wrong chapter:
 
 - Percent-encoded hrefs now resolve. A chapter or image referenced as
   `Chapter%201.xhtml` and stored as `Chapter 1.xhtml` came out empty or
@@ -59,10 +79,6 @@ Hostile and damaged files:
   transferring them to a worker emptied the book.
 - `chunks()` no longer returns `[image]` placeholders cached from an earlier call
   that asked for them.
-- **Breaking:** a file with nothing readable in it throws `no_spine`, as
-  documented, instead of returning an empty `Book` without a warning; and a
-  `rootfilePath` that does not exist throws `no_rootfile` instead of being
-  ignored.
 - A container.xml naming a missing OPF (a wrong case or slash) falls back to the
   OPF that is there. The title, authors, and reading order were lost.
 - Entry names in UTF-8 without the zip UTF-8 flag are read correctly.
@@ -90,8 +106,8 @@ Text import:
 
 ### Added
 
-- `Book.uniqueIdentifier`, `TOCItem.epubType`, `EpubSpec.navHref`, and
-  `ChapterSpec.mediaType`.
+- `Book.uniqueIdentifier`, `TOCItem.epubType`, `EpubSpec.navHref`,
+  `ChapterSpec.mediaType`, and the `lossy_decoding` warning code.
 - An independent text oracle: every fixture, and randomly nested markup, must
   yield the same lines as a DOM reading that shares no code with the parser.
 

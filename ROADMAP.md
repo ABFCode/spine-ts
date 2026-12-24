@@ -25,7 +25,7 @@ tokenizer, is owned in-tree.
       TOC labels. Golden tests alongside.
 - [x] Publish 0.1.1.
 
-## Milestone 1 — correctness & robustness (0.2.0) — DONE, awaiting publish
+## Milestone 1 — correctness & robustness (0.2.0) — DONE
 
 - [x] Detect `parsererror` documents — sanitization retry (raw ampersands,
       HTML-only entities, control chars) for container/OPF/NCX with
@@ -48,12 +48,12 @@ tokenizer, is owned in-tree.
 - [x] Unit tests: OPF refinements/collections/series, NCX + EPUB3 nav
       (landmarks/page-list), fallback paths, path utilities, chunking
       modes, anchor resolution — 102 tests total.
-- [x] CI (GitHub Actions): build + test on push/PR. npm publishing is a
+- [x] CI (GitHub Actions): build + test on pull requests; the full matrix for releases. npm publishing is a
       manual repository-owner step after the release gates are green.
 - [x] Housekeeping: LICENSE, CHANGELOG.md, package.json
       repository/keywords/bugs/homepage.
 
-## Milestone 3 — general-purpose API surface (0.3.0) — DONE, awaiting publish
+## Milestone 3 — general-purpose API surface (0.3.0) — DONE
 
 - [x] Public `TextOptions` via `ChunkingOptions.text` / `ChapterOptions.text`;
       `blockToText`/`blocksToText`/`resolveTextOptions` exported.
@@ -120,7 +120,7 @@ Remaining 1.0 gates (not code): Librium living on the current API, a
 settling period with outside users, and one release cycle where no
 breaking change is wanted.
 
-## Milestone 8 — write/serialize module (`@abfcode/spine/write`) — DONE, awaiting publish
+## Milestone 8 — write/serialize module (`@abfcode/spine/write`) — DONE
 
 - [x] `blocksToXhtml` serializer for the complete parser-canonical model.
 - [x] Deterministic `writeEpub` orchestration and archive validation.
@@ -170,6 +170,19 @@ FB2) stay pull-driven — see the plan's §7 for the architecture they must hono
 Full execution record: [docs/PLAN-review-improvements.md](docs/PLAN-review-improvements.md).
 Phases 1-2 and the first Phase 3 evidence pass. Production splitter quality and
 preview ergonomics continue after this release.
+
+## Milestone 11 — correctness review (0.16.0) — DONE
+
+- [x] Whole-library review by area; every finding reproduced before fixing and
+      kept as a test.
+- [x] An independent text oracle: parsed text compared line by line with a DOM
+      reading that shares no code with the parser.
+- [x] Rewriting repairs sloppy sources instead of throwing; identity, landmarks,
+      and page lists survive.
+- [x] Inflation cap enforced while inflating; returned bytes owned by the caller.
+
+Known to be dropped when rewriting: media-overlay durations, remote manifest
+items, `dc:source`/`type`/`relation`/`coverage`/`format`, and EPUB2 date events.
 
 ## Next (unscheduled, demand-driven)
 
