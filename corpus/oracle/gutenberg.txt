@@ -14,7 +14,7 @@
 #   cjk-volume           99     98   99.0%    2.0%
 #   contents           1537   1529   99.5%   31.2%
 #   front-back           29     18   62.1%    0.4%
-#   front-back-other      2      0    0.0%    0.0%
+#   front-back-other      1      0    0.0%    0.0%
 #   part-word            42     36   85.7%    0.7%
 #   roman-numeral       131    117   89.3%    2.4%
 # consistency rejections  below-min candidates / above-max candidates / affected books:
@@ -81,7 +81,7 @@
 25344	58	26	26	contents	allcaps-short:above-max:118
 26904	42	41	40	cjk-chapter	-
 27100	22	16	16	roman-numeral	-
-27104	14	13	12	cjk-chapter	-
+27104	14	12	12	cjk-chapter	-
 29558	12	11	10	chapter-word	allcaps-short:above-max:157
 31284	6	3	2	chapter-word	-
 35899	20	5	5	roman-numeral	-

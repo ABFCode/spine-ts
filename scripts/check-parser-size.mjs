@@ -34,7 +34,7 @@
 //     ids, list numbers, UTF-16 without a mark) took 5,368 more: 131,489. More
 //     such fixes, and for 0.20.0 the checks of options and refinements as a
 //     list, brought it to about 141,200. Chapters in some forty more languages
-//     took 12,500, half of it the words themselves: 153,700.
+//     took 14,300, half of it the words themselves: 155,600.
 import { readFileSync } from 'node:fs'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'

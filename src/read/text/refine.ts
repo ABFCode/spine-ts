@@ -269,12 +269,10 @@ function closingLines(headings: readonly Heading[]): Heading[] {
   return closing.filter((h) => numberOf(before.get(h)) === numberOf(h))
 }
 
-const USUAL = /^(?:chapter-word|cjk-chapter|cjk-volume|act-scene)$/
+const isUsual = (h: Heading) => h.authored || /^(?:chapter-word|cjk-chapter|cjk-volume|act-scene)$/.test(h.rule)
 
-/** With the chapters that a book in another language counts, unless it marks them
- *  in a usual way: then 第一場 is a scene of 第一章. */
-function withCounted(found: readonly Heading[][], texts: readonly (readonly string[])[]): Heading[][] {
-  const usual = found.flat().filter((h) => h.authored || USUAL.test(h.rule)).length
+/** The chapters that a book in another language counts. */
+function countedHeadings(texts: readonly (readonly string[])[]): Heading[][] {
   const lines = texts.flatMap((lines, part) => {
     let opens = true
     return lines.flatMap((line, at) => {
@@ -283,18 +281,24 @@ function withCounted(found: readonly Heading[][], texts: readonly (readonly stri
       opens = false
       const counted = countedChapter(line)
       if (!counted || (counted.isWeak && at > 0 && lines[at - 1].trim() !== '')) return []
-      return [[{ part, line: at, end: at + 1, title: canonicalTitle(line), level: 1, rule: 'chapter-other', authored: false, opens: wasFirst }, counted] as const]
+      const heading: Heading = { line: at, end: at + 1, title: canonicalTitle(line), level: 1, rule: 'chapter-other', authored: false, opens: wasFirst }
+      return [[{ part, heading }, counted] as const]
     })
   })
-  const counted = countedLines(lines)
-  if (counted.length === 0 || (usual >= CONVENTION && usual * 2 >= counted.length) || (usual >= CONVENTION && /^第|^제/.test(counted[0].title))) return [...found]
-  return found.map((headings, i) => {
-    // what another rule knows by its words stays as it is
-    const taken = new Set(headings.filter((h) => !/^(?:allcaps-short|numbered-only)$/.test(h.rule)).map((h) => h.line))
-    const added = counted.filter((h) => h.part === i && !taken.has(h.line)).map(({ part: _, ...h }): Heading => h)
-    const at = new Set(added.map((h) => h.line))
-    return [...headings.filter((h) => !at.has(h.line)), ...added].sort((a, b) => a.line - b.line)
-  })
+  // a contents list, or any other, has no text between its lines
+  const isNear = (a: (typeof lines)[number] | undefined, b: (typeof lines)[number] | undefined) =>
+    a !== undefined && b !== undefined && a[0].part === b[0].part && lengthBetween(texts[a[0].part], a[0].heading.end, b[0].heading.line) < LITTLE_TEXT
+  const near = lines.map((line, k) => isNear(line, lines[k + 1]))
+  const isListed = (k: number) => (near[k - 2] && near[k - 1]) || (near[k - 1] && near[k]) || (near[k] && near[k + 1])
+  const kept = countedLines(lines.filter((_, k) => !isListed(k)))
+  return texts.map((_, i) => kept.filter(({ part }) => part === i).map(({ heading }) => heading))
+}
+
+/** Characters from one line to another, as far as it matters. */
+function lengthBetween(lines: readonly string[], from: number, to: number): number {
+  let length = 0
+  for (let i = from; i < to && length < LITTLE_TEXT; i++) length += lines[i].trim().length
+  return length
 }
 
 /** "Пролог" and "後記" before the first chapter and after the last. */
@@ -309,9 +313,11 @@ function withFrontAndBack(chosen: Heading[][], texts: readonly (readonly string[
     const names = lines.flatMap((line, at) =>
       (at < start || at >= end) && (at === 0 || lines[at - 1].trim() === '') && isFrontOrBack(line.trim()) ? [at] : [],
     )
+    // the entry of a contents list is followed by others, not by text
     const added = names.filter((at, k) => {
       const next = Math.min(names[k + 1] ?? lines.length, at < start ? start : lines.length)
-      return lines.slice(at + 1, next).join('').trim().length >= LITTLE_TEXT
+      const text = lines.slice(at + 1, next).map((line) => line.trim()).filter(Boolean)
+      return text.join('').length >= LITTLE_TEXT && text.slice(0, 3).some((line) => line.length >= (/\p{sc=Han}/u.test(line) ? 25 : WRAPPED_LINE[0]))
     })
     const isAdded = (line: number) => headings.every((h) => line < h.line || line >= h.end)
     return [
@@ -324,11 +330,47 @@ function withFrontAndBack(chosen: Heading[][], texts: readonly (readonly string[
 /** Decide which found headings start a chapter; the rest come back `skipped`. */
 export function refineHeadings(
   parts: readonly { name: string; text: string }[],
-  usual: readonly Heading[][],
+  found: readonly Heading[][],
   warn: Warn,
 ): Heading[][] {
   const texts = parts.map((part) => part.text.split('\n'))
-  const found = withCounted(usual, texts)
+  let all = found
+  let chosen = choose(parts, texts, found)
+  // Words of other languages are often everyday ones. They are asked only where
+  // the rules find next to nothing, so that no book they serve can get worse.
+  const usual = chosen.flat()
+  if (usual.filter(isUsual).length < CONVENTION) {
+    const counted = countedHeadings(texts)
+    if (counted.flat().length >= Math.max(CONVENTION, usual.length < CONVENTION ? 0 : usual.length * 3)) {
+      all = found.map((headings, i) => {
+        const at = new Set(counted[i].map((h) => h.line))
+        return [...headings.filter((h) => !at.has(h.line)), ...counted[i]].sort((a, b) => a.line - b.line)
+      })
+      chosen = choose(parts, texts, all)
+    }
+  }
+  chosen = withFrontAndBack(chosen, texts)
+  return chosen.map((headings, i) => {
+    const taken = new Set(headings.flatMap((h) => Array.from({ length: h.end - h.line }, (_, k) => h.line + k)))
+    const skipped = all[i].filter((h) => !taken.has(h.line)).map((h) => ({ ...h, skipped: true }))
+    if (skipped.length > 0) {
+      const at = skipped.slice(0, 10).map((h) => h.line + 1).join(', ')
+      warn(
+        'headings_skipped',
+        `${skipped.length} line(s) look like headings but start no chapter: ${at}${skipped.length > 10 ? ', …' : ''}`,
+        parts[i].name,
+      )
+    }
+    return headings.concat(skipped).sort((a, b) => a.line - b.line)
+  })
+}
+
+/** The headings that start a chapter. */
+function choose(
+  parts: readonly { name: string; text: string }[],
+  texts: readonly (readonly string[])[],
+  found: readonly Heading[][],
+): Heading[][] {
   const plausible = found.map((headings, i) => {
     // "Book I borrowed from her", unless the titles of this book are like that
     const goesOn = headings.filter((h, k) => GOES_ON.test(h.title) && /^(?:chapter|part)-word$/.test(h.rule) && isSentence(h, texts[i], [headings[k - 1], headings[k + 1]]))
@@ -394,20 +436,7 @@ export function refineHeadings(
     return chosen.sort((a, b) => a.line - b.line)
   })
 
-  const chosen = withFrontAndBack(withSerial(refined, plausible, texts), texts)
-  return chosen.map((headings, i) => {
-    const taken = new Set(headings.flatMap((h) => Array.from({ length: h.end - h.line }, (_, k) => h.line + k)))
-    const skipped = found[i].filter((h) => !taken.has(h.line)).map((h) => ({ ...h, skipped: true }))
-    if (skipped.length > 0) {
-      const at = skipped.slice(0, 10).map((h) => h.line + 1).join(', ')
-      warn(
-        'headings_skipped',
-        `${skipped.length} line(s) look like headings but start no chapter: ${at}${skipped.length > 10 ? ', …' : ''}`,
-        parts[i].name,
-      )
-    }
-    return headings.concat(skipped).sort((a, b) => a.line - b.line)
-  })
+  return withSerial(refined, plausible, texts)
 }
 
 /** Lines and characters at the top of a serial chapter that may name it again. */
