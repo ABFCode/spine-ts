@@ -111,6 +111,30 @@ describe('chapters of serials', () => {
     expect(found(book(30, (i) => `Moon Inn - Chapter ${(i + 9).toFixed(0)}${i % 10 ? '' : '.5'}`))).toHaveLength(30)
   })
 
+  it('leaves headings alone that a line in each chapter counts along with', () => {
+    const word = ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight']
+    const each = (title: (i: number) => string, last: (i: number) => string) => range(8).map((i) => `${title(i)}\n\n${body(1600)}\n\n${last(i)}`).join('\n\n')
+    expect(found(each((i) => `Chapter ${word[i - 1]}`, (i) => `Next: Chapter ${i + 1}`))).toEqual(word.map((w) => `Chapter ${w}`))
+    expect(found(each((i) => `THE DOOR ${word[i - 1].toUpperCase()}`, (i) => `(end of episode ${i})`))).toEqual(word.map((w) => `THE DOOR ${w.toUpperCase()}`))
+    expect(found(each((i) => `## The Door ${i}`, (i) => `Exercises for chapter ${i}`))).toEqual(range(8).map((i) => `The Door ${i}`))
+    expect(found(each((i) => `My Novel - Chapter ${i}`, (i) => `Chapter ${i} End`))).toEqual(range(8).map((i) => `My Novel - Chapter ${i}`))
+  })
+
+  it('follows a second count in another shape', () => {
+    expect(found(`${book(12, (i) => `Dragon Saga - Chapter ${i}`)}\n\n${book(10, (i) => `Phoenix Saga - Chapter ${i}`)}`)).toHaveLength(22)
+    expect(found(`${book(12, (i) => `검의 길 ${i}화`)}\n\n${book(5, (i) => `검의 길 외전 ${i}화`)}`)).toHaveLength(17)
+  })
+
+  it('follows a last volume that has just begun', () => {
+    const volume = (v: number, n: number) => book(n, (i) => `My Saga Vol ${v} - Chapter ${i}`)
+    expect(found([volume(1, 6), volume(2, 6), volume(3, 2)].join('\n\n'))).toHaveLength(14)
+  })
+
+  it('has no chapters in a contents list at the front', () => {
+    const list = range(8).map((i) => `Chapter ${i}: Thing ${i}`).join('\n')
+    expect(found(`${list}\n\n${book(8, (i) => `**Chapter ${i}: Thing ${i}**`, 1600)}`)).toHaveLength(8)
+  })
+
   it('stays fast on hostile text', () => {
     const start = performance.now()
     findChapters(range(150_000).map((i) => `x ${i % 9999}화 (${(i * 7) % 9999}/9999) chapter ${(i * 13) % 9999}`).join('\n'))

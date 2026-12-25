@@ -3,6 +3,7 @@
 // tags, raw ampersands, and HTML-only entities — and reports what it
 // recovered from so callers can warn. Content documents never build trees;
 // they stream through the tokenizer directly.
+import { resolveSubset } from './doctype'
 import { tokenize } from './tokenizer'
 
 export interface XElement {
@@ -14,6 +15,8 @@ export interface XElement {
   children: XElement[]
   /** Direct text content pieces, in document order. */
   textParts: string[]
+  /** For each of `textParts`, how many `children` come before it. */
+  textAt: number[]
 }
 
 export interface XmlTree {
@@ -34,6 +37,7 @@ const RAW_AMP = new RegExp('&(?![a-zA-Z][a-zA-Z0-9._-]*;|#[0-9]+;|#[xX][0-9a-fA-
 const NON_XML_ENTITY = new RegExp('&(?!amp;|lt;|gt;|quot;|apos;|#)[a-zA-Z][a-zA-Z0-9._-]*;')
 
 export function parseXmlLenient(source: string): XmlTree {
+  source = resolveSubset(source)
   const errors: string[] = []
   if (CONTROL_CHARS.test(source)) errors.push('illegal control characters')
   if (RAW_AMP.test(source)) errors.push('raw ampersand')
@@ -55,6 +59,7 @@ export function parseXmlLenient(source: string): XmlTree {
           attrs,
           children: [],
           textParts: [],
+          textAt: [],
         }
         if (stack.length === 0) {
           if (!root) root = el
@@ -80,7 +85,10 @@ export function parseXmlLenient(source: string): XmlTree {
         }
       },
       text(data) {
-        if (stack.length > 0) stack[stack.length - 1].textParts.push(data)
+        const el = stack[stack.length - 1]
+        if (!el) return
+        el.textParts.push(data)
+        el.textAt.push(el.children.length)
       },
     },
     { xml: true },
@@ -125,9 +133,14 @@ export function elementsByLocal(el: XElement, local: string): XElement[] {
   return out
 }
 
-/** Deep text content: direct text parts, then descendants'. */
+/** Deep text content, in document order. */
 export function textOf(el: XElement): string {
   let s = ''
-  for (const e of walk(el)) s += e.textParts.join('')
+  const open = [{ el, child: 0, text: 0 }]
+  for (let at = open[0]; at; at = open[open.length - 1]) {
+    for (; at.text < at.el.textParts.length && at.el.textAt[at.text] <= at.child; at.text++) s += at.el.textParts[at.text]
+    if (at.child === at.el.children.length) open.pop()
+    else open.push({ el: at.el.children[at.child++], child: 0, text: 0 })
+  }
   return s
 }

@@ -1,4 +1,5 @@
 // Port of book.go + content.go + parse.go orchestration, including fallback recovery.
+import { resolveSubset } from './doctype'
 import { Archive, parseContainer, findOpfs } from './container'
 import { parseOpf, resolveCover, emptyMetadata, type OpfData } from './opf'
 import { resolveNavPath, resolveNcxPath, parseToc, assignTocIds, resolveTocHrefs } from './toc'
@@ -161,11 +162,12 @@ export class Book {
     }
     const text = this.archive.text(clean)
     if (text === undefined) {
-      this.warn('content', 'spine document not found', clean)
+      this.warn('content', this.archive.has(clean) ? 'page is damaged, or over the size limit' : 'spine document not found', clean)
       this.blockCache.set(clean, []) // warn once
       return []
     }
-    const unknown = findUnknownEntities(text)
+    if (text.includes('\ufffd')) this.warn('content', 'some letters could not be decoded, here or by an earlier conversion', clean)
+    const unknown = findUnknownEntities(resolveSubset(text))
     if (unknown.length > 0) {
       this.warn(
         'entity',
@@ -264,6 +266,9 @@ export class Book {
     )
   }
 
+  /** Every id of the book and the first page that has it. */
+  private allIds: Map<string, number> | undefined
+
   private idsIn(spineIndex: number): Map<string, number> {
     let ids = this.idCache.get(spineIndex)
     if (!ids) {
@@ -295,11 +300,15 @@ export class Book {
       return undefined
     }
     if (path === '') {
-      for (let i = 0; candidates.length > 0 && i < this.spine.length; i++) {
-        const found = locate(i)
-        if (found) return found
+      if (candidates.length === 0) return undefined
+      if (!this.allIds) {
+        this.allIds = new Map()
+        for (let i = 0; i < this.spine.length; i++) {
+          for (const id of this.idsIn(i).keys()) if (!this.allIds.has(id)) this.allIds.set(id, i)
+        }
       }
-      return undefined
+      const found = candidates.flatMap((id) => this.allIds!.get(id) ?? [])
+      return found.length > 0 ? locate(Math.min(...found)) : undefined
     }
     this.spineIndex ??= spineIndexByHref(this.spine)
     const spineIndex = this.spineIndex.get(posixClean(path.replace(/^\//, '')))
@@ -392,6 +401,9 @@ function checkEncryption(archive: Archive, book: Book): void {
     ENCRYPTION_PATH,
   )
 }
+
+/** More pages shown again than this are no design. */
+const MAX_REPEATS = 20
 
 /** Port of parse.go's openWithConfig — parse an EPUB from bytes into a Book. */
 export function parse(bytes: Uint8Array, opts: ParseOptions = {}): Book {
@@ -489,6 +501,18 @@ export function parse(bytes: Uint8Array, opts: ParseOptions = {}): Book {
   }
   for (const s of book.spine) {
     if (!s.href && s.idRef) s.href = book.manifest.get(s.idRef)?.path ?? ''
+  }
+  const lost = book.spine.filter((s) => !s.href)
+  if (lost.length > 0) {
+    book.warn('spine', `reading order names ${lost.length} item(s) the manifest does not have: ${lost.slice(0, 5).map((s) => s.idRef).join(', ')}`, rootfilePath)
+    book.spine = book.spine.filter((s) => s.href)
+  }
+  // A book may show a page again. Thousands of copies cost a file nothing, though.
+  const page = (s: SpineItem) => archive.identity(s.href.split('#')[0])
+  const pages = new Set(book.spine.map(page))
+  if (book.spine.length - pages.size > MAX_REPEATS) {
+    book.warn('spine', `reading order repeats ${book.spine.length - pages.size} page(s); each is read once`, rootfilePath)
+    book.spine = book.spine.filter((s) => pages.delete(page(s)))
   }
 
   if (book.manifest.size === 0 && fallbacks.scanArchive) {

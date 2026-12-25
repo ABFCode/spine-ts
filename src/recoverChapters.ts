@@ -25,7 +25,7 @@ const TENS = 'twenty thirty forty fifty sixty seventy eighty ninety'.split(' ')
 const ROMAN: Record<string, number> = { i: 1, v: 5, x: 10, l: 50, c: 100 }
 
 /** The number in "7", "- VII -", or "Twenty-One."; not in the "two." or "Two?" of a conversation. */
-function numberOf(text: string): number | undefined {
+export function numberOf(text: string): number | undefined {
   const parts = text.split(/[-–—•*~#.:\s]+/).filter(Boolean)
   if (parts.length === 0 || /^\p{Ll}{2}/u.test(parts[0])) return undefined
   if (parts.length === 1) {

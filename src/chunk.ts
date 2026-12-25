@@ -113,7 +113,7 @@ function extract(block: Block, opts: ResolvedTextOptions): string {
   }
   let prefix = ''
   if (block.kind === 'list_item' && opts.includeListMarkers) {
-    prefix = block.ordered && (block.listIndex ?? 0) > 0 ? `${block.listIndex}. ` : '- '
+    prefix = block.ordered && block.listIndex !== undefined ? `${block.listIndex}. ` : '- '
   }
   if (block.kind === 'hr') return opts.includeHorizontalRules ? '---' : ''
   if (block.kind === 'heading' && opts.headingMarkers) {
@@ -216,8 +216,13 @@ export function chunkBook(src: ChunkSource, opts: ChunkingOptions = {}): Chunk[]
     // Trailing blocks without text belong to the last chunk.
     const last = out[out.length - 1]
     if (from < blocks.length && out.length > firstChunk) {
-      last.end = position(blocks.length)
-      last.anchors.push(...blocks.slice(from).flatMap((b) => b.anchors ?? []))
+      const end = position(blocks.length)
+      // the pieces of one long block share its range
+      const { start } = last
+      for (let i = out.length - 1; i >= firstChunk && out[i].start.blockIndex === start.blockIndex; i--) {
+        out[i].end = end
+        for (const block of blocks.slice(from)) for (const anchor of block.anchors ?? []) out[i].anchors.push(anchor)
+      }
     }
   })
   return out

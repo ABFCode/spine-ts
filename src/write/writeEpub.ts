@@ -1,13 +1,17 @@
 // Orchestration: EpubSpec -> Uint8Array (a valid EPUB3 archive).
 import { zipSync, strToU8, type Zippable, type ZipOptions } from 'fflate'
-import { blockInlines, blocksToXhtml, textToParagraphBlocks } from './xhtmlWriter'
+import { blockInlines, blocksToXhtml, documentXhtml, textToParagraphBlocks } from './xhtmlWriter'
 import { buildOpf, OPF_PATH } from './opfWriter'
 import { buildTocEntries, buildNavDoc, buildNcx } from './navWriter'
 import { resolveSpec, XHTML_TYPE, type EpubSpec, type ResolvedChapter } from './model'
 import { extractDocumentMetadata } from './documentMetadata'
+import { isWellFormed } from './wellFormed'
 import { decodeText } from '../container'
+import { attr, elementsByLocal, parseXmlLenient } from '../minidom'
+import { decodeEntities } from '../entities'
+import { walkHtml } from '../tokenizer'
 import { parseXhtmlBlocks } from '../xhtml'
-import { isExternalHref } from '../util'
+import { isExternalHref, resolvePath } from '../util'
 import type { Block } from '../types'
 
 const CONTAINER_XML = `<?xml version="1.0" encoding="UTF-8"?>
@@ -29,15 +33,54 @@ function chapterBlocks(chapter: ResolvedChapter): Block[] | null {
   return null // raw xhtml
 }
 
+const XHTML1_TAGS = new Set(
+  ('a abbr acronym address area b bdo big blockquote br caption cite code col colgroup dd del dfn div dl dt em ' +
+    'h1 h2 h3 h4 h5 h6 hr i img ins kbd li map noscript object ol p param pre q rb rbc rp rt rtc ruby samp script ' +
+    'small span strong style sub sup table tbody td tfoot th thead tr tt ul var').split(' '),
+)
+const XHTML1_ATTRIBUTES =
+  /^(?:id|class|title|style|dir|lang|xml:lang|xml:space|xmlns|href|hreflang|rel|rev|charset|type|media|src|alt|longdesc|width|height|usemap|ismap|shape|coords|nohref|accesskey|tabindex|cite|datetime|abbr|axis|headers|scope|align|char|charoff|valign|span|colspan|rowspan|border|frame|rules|cellpadding|cellspacing|summary|data|codebase|classid|codetype|archive|standby|declare|value|valuetype|defer|on[a-z]+)$/
+
+/** Has it only what EPUB2 allows? Drawings have elements of their own. */
+function isXhtml1(body: string): boolean {
+  let isOk = true
+  let drawings = 0
+  walkHtml(body, {
+    onStart(tag, attrs) {
+      if (tag === 'svg') drawings++
+      if (drawings > 0) return
+      const isNamed = tag === 'map' || tag === 'object' || tag === 'param'
+      if (!XHTML1_TAGS.has(tag) || Object.keys(attrs).some((name) => !XHTML1_ATTRIBUTES.test(name) && !(isNamed && name === 'name'))) isOk = false
+    },
+    onEnd(tag) {
+      if (tag === 'svg') drawings--
+    },
+    onText() {},
+  })
+  return isOk
+}
+
+/** The fragment as it can stand in a body, or undefined if it cannot. */
+function fragment(xhtml: string, target: string): string | undefined {
+  // XML knows only five names
+  const body = xhtml.includes('<![CDATA[')
+    ? xhtml
+    : xhtml.replace(/&([A-Za-z][A-Za-z0-9]*);/g, (entity, name) => (/^(?:amp|lt|gt|quot|apos)$/.test(name) ? entity : decodeEntities(entity)))
+  if (/<(?:head|body)[\s/>]/i.test(body) || (target === 'epub2' && !isXhtml1(body))) return undefined
+  const page = `<body xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops">${body}</body>`
+  return isWellFormed(page, false) ? body : undefined
+}
+
 function chapterXhtml(
   chapter: ResolvedChapter,
+  bookTitle: string,
   language: string,
   pretty: boolean,
   viewport?: { width: number; height: number },
   target: 'epub3' | 'epub3+ncx' | 'epub2' = 'epub3',
 ): string {
   const opts = {
-    title: chapter.title,
+    title: chapter.title.trim() || bookTitle,
     language: chapter.language ?? language,
     dir: chapter.dir,
     epubPrefix: chapter.epubPrefix,
@@ -61,12 +104,14 @@ function chapterXhtml(
   // Accept either a complete document (used verbatim — including any
   // viewport meta, which is the caller's responsibility) or a fragment.
   if (/<html[\s>]/i.test(xhtml)) return xhtml
-  const wrapped = parseXhtmlBlocks(xhtml, { baseHref: chapter.href })
-  return blocksToXhtml(wrapped, opts)
+  const body = fragment(xhtml, target)
+  if (body !== undefined) return documentXhtml(body, opts)
+  return blocksToXhtml(parseXhtmlBlocks(xhtml, { baseHref: chapter.href, blockAttributes: true }), opts)
 }
 
 function chapterBytes(
   chapter: ResolvedChapter,
+  bookTitle: string,
   language: string,
   pretty: boolean,
   viewport?: { width: number; height: number },
@@ -75,16 +120,22 @@ function chapterBytes(
   if (!Array.isArray(chapter.content) && 'xhtmlBytes' in chapter.content) {
     return chapter.content.xhtmlBytes
   }
-  return strToU8(chapterXhtml(chapter, language, pretty, viewport, target))
+  return strToU8(chapterXhtml(chapter, bookTitle, language, pretty, viewport, target))
 }
 
 /** What a chapter shows and links to, as archive paths or URLs. */
-function references(chapter: ResolvedChapter): { mediaHrefs: string[]; linkHrefs: string[] } {
+function references(
+  chapter: ResolvedChapter,
+): { mediaHrefs: string[]; linkHrefs: string[]; legacyXhtml?: boolean; hasNav?: boolean; unmodeledFeatures?: string[] } {
   const blocks = chapterBlocks(chapter)
   if (blocks === null) {
     const content = chapter.content as { xhtml: string } | { xhtmlBytes: Uint8Array }
     if (chapter.mediaType !== XHTML_TYPE) return { mediaHrefs: [], linkHrefs: [] }
-    return extractDocumentMetadata('xhtml' in content ? content.xhtml : decodeText(content.xhtmlBytes), chapter.href)
+    const source = 'xhtml' in content ? content.xhtml : decodeText(content.xhtmlBytes)
+    const found = extractDocumentMetadata(source, chapter.href)
+    // a page without a doctype fits either version
+    const hasDoctype = /<!doctype/i.test(source.slice(0, 4096))
+    return { ...found, legacyXhtml: hasDoctype ? found.legacyXhtml : undefined, hasNav: /<nav[\s>]/i.test(source) }
   }
   const mediaHrefs: string[] = []
   const linkHrefs: string[] = []
@@ -106,9 +157,6 @@ export function writeEpub(input: EpubSpec): Uint8Array<ArrayBuffer> {
   const spec = resolveSpec(input)
 
   const toc = buildTocEntries(spec)
-  if (toc.length === 0) {
-    spec.warn('toc', 'no TOC entries (all chapters excluded); readers will show an empty contents list')
-  }
 
   // Block references that lead nowhere: readers show a broken image or a dead
   // link, and a chapter removed from a parsed book leaves both behind.
@@ -116,13 +164,34 @@ export function writeEpub(input: EpubSpec): Uint8Array<ArrayBuffer> {
   const missing = (hrefs: string[]) =>
     new Set(hrefs.filter((href) => !isExternalHref(href)).map((href) => href.split(/[?#]/u)[0]).filter((path) => path && !linkable.has(path)))
   // reading every document again is only worth it when someone listens
+  const misfits: string[] = []
+  let wasEpub3 = input.navHref != null
   for (const ch of input.options?.onWarning ? spec.chapters : []) {
-    const { mediaHrefs, linkHrefs } = references(ch)
+    const { mediaHrefs, linkHrefs, legacyXhtml, hasNav, unmodeledFeatures } = references(ch)
+    wasEpub3 ||= hasNav === true
+    if (spec.target === 'epub2' ? legacyXhtml === false : legacyXhtml) misfits.push(ch.href)
+    if (!Array.isArray(ch.content) && 'xhtml' in ch.content && !/<html[\s>]/i.test(ch.content.xhtml) && fragment(ch.content.xhtml, spec.target) === undefined) {
+      const lost = unmodeledFeatures?.length ? `, without ${unmodeledFeatures.join(', ')}` : ''
+      spec.warn('content', `the XHTML of "${ch.title}" cannot be used as it is; rebuilt from its blocks${lost}`, ch.href)
+    }
     for (const path of missing(mediaHrefs)) {
       spec.warn('resource', `image ${path} referenced by "${ch.title}" is not among resources`, ch.href)
     }
     for (const path of missing(linkHrefs)) {
       spec.warn('content', `"${ch.title}" links to ${path}, which is not in the book`, ch.href)
+    }
+  }
+
+  // many EPUB2 books have HTML5 pages; those with a nav document were EPUB3
+  if (misfits.length > 0 && (spec.target !== 'epub2' || wasEpub3)) {
+    const [is, needs] = spec.target === 'epub2' ? ['HTML5', 'EPUB2 needs XHTML 1.1'] : ['XHTML 1', 'EPUB3 needs HTML5']
+    spec.warn('content', `${misfits.length} page(s) are ${is} and stay as they are, but ${needs}: keep the target of the source, or rebuild them (preserveDocumentXhtml: false)`, misfits[0])
+  }
+  if (spec.encryptionXml) {
+    const { root } = parseXmlLenient(decodeText(spec.encryptionXml))
+    for (const el of root ? elementsByLocal(root, 'CipherReference') : []) {
+      const uri = attr(el, 'URI')
+      if (uri && !linkable.has(resolvePath('', uri))) spec.warn('resource', `encryption.xml names ${uri}, which is not in the book`, uri)
     }
   }
 
@@ -150,7 +219,7 @@ export function writeEpub(input: EpubSpec): Uint8Array<ArrayBuffer> {
   }
   for (const ch of spec.chapters) {
     files[entryName(ch.href)] = entry(
-      chapterBytes(ch, spec.metadata.language, spec.prettyPrint, spec.viewport, spec.target),
+      chapterBytes(ch, spec.metadata.title, spec.metadata.language, spec.prettyPrint, spec.viewport, spec.target),
     )
   }
   // stable resource ordering for deterministic output

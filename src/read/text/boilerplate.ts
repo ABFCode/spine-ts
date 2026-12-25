@@ -4,8 +4,9 @@
 // line span, so nothing disappears silently.
 import type { Warn } from './input'
 
-const PG_START = /\*{3}\s*START OF TH(?:E|IS) PROJECT GUTENBERG/i
-const PG_END = /\*{3}\s*END OF TH(?:E|IS) PROJECT GUTENBERG/i
+// at the start of the line: a story may quote one
+const PG_START = /^\s*\*{3}\s*START OF TH(?:E|IS) PROJECT GUTENBERG/i
+const PG_END = /^\s*\*{3}\s*END OF TH(?:E|IS) PROJECT GUTENBERG/i
 
 /** Remove PG headers (everything through a START sentinel) and footers
  *  (everything from an END sentinel), once per book in a file that joins
@@ -32,6 +33,12 @@ export function stripGutenberg(text: string, warn: Warn, path: string): string {
   let seenContent = false
   for (let i = 0; i < lines.length; i++) {
     if (!inBook && PG_START.test(lines[i])) {
+      // a long title goes on in the next lines
+      for (let end = i; end < i + 3 && lines[end]?.trim(); end++) {
+        if (!/\*{3}\s*$/.test(lines[end])) continue
+        i = end
+        break
+      }
       stripped(footers > 0 ? 'footer and next header' : 'header', i + 1)
       from = i + 1
       inBook = true

@@ -363,8 +363,11 @@ const bytes = writeEpub({
 deterministic by default: identical input produces identical bytes, including
 stable identifiers, ordering, and zip timestamps.
 
-Chapter content accepts canonical `Block[]`, an XHTML document/fragment via
-`{ xhtml }`, or blank-line-separated plain text via `{ text }`. Hrefs in
+Chapter content accepts canonical `Block[]`, an XHTML document or fragment via
+`{ xhtml }`, or blank-line-separated plain text via `{ text }`. XHTML is written as
+it is, a fragment inside a page made from the chapter's fields; a fragment that is
+not well-formed is rebuilt from its blocks, with a warning. On a complete document
+those fields have no effect. Hrefs in
 the spec use the parser's archive-root-relative convention. Stylesheets and
 images are supplied as resources:
 
@@ -453,7 +456,8 @@ same after a metadata or cover change. Only documents that readers would refuse
 document: an XHTML 1 doctype in an EPUB3 book becomes `<!DOCTYPE html>`, and a
 page in an older encoding becomes UTF-8, as EPUB requires.
 With `includeResources: false`, documents are rebuilt where blocks can hold them,
-so that they do not point at files left out on purpose.
+without links to stylesheets and scripts left out on purpose. Images stay in the
+blocks, for you to supply or remove; `writeEpub` warns about each that is missing.
 
 A kept chapter has `content: { xhtmlBytes }`, and that page decides everything
 about itself: `language`, `documentTitle`, `cssHrefs`, `inlineStyles`, and the
@@ -611,8 +615,9 @@ derivation or defaulting. A heading that announces a chapter (`# Chapter 1`,
 `# Prologue`) is never the title.
 
 `options.lineBreaks` controls paragraphs: `'space'` (default) rejoins
-hard-wrapped lines; `'preserve'` keeps line breaks as `<br/>` — for poetry
-and verse. `options.stripBoilerplate` removes Project Gutenberg
+hard-wrapped lines, but keeps one paragraph per line in text that is written so,
+where nearly every line ends like a sentence; `'preserve'` keeps line breaks as
+`<br/>` — for poetry and verse. `options.stripBoilerplate` removes Project Gutenberg
 START/END sentinel boilerplate (opt-in, warned per removed span, once per book
 in a file that joins several, and it refuses to classify a whole body as
 license text).

@@ -182,7 +182,7 @@ pub-foreign_image	ok		ch=1	toc=0	spine=1	rt=2/2	7d4bc5b2162a2b97
 pub-foreign_json-spine	ok		ch=1	toc=0	spine=1	rt=1/1	61dff559659b8bb4
 pub-foreign_xml-spine	ok		ch=1	toc=0	spine=1	rt=1/1	61dff559659b8bb4
 pub-foreign_xml-suffix-spine	ok		ch=1	toc=0	spine=1	rt=1/1	61dff559659b8bb4
-pub-xml-external-id	ok	entity	ch=1	toc=0	spine=1	rt=3/3	524bc7932229784a
+pub-xml-external-id	ok	entity	ch=1	toc=0	spine=1	rt=2/2	beff7f656775dee9
 pub-xml-names	ok		ch=1	toc=0	spine=1	rt=1/1	ae169c99a1a3ef25
 pub-xml-non-validating_comment	ok		ch=2	toc=0	spine=2	rt=1/1	44cd213299b5db8c
 pub-xml-non-validating_unclosed	ok		ch=1	toc=0	spine=1	rt=2/2	9a8b961a153faa6e

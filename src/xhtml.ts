@@ -1,8 +1,9 @@
 // Block extraction: a state machine over start/text/end events, driven by
 // the in-tree streaming tokenizer.
+import { resolveSubset } from './doctype'
 import { escapeWords, mayBeWords } from './strayTags'
 import { walkHtml } from './tokenizer'
-import { posixDir, resolvePath, trimTrailing } from './util'
+import { epubTypeNames, epubTypeOf, posixDir, resolvePath, trimTrailing } from './util'
 import { STYLE_FLAGS } from './types'
 import type { Block, Inline, Table, TableRow, TableCell, Figure, BlockKind, StyleFlag } from './types'
 
@@ -65,6 +66,9 @@ const FIGURE_BREAKOUT_TAGS = new Set(['pre', 'blockquote', 'table'])
 // Everything that reads a table recurses into its cells' tables.
 const MAX_TABLE_DEPTH = 100
 
+/** Elements whose text is not shown. */
+const HIDDEN_TAGS = new Set(['script', 'style', 'noscript', 'iframe', 'epub:case'])
+
 function atoiSafe(v: string): number {
   let n = 0
   for (const ch of v.trim()) {
@@ -77,6 +81,9 @@ function atoiSafe(v: string): number {
 interface ListState {
   ordered: boolean
   index: number
+  step: 1 | -1
+  /** Items of a list that counts down to 1: numbered when it ends. */
+  items?: { item: Block; value?: number }[]
 }
 
 export interface BlockParser {
@@ -95,13 +102,23 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
   const baseHref = opts?.baseHref ?? ''
   const baseDir = baseHref ? posixDir(baseHref) : ''
   const resolveRef = (href: string): string => {
+    href = href.trim()
     if (!baseHref || href === '') return href
     return href.startsWith('#') ? baseHref + href : resolvePath(baseDir, href)
   }
 
   const blocks: Block[] = []
   let cur: Block | null = null
+  const keepAttrs = opts?.blockAttributes === true
+  /** Open elements such as `<div class>` that text can stand in directly. */
+  const containers: { tag: string; attrs: Record<string, string> }[] = []
   let pendingAnchors: string[] = []
+  /** The last ids of the open block, with no content after them. */
+  let closingAnchors = 0
+  let hasContent = false
+  /** Where ids came from that no block has taken yet. */
+  let moved: { block: Block; ids: string[] } | null = null
+  let movedIn: { block: Block; ids: string[] } | null = null // what the open block took over
   const listStack: ListState[] = []
   const styleDepth: Record<StyleFlag, number> = { emph: 0, strong: 0, code: 0, sub: 0, sup: 0 }
   // One entry per open <a>; href '' for anchor-only <a name> so pops balance.
@@ -113,6 +130,10 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
   // epub:type, so their end tags don't pop this entry early.
   const epubTypeStack: { tag: string; value: string; sameTagDepth: number }[] = []
   let skipDepth = 0
+  let inHead = false
+  /** The body, or anything that belongs there, has begun. */
+  let inBody = false
+  let typeNames = ['epub:type']
   let blockQuoteDepth = 0
   let preDepth = 0
 
@@ -215,20 +236,29 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
   // in any serialized form, so the canonical model keeps them merged.
   // '\n' inlines (the <br> marker) stay separate outside <pre>.
   const mergeInlineRuns = (inlines: Inline[], isPre: boolean) => {
-    for (let k = inlines.length - 1; k > 0; k--) {
-      const a = inlines[k - 1]
-      const b = inlines[k]
-      if (a.kind === 'image' || b.kind === 'image') continue
-      if (!isPre && (a.text === '\n' || b.text === '\n')) continue
-      if (
-        a.kind === b.kind &&
-        a.href === b.href &&
-        a.epubType === b.epubType &&
-        STYLE_FLAGS.every((f) => (a[f] === true) === (b[f] === true))
-      ) {
-        a.text = (a.text ?? '') + (b.text ?? '')
-        inlines.splice(k, 1)
-      }
+    const isSame = (a: Inline, b: Inline) =>
+      a.kind !== 'image' &&
+      b.kind !== 'image' &&
+      (isPre || (a.text !== '\n' && b.text !== '\n')) &&
+      a.kind === b.kind &&
+      a.href === b.href &&
+      a.epubType === b.epubType &&
+      STYLE_FLAGS.every((f) => (a[f] === true) === (b[f] === true))
+    // in place, and in one pass: a paragraph can have a million runs
+    let kept = 0
+    for (let k = 1; k < inlines.length; k++) {
+      if (isSame(inlines[kept], inlines[k])) inlines[kept].text = (inlines[kept].text ?? '') + (inlines[k].text ?? '')
+      else inlines[++kept] = inlines[k]
+    }
+    if (inlines.length > 0) inlines.length = kept + 1
+  }
+
+  /** Number a reversed list, now that its length is known. */
+  const countDown = (list: ListState | undefined) => {
+    let index = list?.items?.length ?? 0
+    for (const { item, value } of list?.items ?? []) {
+      index = value ?? index
+      item.listIndex = index--
     }
   }
 
@@ -239,6 +269,13 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
       mergeInlineRuns(cur.inlines, cur.kind === 'pre')
       if (cur.kind !== 'pre') trimEdgeSpaces(cur.inlines)
     }
+    // nothing but ids that came from the block before: they go on
+    if (movedIn && !cur.inlines?.length && !cur.table && !cur.figure && cur.anchors!.length === movedIn.ids.length) {
+      moved = movedIn
+      pendingAnchors = cur.anchors! // not a copy: a thousand empty blocks may follow
+      cur = null
+      return
+    }
     const empty =
       (!cur.inlines || cur.inlines.length === 0) &&
       (!cur.anchors || cur.anchors.length === 0) &&
@@ -248,6 +285,14 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
       cur = null
       return
     }
+    // An empty `<a id>` that ends a paragraph marks what follows it; one that
+    // ends a heading marks the heading.
+    if (closingAnchors > 0 && cur.kind !== 'heading' && !cur.table && !cur.figure) {
+      const ids = cur.anchors!.splice(-closingAnchors)
+      moved = { block: cur, ids }
+      pendingAnchors = [...ids, ...pendingAnchors]
+    }
+    closingAnchors = 0
     blocks.push(cur)
     cur = null
   }
@@ -256,6 +301,10 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
     flush()
     const block: Block = { kind, inlines: [], anchors: pendingAnchors }
     pendingAnchors = []
+    closingAnchors = 0
+    hasContent = false
+    movedIn = moved
+    moved = null
     if (kind === 'heading') block.level = level
     if (kind === 'blockquote') block.level = blockQuoteDepth
     if (epubTypeStack.length > 0) {
@@ -289,7 +338,11 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
   const ensureBlock = () => {
     if (cur) return
     if (figureDepth > 0 && figureSuspended === 0) openFigure()
-    else openBlock(blockQuoteDepth > 0 ? 'blockquote' : 'paragraph')
+    else {
+      openBlock(blockQuoteDepth > 0 ? 'blockquote' : 'paragraph')
+      const container = containers[containers.length - 1]
+      if (container) applyBlockAttrs(container.attrs)
+    }
   }
 
   // Drop the open block, which never received content; its ids move to the next.
@@ -333,11 +386,12 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
 
   const addAnchor = (id: string) => {
     if (!id) return
-    if (cur) cur.anchors!.push(id)
-    else pendingAnchors.push(id)
+    if (cur) {
+      cur.anchors!.push(id)
+      if (hasContent) closingAnchors++
+    } else pendingAnchors.push(id)
   }
 
-  const keepAttrs = opts?.blockAttributes === true
   const applyBlockAttrs = (attrs: Record<string, string>) => {
     if (!keepAttrs || !cur) return
     const a: { class?: string; lang?: string; dir?: string; style?: string } = {}
@@ -365,6 +419,8 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
   const addInline = (inline: Inline) => {
     const link = topLink()
     if (link?.href) link.hadContent = true
+    if (inline.kind === 'image' || inline.text === '\n' || inline.text?.trim()) hasContent = true
+    if (inline.kind === 'image' || inline.text?.trim()) closingAnchors = 0
     if (currentFigure && inline.kind === 'image' && !inFigcaption && tableStack.length === 0) {
       currentFigure.images.push(inline)
       return
@@ -415,21 +471,31 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
   }
 
   const onStart = (tag: string, attrs: Record<string, string>) => {
-    if (tag === 'script' || tag === 'style' || tag === 'head' || tag === 'noscript') {
+    if (tag === 'html') typeNames = epubTypeNames(attrs)
+    if (tag === 'head' && !inBody) inHead = true
+    if (skipDepth === 0 && (tag === 'body' || tag === 'svg' || BLOCK_TAGS.has(tag))) {
+      // `</head>` may be missing
+      inBody = true
+      inHead = false
+    }
+    if (HIDDEN_TAGS.has(tag) || (tag === 'title' && !inBody)) {
+      if (tag === 'iframe' && skipDepth === 0 && !inHead && attrs['id']) addAnchor(attrs['id'])
       skipDepth++
       return
     }
-    if (skipDepth > 0) return
+    if (skipDepth > 0 || inHead) return
     updateRuby(tag, true)
     // Before the ids: an id on this element names what follows, not the block
     // that was still open.
     const contained = BLOCK_TAGS.has(tag) && boundary(tag, true)
 
+    if (keepAttrs && (tag === 'blockquote' || GENERIC_BLOCK_TAGS.has(tag)) && tag !== 'p') containers.push({ tag, attrs })
     if (attrs['id']) addAnchor(attrs['id'])
     if (attrs['name'] && attrs['name'] !== attrs['id']) addAnchor(attrs['name'])
-    if (attrs['epub:type']) {
-      epubTypeStack.push({ tag, value: attrs['epub:type'], sameTagDepth: 0 })
-      if (contained && cur?.kind === 'list_item') cur.epubType = attrs['epub:type']
+    const epubType = epubTypeOf(attrs, typeNames)
+    if (epubType) {
+      epubTypeStack.push({ tag, value: epubType, sameTagDepth: 0 })
+      if (contained && cur?.kind === 'list_item') cur.epubType = epubType
     } else {
       const top = epubTypeStack[epubTypeStack.length - 1]
       if (top && top.tag === tag) top.sameTagDepth++
@@ -453,7 +519,8 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
         break
       case 'li': {
         const list = listStack[listStack.length - 1]
-        if (list) list.index = /^\d+$/.test(attrs['value'] ?? '') ? atoiSafe(attrs['value']) : list.index + 1
+        const isNumbered = /^\s*[+-]?\d{1,9}\s*$/.test(attrs['value'] ?? '')
+        if (list) list.index = isNumbered ? Number(attrs['value']) : list.index + list.step
         if (contained) break
         const item = openBlock('list_item')
         applyBlockAttrs(attrs)
@@ -461,18 +528,16 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
           item.level = listStack.length
           item.ordered = list.ordered
           item.listIndex = list.index
+          list.items?.push({ item, value: isNumbered ? list.index : undefined })
         }
         break
       }
       case 'ul':
       case 'ol': {
         const ordered = tag === 'ol'
-        let start = 1
-        if (ordered && attrs['start']) {
-          start = atoiSafe(attrs['start'])
-          if (start <= 0) start = 1
-        }
-        listStack.push({ ordered, index: start - 1 })
+        const start = ordered && /^\s*[+-]?\d{1,9}\s*$/.test(attrs['start'] ?? '') ? Number(attrs['start']) : undefined
+        const step = ordered && attrs['reversed'] !== undefined ? -1 : 1
+        listStack.push({ ordered, index: (start ?? 1) - step, step, ...(step === -1 && start === undefined ? { items: [] } : {}) })
         break
       }
       case 'br':
@@ -481,7 +546,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
         break
       case 'img': {
         ensureBlock()
-        const img: Inline = { kind: 'image', src: resolveRef(attrs['src'] ?? ''), alt: attrs['alt'] ?? '' }
+        const img: Inline = { kind: 'image', src: resolveRef(attrs['src'] ?? ''), alt: collapseWhitespace(attrs['alt'] ?? '') }
         const imgLink = topLink()
         if (imgLink && imgLink.href !== '') {
           img.href = imgLink.href
@@ -492,7 +557,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
       case 'a':
         linkStack.push({
           href: attrs['href'] ? resolveRef(attrs['href']) : '',
-          epubType: attrs['epub:type'],
+          epubType,
           hadContent: false,
         })
         break
@@ -601,11 +666,20 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
   }
 
   const onEnd = (tag: string) => {
-    if (tag === 'script' || tag === 'style' || tag === 'head' || tag === 'noscript') {
+    if (tag === 'head') inHead = false
+    if (HIDDEN_TAGS.has(tag) || (tag === 'title' && !inBody)) {
       if (skipDepth > 0) skipDepth--
       return
     }
-    if (skipDepth > 0) return
+    if (skipDepth > 0 || inHead) return
+    if (keepAttrs && (tag === 'blockquote' || GENERIC_BLOCK_TAGS.has(tag))) {
+      // most often the last one; a stray end tag must not search them all
+      for (let at = containers.length - 1; at >= Math.max(0, containers.length - 50); at--) {
+        if (containers[at].tag !== tag) continue
+        containers.length = at
+        break
+      }
+    }
     updateRuby(tag, false)
     const topEt = epubTypeStack[epubTypeStack.length - 1]
     if (topEt && topEt.tag === tag) {
@@ -616,9 +690,10 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
     if (BLOCK_TAGS.has(tag) && tag !== 'table' && tag !== 'figure') boundary(tag, false)
     switch (tag) {
       case 'ul':
-      case 'ol':
-        if (listStack.length > 0) listStack.pop()
+      case 'ol': {
+        countDown(listStack.pop())
         break
+      }
       case 'a':
         if (linkStack.length > 0) {
           const link = linkStack.pop()!
@@ -705,7 +780,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
   }
 
   const onText = (raw: string) => {
-    if (skipDepth > 0 || rubyAnnotation) return
+    if (skipDepth > 0 || inHead || rubyAnnotation) return
     if (preDepth === 0 && collapseWhitespace(raw) === '') {
       // Whitespace-only: meaningful only as a separator between inline runs
       // in an already-open inline context (`<em>a</em> <em>b</em>`). It never
@@ -723,8 +798,17 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
     onText,
     finish: () => {
       for (const ctx of tableStack) placeTable(ctx) // never closed
-      if (pendingAnchors.length > 0) openBlock('paragraph')
       closeFigure()
+      listStack.forEach(countDown) // never closed
+      if (moved) {
+        // nothing follows
+        for (const id of moved.ids) moved.block.anchors!.push(id)
+        pendingAnchors = pendingAnchors.slice(moved.ids.length)
+      }
+      if (pendingAnchors.length > 0) {
+        openBlock('paragraph')
+        flush()
+      }
       return blocks
     },
   }
@@ -732,6 +816,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
 
 /** Parse an (X)HTML content document into structured blocks. */
 export function parseXhtmlBlocks(source: string, opts?: BlockParserOptions): Block[] {
+  source = resolveSubset(source)
   const parser = createBlockParser(opts)
   let doubtful = false
   walkHtml(source, {

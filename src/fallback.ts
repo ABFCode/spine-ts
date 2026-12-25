@@ -15,6 +15,9 @@ export function scoreOpf(data: OpfData | null): number {
   return score
 }
 
+/** A book has one package, or a few versions of it. */
+const MAX_ROOTFILES = 20
+
 /** Pick the OPF with the best score; returns the winner's recovery warnings. */
 export function selectRootfile(
   archive: Archive,
@@ -24,7 +27,7 @@ export function selectRootfile(
   let bestData: OpfData | null = null
   let bestWarnings: string[] = []
   let bestScore = -1
-  for (const rf of rootfiles) {
+  for (const rf of [...new Set(rootfiles)].slice(0, MAX_ROOTFILES)) {
     const text = archive.text(rf)
     const warnings: string[] = []
     const data = text === undefined ? null : parseOpf(text, (_c, m) => warnings.push(m))

@@ -66,13 +66,12 @@ export function emptyMetadata(): Metadata {
 const attr = xattr
 
 // EPUB2 guide types → EPUB3 landmark types, where the names differ.
-const GUIDE_TYPES: Record<string, string> = {
-  text: 'bodymatter',
-  start: 'bodymatter',
-  'title-page': 'titlepage',
-  'copyright-page': 'copyright-page',
-  acknowledgements: 'acknowledgments',
-}
+const GUIDE_TYPES = new Map([
+  ['text', 'bodymatter'],
+  ['start', 'bodymatter'],
+  ['title-page', 'titlepage'],
+  ['acknowledgements', 'acknowledgments'],
+])
 
 function splitProps(s: string): string[] {
   const fields = s.split(/\s+/).filter(Boolean)
@@ -290,7 +289,11 @@ export function parseOpf(
           if (property && refines) {
             if (text) {
               const r = refinements.get(refines) ?? {}
-              if (property === 'role') roles.set(refines, [...(roles.get(refines) ?? []), text])
+              if (property === 'role') {
+                const codes = roles.get(refines)
+                if (codes) codes.push(text)
+                else roles.set(refines, [text])
+              }
               r[property] = text
               refinements.set(refines, r)
             }
@@ -315,12 +318,12 @@ export function parseOpf(
     for (const el of manifestEl.children) {
       if (el.local !== 'item') continue
       const item: ManifestItem = {
-        id: attr(el, 'id'),
-        href: attr(el, 'href'),
+        id: attr(el, 'id').trim(),
+        href: attr(el, 'href').trim(),
         mediaType: attr(el, 'media-type'),
         properties: splitProps(attr(el, 'properties')),
-        fallbackId: attr(el, 'fallback') || undefined,
-        mediaOverlayId: attr(el, 'media-overlay') || undefined,
+        fallbackId: attr(el, 'fallback').trim() || undefined,
+        mediaOverlayId: attr(el, 'media-overlay').trim() || undefined,
         path: '',
       }
       const about = refinements.get(item.id)
@@ -332,13 +335,13 @@ export function parseOpf(
   // ---- spine ----
   const spineEl = childByLocal(pkg, 'spine')
   if (spineEl) {
-    data.spineToc = attr(spineEl, 'toc')
+    data.spineToc = attr(spineEl, 'toc').trim()
     const dir = attr(spineEl, 'page-progression-direction').toLowerCase()
     if (dir === 'ltr' || dir === 'rtl') data.pageProgression = dir
     for (const el of spineEl.children) {
       if (el.local !== 'itemref') continue
       const item: SpineItem = {
-        idRef: attr(el, 'idref'),
+        idRef: attr(el, 'idref').trim(),
         href: '',
         linear: attr(el, 'linear').toLowerCase() !== 'no',
         properties: splitProps(attr(el, 'properties')),
@@ -352,7 +355,7 @@ export function parseOpf(
     const type = attr(el, 'type').toLowerCase()
     const href = attr(el, 'href')
     if (el.local !== 'reference' || !href) continue
-    data.guide.push({ id: '', label: attr(el, 'title') || type, href, epubType: GUIDE_TYPES[type] ?? type, children: [] })
+    data.guide.push({ id: '', label: attr(el, 'title') || type, href, epubType: GUIDE_TYPES.get(type) ?? type, children: [] })
   }
 
   for (const [id, codes] of roles) {

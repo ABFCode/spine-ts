@@ -9,7 +9,7 @@ import { cutAtHeadings, findHeadings, splitByBlankRuns, type Heading, type Segme
 import { refineHeadings } from './refine'
 import { headingsFromChoices, type ChapterChoice } from './chapters'
 import { announcesChapter, BUILTIN_RULES, MD_HEADING_RULE, type HeadingRule } from './rules'
-import { textToBlocks, type LineBreaks } from './paragraphs'
+import { hasLineParagraphs, separateLines, textToBlocks, type LineBreaks } from './paragraphs'
 import { stripGutenberg } from './boilerplate'
 
 export type ChapterMode =
@@ -161,6 +161,9 @@ export function textToSpec(input: TextInput, opts: TextIngestOptions = {}): Epub
   }
   const mode = resolveMode(opts.chapters)
   const lineBreaks: LineBreaks = opts.lineBreaks ?? 'space'
+  if (lineBreaks !== 'space' && lineBreaks !== 'preserve') {
+    throw new SpineError('invalid_input', "lineBreaks must be 'space' or 'preserve'")
+  }
   const cleaned = readParts(input, opts, warn)
 
   // Split first so the book title can fall back to an authored heading.
@@ -218,6 +221,11 @@ export function textToSpec(input: TextInput, opts: TextIngestOptions = {}): Epub
       }
       break
     }
+  }
+
+  if (lineBreaks === 'space' && hasLineParagraphs((mode === 'none' ? cleaned : partSegments.flatMap(({ segments }) => segments)).map(({ text }) => text))) {
+    for (const { segments } of partSegments) for (const seg of segments) seg.text = separateLines(seg.text)
+    for (const part of cleaned) part.text = separateLines(part.text)
   }
 
   const chapters: ChapterSpec[] = []

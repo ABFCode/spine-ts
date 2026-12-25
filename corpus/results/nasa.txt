@@ -1,10 +1,10 @@
 aeronautics-1	ok		ch=15	toc=0	spine=42	rt=21/21	3bf4339df834317e
-ascension	ok		ch=32	toc=1	spine=34	rt=1/1	9a9e2320905f7563
+ascension	ok		ch=32	toc=1	spine=34	rt=1/1	0b536cda6b42a6b2
 biospheres	ok		ch=16	toc=0	spine=21	rt=4/4	3c5e4856d458f03a
-first-50-years	ok		ch=35	toc=0	spine=63	rt=8/8	7671dbc67041f750
+first-50-years	ok		ch=35	toc=0	spine=63	rt=8/8	477ff6271f43ca89
 nasa-at-50	ok		ch=28	toc=0	spine=29	rt=1/1	182e5e4446b7c768
-near-earth-objects	ok		ch=22	toc=0	spine=27	rt=1/1	96d565e641d909f0
+near-earth-objects	ok		ch=22	toc=0	spine=27	rt=1/1	bc3a3cf898ddecb7
 sp-4413-epub	ok		ch=22	toc=0	spine=25	rt=1/1	4581bca17d54e0fa
 sp-4548-epub	ok		ch=15	toc=0	spine=17	rt=1/1	96d65d97f2903965
 sp-4550	ok		ch=21	toc=1	spine=23	rt=1/1	0d077ea2e38bfa36
-sp-4802-epub	ok		ch=46	toc=1	spine=47	rt=3/3	d3206fc67e40a15d
+sp-4802-epub	ok		ch=46	toc=1	spine=47	rt=3/3	19f31b9fffe226e4

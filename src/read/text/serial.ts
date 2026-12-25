@@ -10,6 +10,8 @@ const ENOUGH = 5
 const COMPLETE = 0.6
 /** This many lines of one shape are no accident. */
 const SHAPE = 3
+/** No book writes its titles in more ways than this. */
+const MAX_SHAPES = 50
 /** Titles closer together than this are entries of a list. */
 const LIST_ENTRY = 150
 
@@ -31,7 +33,7 @@ const MARKS: readonly Mark[] = [
 ]
 const MARKUP = /^[*_#=~\s【[<〈《]+/
 
-function numberOf(digits: string): number {
+export function numberOf(digits: string): number {
   if (/^\d/.test(digits)) return Number(digits)
   let total = 0
   let digit = 0
@@ -95,7 +97,22 @@ function runs(places: readonly Place[]): Place[][] {
   // a contents list counts up as well, without any text between
   const kept = places.filter((place, i) => !(places[i + 1]?.n === place.n + 1 && places[i + 1].offset - place.offset < LIST_ENTRY))
   const starts = kept.flatMap((place, i) => (i > 0 && place.n <= 2 && kept[i - 1].n > SHAPE && kept[i + 1]?.n === place.n + 1 ? [i] : []))
-  return [0, ...starts].map((start, k) => longestRise(kept.slice(start, starts[k]))).filter((run) => run.length >= SHAPE)
+  const all = [0, ...starts].map((start, k) => longestRise(kept.slice(start, starts[k])))
+  // the last volume may have just begun
+  return all.some((run) => run.length >= SHAPE) ? all.filter((run, k) => run.length >= SHAPE || (k > 0 && run.length === 2)) : []
+}
+
+/** How many of `others` lie between the first and the last of `places`. */
+function within(places: readonly Place[], others: readonly Place[]): number {
+  const [from, to] = [places[0].offset, places[places.length - 1].offset]
+  return others.filter(({ offset }) => offset > from && offset < to).length
+}
+
+/** Does this shape count the same chapters again, as a footer does? The next
+ *  volume or the side stories have the same numbers, but follow the others. */
+function repeats(places: readonly Place[], counted: readonly Place[]): boolean {
+  const have = new Set(counted.map(({ n }) => n))
+  return places.filter(({ n }) => have.has(n)).length > places.length / 2 && within(places, counted) > places.length / 5
 }
 
 /** Headings that count the chapters of a serial, or none. */
@@ -127,16 +144,17 @@ export function serialHeadings(texts: readonly (readonly string[])[]): Heading[]
   // of one mark together, but not a footer, which counts what is counted already.
   const groups = shapes.flatMap((byShape, kind) => {
     const alone = [...byShape.values()].filter((places) => places.length >= SHAPE)
-    const counted = new Set<number>()
+    const counted: Place[] = []
     const together = alone
       .sort((a, b) => b.length - a.length || a[0].offset - b[0].offset)
+      .slice(0, MAX_SHAPES)
       .filter((places) => {
-        const isNew = places.filter(({ n }) => counted.has(n)).length <= places.length / 2
-        if (isNew) for (const { n } of places) counted.add(n)
+        const isNew = !repeats(places, counted)
+        if (isNew) for (const place of places) counted.push(place)
         return isNew
       })
     const all = together.length > 1 ? [together.flat().sort((a, b) => a.offset - b.offset)] : []
-    return [...alone, ...all].map((places) => ({ kind, places: runs(places).flat() })).filter(({ places }) => places.length >= SHAPE)
+    return [...alone.slice(0, MAX_SHAPES), ...all].map((places) => ({ kind, places: runs(places).flat() })).filter(({ places }) => places.length >= SHAPE)
   })
   const isCount = ({ kind, places }: (typeof groups)[number]) => {
     const lengths = places.map((place, i) => (places[i + 1]?.offset ?? total) - place.offset).sort((a, b) => a - b)
@@ -153,7 +171,14 @@ export function serialHeadings(texts: readonly (readonly string[])[]): Heading[]
   // Other shapes fill the gaps: a translator may write titles in several ways.
   let all = base.places
   const fill = (places: readonly Place[], fits: (place: Place, before?: Place, after?: Place) => boolean) => {
+    if (places.length === 0) return
+    // start where the first of them stands
     let at = 0
+    for (let high = all.length; at < high; ) {
+      const mid = (at + high) >> 1
+      if (all[mid].offset <= places[0].offset) at = mid + 1
+      else high = mid
+    }
     const added = places.filter((place) => {
       while (at < all.length && all[at].offset <= place.offset) at++
       const [before, after] = [all[at - 1], all[at]]
@@ -163,9 +188,9 @@ export function serialHeadings(texts: readonly (readonly string[])[]): Heading[]
   }
   for (const { kind, places } of groups.sort((a, b) => b.places.length - a.places.length)) {
     if (kind === 4 || places === base.places) continue
-    const have = new Set(all.map(({ n }) => n))
-    // a footer counts what is counted already
-    if (places.filter(({ n }) => have.has(n)).length <= places.length / 2) fill(places, () => true)
+    if (repeats(places, all)) continue
+    if (within(places, all) === 0) all = longestRunsOf([...all, ...places])
+    else fill(places, () => true)
   }
   const single = shapes.slice(0, 4).flatMap((byShape) => [...byShape.values()].filter((places) => places.length < SHAPE).flat())
   fill(

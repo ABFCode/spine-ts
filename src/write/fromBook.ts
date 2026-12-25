@@ -12,9 +12,10 @@ import { declaredAsUtf8, extractDocumentMetadata, withHtml5Doctype } from './doc
 import { isWellFormed } from './wellFormed'
 import { isArchivePath, XHTML_TYPE } from './model'
 import { blockInlines } from './xhtmlWriter'
-import type { ManifestItem, MetaValue, SpineItem, TOCItem, Warning } from '../types'
+import type { ManifestItem, MetaValue, TOCItem, Warning } from '../types'
 import type {
   ChapterSpec,
+  DocumentLinkSpec,
   DocumentMetaSpec,
   EpubSpec,
   TocEntrySpec,
@@ -54,13 +55,22 @@ function asUtf8(meta: DocumentMetaSpec): DocumentMetaSpec {
   return meta
 }
 
+/** Stylesheets in the one simple field, if that can hold them; their order counts. */
+function styleLinks(links: DocumentLinkSpec[]): { headLinks: DocumentLinkSpec[]; cssHrefs: string[] } {
+  const isStyle = (link: DocumentLinkSpec) => /(?:^|\s)stylesheet(?:\s|$)/i.test(link.rel ?? '')
+  const styles = links.filter(isStyle)
+  const plain = styles.every((link) => link.rel?.trim().toLowerCase() === 'stylesheet' && !link.media && !link.title && !link.attributes)
+  if (!plain) return { headLinks: links, cssHrefs: [] }
+  return { headLinks: links.filter((link) => !isStyle(link)), cssHrefs: [...new Set(styles.map((link) => link.href))] }
+}
+
 function tocEntries(items: TOCItem[]): TocEntrySpec[] {
   const out: TocEntrySpec[] = []
   for (const item of items) {
     const children = tocEntries(item.children)
     if (item.href || (item.label && children.length > 0)) {
       out.push({ label: item.label, href: item.href, epubType: item.epubType, children })
-    } else out.push(...children)
+    } else for (const child of children) out.push(child)
   }
   return out
 }
@@ -147,17 +157,12 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
   }
 
   // The writer accepts one entry per path; a repeated itemref reads twice.
-  const spine: SpineItem[] = []
   const packaged = new Set<string>()
-  for (const item of book.spine) {
-    if (!item.href) continue
-    if (packaged.has(item.href)) {
-      report('spine', `${item.href} is listed twice in the reading order; kept once`, item.href)
-      continue
-    }
-    packaged.add(item.href)
-    spine.push(item)
-  }
+  const spine = book.spine.filter(({ href }) => {
+    if (!href) return false
+    if (packaged.has(href)) report('spine', `${href} is listed twice in the reading order; kept once`, href)
+    return !packaged.has(href) && packaged.add(href)
+  })
 
   // resources: everything in the manifest that is not a content document,
   // the nav/ncx (regenerated), or the OPF itself
@@ -333,8 +338,7 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
       headAttributes: documentMetadata.headAttributes,
       bodyAttributes: documentMetadata.bodyAttributes,
       headMetadata: documentMetadata.headMetadata.map(asUtf8),
-      headLinks: documentMetadata.headLinks.filter((link) => keepLink(link.href)),
-      cssHrefs: documentMetadata.stylesheetHrefs.filter(keepLink),
+      ...styleLinks(documentMetadata.headLinks.filter((link) => keepLink(link.href))),
       viewport: documentMetadata.viewport,
       inlineStyles: documentMetadata.inlineStyles,
       manifestProperties: preserveDocument

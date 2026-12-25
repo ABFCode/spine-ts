@@ -257,6 +257,7 @@ export interface Chunk {
 }
 
 declare class Archive {
+    private maxText;
     readonly names: string[];
     private data;
     private maxInflatedBytes?;
@@ -266,10 +267,14 @@ declare class Archive {
     private entryByCanonical;
 
     private textBytes;
-    constructor(bytes: Uint8Array, maxInflatedBytes?: number);
+    private textTotal;
+
+    constructor(bytes: Uint8Array, maxInflatedBytes?: number, maxText?: number);
     private entry;
     private key;
     has(p: string): boolean;
+
+    identity(p: string): number | string;
 
     compressedSize(p: string): number;
     bytes(p: string): Uint8Array<ArrayBuffer> | undefined;
@@ -351,6 +356,8 @@ export declare class Book {
     chapters(opts?: ChapterOptions): Chapter[];
 
     iterChapters(opts?: ChapterOptions): Generator<Chapter, void, undefined>;
+
+    private allIds;
     private idsIn;
 
     resolveAnchor(href: string): AnchorRef | undefined;

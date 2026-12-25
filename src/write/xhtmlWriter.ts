@@ -240,11 +240,12 @@ function serializeTable(
           return serializeCell(c, ctx, lead)
         })
         .join('')
-      return `<tr>${cells}</tr>`
+      return cells === '' ? '' : `<tr>${cells}</tr>` // XHTML 1 has no empty rows
     })
     .join('')
   const captionContent = captionText ? extraAnchors + captionText : injected
   const caption = captionContent ? `<caption>${captionContent}</caption>` : ''
+  if (ctx.epub2 && rows === '') return caption === '' ? '' : `<div${blockPairs ? attrs(blockPairs) : ''}>${captionContent}</div>`
   return `<table${blockPairs ? attrs(blockPairs) : ''}>${caption}${rows}</table>`
 }
 
@@ -273,7 +274,7 @@ function serializeBlock(block: Block, ctx: Ctx): string {
     case 'blockquote': // wrapped in <blockquote> by serializeBlocks grouping
       return `<p${attrs(pairs)}>${extra}${serializeInlines(block.inlines, false, ctx)}</p>`
     case 'heading': {
-      let level = block.level ?? 1
+      let level = Math.trunc(Number(block.level ?? 1)) || 1
       if (level < 1) level = 1
       if (level > 6) level = 6
       return `<h${level}${attrs(pairs)}>${extra}${serializeInlines(block.inlines, false, ctx)}</h${level}>`
@@ -321,14 +322,15 @@ function serializeLists(items: Block[], ctx: Ctx): string {
         out += `<${tag}><li>${listsAt(level + 1)}</li></${tag}>`
         continue
       }
-      const start = ordered && (first.listIndex ?? 1) !== 1 ? ` start="${first.listIndex}"` : ''
+      const start = ordered && !ctx.epub2 && (first.listIndex ?? 1) !== 1 ? ` start="${Number(first.listIndex)}"` : ''
       const rows: string[] = []
       let previous: Block | undefined
       while (
         i < items.length &&
         depth(items[i]) === level &&
         (items[i].ordered === true) === ordered &&
-        (!previous || items[i].listIndex === (previous.listIndex ?? 0) + 1)
+        // without numbers the items are one list
+        (!previous || items[i].listIndex === undefined || items[i].listIndex === (previous.listIndex ?? 0) + 1)
       ) {
         const item = items[i++]
         previous = item
@@ -369,6 +371,23 @@ function serializeBlocksCtx(blocks: Block[], ctx: Ctx): string {
   return out.join(ctx.pretty ? '\n' : '')
 }
 
+/** CSS inside XHTML: `>` stays, for the sake of `a > b`. */
+const escapeCss = (css: string): string =>
+  stripIllegalXml(css).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\]\]>/g, ']]&gt;')
+
+/** `<meta>` as HTML5 allows it: XHTML 1 had more, all without effect. */
+function html5Meta(meta: DocumentMetaSpec): DocumentMetaSpec[] {
+  const { scheme: _, attributes, ...rest } = meta
+  const kept = Object.entries(attributes ?? {}).filter(([name]) => /^(?:charset|id|lang|dir|media|data-.+)$/.test(name))
+  if (kept.length > 0) (rest as DocumentMetaSpec).attributes = Object.fromEntries(kept)
+  // one that says nothing, such as `<meta name="x" value="y"/>`
+  if (meta.content === undefined && !kept.some(([name]) => name === 'charset')) return []
+  const kind = meta.httpEquiv?.toLowerCase()
+  if (kind === undefined) return [rest]
+  if (kind === 'content-type') return [{ ...rest, content: 'text/html; charset=utf-8' }]
+  return ['default-style', 'refresh', 'x-ua-compatible', 'content-security-policy'].includes(kind) ? [rest] : []
+}
+
 /** Serialize blocks into a complete (or body-only) XHTML document. */
 export function blocksToXhtml(blocks: Block[], opts?: XhtmlWriterOptions): string {
   const pretty = opts?.prettyPrint !== false
@@ -380,24 +399,34 @@ export function blocksToXhtml(blocks: Block[], opts?: XhtmlWriterOptions): strin
     epub2,
   }
   const body = serializeBlocksCtx(blocks, ctx)
-  if (opts?.bodyOnly) return body
+  return opts?.bodyOnly ? body : documentXhtml(body, opts)
+}
+
+/** A complete document around a body that is XHTML already. */
+export function documentXhtml(body: string, opts?: XhtmlWriterOptions): string {
+  const pretty = opts?.prettyPrint !== false
+  const epub2 = opts?.target === 'epub2'
+  const baseHref = opts?.baseHref
+  const rel = baseHref ? (href: string) => encodeHref(relativizeHref(href, baseHref)) : (href: string) => href
+  if (epub2 && body.trim() === '') body = '<div></div>' // XHTML 1 has no empty body
 
   const epubNs =
-    !epub2 && (body.includes(' epub:type="') || opts?.epubPrefix)
+    !epub2 && (/<epub:|\sepub:[\w-]+\s*=/.test(body) || opts?.epubPrefix)
       ? ' xmlns:epub="http://www.idpf.org/2007/ops"'
       : ''
   const langAttrs = opts?.language
     ? ` lang="${escapeAttr(opts.language)}" xml:lang="${escapeAttr(opts.language)}"`
     : ''
-  const dirAttr = opts?.dir ? ` dir="${opts.dir}"` : ''
+  const dirAttr = opts?.dir ? ` dir="${escapeAttr(opts.dir)}"` : ''
   const prefixAttr = !epub2 && opts?.epubPrefix
     ? ` epub:prefix="${escapeAttr(opts.epubPrefix)}"`
     : ''
   const headLinks = [...(opts?.headLinks ?? [])]
+  const linked = new Set(headLinks.filter((link) => (link.rel ?? '').split(/\s+/u).includes('stylesheet')).map((link) => link.href))
   for (const href of opts?.cssHrefs ?? []) {
-    if (!headLinks.some((link) => link.href === href && (link.rel ?? '').split(/\s+/u).includes('stylesheet'))) {
-      headLinks.push({ href, rel: 'stylesheet', type: 'text/css' })
-    }
+    if (linked.has(href)) continue
+    linked.add(href)
+    headLinks.push({ href, rel: 'stylesheet', type: 'text/css' })
   }
   const css = headLinks
     .map((link) => `<link${attrs([
@@ -405,7 +434,7 @@ export function blocksToXhtml(blocks: Block[], opts?: XhtmlWriterOptions): strin
       ['type', link.type],
       ['media', link.media],
       ['title', link.title],
-      ['href', ctx.rel(link.href)],
+      ['href', rel(link.href)],
     ])}${extraAttrs(link.attributes, ['href', 'rel', 'media', 'type', 'title'])}/>`)
     .join(pretty ? '\n' : '')
   const inlineCss = (opts?.inlineStyles ?? [])
@@ -414,7 +443,7 @@ export function blocksToXhtml(blocks: Block[], opts?: XhtmlWriterOptions): strin
       const media = style.media ? ` media="${escapeAttr(style.media)}"` : ''
       const title = style.title ? ` title="${escapeAttr(style.title)}"` : ''
       const extra = extraAttrs(style.attributes, ['media', 'type', 'title'])
-      return `<style${type}${media}${title}${extra}>${stripIllegalXml(style.css)}</style>`
+      return `<style${type}${media}${title}${extra}>${escapeCss(style.css)}</style>`
     })
     .join(pretty ? '\n' : '')
   const nl = pretty ? '\n' : ''
@@ -428,6 +457,7 @@ export function blocksToXhtml(blocks: Block[], opts?: XhtmlWriterOptions): strin
     ? `<meta name="viewport" content="${escapeAttr(viewportContent)}"/>${nl}`
     : ''
   const metadata = (opts?.headMetadata ?? [])
+    .flatMap((meta) => (!epub2 ? html5Meta(meta) : meta.attributes?.charset === undefined ? [meta] : []))
     .map((meta) => `<meta${attrs([
       ['name', meta.name],
       ['property', meta.property],

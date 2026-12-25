@@ -1,9 +1,10 @@
 // TOC path resolution, NCX (EPUB2) + nav (EPUB3) parsing, TOC id
 // assignment, href resolution, and flattenToc.
+import { resolveSubset } from './doctype'
 import { escapeWords } from './strayTags'
 import { walkHtml } from './tokenizer'
 import { parseXmlLenient, childByLocal, childrenByLocal, elementsByLocal, textOf, type XElement } from './minidom'
-import { posixDir, resolvePath, stableId } from './util'
+import { posixDir, resolvePath, stableId, epubTypeNames, epubTypeOf } from './util'
 import { collapseWhitespace } from './xhtml'
 import type { FlatTOCItem, ManifestItem, TOCItem, WarningCode } from './types'
 import type { Archive } from './container'
@@ -65,7 +66,7 @@ function parseNcx(xmlText: string, warn?: (message: string) => void): Pick<NavDa
   const { root, errors } = parseXmlLenient(xmlText)
   if (!root) throw new Error(`malformed NCX: ${errors[0] ?? 'no root'}`) // becomes a warning
   if (errors.length > 0) warn?.(`malformed NCX recovered: ${errors[0]}`)
-  const convert = (points: XElement[]): TOCItem[] =>
+  const convert = (points: XElement[], depth = 1): TOCItem[] =>
     points
       .map((p) => {
         const labelEl = childByLocal(p, 'navLabel')
@@ -77,7 +78,7 @@ function parseNcx(xmlText: string, warn?: (message: string) => void): Pick<NavDa
           id: (p.attrs['id'] ?? '').trim(),
           label,
           href: src,
-          children: convert(childrenByLocal(p, 'navPoint')),
+          children: depth < MAX_TOC_DEPTH ? convert(childrenByLocal(p, 'navPoint'), depth + 1) : [],
         }
       })
       // recovery can leave husk entries with nothing in them
@@ -89,10 +90,13 @@ function parseNcx(xmlText: string, warn?: (message: string) => void): Pick<NavDa
   return { toc: list('navMap', 'navPoint'), pageList: list('pageList', 'pageTarget') }
 }
 
+/** Real lists have a handful of levels; what recurses over them has its limits. */
+export const MAX_TOC_DEPTH = 100
+
 type NavKind = 'unknown' | 'toc' | 'landmarks' | 'pageList'
 
-function navTypeFromAttrs(attrs: Record<string, string>): NavKind {
-  const epubType = attrs['epub:type']
+function navTypeFromAttrs(attrs: Record<string, string>, typeNames: readonly string[]): NavKind {
+  const epubType = epubTypeOf(attrs, typeNames)
   if (epubType) {
     for (const part of epubType.toLowerCase().split(/\s+/)) {
       if (part === 'toc') return 'toc'
@@ -129,9 +133,11 @@ function parseNav(htmlText: string): NavData {
   const root = (): TOCItem[] =>
     navType === 'landmarks' ? landmarks : navType === 'pageList' ? pageList : toc
 
+  let typeNames = ['epub:type']
   const onStart = (tag: string, attrs: Record<string, string>) => {
+    if (tag === 'html') typeNames = epubTypeNames(attrs)
     if (tag === 'nav') {
-      navType = navTypeFromAttrs(attrs)
+      navType = navTypeFromAttrs(attrs, typeNames)
       if (navType !== 'unknown') {
         inNav = true
         stack = [root()]
@@ -143,7 +149,8 @@ function parseNav(htmlText: string): NavData {
       case 'ol':
       case 'ul':
         labelHeading()
-        if (curItem) stack.push(curItem.children)
+        // deeper than any contents list: stay on this level
+        if (curItem && stack.length < MAX_TOC_DEPTH) stack.push(curItem.children)
         else if (stack.length >= 1) stack.push(stack[stack.length - 1])
         break
       case 'li': {
@@ -160,8 +167,9 @@ function parseNav(htmlText: string): NavData {
         break
       case 'a':
         if (curItem) {
-          curItem.href = attrs['href'] ?? ''
-          if (attrs['epub:type']) curItem.epubType = attrs['epub:type']
+          curItem.href = (attrs['href'] ?? '').trim()
+          const epubType = epubTypeOf(attrs, typeNames)
+          if (epubType) curItem.epubType = epubType
           inLink = true
           linkBuf = ''
           linkTitle = attrs['title'] ?? ''
@@ -206,7 +214,7 @@ function parseNav(htmlText: string): NavData {
     else headingBuf += t
   }
 
-  walkHtml(escapeWords(htmlText), { onStart, onEnd, onText })
+  walkHtml(escapeWords(resolveSubset(htmlText)), { onStart, onEnd, onText })
   return { toc, landmarks, pageList }
 }
 

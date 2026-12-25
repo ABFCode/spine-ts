@@ -30,6 +30,8 @@ interface TokenSink {
 interface TokenizeOptions {
 
     xml?: boolean;
+
+    cdata?: boolean;
 }
 export declare function tokenize(source: string, sink: TokenSink, opts?: TokenizeOptions): void;
 
