@@ -3,12 +3,12 @@ import { Block, Book, Refinement, Warning, WarningCode } from './book.js';
 
 export declare function writeEpub(input: EpubSpec, options?: WriteOptions): Uint8Array<ArrayBuffer>;
 interface XhtmlWriterOptions {
+
     title?: string;
     language?: string;
     dir?: 'ltr' | 'rtl' | 'auto';
 
     epubPrefix?: string;
-    documentTitle?: string;
     htmlAttributes?: Record<string, string>;
     headAttributes?: Record<string, string>;
     bodyAttributes?: Record<string, string>;
@@ -28,9 +28,7 @@ interface XhtmlWriterOptions {
     viewport?: {
         width: number;
         height: number;
-    };
-
-    viewportContent?: string;
+    } | string;
 
     inlineStyles?: InlineStyleSpec[];
 }

@@ -72,6 +72,7 @@ export interface WriteMetadata {
     subjects?: (string | WriteMetaValue)[];
     rights?: string;
     rightsEntries?: (string | WriteMetaValue)[];
+
     series?: {
         name: string;
         index?: string;
@@ -101,7 +102,7 @@ export interface WriteMetadata {
 export type ChapterContent = Block[] | {
     xhtml: string;
 } | {
-    xhtmlBytes: Uint8Array;
+    bytes: Uint8Array;
 } | {
     text: string;
 };
