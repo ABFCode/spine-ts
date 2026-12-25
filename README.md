@@ -40,7 +40,7 @@ npm install @abfcode/spine
   into your UI. (Links keep the book's own URLs: allow only the schemes you
   support before rendering them.)
 - **Typed and verified, deeply.** TypeScript-first, stable error `code`s,
-  structured warnings, and 3,000+ tests across a dozen harnesses — unit,
+  structured warnings, and 3,600 tests across a dozen harnesses — unit,
   html5lib conformance, property-based laws, generative + mutational fuzzing,
   a hostile-input suite (zip bombs, ReDoS, entity expansion), golden corpora,
   differential-vs-jsdom, generated round-trips, warning-free epubcheck, a
@@ -99,9 +99,10 @@ const book = textToBook(txtBytes) // or parse it in one step
 ```
 
 Chapters are found from the book's own contents page and from headings
-(`Chapter 1` / `CAPÍTULO IV` / Markdown `#` / CJK `第一章` / ALL-CAPS conventions...),
-with a bias toward under-splitting: a marker-less wall stays one chapter. Show the
-list first with `findChapters`, let people fix it, and pass it back. Handles legacy encodings
+(`Chapter 1` / `CAPÍTULO IV` / `Глава 1` / CJK `第一章` / Markdown `#` / ALL-CAPS
+conventions, titles between empty lines...), with a bias toward under-splitting: a
+marker-less wall stays one chapter. Show the list first with `findChapters`, let people
+fix it, and pass it back. Handles legacy encodings
 (`gb18030`, `shift-jis`, ...), multi-file rips, Gutenberg boilerplate, and
 poetry; output passes epubcheck warning-free. It is not a Markdown converter:
 beyond headings, Markdown stays in the text as typed. Full options in
