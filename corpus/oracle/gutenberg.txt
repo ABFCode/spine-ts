@@ -17,7 +17,7 @@
 #   front-back-other      1      0    0.0%    0.0%
 #   part-word            42     36   85.7%    0.7%
 #   roman-numeral       131    117   89.3%    2.4%
-#   spacing              12      8   66.7%    0.2%
+#   spacing               8      6   75.0%    0.1%
 # consistency rejections  below-min candidates / above-max candidates / affected books:
 #   allcaps-short         6  34022     12
 #   numbered-only         3   1256      5
@@ -26,10 +26,10 @@
 46	25	6	1	contents	-
 74	41	37	36	contents	-
 76	49	43	43	chapter-word	-
-84	33	30	28	contents	allcaps-short:below-min:2
+84	33	28	28	contents	allcaps-short:below-min:2
 98	52	47	47	contents	-
 100	1170	1021	1014	act-scene	numbered-only:above-max:154,allcaps-short:above-max:31935
-120	46	41	40	contents	-
+120	46	40	39	contents	-
 158	62	58	58	contents	-
 174	25	21	21	contents	-
 205	25	19	19	contents	-
@@ -46,7 +46,7 @@
 996	154	131	131	chapter-word	allcaps-short:above-max:82
 1013	30	26	26	contents	-
 1080	5	0	0	-	numbered-only:below-min:1
-1232	41	34	34	contents	-
+1232	41	33	33	contents	-
 1260	43	39	39	chapter-word	-
 1342	64	62	27	chapter-word	-
 1400	65	59	59	contents	-

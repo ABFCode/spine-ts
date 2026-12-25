@@ -12,8 +12,14 @@ const WIDEST = 6
  *  two empty lines are common, so there more. */
 const SHARE = 0.8
 const NARROW_SHARE = 0.9
+/** Lines this long may be prose that wraps. */
+const WRAPPED = 46
+/** This many titles that end like a sentence are the habit of a book. */
+const STYLE = 0.5
 const TITLE_LINES = 3
 const TITLE_LENGTH = 120
+/** Chinese and the like say in a character what takes three letters. */
+const WIDE = /[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Hangul}]/gu
 /** Characters of text a chapter has, and usually has. */
 const TEXT = 200
 const USUAL_TEXT = 1000
@@ -30,7 +36,8 @@ interface Block {
   /** Empty lines above. */
   gap: number
   length: number
-  isTitle: boolean
+  /** The words, if this may be a title. */
+  title: string
 }
 
 function blocksOf(lines: readonly string[]): Block[] {
@@ -48,11 +55,32 @@ function blocksOf(lines: readonly string[]): Block[] {
     const text = end - line <= TITLE_LINES && length <= TITLE_LENGTH + 1 ? lines.slice(line, end).join(' ').trim() : ''
     // `* * *` divides scenes, `[Illustration]` is no text
     const isMark = text !== '' && (!/[\p{L}\p{N}]/u.test(text) || /^\[[^\]]*\]$/.test(text))
-    if (!isMark) blocks.push({ line, end, gap: Math.min(gap, WIDEST), length, isTitle: text !== '' && !/^\p{Ll}/u.test(text) })
+    if (!isMark) blocks.push({ line, end, gap: Math.min(gap, WIDEST), length, title: canTitle(text, end - line) ? canonicalTitle(text) : '' })
     gap = 0
     line = end
   }
+  // a long line that goes on in small letters is a sentence, in double-spaced text
+  blocks.forEach((block, i) => {
+    if (block.title.length >= WRAPPED && i + 1 < blocks.length && /^\s*\p{Ll}/u.test(lines[blocks[i + 1].line])) block.title = ''
+  })
   return blocks
+}
+
+const canTitle = (text: string, lines: number): boolean =>
+  text !== '' &&
+  text.length + 2 * (text.match(WIDE)?.length ?? 0) <= TITLE_LENGTH &&
+  !/^\p{Ll}|@|[,;，；、]$/u.test(text) &&
+  // several lines that end a sentence are a stanza or a paragraph
+  (lines === 1 || !isSentence(text))
+
+/** "She never came back.", not "BUDAPEST." or "Kapitel IV." */
+function isSentence(text: string): boolean {
+  let end = text.length
+  while (end > 0 && !/\p{L}/u.test(text[end - 1])) end--
+  const tail = text.slice(end)
+  if (!/[.!?…。！？]/.test(tail) || /\p{Nd}\./u.test(tail)) return false
+  const isCapitals = /\p{Lu}/u.test(text) && !/\p{Ll}/u.test(text)
+  return !isCapitals && !/^[IVXLC]+$/.test(text.slice(0, end).split(' ').at(-1)!)
 }
 
 interface Title extends Block {
@@ -61,30 +89,50 @@ interface Title extends Block {
 }
 
 /** The titles below gaps of `gap` lines or more, if those have titles below them. */
-function titlesBelow(blocks: readonly Block[], gap: number): Title[] {
+function titlesBelow(blocks: readonly Block[], gap: number, headings: readonly Heading[]): Title[] {
+  const hasChapters = headings.length >= ENOUGH
   const titles: Title[] = []
   let places = 0
   let at: Title | undefined
+  let start: Title | undefined
   const close = () => {
-    if (!at || at.text < TEXT) return // a title page, a list
+    // a title page, a list; or the start of the file, which needs no gap
+    if (!at || at.text < TEXT || (at === start && at.title === '')) return
     places++
-    if (at.isTitle) titles.push(at)
+    if (at.title !== '') titles.push(at)
   }
   blocks.forEach((block, i) => {
-    if (block.gap >= gap && i > 0) {
+    if (block.gap >= gap || i === 0) {
       close()
       at = { ...block, text: 0 }
+      start ??= at
     } else if (at) at.text += block.length
   })
   close()
-  if (titles.length < ENOUGH || titles.length < places * (gap === 2 ? NARROW_SHARE : SHARE)) return []
-  const usual = titles.map(({ text }) => text).sort((a, b) => a - b)[titles.length >> 1]
-  return titles.filter(({ text }) => text >= usual * TINY)
+  // "Night." is a title where all of them end so, and a sentence elsewhere
+  const known: readonly { title: string }[] = hasChapters ? headings : titles
+  const isStyle = known.filter(({ title }) => isSentence(title)).length >= known.length * STYLE
+  const times = new Map<string, number>()
+  for (const { title } of titles) times.set(title, (times.get(title) ?? 0) + 1)
+  const good = titles.filter(({ title }) => isStyle || !isSentence(title)).filter(({ title }) => {
+    // "Author's Note" below every chapter is no title of any; "My dear Friend," above
+    // every letter is one, but not of a book that has nothing else
+    if (times.get(title)! < ENOUGH || (!hasChapters && times.get(title)! < titles.length / 2)) return true
+    places--
+    return false
+  })
+  if (good.length < ENOUGH || good.length < places * (gap === 2 ? NARROW_SHARE : SHARE)) return []
+  const usual = good.map(({ text }) => text).sort((a, b) => a - b)[good.length >> 1]
+  return good.filter(({ text }) => text >= usual * TINY)
 }
 
 const LAST_WORDS = /^\P{L}*(?:the end|end|finis|fin|fine|ende|einde|fim|slut|loppu|v[eé]ge|koniec|konec|fino|τ[εέ]λο[σς]|конец|кінець)\P{L}*$/iu
 const NO_CHAPTER =
-  /^\P{L}*(?:transcriber|contents|index\b|errata|footnotes?|the end|illustrat|by\s|page\P{L}*$|table des mati|inhalt|[ií]ndice|sommaire|tabla de|[ií]ndex|inneh[åa]ll|indhold|inhoud|sis[äa]llys|tartalom|spis tre|obsah|περιεχ|содержание|оглавление)/iu
+  /^\P{L}*(?:transcriber\P{L}*s? notes?|(?:table of )?contents|index|errata|footnotes?|the end|(?:list of )?illustrations?|page|table des mati[eè]res|inhalt(?:sverzeichnis)?|[ií]ndice|sommaire|tabla de contenidos?|[ií]ndex|inneh[åa]ll|indhold|inhoud|sis[äa]llys(?:luettelo)?|tartalom|spis tre[śs]ci|obsah|περιεχ[όο]μενα|содержание|оглавление)\P{L}*$/iu
+/** "By Jane A. Smith", not "By the River" */
+const BYLINE = /^\P{L}*(?:[Bb]y|BY)\s\p{Lu}[\p{L}.]*(?:\s\p{Lu}[\p{L}.]*){1,3}$/u
+const GUTENBERG_START = /^\*{3} ?START OF /
+const GUTENBERG_END = /^\*{3} ?END OF /
 
 /** The headings, and the titles that share the look of them or fill their holes.
  *  `hasWords`: the chapters are marked by a word, so a date is only a date. */
@@ -94,20 +142,22 @@ export function withSpacedTitles(headings: readonly Heading[], lines: readonly s
   const before = [0]
   for (const line of lines) before.push(before[before.length - 1] + line.trim().length)
   const lengthFrom = (from: number, to: number) => before[to] - before[from]
+  const hasChapters = headings.length >= ENOUGH
   const places = headings.map(({ line }) => line)
-  const largest = Math.max(...[0, ...places].map((from, i, all) => lengthFrom(from, all[i + 1] ?? lines.length)))
+  const largest = [0, ...places].reduce((most, from, i, all) => Math.max(most, lengthFrom(from, all[i + 1] ?? lines.length)), 0)
 
   let found: Title[] = []
   for (let gap = WIDEST; gap >= 2; gap--) {
-    const titles = titlesBelow(blocks, gap)
+    const titles = titlesBelow(blocks, gap, headings)
     if (titles.length < ENOUGH || total / titles.length < USUAL_TEXT) continue
-    if (headings.length < ENOUGH) {
+    if (!hasChapters) {
       // the widest gap that has them, and narrower ones while the pieces stay large
       if (found.length > 0 && total / titles.length < CHAPTER_TEXT) break
       found = titles
       continue
     }
-    const shared = headings.filter(({ line }) => titles.some((title) => line >= title.line && line < title.end)).length
+    const at = new Set(titles.flatMap(({ line, end }) => Array.from({ length: end - line }, (_, k) => line + k)))
+    const shared = headings.filter(({ line }) => at.has(line)).length
     const isTheirLook = shared >= headings.length * 0.8
     if (isTheirLook || (largest > total * HOLE && titles.length >= headings.length * 2)) {
       found = titles.length > shared ? titles : []
@@ -116,15 +166,27 @@ export function withSpacedTitles(headings: readonly Heading[], lines: readonly s
   }
   if (found.length === 0) return [...headings]
 
-  const lastWords = lines.reduce((last, line, i) => (line.length < 40 && LAST_WORDS.test(line) ? i : last), -1)
-  const end = lastWords > lines.length * 0.6 ? lastWords : lines.length
+  // advertisements follow the end, but the next tale of a collection may too
+  const from = lines.findIndex((line) => GUTENBERG_START.test(line))
+  const until = lines.findIndex((line) => GUTENBERG_END.test(line))
+  const end = lines.findIndex(
+    (line, i) => i === until || (line.length < 40 && LAST_WORDS.test(line) && lengthFrom(i, until < 0 ? lines.length : until) < total * TINY),
+  )
   // Only added, and not beside a heading: a title may take several lines.
-  const isApart = ({ line, end }: Title) =>
-    headings.every((h) => (h.end <= line ? lengthFrom(h.end, line) >= TEXT : h.line >= end && lengthFrom(end, h.line) >= TEXT))
-  const added = found.flatMap((title): Heading[] => {
-    const text = canonicalTitle(lines.slice(title.line, title.end).join(' '))
-    if (title.line >= end || NO_CHAPTER.test(text) || (hasWords && /\p{Nd}/u.test(text)) || !isApart(title)) return []
-    return [{ line: title.line, end: title.end, title: text, level: 1, rule: 'spacing', authored: false, opens: false }]
-  })
+  let next = 0
+  const isApart = ({ line, end }: Title) => {
+    while (next < headings.length && headings[next].end <= line) next++
+    const [above, below] = [headings[next - 1], headings[next]]
+    return (!above || lengthFrom(above.end, line) >= TEXT) && (!below || (below.line >= end && lengthFrom(end, below.line) >= TEXT))
+  }
+  const isChapter = ({ line, title }: Title): boolean => {
+    if (line < from || (end >= 0 && line >= end)) return false
+    // the book's own name, at its start or once more on a page of its own
+    if (hasChapters && title.toLowerCase() === blocks[0].title.toLowerCase()) return false
+    return !NO_CHAPTER.test(title) && !BYLINE.test(title) && !(hasWords && /\p{Nd}/u.test(title))
+  }
+  const added = found
+    .filter((title) => isChapter(title) && isApart(title))
+    .map(({ line, end, title }): Heading => ({ line, end, title, level: 1, rule: 'spacing', authored: false, opens: false }))
   return [...headings, ...added].sort((a, b) => a.line - b.line)
 }

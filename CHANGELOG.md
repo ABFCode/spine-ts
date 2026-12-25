@@ -5,7 +5,7 @@
 ### Added
 
 - Text import finds titles that only the empty lines around them show, in any language:
-  the rule `spacing`. In 144 random books kept aside for scoring, 55% of the entries of
+  the rule `spacing`. In 144 random books kept aside for scoring, 49% of the entries of
   the contents list are found, up from 36%, and 84% of the cuts are right, up from 82%.
   No book lost a cut. Imports that joined such chapters, or missed some of them, have
   more chapters now; web novels are cut as before.

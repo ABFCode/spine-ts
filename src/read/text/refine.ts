@@ -352,7 +352,7 @@ export function refineHeadings(
   }
   // files are chapters already, and markup is the author's word
   if (parts.length === 1 && chosen[0].filter((h) => h.authored).length < CONVENTION) {
-    chosen = [withSpacedTitles(chosen[0], texts[0], chosen[0].filter(isUsual).length >= CONVENTION)]
+    chosen = [withSpacedTitles(chosen[0], texts[0], chosen[0].filter((h) => announcesChapter(h.title)).length >= CONVENTION)]
   }
   chosen = withFrontAndBack(chosen, texts)
   return chosen.map((headings, i) => {
