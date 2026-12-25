@@ -275,7 +275,11 @@ export function refineHeadings(
   warn: Warn,
 ): Heading[][] {
   const texts = parts.map((part) => part.text.split('\n'))
-  const plausible = found.map((headings, i) => {
+  // Weaker words for a chapter count only where no usual one does.
+  const isUsual = (h: Heading) => h.authored || /^(?:chapter-word|cjk-chapter|cjk-volume|act-scene)$/.test(h.rule)
+  const hasUsual = found.flat().filter(isUsual).length >= CONVENTION
+  const known = hasUsual ? found.map((headings) => headings.filter((h) => h.rule !== 'chapter-other')) : found
+  const plausible = known.map((headings, i) => {
     // "Book I borrowed from her", unless the titles of this book are like that
     const goesOn = headings.filter((h, k) => GOES_ON.test(h.title) && /^(?:chapter|part)-word$/.test(h.rule) && isSentence(h, texts[i], [headings[k - 1], headings[k + 1]]))
     const isStyle = goesOn.length > headings.filter((h) => /^(?:chapter|part)-word$/.test(h.rule)).length / 2
@@ -285,7 +289,7 @@ export function refineHeadings(
   })
   // a list of chapters does not show how the text itself marks them
   const chapterHeadings = plausible.reduce((count, headings, i) => {
-    const strong = headings.filter((h) => h.authored || /^(?:chapter-word|cjk-chapter|cjk-volume|act-scene)$/.test(h.rule))
+    const strong = headings.filter(isUsual)
     const lists = [repeatedLists(strong, texts[i]), withoutText(strong, texts[i])]
     return count + strong.filter((h) => h.authored || !lists.some((list) => list.has(h))).length
   }, 0)
@@ -397,7 +401,7 @@ function withSerial(refined: Heading[][], plausible: readonly Heading[][], texts
       return SURE.test(h.rule) && (h.title.match(/\d+/g) ?? []).some((n) => numbers.has(n))
     }
     const others = usual.filter(
-      (h) => h.authored || (/^(?:chapter-word|cjk-chapter|cjk-volume|act-scene|part-word|front-back)$/.test(h.rule) && !namesAgain(h)),
+      (h) => h.authored || (/^(?:chapter-word|cjk-chapter|cjk-volume|chapter-other|act-scene|part-word|front-back|front-back-other)$/.test(h.rule) && !namesAgain(h)),
     )
     const authored = new Set(others.filter((h) => h.authored).map((h) => h.line))
     const counted = serial[i].filter((h) => !authored.has(h.line))

@@ -2,7 +2,7 @@
 // a single entry ("Start"), or point every entry at the first page. The book
 // itself usually still shows where its chapters start.
 import { blockToText } from './chunk'
-import { CHAPTER_WORD, CJK_CHAPTER, CJK_VOLUME, FRONT_BACK, PART_WORD } from './headingWords'
+import { CHAPTER_WORD, CJK_CHAPTER, CJK_VOLUME, FRONT_BACK, OTHER_CHAPTER, OTHER_FRONT_BACK, PART_WORD } from './headingWords'
 import { isExternalHref } from './util'
 import type { ChapterSource, CutPoint } from './chapters'
 import type { Block } from './types'
@@ -43,6 +43,16 @@ export function numberOf(text: string): number | undefined {
     else if (part !== 'and') return undefined
   }
   return value || undefined
+}
+
+/** "第五則 小乞兒真心孝義" at the start of the paragraph it is the title of, as in
+ *  older Chinese books; '' if there is none. */
+function gluedTitle(text: string): string {
+  if (!/^第/.test(text)) return ''
+  const words = text.slice(0, MAX_TITLE).split(/\s+/).slice(0, 3)
+  const end = words.findIndex((word) => !/^\p{sc=Han}{1,14}$/u.test(word))
+  const title = words.slice(0, end === -1 ? 3 : end)
+  return title.length >= 2 && OTHER_CHAPTER.test(title[0]) ? title.join(' ') : ''
 }
 
 interface Line {
@@ -186,7 +196,11 @@ export function recoverCuts(src: ChapterSource, tocCuts: CutPoint[]): CutPoint[]
   })
   // A title may span lines ("CHAPTER II / WOODCRAFT / By ..."); two name it.
   const short = lines.flatMap((line) => {
-    if (line.text === '' || line.text.length > MAX_TITLE * 3 || line.block.table || line.block.figure) return []
+    if (line.text === '' || line.block.table || line.block.figure) return []
+    if (line.text.length > MAX_TITLE * 3) {
+      const title = gluedTitle(line.text)
+      return title === '' ? [] : [{ ...line, text: title }]
+    }
     if (line.text.length <= MAX_TITLE) return [line]
     const rows = line.text.split('\n').filter((row) => row.trim() !== '')
     if (rows.length < 2 || rows[0].length > MAX_TITLE) return []
@@ -230,7 +244,7 @@ export function recoverCuts(src: ChapterSource, tocCuts: CutPoint[]): CutPoint[]
   consider(byHeading)
 
   const announces = (text: string): boolean => [CHAPTER_WORD, PART_WORD, FRONT_BACK, CJK_CHAPTER, CJK_VOLUME].some((rule) => rule.test(text))
-  consider(titled(announces))
+  if (!consider(titled(announces))) consider(titled((text) => announces(text) || OTHER_CHAPTER.test(text) || OTHER_FRONT_BACK.test(text)))
   // bare numbers may be page numbers, which come more often
   consider(titled((text) => announces(text) || numberOf(text) !== undefined), 4000)
 

@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Chapter words of some thirty more languages and scripts, among them Russian
+  (`Глава 1`), Polish, Czech, Hungarian, Finnish, Greek, Turkish, Arabic, Hebrew, Hindi,
+  Thai, Vietnamese, and Korean (`제1장`), acts of plays, and other Chinese and Japanese
+  words for a chapter, such as `第五則`. They count when at least three stand alone in a
+  book that marks its chapters in no usual way. Of 162 random books in 16 languages, 9
+  gained chapters and none lost any; the 670 test books and 21 web novels are cut as
+  before. The rules are named `chapter-other` and `front-back-other`.
+- Catalan (`Capítol primer`) beside the other languages whose words are always believed.
+
+### Fixed
+
+- A Chinese title that stands at the start of its chapter's first paragraph is found in
+  an EPUB whose contents list is of no use.
+
 ## 0.20.0 - 2026-12-24
 
 The API is cleaned up for 1.0, so this release breaks more than usual. TypeScript points
