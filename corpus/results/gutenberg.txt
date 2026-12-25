@@ -53,8 +53,8 @@
 23841	ok	toc	ch=100	toc=0	spine=39	rt=1/1	c7f3d24fe81e6878
 23962	ok	toc	ch=102	toc=0	spine=31	rt=1/1	db78511ccf0ddf89
 24051	ok		ch=2	toc=0	spine=2	rt=1/1	e12b3b63879c6e3a
-24264	ok	toc	ch=44	toc=0	spine=31	rt=1/1	22097070a4fe9a4d
-25328	ok	toc	ch=2	toc=0	spine=5	rt=1/1	e7d373cc2305ed3a
+24264	ok	toc	ch=45	toc=0	spine=31	rt=1/1	22097070a4fe9a4d
+25328	ok	toc	ch=13	toc=0	spine=5	rt=1/1	e7d373cc2305ed3a
 25344	ok		ch=58	toc=1	spine=11	rt=1/1	1d2b078b760bcdd5
 26904	ok	toc	ch=42	toc=0	spine=9	rt=1/1	4b7370406c919f87
 27100	ok		ch=22	toc=1	spine=5	rt=1/1	dbf1e3bda21ccf58

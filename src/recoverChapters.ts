@@ -3,6 +3,7 @@
 // itself usually still shows where its chapters start.
 import { blockToText } from './chunk'
 import { CHAPTER_WORD, CJK_CHAPTER, CJK_VOLUME, FRONT_BACK, PART_WORD } from './headingWords'
+import { countedChapter, countedLines, isFrontOrBack } from './otherLanguages'
 import { isExternalHref } from './util'
 import type { ChapterSource, CutPoint } from './chapters'
 import type { Block } from './types'
@@ -43,6 +44,17 @@ export function numberOf(text: string): number | undefined {
     else if (part !== 'and') return undefined
   }
   return value || undefined
+}
+
+/** "第五則 小乞兒真心孝義" at the start of the paragraph it is the title of, as in
+ *  older Chinese books; '' if there is none. */
+function gluedTitle(text: string): string {
+  if (!/^第/.test(text)) return ''
+  const [number, title = '', more = ''] = text.slice(0, MAX_TITLE).split(/\s+/)
+  const isName = (word: string) => /^(?!第)\p{sc=Han}{2,14}$/u.test(word)
+  if (countedChapter(number)?.n === undefined || !isName(title)) return ''
+  // a title of two lines, as long as each other: 櫳翠庵茶品梅花雪 怡紅院劫遇母蝗虫
+  return title.length >= 5 && more.length === title.length && isName(more) ? `${number} ${title} ${more}` : `${number} ${title}`
 }
 
 interface Line {
@@ -186,7 +198,11 @@ export function recoverCuts(src: ChapterSource, tocCuts: CutPoint[]): CutPoint[]
   })
   // A title may span lines ("CHAPTER II / WOODCRAFT / By ..."); two name it.
   const short = lines.flatMap((line) => {
-    if (line.text === '' || line.text.length > MAX_TITLE * 3 || line.block.table || line.block.figure) return []
+    if (line.text === '' || line.block.table || line.block.figure) return []
+    if (line.text.length > MAX_TITLE * 3) {
+      const title = gluedTitle(line.text)
+      return title === '' ? [] : [{ ...line, text: title }]
+    }
     if (line.text.length <= MAX_TITLE) return [line]
     const rows = line.text.split('\n').filter((row) => row.trim() !== '')
     if (rows.length < 2 || rows[0].length > MAX_TITLE) return []
@@ -233,6 +249,15 @@ export function recoverCuts(src: ChapterSource, tocCuts: CutPoint[]): CutPoint[]
   consider(titled(announces))
   // bare numbers may be page numbers, which come more often
   consider(titled((text) => announces(text) || numberOf(text) !== undefined), 4000)
+  if (candidates.length === 0) {
+    const counted = countedLines(short.flatMap((line) => {
+      const count = countedChapter(line.text)
+      return count ? [[line, count] as const] : []
+    }))
+    const [first, last] = [counted[0]?.offset ?? 0, counted.at(-1)?.offset ?? 0]
+    const around = short.filter(({ text, offset }) => (offset < first || offset > last) && isFrontOrBack(text))
+    consider(withoutListing([...counted, ...around].sort((a, b) => a.offset - b.offset).map((line) => cutAt(line)), total))
+  }
 
   // Files may be chapters: most begin with a title or picture, or are named so,
   // and they differ in length. A converter that cuts by size makes them equal.

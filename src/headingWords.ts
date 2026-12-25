@@ -21,17 +21,18 @@ const GERMAN_ORDINAL =
 // "Chapter the Last", not "Book last minute flights"
 const LAST = '(?:the\\s+)?last(?=[\\s.:—–-]*$|\\s?[.:—–]|\\s-\\s)'
 // canonical numerals only: 'd' of "part d'une" is not five hundred
-const ROMAN = '(?=[ivxlcdm])m{0,3}(?:cm|cd|d?c{0,3})(?:xc|xl|l?x{0,3})(?:ix|iv|v?i{0,4})'
+export const ROMAN = '(?=[ivxlcdm])m{0,3}(?:cm|cd|d?c{0,3})(?:xc|xl|l?x{0,3})(?:ix|iv|v?i{0,4})'
 export const NUMBERISH = `(?:\\d+[ºª]?|${ROMAN}|${NUM_WORD}(?:[-\\s]${NUM_WORD})*|${ORDINAL}|${LAST})(?:(?=[\\p{sc=Han}\\p{sc=Hiragana}\\p{sc=Katakana}\\p{sc=Hangul}])|(?![\\p{L}\\p{N}'’]))`
+const CATALAN = `(?:${NUMBERISH}|(?:segon|quart|(?:cinqu|sis|set|vuit|nov|des)[eè])(?!\\p{L}))`
 const CHAPTER = 'chapter|ch\\.?|chapitre|chap\\.?|cap[ií]tulo|cap\\.?|capitolo|kapitel|hoofdstuk|canto|chant|gesang'
 const PART = 'part|book|volume|vol\\.?|livre|tome|partie|libro|parte|buch|teil|band'
 
 /** "Chapter 12", "Capítulo primero", "Zweites Kapitel" */
-export const CHAPTER_WORD = new RegExp(`^(?:(?:${CHAPTER})\\s+${NUMBERISH}|${GERMAN_ORDINAL}\\s+(?:kapitel|gesang)(?!\\p{L}))`, 'iu')
+export const CHAPTER_WORD = new RegExp(`^(?:(?:${CHAPTER})\\s+${NUMBERISH}|capítol\\s+${CATALAN}|${GERMAN_ORDINAL}\\s+(?:kapitel|gesang)(?!\\p{L}))`, 'iu')
 
 /** "Part Two", "Volume III", "Zweiter Teil" */
 export const PART_WORD = new RegExp(
-  `^(?:(?:${PART})\\s+${NUMBERISH}|${GERMAN_ORDINAL}\\s+(?:buch|teil|band)(?!\\p{L})|${ORDINAL}\\s+(?:partie|parte|livre)(?!\\p{L}))`,
+  `^(?:(?:${PART})\\s+${NUMBERISH}|llibre\\s+${CATALAN}|${GERMAN_ORDINAL}\\s+(?:buch|teil|band)(?!\\p{L})|${ORDINAL}\\s+(?:partie|parte|livre)(?!\\p{L}))`,
   'iu',
 )
 
