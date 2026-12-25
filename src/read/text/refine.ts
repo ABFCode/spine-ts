@@ -4,6 +4,7 @@
 // fails is skipped, so its line stays ordinary text and nothing is lost.
 import { searchBudget, findContentsPage, isPrefix, words } from './contents'
 import type { Warn } from './input'
+import { countedChapter, countedLines, isFrontOrBack } from '../../otherLanguages'
 import { announcesChapter } from './rules'
 import { serialHeadings } from './serial'
 import { canonicalTitle, type Heading } from './split'
@@ -268,18 +269,66 @@ function closingLines(headings: readonly Heading[]): Heading[] {
   return closing.filter((h) => numberOf(before.get(h)) === numberOf(h))
 }
 
+const USUAL = /^(?:chapter-word|cjk-chapter|cjk-volume|act-scene)$/
+
+/** With the chapters that a book in another language counts, unless it marks them
+ *  in a usual way: then 第一場 is a scene of 第一章. */
+function withCounted(found: readonly Heading[][], texts: readonly (readonly string[])[]): Heading[][] {
+  const usual = found.flat().filter((h) => h.authored || USUAL.test(h.rule)).length
+  const lines = texts.flatMap((lines, part) => {
+    let opens = true
+    return lines.flatMap((line, at) => {
+      if (line.trim() === '') return []
+      const wasFirst = opens
+      opens = false
+      const counted = countedChapter(line)
+      if (!counted || (counted.isWeak && at > 0 && lines[at - 1].trim() !== '')) return []
+      return [[{ part, line: at, end: at + 1, title: canonicalTitle(line), level: 1, rule: 'chapter-other', authored: false, opens: wasFirst }, counted] as const]
+    })
+  })
+  const counted = countedLines(lines)
+  if (counted.length === 0 || (usual >= CONVENTION && usual * 2 >= counted.length) || (usual >= CONVENTION && /^第|^제/.test(counted[0].title))) return [...found]
+  return found.map((headings, i) => {
+    const taken = new Set(headings.filter((h) => h.authored || USUAL.test(h.rule)).map((h) => h.line))
+    const added = counted.filter((h) => h.part === i && !taken.has(h.line)).map(({ part: _, ...h }): Heading => h)
+    const at = new Set(added.map((h) => h.line))
+    return [...headings.filter((h) => !at.has(h.line)), ...added].sort((a, b) => a.line - b.line)
+  })
+}
+
+/** "Пролог" and "後記" before the first chapter and after the last. */
+function withFrontAndBack(chosen: Heading[][], texts: readonly (readonly string[])[]): Heading[][] {
+  if (chosen.flat().length < CONVENTION) return chosen
+  const first = chosen.findIndex((headings) => headings.length > 0)
+  const last = chosen.reduce((at, headings, i) => (headings.length > 0 ? i : at), 0)
+  return chosen.map((headings, i) => {
+    const lines = texts[i]
+    const start = i < first ? lines.length : i === first ? headings[0].line : 0
+    const end = i > last ? -1 : i === last ? headings[headings.length - 1].end : lines.length
+    const names = lines.flatMap((line, at) =>
+      (at < start || at >= end) && (at === 0 || lines[at - 1].trim() === '') && isFrontOrBack(line.trim()) ? [at] : [],
+    )
+    const added = names.filter((at, k) => {
+      const next = Math.min(names[k + 1] ?? lines.length, at < start ? start : lines.length)
+      return lines.slice(at + 1, next).join('').trim().length >= LITTLE_TEXT
+    })
+    const isAdded = (line: number) => headings.every((h) => line < h.line || line >= h.end)
+    return [
+      ...headings,
+      ...added.filter(isAdded).map((line): Heading => ({ line, end: line + 1, title: canonicalTitle(lines[line]), level: 1, rule: 'front-back-other', authored: false, opens: false })),
+    ].sort((a, b) => a.line - b.line)
+  })
+}
+
 /** Decide which found headings start a chapter; the rest come back `skipped`. */
 export function refineHeadings(
   parts: readonly { name: string; text: string }[],
-  found: readonly Heading[][],
+  usual: readonly Heading[][],
   warn: Warn,
 ): Heading[][] {
   const texts = parts.map((part) => part.text.split('\n'))
-  // Weaker words for a chapter count only where no usual one does.
-  const isUsual = (h: Heading) => h.authored || /^(?:chapter-word|cjk-chapter|cjk-volume|act-scene)$/.test(h.rule)
-  const hasUsual = found.flat().filter(isUsual).length >= CONVENTION
-  const known = hasUsual ? found.map((headings) => headings.filter((h) => h.rule !== 'chapter-other')) : found
-  const plausible = known.map((headings, i) => {
+  const found = withCounted(usual, texts)
+  const plausible = found.map((headings, i) => {
     // "Book I borrowed from her", unless the titles of this book are like that
     const goesOn = headings.filter((h, k) => GOES_ON.test(h.title) && /^(?:chapter|part)-word$/.test(h.rule) && isSentence(h, texts[i], [headings[k - 1], headings[k + 1]]))
     const isStyle = goesOn.length > headings.filter((h) => /^(?:chapter|part)-word$/.test(h.rule)).length / 2
@@ -289,7 +338,7 @@ export function refineHeadings(
   })
   // a list of chapters does not show how the text itself marks them
   const chapterHeadings = plausible.reduce((count, headings, i) => {
-    const strong = headings.filter(isUsual)
+    const strong = headings.filter((h) => h.authored || /^(?:chapter-word|cjk-chapter|cjk-volume|act-scene)$/.test(h.rule))
     const lists = [repeatedLists(strong, texts[i]), withoutText(strong, texts[i])]
     return count + strong.filter((h) => h.authored || !lists.some((list) => list.has(h))).length
   }, 0)
@@ -344,7 +393,7 @@ export function refineHeadings(
     return chosen.sort((a, b) => a.line - b.line)
   })
 
-  const chosen = withSerial(refined, plausible, texts)
+  const chosen = withFrontAndBack(withSerial(refined, plausible, texts), texts)
   return chosen.map((headings, i) => {
     const taken = new Set(headings.flatMap((h) => Array.from({ length: h.end - h.line }, (_, k) => h.line + k)))
     const skipped = found[i].filter((h) => !taken.has(h.line)).map((h) => ({ ...h, skipped: true }))
@@ -401,7 +450,7 @@ function withSerial(refined: Heading[][], plausible: readonly Heading[][], texts
       return SURE.test(h.rule) && (h.title.match(/\d+/g) ?? []).some((n) => numbers.has(n))
     }
     const others = usual.filter(
-      (h) => h.authored || (/^(?:chapter-word|cjk-chapter|cjk-volume|chapter-other|act-scene|part-word|front-back|front-back-other)$/.test(h.rule) && !namesAgain(h)),
+      (h) => h.authored || (/^(?:chapter-word|cjk-chapter|cjk-volume|chapter-other|act-scene|part-word|front-back)$/.test(h.rule) && !namesAgain(h)),
     )
     const authored = new Set(others.filter((h) => h.authored).map((h) => h.line))
     const counted = serial[i].filter((h) => !authored.has(h.line))

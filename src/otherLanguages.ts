@@ -1,0 +1,186 @@
+// Chapters in languages without rules of their own, and Chinese, Japanese and
+// Korean words that also have other uses. Most of these words are ordinary ones
+// ("Глава семьи" is the head of a family, باب a door), so one is believed only in
+// a book that counts with it: 1, 2, 3, in digits, numerals, or words.
+
+/** Lower case, without accents, vowel points, and other ways to write one letter. */
+const fold = (text: string): string =>
+  !/[^\0-\x7f]/.test(text) ? text.toLowerCase() : text.normalize('NFKD').replace(/[\p{M}\u0640]/gu, '').normalize('NFC').toLowerCase().replace(/ς/g, 'σ').replace(/[ىی]/g, 'ي').replace(/\u200c/g, ' ')
+
+/** Words for a chapter, a part, or an act; then how "first", "second", and "third" begin. */
+const LANGUAGES: readonly (readonly [string, string, string, string])[] = [
+  ['глава|раздел|розділ|раздзел|поглавље|поглавје|действие|явление|дія|часть|частина|част|книга|том', 'перв|перш|първ|прв', 'втор|друг', 'трет|трећ'],
+  ['rozdział|kapitola|poglavlje|poglavje|część|část|časť|dějství|jednání|akt|księga|kniha', 'pierwsz|prvn|prv', 'drug|druh', 'trzeci|třet|tret|treć'],
+  ['fejezet|rész|felvonás|jelenet|kötet', 'első', 'második', 'harmadik'],
+  ['luku|osa|näytös|kirja|peatükk', 'ensimmäi|esime', 'toinen|teine', 'kolmas'],
+  ['nodaļa|daļa|skyrius|dalis|knyga', 'pirm', 'antr|otr', 'treč|treš'],
+  ['capitolul|partea|actul|cartea', 'întâi|prim|intii', 'doi|doua', 'trei'],
+  ['bölüm|kısım|perde|kitap', 'birinci|bir|ilk', 'ikinci|iki', 'üçüncü|üç'],
+  ['κεφάλαιο|κεφάλαιον|μέρος|σκηνή|πράξις|πράξη|τόμος|βιβλίο|βιβλίον', 'πρωτ', 'δευτερ', 'τριτ'],
+  ['chương|hồi|phần|quyển', 'một|nhất', 'hai|nhì', 'ba'],
+  ['bab|bagian', 'satu|pertama|kesatu', 'dua|kedua', 'tiga|ketiga'],
+  ['الفصل|الباب|الجزء|القسم|فصل|باب|بخش', 'الاول|اول|يكم', 'الثان|دوم|ثاني', 'الثالث|سوم|ثالث'],
+  ['פרק|חלק|מערכה|שער', 'ראשו', 'שני', 'שליש'],
+  ['अध्याय|भाग|परिच्छेद', 'एक|पहल|प्रथम', 'दो|दूसर|द्वितीय', 'तीन|तीसर|तृतीय'],
+  ['บทที่|ตอนที่|ภาคที่', 'หนึ่ง', 'สอง', 'สาม'],
+  ['kapittel|kapitlet|kapitel|handling|akt|del|delen', 'første|första|förste', 'anden|andre|andra|annet', 'tredje'],
+  ['akt|aufzug|teil|buch', 'erste', 'zweite', 'dritte'],
+  ['ĉapitro|akto|parto|libro', 'unua', 'dua', 'tria'],
+  ['caput|liber|pars|actus', 'prim', 'secund', 'terti'],
+  ['hoofdstuk|deel|bedrijf|boek', 'eerste', 'tweede', 'derde'],
+  ['chapitre|partie|acte|livre', 'premi', 'deuxi|second', 'troisi'],
+  ['capitolo|capítulo|capítol|parte|atto|acto|libro', 'prim', 'second|segund|segon', 'terz|terc'],
+  ['kafli|caibidil|pennod|kapitulua|kapitulli|kabanata|գլուխ|თავი|অধ্যায়|ជំពូក', '', '', ''],
+]
+/** Greek and Hebrew letters are numbers too: 1 to 9, then tens. */
+const LETTERS: Record<string, number> = Object.fromEntries(
+  ['αβγδεϛζηθ', 'אבגדהוזחט'].flatMap((ones) => [...ones].map((c, i) => [c, i + 1])).concat(['ικλμν', 'יכלמנ'].flatMap((tens) => [...tens].map((c, i) => [c, (i + 1) * 10]))),
+)
+
+const ROMAN = '(?=[ivxlc])c{0,3}(?:xc|xl|l?x{0,3})(?:ix|iv|v?i{0,4})'
+const NUMBER = `(\\p{Nd}+|${ROMAN}|[ικλμν]?[α-θ]|[ικλμν]|[א-ת]|[יכלמנ]["״][א-ט])['’׳΄´ʹ\`]?(?![\\p{L}\\p{N}])`
+const ENDS = '(?=[\\s.:：、—–-]|$)'
+const HAN = '[0-9零〇○一二兩两三四五六七八九十百千]+'
+const HAN_PIECES = new RegExp(`^第\\s?(${HAN})\\s?([章回節节部話话則则篇集幕折齣出講讲課课編编夜場场輯辑冊册卷])${ENDS}`, 'u')
+const KOREAN_PIECES = new RegExp(`^(제?)\\s?(\\d+)\\s?([장화부권편막절회])${ENDS}`, 'u')
+
+interface Compiled {
+  /** Глава 1; Глава первая; 1. глава; Первая глава */
+  forms: readonly [RegExp, RegExp, RegExp, RegExp]
+  ordinals: readonly RegExp[]
+}
+
+/** The languages of each word: few lines have one, and all lines are looked at. */
+let byWord: Map<string, Compiled[]> | undefined
+function compile(): Map<string, Compiled[]> {
+  const map = new Map<string, Compiled[]>()
+  for (const [words, ...ordinals] of LANGUAGES) {
+    const w = `(${fold(words)})`
+    const some = '((?:[\\p{L}\\d]+[\\s-]){0,3}[\\p{L}\\d]+)' // "сто двадцать первая"
+    const language: Compiled = {
+      forms: [`${w}(?:\\s+${NUMBER}|\\s*(\\p{Nd}+)(?![\\p{L}\\p{N}]))`, `${w}\\s+${some}(?=\\s*(?:[.:—–]|-\\s|$))`, `(\\p{Nd}+|${ROMAN}|[α-θ](?=['΄´ʹ]))['΄´ʹ]?[.ºª)]?\\s+${w}(?![\\p{L}\\p{N}])`, `${some}\\s+${w}(?=\\s*(?:[.:—–]|-\\s|$))`].map(
+        (form) => new RegExp(`^${form}`, 'u'),
+      ) as unknown as Compiled['forms'],
+      ordinals: ordinals.map((stems) => new RegExp(stems === '' ? '^$^' : `^(?:al?\\s|thu\\s)?(?:${fold(stems)})`, 'u')),
+    }
+    for (const word of fold(words).split('|')) map.set(word, [...(map.get(word) ?? []), language])
+  }
+  return map
+}
+
+/** A number of four words may stand before the word for a chapter. */
+const MAX_WORDS = 5
+function languagesOf(text: string): readonly Compiled[] {
+  byWord ??= compile()
+  for (let from = 0, words = 0; from < text.length && words < MAX_WORDS; words++) {
+    const space = text.indexOf(' ', from)
+    const to = space === -1 ? text.length : space
+    const word = text.slice(from, to)
+    let end = word.length
+    while (end > 0 && /[\d.:—–\p{Nd}-]/u.test(word[end - 1])) end--
+    // some scripts put no space before the number
+    const found = byWord.get(word.slice(0, end))
+    if (found) return found
+    from = to + 1
+  }
+  return []
+}
+
+const HAN_DIGITS = '零一二三四五六七八九'
+function hanNumber(text: string): number {
+  if (/^\d+$/.test(text)) return Number(text)
+  let total = 0
+  let digit = 0
+  for (const c of text) {
+    const value = HAN_DIGITS.indexOf(c === '两' || c === '兩' ? '二' : c === '〇' || c === '○' ? '零' : c)
+    if (value >= 0) digit = value
+    else {
+      total += (digit || 1) * (c === '十' ? 10 : c === '百' ? 100 : 1000)
+      digit = 0
+    }
+  }
+  return total + digit
+}
+
+const ROMAN_VALUES: Record<string, number> = { i: 1, v: 5, x: 10, l: 50, c: 100 }
+const ZEROS = [0x30, 0x660, 0x6f0, 0x966, 0x9e6, 0xe50, 0x17e0]
+function valueOf(text: string): number | undefined {
+  if (/^\p{Nd}/u.test(text)) {
+    return [...text].reduce((sum, c) => sum * 10 + Math.max(0, c.codePointAt(0)! - (ZEROS.filter((zero) => zero <= c.codePointAt(0)!).at(-1) ?? 0)), 0)
+  }
+  const letters = [...text].flatMap((c) => LETTERS[c] ?? [])
+  if (letters.length > 0) return letters.reduce((sum, value) => sum + value, 0)
+  if (!/^[ivxlc]+$/.test(text)) return undefined
+  return [...text].reduce((sum, c, i) => sum + (ROMAN_VALUES[c] < (ROMAN_VALUES[text[i + 1]] ?? 0) ? -ROMAN_VALUES[c] : ROMAN_VALUES[c]), 0)
+}
+
+interface Counted {
+  word: string
+  /** Undefined for "двадцать первая", or anything else that is no number here. */
+  n: number | undefined
+  inWords: boolean
+  /** Could as well stand in a sentence, so it needs a line of its own. */
+  isWeak: boolean
+}
+
+/** Longer lines are paragraphs. */
+const MAX_LINE = 80
+
+/** What a line counts, if it may be the title of a chapter. */
+export function countedChapter(line: string): Counted | undefined {
+  const raw = line.trim()
+  if (raw === '' || raw.length > MAX_LINE) return undefined
+  // a sentence goes on in small letters
+  if (/^(?!\p{sc=Geor})\p{Ll}/u.test(raw)) return undefined
+  const text = fold(raw).replace(/\s+/g, ' ')
+  const han = text.startsWith('第') ? HAN_PIECES.exec(text) : null
+  if (han) return { word: han[2], n: hanNumber(han[1]), inWords: false, isWeak: false }
+  const korean = KOREAN_PIECES.exec(text)
+  if (korean) return { word: korean[3], n: Number(korean[2]), inWords: false, isWeak: korean[1] === '' }
+  // "akt" is a word in more than one language
+  let unclear: Counted | undefined
+  for (const { forms, ordinals } of languagesOf(text)) {
+    const figure = forms[0].exec(text)
+    if (figure) return { word: figure[1], n: valueOf(figure[2] ?? figure[3]), inWords: false, isWeak: false }
+    const before = forms[2].exec(text)
+    if (before) return { word: before[2], n: valueOf(before[1]), inWords: false, isWeak: false }
+    const after = forms[1].exec(text)
+    const [, x = '', y = ''] = after ?? forms[3].exec(text) ?? []
+    if (x === '') continue
+    const [word, count] = after ? [x, y] : [y, x]
+    // "двадцать первая" is not the first
+    const at = ordinals.findIndex((ordinal) => ordinal.test(count) && !/\s/.test(count.replace(/^(?:al?|thu)\s/, '')))
+    if (at >= 0) return { word, n: at + 1, inWords: true, isWeak: false }
+    unclear ??= { word, n: undefined, inWords: true, isWeak: true }
+  }
+  return unclear
+}
+
+/** The lines that count with a word the book does count with. */
+export function countedLines<T>(lines: readonly (readonly [line: T, counted: Counted])[]): T[] {
+  // how many numbers in a row lead up to each
+  const runs = new Map<string, Map<number, number>>()
+  const believed = new Set<string>()
+  const spelled = new Map<string, number>()
+  for (const [, { word, n, inWords }] of lines) {
+    if (n === undefined) continue
+    if (inWords) spelled.set(word, (spelled.get(word) ?? 0) + 1)
+    const run = runs.get(word) ?? new Map<number, number>()
+    runs.set(word, run)
+    run.set(n, Math.max(run.get(n) ?? 0, (run.get(n - 1) ?? 0) + 1))
+    if (run.get(n)! >= 3) believed.add(word)
+  }
+  return lines.filter(([, { word, n }]) => believed.has(word) && (n !== undefined || (spelled.get(word) ?? 0) >= 2)).map(([line]) => line)
+}
+
+const FRONT_BACK = new Set(
+  (
+    'пролог|эпилог|епілог|предисловие|послесловие|вступление|введение|передмова|післямова|предговор|przedmowa|posłowie|wstęp|zakończenie|předmluva|doslov|předslov|' +
+    'önsöz|sonsöz|son söz|giriş|πρόλογος|επίλογος|εισαγωγή|lời nói đầu|lời mở đầu|lời kết|المقدمة|مقدمة|الخاتمة|خاتمة|تمهيد|הקדמה|פתח דבר|אחרית דבר|פרולוג|אפילוג|' +
+    'előszó|utószó|esipuhe|förord|forord|efterord|voorwoord|nawoord|प्रस्तावना|คำนำ|บทนำ|楔子|引子|序|序章|序言|前言|自序|终章|終章|尾声|尾聲|后记|後記|跋|番外|' +
+    'あとがき|まえがき|はじめに|おわりに|プロローグ|エピローグ|프롤로그|에필로그|머리말|서문|서장|종장|후기|작가의 말'
+  ).split('|').map(fold),
+)
+/** "Prologue" and the like, alone on its line. */
+export const isFrontOrBack = (line: string): boolean =>
+  line.length <= MAX_LINE && FRONT_BACK.has(fold(line).replace(/[^\p{L}\s]/gu, '').trim())

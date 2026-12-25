@@ -8,18 +8,17 @@
 # per-rule  fired / matched / precision / recall-contribution  (graded books only):
 #   act-scene           962    962  100.0%   19.6%
 #   allcaps-short        33     31   93.9%    0.6%
-#   chapter-other        11     11  100.0%    0.2%
+#   chapter-other        25     25  100.0%    0.5%
 #   chapter-word        545    510   93.6%   10.4%
 #   cjk-chapter         275    195   70.9%    4.0%
 #   cjk-volume           99     98   99.0%    2.0%
 #   contents           1537   1529   99.5%   31.2%
 #   front-back           29     18   62.1%    0.4%
 #   front-back-other      2      0    0.0%    0.0%
-#   part-word            42     36   85.7%    0.7%
+#   part-word            28     22   78.6%    0.4%
 #   roman-numeral       131    117   89.3%    2.4%
 # consistency rejections  below-min candidates / above-max candidates / affected books:
 #   allcaps-short         6  34022     12
-#   chapter-other         2      0      1
 #   numbered-only         3   1256      5
 # id	epubCh	detected	matched	topRule	rejected
 11	17	12	12	contents	-
@@ -84,6 +83,6 @@
 27100	22	16	16	roman-numeral	-
 27104	14	13	12	cjk-chapter	-
 29558	12	11	10	chapter-word	allcaps-short:above-max:157
-31284	6	3	2	chapter-word	chapter-other:below-min:2
+31284	6	3	2	chapter-word	-
 35899	20	5	5	roman-numeral	-
 64317	13	9	9	contents	-

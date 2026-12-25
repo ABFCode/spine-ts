@@ -4,7 +4,8 @@
 // come before weak ones. Every rule name appears in `chapter_break` warnings,
 // making each cut auditable.
 
-import { CHAPTER_WORD, CJK_CHAPTER, CJK_VOLUME, FRONT_BACK, NUMBERISH, OTHER_CHAPTER, OTHER_FRONT_BACK, PART_WORD } from '../../headingWords'
+import { CHAPTER_WORD, CJK_CHAPTER, CJK_VOLUME, FRONT_BACK, NUMBERISH, PART_WORD } from '../../headingWords'
+import { countedChapter } from '../../otherLanguages'
 
 export interface HeadingRule {
   /** Appears in warnings (e.g. 'chapter-word', 'cjk-chapter'). */
@@ -47,9 +48,10 @@ export const MD_HEADING_RULE: HeadingRule = Object.freeze({
 /** Does an authored heading announce a chapter, rather than name the book?
  *  ('Introduction' does; 'Introduction to Algorithms' names one.) */
 export function announcesChapter(title: string): boolean {
+  if (countedChapter(title)?.n !== undefined) return true
   if (/^(?:prologue|epilogue|introduction|foreword|afterword|preface)\P{L}*$/iu.test(title)) return true
   return BUILTIN_RULES.some(
-    (rule) => /^(?:chapter-word|part-word|act-scene|cjk-chapter|chapter-other|numbered-only)$/.test(rule.name) && rule.match.test(title),
+    (rule) => /^(?:chapter-word|part-word|act-scene|cjk-chapter|numbered-only)$/.test(rule.name) && rule.match.test(title),
   )
 }
 
@@ -89,17 +91,6 @@ export const BUILTIN_RULES: readonly HeadingRule[] = Object.freeze([
     match: CJK_VOLUME,
     requireBlankAbove: true,
     minMatches: 3,
-  }),
-  Object.freeze({
-    name: 'chapter-other',
-    match: OTHER_CHAPTER,
-    requireBlankAbove: true,
-    minMatches: 3,
-  }),
-  Object.freeze({
-    name: 'front-back-other',
-    match: OTHER_FRONT_BACK,
-    requireBlankAbove: true,
   }),
   Object.freeze({
     // A bare number on its own line. Weak: page numbers and lists also look

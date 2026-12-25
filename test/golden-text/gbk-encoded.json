@@ -4,11 +4,6 @@
     "warnings": [
       {
         "code": "weak_rule_skipped",
-        "message": "rule chapter-other matched 2 line(s), below its consistency threshold of 3; not used",
-        "path": ""
-      },
-      {
-        "code": "weak_rule_skipped",
         "message": "rule allcaps-short matched 1 line(s), below its consistency threshold of 3; not used",
         "path": ""
       },

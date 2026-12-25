@@ -2,7 +2,8 @@
 // a single entry ("Start"), or point every entry at the first page. The book
 // itself usually still shows where its chapters start.
 import { blockToText } from './chunk'
-import { CHAPTER_WORD, CJK_CHAPTER, CJK_VOLUME, FRONT_BACK, OTHER_CHAPTER, OTHER_FRONT_BACK, PART_WORD } from './headingWords'
+import { CHAPTER_WORD, CJK_CHAPTER, CJK_VOLUME, FRONT_BACK, PART_WORD } from './headingWords'
+import { countedChapter, countedLines, isFrontOrBack } from './otherLanguages'
 import { isExternalHref } from './util'
 import type { ChapterSource, CutPoint } from './chapters'
 import type { Block } from './types'
@@ -49,10 +50,11 @@ export function numberOf(text: string): number | undefined {
  *  older Chinese books; '' if there is none. */
 function gluedTitle(text: string): string {
   if (!/^第/.test(text)) return ''
-  const words = text.slice(0, MAX_TITLE).split(/\s+/).slice(0, 3)
-  const end = words.findIndex((word) => !/^\p{sc=Han}{1,14}$/u.test(word))
-  const title = words.slice(0, end === -1 ? 3 : end)
-  return title.length >= 2 && OTHER_CHAPTER.test(title[0]) ? title.join(' ') : ''
+  const [number, title = '', more = ''] = text.slice(0, MAX_TITLE).split(/\s+/)
+  const isName = (word: string) => /^(?!第)\p{sc=Han}{2,14}$/u.test(word)
+  if (countedChapter(number)?.n === undefined || !isName(title)) return ''
+  // a title of two lines, as long as each other: 櫳翠庵茶品梅花雪 怡紅院劫遇母蝗虫
+  return title.length >= 5 && more.length === title.length && isName(more) ? `${number} ${title} ${more}` : `${number} ${title}`
 }
 
 interface Line {
@@ -244,9 +246,18 @@ export function recoverCuts(src: ChapterSource, tocCuts: CutPoint[]): CutPoint[]
   consider(byHeading)
 
   const announces = (text: string): boolean => [CHAPTER_WORD, PART_WORD, FRONT_BACK, CJK_CHAPTER, CJK_VOLUME].some((rule) => rule.test(text))
-  if (!consider(titled(announces))) consider(titled((text) => announces(text) || OTHER_CHAPTER.test(text) || OTHER_FRONT_BACK.test(text)))
+  consider(titled(announces))
   // bare numbers may be page numbers, which come more often
   consider(titled((text) => announces(text) || numberOf(text) !== undefined), 4000)
+  if (candidates.length === 0) {
+    const counted = countedLines(short.flatMap((line) => {
+      const count = countedChapter(line.text)
+      return count ? [[line, count] as const] : []
+    }))
+    const [first, last] = [counted[0]?.offset ?? 0, counted.at(-1)?.offset ?? 0]
+    const around = short.filter(({ text, offset }) => (offset < first || offset > last) && isFrontOrBack(text))
+    consider(withoutListing([...counted, ...around].sort((a, b) => a.offset - b.offset).map((line) => cutAt(line)), total))
+  }
 
   // Files may be chapters: most begin with a title or picture, or are named so,
   // and they differ in length. A converter that cuts by size makes them equal.
