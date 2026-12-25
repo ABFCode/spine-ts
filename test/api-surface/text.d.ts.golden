@@ -1,13 +1,17 @@
 import { Book, Warning, WarningCode } from './book.js';
 import { EpubSpec, WriteMetadata, WriteOptions } from './model.js';
 
-type TextInput = string | Uint8Array | TextPart[];
-interface TextPart {
+type TextInput = string | Uint8Array | readonly TextPart[];
 
+type TextPart = {
     name: string;
-    text?: string;
-    bytes?: Uint8Array;
-}
+    text: string;
+    bytes?: undefined;
+} | {
+    name: string;
+    bytes: Uint8Array;
+    text?: undefined;
+};
 interface HeadingRule {
 
     name: string;
@@ -27,18 +31,6 @@ interface HeadingRule {
 
 export declare const MD_HEADING_RULE: HeadingRule;
 export declare const BUILTIN_RULES: readonly HeadingRule[];
-
-interface Segment {
-
-    title: string;
-    text: string;
-
-    leading?: boolean;
-
-    rule?: string;
-
-    level?: number;
-}
 
 interface ChapterChoice {
     title: string;
@@ -84,14 +76,13 @@ interface TextIngestOptions {
     decode?: (bytes: Uint8Array, encoding?: string) => string;
 
     onWarning?: (warning: Warning) => void;
-
-    write?: WriteOptions;
 }
+
 export declare function textToSpec(input: TextInput, opts?: TextIngestOptions): EpubSpec;
 
 export declare function findChapters(input: TextInput, opts?: TextIngestOptions): FoundChapter[];
 
-export declare function textToEpub(input: TextInput, opts?: TextIngestOptions): Uint8Array<ArrayBuffer>;
+export declare function textToEpub(input: TextInput, opts?: TextIngestOptions & WriteOptions): Uint8Array<ArrayBuffer>;
 
 export declare function textToBook(input: TextInput, opts?: TextIngestOptions): Book;
-export type { ChapterChoice, ChapterMode, FoundChapter, HeadingRule, Segment, TextIngestOptions, TextInput, TextPart, Warning, WarningCode };
+export type { ChapterChoice, ChapterMode, FoundChapter, HeadingRule, TextIngestOptions, TextInput, TextPart, Warning, WarningCode };

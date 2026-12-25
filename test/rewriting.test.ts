@@ -14,7 +14,7 @@ import { CONTAINER_XML, makeZip } from './helpers'
 
 const X = 'application/xhtml+xml'
 /** Every page from blocks; by default a sound page is kept as it is. */
-const REBUILD: BookToSpecOptions = { preserveDocumentXhtml: false }
+const REBUILD: BookToSpecOptions = { documents: 'rebuild' }
 const LEGACY = '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd">'
 const page = (body: string, head = '', doctype = '<!DOCTYPE html>', bodyAttrs = '') =>
   `<?xml version="1.0" encoding="UTF-8"?>${doctype}<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>T</title>${head}</head><body${bodyAttrs}>${body}</body></html>`
@@ -48,9 +48,8 @@ function rewrite(bytes: Uint8Array, edit?: (spec: EpubSpec) => void, opts?: Book
   const warnings: Warning[] = []
   const onWarning = (w: Warning) => warnings.push(w)
   const spec = bookToSpec(parse(bytes), { ...opts, onWarning })
-  spec.options = { ...spec.options, onWarning }
   edit?.(spec)
-  const bytesOut = writeEpub(spec)
+  const bytesOut = writeEpub(spec, { onWarning })
   const files = Object.fromEntries(Object.entries(unzipSync(bytesOut)).map(([k, v]) => [k, strFromU8(v)]))
   return { files, opf: files['content.opf'], book: parse(bytesOut), messages: warnings.map((w) => w.message) }
 }
@@ -187,7 +186,7 @@ describe('identity and metadata', () => {
     const after = rewrite(bytes).book.metadata
     before.identifiers.reverse() // the package's own comes first
     expect(plain(after)).toEqual(plain(before))
-    expect(before).toMatchObject({ series: 'Saga', seriesIndex: '2.5', languages: ['fr', 'en'], publisher: 'Pub', pubDate: '2001-02-03' })
+    expect(before).toMatchObject({ series: { name: 'Saga', index: '2.5' }, languages: ['fr', 'en'], publisher: 'Pub', date: '2001-02-03' })
     expect(before.creators[0]).toMatchObject({ role: 'aut', fileAs: 'Author, An', language: 'ja', displaySeq: 1 })
   })
 
@@ -218,7 +217,7 @@ describe('identity and metadata', () => {
     expect(opf).toMatch(/<meta refines="#res\d+" property="media:duration">0:00:05<\/meta>/)
     expect(opf).toContain('href="https://x.test/a.mp3" media-type="audio/mpeg"')
     expect(opf).toContain('properties="remote-resources"')
-    expect([...book.manifest.values()].find((i) => i.path === 'OEBPS/c1.smil')?.refinements).toEqual({ 'media:duration': '0:00:05' })
+    expect([...book.manifest.values()].find((i) => i.href === 'OEBPS/c1.smil')?.refinements).toEqual([{ property: 'media:duration', value: '0:00:05' }])
   })
 
   it('keeps EPUB2 dates, guide, and page list', () => {
@@ -240,10 +239,10 @@ describe('identity and metadata', () => {
       .replace('</package>', '<guide><reference type="cover" title="Cover" href="c1.xhtml"/><reference type="text" title="Start" href="c2.xhtml"/><reference type="other.x" title="X" href="c2.xhtml"/></guide></package>')
     const bytes = makeZip({ ...base, 'OEBPS/content.opf': opfIn })
     const { book, opf, files } = rewrite(bytes)
-    expect(parse(bytes).metadata.pubDate).toBe('1998-05-05')
+    expect(parse(bytes).metadata.date).toBe('1998-05-05')
     for (const b of [parse(bytes), book]) {
-      expect(b.metadata.pubDate).toBe('1998-05-05')
-      expect(b.metadata.dates.map((d) => [d.scheme, d.value]).sort()).toEqual([['modification', '2015-03-01'], ['publication', '1998-05-05']])
+      expect(b.metadata.date).toBe('1998-05-05')
+      expect(b.metadata.dates.map((d) => [d.type, d.value]).sort()).toEqual([['modification', '2015-03-01'], ['publication', '1998-05-05']])
       expect(b.landmarks.map((l) => [l.epubType, l.label, l.href])).toEqual([
         ['cover', 'Cover', 'OEBPS/c1.xhtml'], ['bodymatter', 'Start', 'OEBPS/c2.xhtml'], ['other.x', 'X', 'OEBPS/c2.xhtml'],
       ])
@@ -274,7 +273,7 @@ describe('identity and metadata', () => {
     ['the id of the cover page, beside a marked image', '<meta name="cover" content="c1"/>', 'properties="cover-image"'],
   ])('finds the cover image named by %s', (_name, meta, rest) => {
     const bytes = source({ metadata: ids + meta, manifest: item('img', 'i.png', 'image/png', rest), files: { 'OEBPS/i.png': new Uint8Array([7]) } })
-    expect(parse(bytes).cover()).toMatchObject({ href: 'OEBPS/i.png', contentType: 'image/png' })
+    expect(parse(bytes).cover()).toMatchObject({ href: 'OEBPS/i.png', mediaType: 'image/png' })
     expect(rewrite(bytes).book.cover()?.bytes).toEqual(new Uint8Array([7]))
   })
 
@@ -379,7 +378,7 @@ describe('readable but sloppy books', () => {
     expect(files['OEBPS/c1.xhtml']).toBe(coverPage)
     expect(book.openResource('OEBPS/old.png')).toEqual(NEW)
     expect(book.openResource('OEBPS/other.png')).toEqual(new Uint8Array([3]))
-    expect(book.cover()).toEqual({ href: 'OEBPS/old.png', contentType: 'image/jpeg', bytes: NEW })
+    expect(book.cover()).toEqual({ href: 'OEBPS/old.png', mediaType: 'image/jpeg', bytes: NEW })
     expect(opf.match(/properties="cover-image"/g) ?? []).toHaveLength(version === '3.0' ? 1 : 0)
     expect(messages[0]).toBe('cover replaces resource at OEBPS/old.png; the name says image/png, the picture is image/jpeg')
 

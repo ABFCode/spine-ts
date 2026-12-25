@@ -3,16 +3,17 @@
 // in the blocks (already archive-resolved by the parser) stays valid in
 // the rebuilt archive. writeEpub(bookToSpec(parse(broken))) is the
 // normalizer: a cleaned, valid EPUB with the same content.
-import { contentTypeFromHref, isExternalHref } from '../util'
+import { mediaTypeFromHref, isExternalHref } from '../util'
 import type { Book } from '../book'
+import { oneOf } from '../errors'
 import { pageKind } from '../fallback'
 import { parseXhtmlBlocks } from '../xhtml'
 import { isLegacyEncoded } from '../container'
-import { declaredAsUtf8, extractDocumentMetadata, withHtml5Doctype } from './documentMetadata'
+import { asUtf8, declaredAsUtf8, extractDocumentMetadata, withHtml5Doctype } from './documentMetadata'
 import { isWellFormed } from './wellFormed'
 import { isArchivePath, XHTML_TYPE } from './model'
-import { blockInlines } from './xhtmlWriter'
-import type { ManifestItem, MetaValue, TOCItem, Warning } from '../types'
+import { blockInlines } from '../chunk'
+import type { ManifestItem, MetaValue, Refinement, TocItem, Warning } from '../types'
 import type {
   ChapterSpec,
   DocumentLinkSpec,
@@ -26,10 +27,8 @@ import type {
   WriteMetaValue,
 } from './model'
 
-function extra(refinements: Record<string, string>, mapped: string[]): Record<string, string> | undefined {
-  const entries = Object.entries(refinements).filter(([key]) => !mapped.includes(key))
-  return entries.length > 0 ? Object.fromEntries(entries) : undefined
-}
+const copyOf = (refinements: Refinement[] | undefined): Refinement[] | undefined =>
+  refinements?.length ? refinements.map((refinement) => ({ ...refinement })) : undefined
 
 function metaValue(value: MetaValue): WriteMetaValue {
   return {
@@ -38,21 +37,10 @@ function metaValue(value: MetaValue): WriteMetaValue {
     fileAs: value.fileAs || undefined,
     role: value.role || undefined,
     otherRoles: value.otherRoles,
-    type: value.scheme || undefined,
-    displaySeq: value.displaySeq || undefined,
-    properties: extra(value.refinements, ['file-as', 'role', 'date-type', 'dcterms:type', 'display-seq']),
+    type: value.type || undefined,
+    displaySeq: value.displaySeq,
+    refinements: copyOf(value.refinements),
   }
-}
-
-/** A normalized document is written as UTF-8, whatever the source declared. */
-function asUtf8(meta: DocumentMetaSpec): DocumentMetaSpec {
-  if (meta.httpEquiv?.toLowerCase() === 'content-type') {
-    return { ...meta, content: meta.content?.replace(/(charset\s?=\s?)(?!utf-8)[^;\s]+/i, '$1utf-8') }
-  }
-  if (meta.attributes?.charset && !/^utf-8$/i.test(meta.attributes.charset)) {
-    return { ...meta, attributes: { ...meta.attributes, charset: 'utf-8' } }
-  }
-  return meta
 }
 
 /** Stylesheets in the one simple field, if that can hold them; their order counts. */
@@ -64,7 +52,7 @@ function styleLinks(links: DocumentLinkSpec[]): { headLinks: DocumentLinkSpec[];
   return { headLinks: links.filter((link) => !isStyle(link)), cssHrefs: [...new Set(styles.map((link) => link.href))] }
 }
 
-function tocEntries(items: TOCItem[]): TocEntrySpec[] {
+function tocEntries(items: TocItem[]): TocEntrySpec[] {
   const out: TocEntrySpec[] = []
   for (const item of items) {
     const children = tocEntries(item.children)
@@ -86,23 +74,28 @@ export interface BookToSpecOptions {
    */
   includeResources?: boolean
   /**
-   * Keep source documents instead of rebuilding them from blocks, which hold
-   * the text and structure but not every wrapper, picture size, or inline
-   * style. By default each sound document is kept, so the book looks the same
-   * (an XHTML 1 doctype in an EPUB3 book is updated), and only broken markup is
-   * rebuilt. True keeps broken documents too; false rebuilds all of them, for
-   * editing `chapter.content` as blocks or changing the EPUB version.
+   * What to do with the pages. Blocks hold the text and structure, but not every
+   * wrapper, picture size, or inline style, so a rebuilt page may look different.
+   *
+   * - 'repair' (default): keep each sound page as it is, so the book looks the
+   *   same, and rebuild only broken ones from blocks. An XHTML 1 doctype in an
+   *   EPUB3 book and an old encoding are updated.
+   * - 'rebuild': make every page from blocks, to edit `chapter.content` or to
+   *   change the EPUB version.
+   * - 'keep': every page as it is, broken ones too.
    */
-  preserveDocumentXhtml?: boolean
+  documents?: 'repair' | 'rebuild' | 'keep'
   /** Reports deliberate drops such as invalidated digital signatures. */
   onWarning?: (warning: Warning) => void
 }
 
 export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
+  const documents = opts?.documents ?? 'repair'
+  oneOf('documents', documents, ['repair', 'rebuild', 'keep'])
   const meta = book.metadata
   const includeResources = opts?.includeResources !== false
   const relationshipHref = (id: string | undefined): string | undefined =>
-    id ? book.manifest.get(id)?.path || undefined : undefined
+    id ? book.manifest.get(id)?.href || undefined : undefined
   const containerEntries = [] as { href: string; bytes: Uint8Array }[]
   for (const href of book.entryNames()) {
     const lower = href.toLowerCase()
@@ -124,11 +117,11 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
 
   const titles: WriteTitle[] = meta.titles.map((t) => ({
     value: t.value,
-    type: t.scheme || undefined,
+    type: t.type || undefined,
     language: t.language || undefined,
     fileAs: t.fileAs || undefined,
-    displaySeq: t.displaySeq || undefined,
-    properties: extra(t.refinements, ['title-type', 'file-as', 'display-seq']),
+    displaySeq: t.displaySeq,
+    refinements: copyOf(t.refinements),
   }))
   const people = (list: typeof meta.creators): WritePerson[] =>
     list.map((c) => ({
@@ -137,8 +130,8 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
       role: c.role || undefined,
       otherRoles: c.otherRoles,
       language: c.language || undefined,
-      displaySeq: c.displaySeq || undefined,
-      properties: extra(c.refinements, ['file-as', 'role', 'display-seq']),
+      displaySeq: c.displaySeq,
+      refinements: copyOf(c.refinements),
     }))
   // The first identifier becomes the package's own. Keep it the source's:
   // it is the book's identity, and the key that obfuscated fonts depend on.
@@ -181,28 +174,28 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
       properties: item?.properties.filter((p) => p !== 'cover-image' && p !== 'nav') ?? [],
       fallbackHref: relationshipHref(item?.fallbackId),
       mediaOverlayHref: relationshipHref(item?.mediaOverlayId),
-      refinements: item?.refinements,
+      refinements: copyOf(item?.refinements),
     })
     return true
   }
   let navHref: string | undefined
   let coverHref: string | undefined
   for (const item of book.manifest.values()) {
-    if (!item.path || packaged.has(item.path)) continue
-    if (isExternalHref(item.path)) {
+    if (!item.href || packaged.has(item.href)) continue
+    if (isExternalHref(item.href)) {
       if (!includeResources || !item.mediaType) continue
-      packaged.add(item.path)
-      const { path: href, mediaType, properties, refinements } = item
-      resources.push({ href, mediaType, properties, refinements, fallbackHref: relationshipHref(item.fallbackId) })
+      packaged.add(item.href)
+      const { href, mediaType, properties, refinements } = item
+      resources.push({ href, mediaType, properties, refinements: copyOf(refinements), fallbackHref: relationshipHref(item.fallbackId) })
       continue
     }
     if (item.properties.includes('nav')) {
       // The nav is regenerated in place, so links to it keep working.
-      if (isArchivePath(item.path) && /\.x?html?$/i.test(item.path)) navHref ??= item.path
+      if (isArchivePath(item.href) && /\.x?html?$/i.test(item.href)) navHref ??= item.href
       continue
     }
-    const mediaType = (item.mediaType || contentTypeFromHref(item.path)).toLowerCase()
-    if (mediaType !== 'application/x-dtbncx+xml') addResource(item.path, item)
+    const mediaType = (item.mediaType || mediaTypeFromHref(item.href)).toLowerCase()
+    if (mediaType !== 'application/x-dtbncx+xml') addResource(item.href, item)
   }
   if (meta.coverHref && resources.some((r) => r.href === meta.coverHref)) {
     coverHref = meta.coverHref
@@ -226,7 +219,7 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
 
   // document <title>s: first TOC label pointing at each href, else a fallback
   const titleByHref = new Map<string, string>()
-  const collectTitles = (items: TOCItem[]) => {
+  const collectTitles = (items: TocItem[]) => {
     for (const item of items) {
       const base = item.href.split('#')[0]
       if (base && item.label && !titleByHref.has(base)) titleByHref.set(base, item.label)
@@ -244,12 +237,12 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
       spineProperties: item.properties,
       fallbackHref: relationshipHref(manifestItem?.fallbackId),
       mediaOverlayHref: relationshipHref(manifestItem?.mediaOverlayId),
-      refinements: manifestItem?.refinements,
+      refinements: copyOf(manifestItem?.refinements),
       linear: item.linear,
       excludeFromToc: true, // the real TOC is supplied explicitly below
     }
     // An image, SVG or foreign page is not a document the Block model could describe.
-    const mediaType = (manifestItem?.mediaType || contentTypeFromHref(item.href)).toLowerCase()
+    const mediaType = (manifestItem?.mediaType || mediaTypeFromHref(item.href)).toLowerCase()
     const isMedia = mediaType.startsWith('image/svg') || pageKind(item.href, manifestItem, () => book.openTextResource(item.href)) !== 'document'
     const mediaBytes = isMedia ? book.openResource(item.href) : undefined
     if (mediaBytes) {
@@ -282,24 +275,17 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
     // Without its resources a document is better rebuilt than left with links
     // to them, if blocks can hold it.
     const preserveDocument =
-      opts?.preserveDocumentXhtml ?? (sound && (includeResources || uniqueUnmodeled.length > 0))
+      documents === 'keep' || (documents === 'repair' && sound && (includeResources || uniqueUnmodeled.length > 0))
     // An encoding that could not be decoded is still right in the original bytes.
     const updated =
-      preserveDocument && sound && legacy && !epub2 && !document.includes('\ufffd') &&
-      opts?.preserveDocumentXhtml === undefined
+      preserveDocument && sound && legacy && !epub2 && !document.includes('\ufffd') && documents === 'repair'
     if (!preserveDocument && uniqueUnmodeled.length > 0) {
-      const warning: Warning = {
-        code: 'content',
-        message: `semantic normalization drops unmodeled document features: ${uniqueUnmodeled.join(', ')}`,
-        path: item.href,
-      }
-      book.warn(warning.code, warning.message, warning.path)
-      opts?.onWarning?.(warning)
+      report('content', `rebuilding the page drops what blocks cannot hold: ${uniqueUnmodeled.join(', ')}`, item.href)
     }
     const raw = preserveDocument ? book.openResource(item.href) : undefined
     // EPUB allows only Unicode; nothing else about the page changes.
     const recoded =
-      raw !== undefined && sound && opts?.preserveDocumentXhtml === undefined &&
+      raw !== undefined && sound && documents === 'repair' &&
       !document.includes('\ufffd') && isLegacyEncoded(raw)
     const blocks =
       raw
@@ -365,6 +351,7 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
   if (!toc.some(works)) toc = chapters.map((c) => ({ label: c.title, href: c.href ?? '' }))
 
   return {
+    target: epub2 ? 'epub2' : undefined,
     metadata: {
       title: meta.title,
       titles: titles.length > 0 ? titles : undefined,
@@ -375,19 +362,19 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
       identifiers: identifiers.length > 0 ? identifiers : undefined,
       publisher: meta.publisher || undefined,
       publishers: meta.publishers.length > 0 ? meta.publishers.map(metaValue) : undefined,
-      date: meta.pubDate || undefined,
+      date: meta.date || undefined,
       // entry 0 of a refined array speaks for the simple field
       dates:
         meta.dates.length > 0
-          ? [...meta.dates].sort((a, b) => Number(b.value === meta.pubDate) - Number(a.value === meta.pubDate)).map(metaValue)
+          ? [...meta.dates].sort((a, b) => Number(b.value === meta.date) - Number(a.value === meta.date)).map(metaValue)
           : undefined,
       modified: meta.modified || undefined,
-      description: meta.descriptions[0]?.value,
+      description: meta.description || undefined,
       descriptions: meta.descriptions.length > 0 ? meta.descriptions.map(metaValue) : undefined,
       subjects: meta.subjects.length > 0 ? meta.subjects.map(metaValue) : undefined,
-      rights: meta.rights[0]?.value,
-      rightsEntries: meta.rights.length > 0 ? meta.rights.map(metaValue) : undefined,
-      series: meta.series ? { name: meta.series, index: meta.seriesIndex || undefined } : undefined,
+      rights: meta.rights || undefined,
+      rightsEntries: meta.rightsEntries.length > 0 ? meta.rightsEntries.map(metaValue) : undefined,
+      series: meta.series && { name: meta.series.name, index: meta.series.index || undefined },
       collections: meta.collections.map((c) => ({
         name: c.name,
         type: c.type || undefined,
@@ -424,6 +411,5 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
       ? book.openResource('META-INF/encryption.xml')
       : undefined,
     containerEntries: containerEntries.length > 0 ? containerEntries : undefined,
-    options: epub2 ? { target: 'epub2' } : undefined,
   }
 }

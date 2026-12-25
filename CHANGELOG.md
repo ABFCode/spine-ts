@@ -2,7 +2,60 @@
 
 ## Unreleased
 
-Tested on 670 store-bought and converted books and 21 web novels.
+The API is cleaned up for 1.0, so this release breaks more than usual; TypeScript points
+at each place. Behind it are the fixes of a long bug hunt, tested on 670 store-bought and
+converted books and 21 web novels.
+
+### Breaking: names and shapes
+
+| before | now |
+| --- | --- |
+| `writeEpub({ ...spec, options: { onWarning, prettyPrint, compressionLevel } })` | `writeEpub(spec, { onWarning, prettyPrint, compressionLevel })` |
+| `spec.options.target`, `spec.options.fixedLayout` | `spec.target`, `spec.fixedLayout` |
+| `spec.options.accessibility` | `spec.metadata.accessibility` |
+| `options.deterministic` | gone: output always is; set `metadata.modified` for a real date |
+| `bookToSpec(book, { preserveDocumentXhtml: false })`, `true` | `{ documents: 'rebuild' }`, `'keep'`; the default is `'repair'` |
+| `textToEpub(text, { write: { compressionLevel } })` | `textToEpub(text, { compressionLevel })`; for `target`, use `textToSpec` |
+| `metadata.pubDate` | `metadata.date` |
+| `metadata.series`, `metadata.seriesIndex` | `metadata.series?.name`, `metadata.series?.index` |
+| `metadata.rights` (list) | `metadata.rightsEntries`; `rights` is now the text of the first |
+| `MetaValue.scheme` | `MetaValue.type` |
+| `refinements: { name: value }`, `properties` of written people, titles, and values | `refinements: [{ property, value, language?, scheme? }]` |
+| `ManifestItem.path`, `ManifestItem.href` | `ManifestItem.href`, `ManifestItem.rawHref` |
+| `cover().contentType`, `contentTypeFromHref` | `cover().mediaType`, `mediaTypeFromHref` |
+| `ChapterPosition`, `TOCItem`, `FlatTOCItem`, `generateTOC` | `Position`, `TocItem`, `FlatTocItem`, `generateToc` |
+| `chunkIndexAt(chunks, at)` | `indexAt(chunksOrChapters, at)` |
+| `blocksToXhtml`: `documentTitle`, `viewportContent` | `title`, `viewport` |
+
+`extractStylesheetHrefs` (use `extractDocumentMetadata(…).stylesheetHrefs`),
+`posixClean`, `posixDir`, `posixJoin`, `titleFromFilename`, `Segment`, and `Book.warn`
+are no longer exported. `tokenize` and `walkHtml` stay, outside the stability contract.
+
+### Breaking: behaviour
+
+- A book is written with the language `und`, undetermined, unless you set
+  `metadata.language`. It was `en`, for every imported text too.
+- `fixedLayout` alone makes a fixed-layout book. It only set the size of the pages.
+- Values that were silently ignored are refused with `invalid_input` or `invalid_spec`:
+  an unknown `mode`, `granularity`, or `titleSource`, a `compressionLevel` above 9,
+  fractions in `maxChars` and `maxDepth`, a `linear` that is no boolean, and any text
+  option of the wrong kind.
+- `MetaValue.refinements` holds only what has no field of its own, so no longer
+  `file-as`, `role`, `display-seq`, or the type of a title or date.
+- A container that names a missing package is `no_rootfile` when `scanArchive` is off.
+
+### Added
+
+- `onWarning` names the fields of a chapter that have no effect because its page is
+  written as it is, chapters missing from `spec.toc`, dates that are none, and metadata
+  EPUB2 has no place for.
+- `metadata.description` and `metadata.rights`, so reading and writing use the same names.
+- Refinements that repeat, such as a name in Japanese and in Korean, are all kept, with
+  their language.
+- `parse` takes an `ArrayBuffer`. `blockInlines` and `comparePositions` are exported.
+- `metadata.modified` takes any ISO date, such as `new Date().toISOString()`.
+- The documentation lists what each warning code means, how to rename, add, and move
+  chapters of a book, and says that text import is not a Markdown converter.
 
 ### Changed
 

@@ -13,7 +13,7 @@ export type SpineErrorCode =
   | 'invalid_spec'
   | 'duplicate_href'
   | 'unresolved_reference'
-  // chunking options, and text ingestion (@abfcode/spine/text)
+  // the arguments and options of any function but `writeEpub`'s spec
   | 'invalid_input'
   | 'unsupported_encoding'
 
@@ -29,4 +29,19 @@ export class SpineError extends Error {
 
 export function isSpineError(e: unknown, code?: SpineErrorCode): e is SpineError {
   return e instanceof SpineError && (code === undefined || e.code === code)
+}
+
+// ── checks of options, for callers without types ──
+
+export const invalidInput = (message: string): never => {
+  throw new SpineError('invalid_input', message)
+}
+
+export function oneOf(name: string, value: unknown, allowed: readonly string[]): void {
+  if (!allowed.includes(value as string)) invalidInput(`${name} must be ${allowed.map((a) => `'${a}'`).join(' or ')}, got ${String(value)}`)
+}
+
+/** A whole number from 1, or no limit. */
+export function atLeastOne(name: string, value: unknown): void {
+  if (value !== Infinity && !(Number.isInteger(value) && (value as number) >= 1)) invalidInput(`${name} must be a whole number from 1, got ${String(value)}`)
 }

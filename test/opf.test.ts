@@ -42,13 +42,13 @@ describe('parseOpf (EPUB3)', () => {
     expect(data.metadata.authors).toEqual(['Jane Author'])
     expect(data.metadata.language).toBe('en-US')
     expect(data.metadata.publisher).toBe('Test House')
-    expect(data.metadata.pubDate).toBe('2020-01-02')
+    expect(data.metadata.date).toBe('2020-01-02')
     expect(data.metadata.modified).toBe('2021-05-06T07:08:09Z')
   })
 
   it('applies refinements', () => {
     const subtitle = data.metadata.titles.find((t) => t.id === 't2')!
-    expect(subtitle.scheme).toBe('subtitle')
+    expect(subtitle.type).toBe('subtitle')
     const creator = data.metadata.creators[0]
     expect(creator.fileAs).toBe('Author, Jane')
     expect(creator.role).toBe('aut')
@@ -57,8 +57,8 @@ describe('parseOpf (EPUB3)', () => {
   })
 
   it('resolves series from belongs-to-collection', () => {
-    expect(data.metadata.series).toBe('Great Series')
-    expect(data.metadata.seriesIndex).toBe('3')
+    expect(data.metadata.series?.name).toBe('Great Series')
+    expect(data.metadata.series?.index).toBe('3')
     expect(data.metadata.collections[0].type).toBe('series')
   })
 
@@ -70,7 +70,7 @@ describe('parseOpf (EPUB3)', () => {
   })
 
   it('finds the cover via cover-image property', () => {
-    for (const item of data.manifest.values()) item.path = item.href
+    for (const item of data.manifest.values()) item.href = item.rawHref
     expect(resolveCover(data.manifest, data.coverId)).toBe('cover.jpg')
   })
 })
@@ -106,7 +106,7 @@ describe('parseOpf (EPUB2)', () => {
 
   it('finds the cover via meta name=cover', () => {
     expect(data.coverId).toBe('cov')
-    for (const item of data.manifest.values()) item.path = item.href
+    for (const item of data.manifest.values()) item.href = item.rawHref
     expect(resolveCover(data.manifest, data.coverId)).toBe('images/cover.png')
   })
 

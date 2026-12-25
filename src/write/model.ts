@@ -3,10 +3,10 @@
 // convention the parser emits), so bookToSpec output plugs straight in.
 import { SpineError } from '../errors'
 import { decodeText } from '../container'
-import { checkSpec } from './checkSpec'
+import { checkSpec, checkWriteOptions } from './checkSpec'
 import { extractDocumentMetadata } from './documentMetadata'
-import { contentTypeFromHref, isExternalHref, posixClean, stableId } from '../util'
-import type { Block, Warning, WarningCode } from '../types'
+import { mediaTypeFromHref, isExternalHref, posixClean, stableId } from '../util'
+import type { Block, Refinement, Warning, WarningCode } from '../types'
 
 export interface WriteMetaValue {
   value: string
@@ -14,9 +14,11 @@ export interface WriteMetaValue {
   fileAs?: string
   role?: string
   otherRoles?: string[]
+  /** Which date it is, such as `modification`. For `dates` only. */
   type?: string
   displaySeq?: number
-  properties?: Record<string, string>
+  /** Whatever else there is to say about it, such as `alternate-script`. */
+  refinements?: Refinement[]
 }
 
 export interface WritePerson {
@@ -28,7 +30,7 @@ export interface WritePerson {
   otherRoles?: string[]
   language?: string
   displaySeq?: number
-  properties?: Record<string, string>
+  refinements?: Refinement[]
 }
 
 export interface WriteTitle {
@@ -38,7 +40,7 @@ export interface WriteTitle {
   language?: string
   fileAs?: string
   displaySeq?: number
-  properties?: Record<string, string>
+  refinements?: Refinement[]
 }
 
 export interface WriteIdentifier {
@@ -65,7 +67,7 @@ export interface WriteCollection {
 }
 
 /**
- * Metadata comes in dual layers: a SIMPLE field (`title`, `description`,
+ * Metadata comes in dual layers, named as in the `Metadata` of a book: a SIMPLE field (`title`, `description`,
  * `publisher`, `date`, `rights`, `language`, `series`) and a REFINED array
  * (`titles`, `descriptions`, …) for multi-entry fidelity. When both are set,
  * the simple field is authoritative for the primary entry (the `main` title,
@@ -79,6 +81,8 @@ export interface WriteMetadata {
   titles?: WriteTitle[]
   authors?: (string | WritePerson)[]
   contributors?: (string | WritePerson)[]
+  /** BCP 47 tag, such as `en` or `pt-BR`. Default 'und', undetermined: set it,
+   *  since readers pick fonts, hyphenation, and voices by it. */
   language?: string
   languages?: string[]
   identifier?: WriteIdentifier
@@ -88,8 +92,9 @@ export interface WriteMetadata {
   /** publication date, ISO 8601 */
   date?: string
   dates?: (string | WriteMetaValue)[]
-  /** dcterms:modified (CCYY-MM-DDThh:mm:ssZ). Defaults to a fixed constant
-   *  when options.deterministic (never an implicit "now"). */
+  /** When the book was last changed, ISO 8601. Default 2000-01-01, so that the
+   *  same spec always gives the same bytes; for the time of writing, pass
+   *  `new Date().toISOString()`. */
   modified?: string
   description?: string
   descriptions?: (string | WriteMetaValue)[]
@@ -105,8 +110,22 @@ export interface WriteMetadata {
   properties?: Record<string, string | string[]>
   /** `<meta name content>` entries, such as Kindle's `fixed-layout`. */
   namedMeta?: { name: string; content: string }[]
+  /** Accessibility metadata, added to `properties` under its schema.org names. */
+  accessibility?: {
+    feature?: string[]
+    mode?: string | string[]
+    modeSufficient?: string | string[]
+    hazard?: string[]
+    summary?: string
+  }
 }
 
+/**
+ * What a chapter says: blocks, an XHTML page or fragment, or plain text with
+ * blank lines between paragraphs. Bytes and a complete page are written as they
+ * are, so the fields of `ChapterSpec` for the page and its `<head>` have no
+ * effect on them; `onWarning` names those that say something else.
+ */
 export type ChapterContent =
   | Block[]
   | { xhtml: string }
@@ -177,9 +196,10 @@ export interface ChapterSpec {
   /** Archive href of this chapter's media-overlay document. */
   mediaOverlayHref?: string
   /** EPUB3 metadata about this item, such as `media:duration`. */
-  refinements?: Record<string, string>
-  /** nested TOC entries below this chapter */
+  refinements?: Refinement[]
+  /** Chapters listed below this one in the contents, and read after it. */
   tocChildren?: ChapterSpec[]
+  /** Leave it out of the contents list. */
   excludeFromToc?: boolean
   /** spine linear="no" */
   linear?: boolean
@@ -197,7 +217,7 @@ export interface ResourceSpec {
   /** Archive href of this resource's media-overlay document. */
   mediaOverlayHref?: string
   /** EPUB3 metadata about this item, such as `media:duration`. */
-  refinements?: Record<string, string>
+  refinements?: Refinement[]
 }
 
 export type PackagedResource = ResourceSpec & { bytes: Uint8Array }
@@ -208,14 +228,11 @@ export interface ContainerEntrySpec {
   bytes: Uint8Array
 }
 
-export interface CoverSpec {
-  /** either supply bytes (+ href optional, default `coverHref` of the spec, else
-   *  images/cover.<ext by mediaType>) ... */
-  bytes?: Uint8Array
-  mediaType?: string
-  /** ... or reference an entry already in `resources` */
-  href?: string
-}
+/** A picture of its own, or the `href` of one in `resources`. A picture goes to
+ *  its `href`, else to `coverHref` of the spec, else to `images/cover.<ext>`. */
+export type CoverSpec =
+  | { bytes: Uint8Array; mediaType?: string; href?: string }
+  | { href: string; bytes?: undefined; mediaType?: undefined }
 
 export interface TocEntrySpec {
   label: string
@@ -228,41 +245,34 @@ export interface TocEntrySpec {
   children?: TocEntrySpec[]
 }
 
+/** The version of EPUB to write: `epub3+ncx` also has the contents list of EPUB2,
+ *  for older readers. */
+export type EpubTarget = 'epub3+ncx' | 'epub3' | 'epub2'
+
+/** How to write a book. What is in it is up to the spec. */
 export interface WriteOptions {
-  /** 'epub3+ncx' (default), 'epub3' (nav only), or 'epub2' (NCX only). */
-  target?: 'epub3' | 'epub3+ncx' | 'epub2'
-  /** stable bytes for identical input (fixed zip mtimes, derived identifier).
-   *  Default true. */
-  deterministic?: boolean
+  /** Line breaks and indentation in the files written. Default true. */
   prettyPrint?: boolean
-  /** fflate compression level for compressed entries (default 6) */
+  /** 0 (stored) to 9 (smallest). Default 6. */
   compressionLevel?: number
-  /** page dimensions for fixed-layout books (rendition:layout
-   *  pre-paginated); emitted as the required viewport meta in every
-   *  content document. Defaults to 1200x1600 (with a warning) when the
-   *  layout is pre-paginated and this is unset. */
-  fixedLayout?: { width: number; height: number }
-  /** non-fatal issues (e.g. a block references an image not in resources) */
+  /** Problems that do not stop the writing, such as a missing picture. Some are
+   *  only looked for when this is given. */
   onWarning?: (warning: Warning) => void
-  /** Convenience mapping to schema.org accessibility package metadata. */
-  accessibility?: {
-    feature?: string[]
-    mode?: string | string[]
-    modeSufficient?: string | string[]
-    hazard?: string[]
-    summary?: string
-  }
 }
 
 export interface EpubSpec {
+  /** Default 'epub3+ncx'. `bookToSpec` keeps an EPUB2 book as 'epub2'. */
+  target?: EpubTarget
   metadata: WriteMetadata
+  /** In reading order. */
   chapters: ChapterSpec[]
   resources?: ResourceSpec[]
   cover?: CoverSpec
   /** Where a cover given as `bytes` goes. `bookToSpec` sets it to the place of
    *  the old one, which the pages of the book show. */
   coverHref?: string
-  /** overrides the chapter-derived TOC entirely */
+  /** The contents list. Without one it is made from the chapters; with one,
+   *  their `title`, order, and nesting have no effect on it. */
   toc?: TocEntrySpec[]
   landmarks?: TocEntrySpec[]
   pageList?: TocEntrySpec[]
@@ -283,7 +293,9 @@ export interface EpubSpec {
   encryptionXml?: Uint8Array
   /** Additional OCF container metadata retained below META-INF. */
   containerEntries?: ContainerEntrySpec[]
-  options?: WriteOptions
+  /** Page size of a fixed-layout book, whose pages are laid out like print. Sets
+   *  `rendition:layout`, and the viewport of each page made here. */
+  fixedLayout?: { width: number; height: number }
 }
 
 // ── resolved build plan ──────────────────────────────────────────────────────
@@ -309,8 +321,10 @@ export interface ResolvedChapter {
   spineProperties: string[]
   fallbackHref?: string
   mediaOverlayHref?: string
-  refinements?: Record<string, string>
+  refinements?: Refinement[]
   linear: boolean
+  /** As the author gave it. */
+  source: ChapterSpec
   inToc: boolean
   tocChildren: ResolvedChapter[]
 }
@@ -329,8 +343,7 @@ export interface ResolvedSpec {
   toc?: TocEntrySpec[]
   landmarks: TocEntrySpec[]
   pageList: TocEntrySpec[]
-  target: 'epub3' | 'epub3+ncx' | 'epub2'
-  deterministic: boolean
+  target: EpubTarget
   prettyPrint: boolean
   compressionLevel: number
   viewport?: { width: number; height: number }
@@ -342,7 +355,17 @@ export interface ResolvedSpec {
   warn: (code: WarningCode, message: string, path?: string) => void
 }
 
-const DETERMINISTIC_MODIFIED = '2000-01-01T00:00:00Z'
+const DEFAULT_MODIFIED = '2000-01-01T00:00:00Z'
+const DATE = /^\d{4}(?:-\d\d(?:-\d\d(?:T\d\d:\d\d(?::\d\d(?:\.\d+)?)?(?:Z|[+-]\d\d:\d\d)?)?)?)?$/
+
+/** A date in the one form `dcterms:modified` allows; undefined if it is none. */
+function utcSeconds(date: string): string | undefined {
+  if (!DATE.test(date)) return undefined
+  // a time without a zone would be read as local, and differ by computer
+  const isLocal = /T[\d:.]+$/.test(date)
+  const at = new Date(isLocal ? `${date}Z` : date)
+  return Number.isNaN(at.getTime()) ? undefined : at.toISOString().replace(/\.\d+Z$/, 'Z')
+}
 
 function invalid(message: string): never {
   throw new SpineError('invalid_spec', `invalid epub spec: ${message}`)
@@ -377,7 +400,7 @@ function validateDocumentAttributes(
  *  carrying the same data must produce the same deterministic identifier
  *  regardless of object-literal insertion order (JSON.stringify is
  *  insertion-order sensitive; a property test pins this law). */
-function canonicalJson(v: unknown): string {
+export function canonicalJson(v: unknown): string {
   if (v === null || typeof v !== 'object') return JSON.stringify(v) ?? 'null'
   // honor toJSON (Date et al.) like JSON.stringify does — a Date-valued
   // field must contribute its ISO string, not '{}'
@@ -559,7 +582,8 @@ function imageType(bytes: Uint8Array): string {
   return /<svg[\s>]/i.test(head) ? 'image/svg+xml' : 'image/jpeg'
 }
 
-export function resolveSpec(input: EpubSpec): ResolvedSpec {
+export function resolveSpec(input: EpubSpec, options: WriteOptions = {}): ResolvedSpec {
+  checkWriteOptions(options)
   const spec = checkSpec(input)
   if (!spec.metadata || !spec.metadata.title || spec.metadata.title.trim() === '') {
     invalid('metadata.title is required')
@@ -568,12 +592,12 @@ export function resolveSpec(input: EpubSpec): ResolvedSpec {
     invalid('at least one chapter is required')
   }
 
-  const onWarning = spec.options?.onWarning
+  const { onWarning } = options
   const warn = (code: WarningCode, message: string, path = '') => {
     onWarning?.({ code, message, path })
   }
 
-  const target = spec.options?.target ?? 'epub3+ncx'
+  const target = spec.target ?? 'epub3+ncx'
   const writerEntries = new Set(['mimetype', 'META-INF/container.xml', 'content.opf'])
   const validateArchivePath = (href: string, kind: string, allowMetaInf = false) => {
     if (isExternalHref(href)) invalid(`${kind} path must be inside the archive: ${href}`)
@@ -682,6 +706,7 @@ export function resolveSpec(input: EpubSpec): ResolvedSpec {
       mediaOverlayHref: c.mediaOverlayHref,
       refinements: c.refinements,
       linear: c.linear !== false,
+      source: c,
       inToc: c.excludeFromToc !== true,
       tocChildren: [],
     }
@@ -699,7 +724,7 @@ export function resolveSpec(input: EpubSpec): ResolvedSpec {
     const remote = isExternalHref(r.href) && r.bytes === undefined
     if (!remote) validateArchivePath(r.href, 'resource')
     claimPath(r.href)
-    const mediaType = r.mediaType || contentTypeFromHref(r.href)
+    const mediaType = r.mediaType || mediaTypeFromHref(r.href)
     if (r.bytes) resources.push({ ...r, bytes: r.bytes, mediaType })
     else if (!remote) invalid(`resource ${r.href} has no bytes`)
     else if (!mediaType) invalid(`remote resource ${r.href} needs a mediaType`)
@@ -762,7 +787,7 @@ export function resolveSpec(input: EpubSpec): ResolvedSpec {
         if (at === -1) {
           throw new SpineError('duplicate_href', `duplicate archive path: ${coverHref}`)
         }
-        const named = contentTypeFromHref(coverHref)
+        const named = mediaTypeFromHref(coverHref)
         const note = named !== '' && named !== mediaType ? `; the name says ${named}, the picture is ${mediaType}` : ''
         warn('resource', `cover replaces resource at ${coverHref}${note}`, coverHref)
         coverHref = resources[at].href // as other entries refer to it
@@ -818,6 +843,21 @@ export function resolveSpec(input: EpubSpec): ResolvedSpec {
       return entry.label && kind === 'contents' ? [{ ...entry, href: '', children }] : children
     })
 
+  const toc = spec.toc && liveEntries(spec.toc, 'contents')
+  if (toc && onWarning) {
+    const listed = new Set<string>()
+    const list = (entries: TocEntrySpec[]) => {
+      for (const { href, children } of entries) {
+        listed.add(href.split(/[?#]/u)[0])
+        list(children ?? [])
+      }
+    }
+    list(toc)
+    for (const { title, href, inToc } of flat) {
+      if (inToc && !listed.has(href)) warn('toc', `"${title}" is not in the contents list; add it to toc, or set excludeFromToc`, href)
+    }
+  }
+
   // css referenced by chapters must exist
   const styles = new Set(resources.map((r) => r.href))
   for (const ch of flat) {
@@ -870,7 +910,6 @@ export function resolveSpec(input: EpubSpec): ResolvedSpec {
     }
   }
 
-  const deterministic = spec.options?.deterministic !== false
   const metadata = applySimpleOverrides(spec.metadata)
   for (const name of Object.keys(metadata.dublinCore ?? {})) {
     if (!DUBLIN_CORE.has(name)) invalid(`metadata.dublinCore has no element "${name}"`)
@@ -879,7 +918,8 @@ export function resolveSpec(input: EpubSpec): ResolvedSpec {
     if (!link.rel || !isExternalHref(link.href)) invalid(`metadata link needs a rel and an external href: ${link.href}`)
   }
   const properties = { ...(metadata.properties ?? {}) }
-  const accessibility = spec.options?.accessibility
+  const { accessibility } = metadata
+  metadata.accessibility = undefined
   const addAccessibility = (property: string, value: string | string[] | undefined) => {
     const additions = values(value)
     if (additions.length === 0) return
@@ -893,11 +933,27 @@ export function resolveSpec(input: EpubSpec): ResolvedSpec {
     addAccessibility('schema:accessibilityHazard', accessibility.hazard)
     addAccessibility('schema:accessibilitySummary', accessibility.summary)
   }
+  if (spec.fixedLayout) properties['rendition:layout'] = 'pre-paginated'
   if (Object.keys(properties).length > 0) metadata.properties = properties
 
-  const language = metadata.language ?? metadata.languages?.[0] ?? 'en'
-  const modified =
-    metadata.modified ?? (deterministic ? DETERMINISTIC_MODIFIED : new Date().toISOString().replace(/\.\d+Z$/, 'Z'))
+  const language = metadata.language || metadata.languages?.[0] || 'und'
+  const modified = utcSeconds(metadata.modified || DEFAULT_MODIFIED) ?? DEFAULT_MODIFIED
+  if (target !== 'epub2' && metadata.modified && !utcSeconds(metadata.modified)) {
+    warn('metadata', `modified is not a date: "${metadata.modified}"; wrote ${modified}`)
+  }
+  for (const date of new Set([metadata.date, ...(metadata.dates ?? []).map((entry) => metaValue(entry).value)])) {
+    if (date && !DATE.test(date)) warn('metadata', `date is not in the form 2026, 2026-12, or 2026-12-24: "${date}"`)
+  }
+  if (target === 'epub2') {
+    const lost = Object.entries({
+      properties: metadata.properties,
+      links: metadata.links,
+      // the series goes into calibre's own entries
+      collections: metadata.collections?.filter((c) => c.name !== metadata.series?.name),
+      pageProgression: metadata.pageProgression && [metadata.pageProgression],
+    }).flatMap(([name, value]) => (value && Object.keys(value).length > 0 ? [name] : []))
+    if (lost.length > 0) warn('metadata', `EPUB2 has no place for metadata.${lost.join(', metadata.')}; left out`)
+  }
 
   const identifier: WriteIdentifier =
     metadata.identifier ??
@@ -921,11 +977,11 @@ export function resolveSpec(input: EpubSpec): ResolvedSpec {
   // fixed-layout books require a viewport in every content document
   const layoutValues = metadata.properties?.['rendition:layout']
   const isFixed = (Array.isArray(layoutValues) ? layoutValues : [layoutValues]).includes('pre-paginated')
-  let viewport = spec.options?.fixedLayout
+  let viewport = spec.fixedLayout
   if (isFixed && !viewport) {
     viewport = { width: 1200, height: 1600 }
     const isWhole = ({ content }: ResolvedChapter) => !Array.isArray(content) && ('xhtmlBytes' in content || ('xhtml' in content && /<html[\s>]/i.test(content.xhtml)))
-    if (!flat.every((c) => c.viewport || isWhole(c))) warn('viewport', 'pre-paginated layout without options.fixedLayout; defaulting viewport to 1200x1600')
+    if (!flat.every((c) => c.viewport || isWhole(c))) warn('viewport', 'pre-paginated layout without fixedLayout; the pages get a viewport of 1200x1600')
   }
 
   return {
@@ -944,13 +1000,12 @@ export function resolveSpec(input: EpubSpec): ResolvedSpec {
     coverHref,
     navHref,
     ncxHref,
-    toc: spec.toc && liveEntries(spec.toc, 'contents'),
+    toc,
     landmarks: liveEntries(spec.landmarks ?? [], 'landmark'),
     pageList: liveEntries(spec.pageList ?? [], 'page list'),
     target,
-    deterministic,
-    prettyPrint: spec.options?.prettyPrint !== false,
-    compressionLevel: spec.options?.compressionLevel ?? 6,
+    prettyPrint: options.prettyPrint !== false,
+    compressionLevel: options.compressionLevel ?? 6,
     warn,
   }
 }

@@ -1,0 +1,205 @@
+// What the public API promises: every setting works or says why it does not, and
+// a wrong argument is refused by name.
+import { describe, expect, it } from 'vitest'
+import { comparePositions, indexAt, isSpineError, parse, type ParseOptions } from '../src/index'
+import { bookToSpec, writeEpub, type BookToSpecOptions, type EpubSpec, type WriteOptions } from '../src/write'
+import { findChapters, textToBook, textToEpub, textToSpec, type TextIngestOptions, type TextInput } from '../src/read/text'
+import { CONTAINER_XML, makeZip } from './helpers'
+
+const page = (body: string, head = '', attrs = 'lang="fr" xml:lang="fr"') =>
+  `<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html><html xmlns="http://www.w3.org/1999/xhtml" ${attrs}><head><title>Page</title>${head}</head><body>${body}</body></html>`
+const nav = page('<nav epub:type="toc"><ol><li><a href="a.xhtml">Alpha</a></li></ol></nav>', '', 'xmlns:epub="http://www.idpf.org/2007/ops"')
+const zip = (metadata = '', files: Record<string, string> = {}) =>
+  makeZip({
+    'META-INF/container.xml': CONTAINER_XML,
+    'OEBPS/content.opf': `<package xmlns="http://www.idpf.org/2007/opf" xmlns:dc="http://purl.org/dc/elements/1.1/" version="3.0" unique-identifier="u"><metadata><dc:title id="t">T</dc:title><dc:creator id="c">Ann</dc:creator><dc:identifier id="u">x</dc:identifier><dc:language>fr</dc:language>${metadata}</metadata><manifest><item id="n" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/><item id="a" href="a.xhtml" media-type="application/xhtml+xml"/><item id="s" href="s.css" media-type="text/css"/><item id="s2" href="s2.css" media-type="text/css"/></manifest><spine><itemref idref="a"/></spine></package>`,
+    'OEBPS/nav.xhtml': nav,
+    'OEBPS/a.xhtml': page('<p>x</p>', '<link rel="stylesheet" type="text/css" href="s.css"/><meta name="k" content="v"/><style>p{}</style>'),
+    'OEBPS/s.css': 'p{}',
+    'OEBPS/s2.css': 'p{}',
+    ...files,
+  })
+const spec = (more: Partial<EpubSpec> = {}): EpubSpec => ({ metadata: { title: 'T' }, chapters: [{ title: 'A', content: { text: 'x' } }], ...more })
+const write = (input: EpubSpec, options: WriteOptions = {}) => {
+  const warnings: string[] = []
+  const book = parse(writeEpub(input, { ...options, onWarning: (w) => warnings.push(w.message) }))
+  return { book, warnings, opf: book.openTextResource('content.opf')! }
+}
+const refused = (run: () => unknown, code: string, message: string) => {
+  try {
+    run()
+  } catch (error) {
+    expect(isSpineError(error) && error.code, String(error)).toBe(code)
+    expect(String(error)).toContain(message)
+    return
+  }
+  expect.unreachable(`not refused: ${message}`)
+}
+
+describe('fields of a page that is kept', () => {
+  const read = () => bookToSpec(parse(zip()))
+  it('are silent when nothing was changed', () => {
+    expect(write(read()).warnings).toEqual([])
+    expect(write(bookToSpec(parse(zip()), { documents: 'keep' })).warnings).toEqual([])
+  })
+  it.each<[string, (chapter: EpubSpec['chapters'][number]) => void]>([
+    ['language', (c) => (c.language = 'de')],
+    ['dir', (c) => (c.dir = 'rtl')],
+    ['documentTitle', (c) => (c.documentTitle = 'Other')],
+    ['viewport', (c) => (c.viewport = 'width=1')],
+    ['bodyAttributes', (c) => (c.bodyAttributes = { class: 'x' })],
+    ['headMetadata', (c) => c.headMetadata!.pop()],
+    ['inlineStyles', (c) => c.inlineStyles!.pop()],
+    ['cssHrefs', (c) => c.cssHrefs!.push('OEBPS/s2.css')],
+    ['cssHrefs', (c) => (c.cssHrefs = [])],
+    ['headLinks', (c) => c.headLinks!.push({ rel: 'author', href: 'https://x.test/' })],
+  ])('warn when changed: %s', (field, change) => {
+    const changed = read()
+    change(changed.chapters[0])
+    expect(write(changed).warnings).toEqual([expect.stringMatching(new RegExp(`^${field} of "Alpha" has no effect`))])
+  })
+  it('work on a page made of blocks', () => {
+    const changed = bookToSpec(parse(zip()), { documents: 'rebuild' })
+    changed.chapters[0].language = 'de'
+    changed.chapters[0].cssHrefs = ['OEBPS/s2.css']
+    const { book, warnings } = write(changed)
+    expect(warnings).toEqual([])
+    expect(book.openTextResource('OEBPS/a.xhtml')).toMatch(/lang="de"[^]*s2\.css/)
+  })
+})
+
+describe('the contents list', () => {
+  it('warns about a chapter that is not in it', () => {
+    const changed = bookToSpec(parse(zip()))
+    changed.chapters.push({ title: 'New', content: { text: 'x' } })
+    expect(write(changed).warnings).toEqual([expect.stringContaining('"New" is not in the contents list')])
+    changed.chapters[1].excludeFromToc = true
+    expect(write(changed).warnings).toEqual([])
+    changed.chapters[1] = { title: 'New', href: 'new.xhtml', content: { text: 'x' } }
+    changed.toc!.push({ label: 'New', href: 'new.xhtml#p' })
+    expect(write(changed).warnings).toEqual([])
+  })
+})
+
+describe('metadata', () => {
+  it('has one shape for reading and writing', () => {
+    const { metadata } = parse(writeEpub(spec({
+      metadata: { title: 'T', date: '2020', description: 'D', rights: 'R', publisher: 'P', series: { name: 'S', index: '2' }, language: 'en' },
+    })))
+    expect(metadata).toMatchObject({ title: 'T', date: '2020', description: 'D', rights: 'R', publisher: 'P', series: { name: 'S', index: '2' }, language: 'en' })
+    expect(metadata.rightsEntries.map((r) => r.value)).toEqual(['R'])
+    const bare = parse(writeEpub(spec())).metadata
+    expect(bare).toMatchObject({ date: '', description: '', rights: '', language: 'und' })
+    expect(bare.series).toBeUndefined()
+  })
+  it('keeps refinements that repeat, with their language and scheme', () => {
+    const more = ['ja', 'ko'].map((lang) => `<meta refines="#c" property="alternate-script" xml:lang="${lang}">${lang}!</meta>`).join('') + '<meta refines="#c" property="authority" scheme="s">v</meta><meta refines="#c" property="file-as">A</meta><meta refines="#t" property="title-type">main</meta>'
+    const first = parse(zip(more))
+    const { book } = write(bookToSpec(first))
+    for (const { metadata } of [first, book]) {
+      expect(metadata.creators[0].refinements).toEqual([
+        { property: 'alternate-script', value: 'ja!', language: 'ja' },
+        { property: 'alternate-script', value: 'ko!', language: 'ko' },
+        { property: 'authority', value: 'v', scheme: 's' },
+      ])
+      expect(metadata.creators[0].fileAs).toBe('A')
+      expect(metadata.titles[0]).toMatchObject({ type: 'main', refinements: [] })
+    }
+  })
+  it.each([
+    [undefined, '2000-01-01T00:00:00Z'],
+    ['2026-12-24', '2026-12-24T00:00:00Z'],
+    ['2026-12-24T10:00:00.123Z', '2026-12-24T10:00:00Z'],
+    ['2026-12-24T10:00', '2026-12-24T10:00:00Z'],
+    ['2026-12-24T10:00:00+02:00', '2026-12-24T08:00:00Z'],
+  ])('writes the modification date %s as EPUB wants it', (modified, want) => {
+    const { book, warnings } = write(spec({ metadata: { title: 'T', modified } }))
+    expect(book.metadata.modified).toBe(want)
+    expect(warnings).toEqual([])
+  })
+  it('warns about dates that are none, and what EPUB2 cannot hold', () => {
+    const odd = write(spec({ metadata: { title: 'T', modified: 'yesterday', date: 'May 5, 2020' } }))
+    expect(odd.warnings.join('\n')).toMatch(/modified is not a date: "yesterday"[^]*"May 5, 2020"/)
+    expect(odd.book.metadata.modified).toBe('2000-01-01T00:00:00Z')
+    expect(write(spec({ metadata: { title: 'T', modified: '2020-13-45' } })).book.metadata.modified).toBe('2000-01-01T00:00:00Z')
+    const old = write(spec({ target: 'epub2', metadata: { title: 'T', pageProgression: 'rtl', accessibility: { mode: 'textual' }, series: { name: 'S' }, collections: [{ name: 'S', type: 'series' }] } }))
+    expect(old.warnings).toEqual(['EPUB2 has no place for metadata.properties, metadata.pageProgression; left out'])
+  })
+  it('makes a book fixed-layout with fixedLayout alone', () => {
+    const { book, warnings } = write(spec({ fixedLayout: { width: 600, height: 800 } }))
+    expect(book.metadata.properties['rendition:layout']).toEqual(['pre-paginated'])
+    expect(book.openTextResource(book.spine[0].href)).toContain('width=600, height=800')
+    expect(warnings).toEqual([])
+  })
+})
+
+describe('arguments', () => {
+  const bytes = zip()
+  it('takes an ArrayBuffer', () => {
+    expect(parse(new Uint8Array(bytes).buffer).metadata.title).toBe('T')
+  })
+  it('names the manifest entry by its archive path', () => {
+    expect(parse(bytes).manifest.get('a')).toMatchObject({ href: 'OEBPS/a.xhtml', rawHref: 'a.xhtml' })
+  })
+  it('keeps a default beside an undefined option', () => {
+    const lost = makeZip({ 'a.xhtml': page('<h1>x</h1>') })
+    expect(parse(lost, { fallbacks: { scanArchive: undefined, inferSpine: undefined } }).spine).toHaveLength(1)
+  })
+  it('refuses a container that names a missing package, without the scan', () => {
+    const lost = makeZip({ 'META-INF/container.xml': CONTAINER_XML, 'a.xhtml': page('x') })
+    refused(() => parse(lost, { fallbacks: { scanArchive: false } }), 'no_rootfile', 'OEBPS/content.opf')
+  })
+  it('gives nothing for a document that is not there', () => {
+    const book = parse(bytes)
+    for (const index of [-1, 1.5, 99, NaN]) expect(book.blocks(index)).toEqual([])
+  })
+  it('finds a chapter or chunk at a position', () => {
+    const book = textToBook('Chapter 1\n\nOne.\n\nChapter 2\n\nTwo.\n\nMore.', { metadata: { title: 'T' } })
+    const chapters = book.chapters()
+    expect(indexAt(chapters, { spineIndex: 1, blockIndex: 1 })).toBe(1)
+    expect(indexAt([], { spineIndex: 0, blockIndex: 0 })).toBe(-1)
+    expect([...chapters].reverse().sort((a, b) => comparePositions(a.start, b.start))).toEqual(chapters)
+  })
+
+  const loose = <T>(value: unknown) => value as T
+  it.each<[string, () => unknown]>([
+    ['bytes of a file', () => parse(loose<Uint8Array>('book.epub'))],
+    ['bytes of a file', () => parse(loose<Uint8Array>(undefined))],
+    ['maxInflatedBytes', () => parse(bytes, loose<ParseOptions>({ maxInflatedBytes: '5' }))],
+    ['mode', () => parse(bytes).chunks({ mode: loose('sentence') })],
+    ['maxChars', () => parse(bytes).chunks({ maxChars: 10.5 })],
+    ['granularity', () => parse(bytes).iterChapters({ granularity: loose('page') })],
+    ['titleSource', () => parse(bytes).chapters({ titleSource: loose('best') })],
+    ['maxDepth', () => parse(bytes).chapters({ maxDepth: 0 })],
+    ['documents', () => bookToSpec(parse(bytes), loose<BookToSpecOptions>({ documents: true }))],
+    ['compressionLevel', () => writeEpub(spec(), { compressionLevel: 10 })],
+    ['prettyPrint', () => writeEpub(spec(), loose<WriteOptions>({ prettyPrint: 'no' }))],
+    ['onWarning', () => textToEpub('x', loose<WriteOptions>({ onWarning: 5 }))],
+  ])('refuses a wrong %s', (name, run) => refused(run, 'invalid_input', name))
+
+  it.each<[string, unknown]>([
+    ['options', null],
+    ['decode', { decode: 'utf-8' }],
+    ['decode', { decode: () => 5 }],
+    ['encoding', { encoding: 5 }],
+    ['chapters', { chapters: 'best' }],
+    ['chapters', { chapters: 5 }],
+    ['lineBreaks', { lineBreaks: 'keep' }],
+    ['blankRunSize', { chapters: 'blank-runs', blankRunSize: 0 }],
+    ['rules', { rules: {} }],
+    ['rules[0]', { rules: [/x/] }],
+    ['rules[0].title', { rules: [{ name: 'a', match: /x/, title: 'T' }] }],
+    ['rules[0].level', { rules: [{ name: 'a', match: /x/, level: 9 }] }],
+    ['rules[0].minMatches', { rules: [{ name: 'a', match: /x/, minMatches: -1 }] }],
+    ['metadata', { metadata: 'T' }],
+    ['metadata.title', { metadata: { title: 5 } }],
+    ['stripBoilerplate', { stripBoilerplate: 'yes' }],
+  ])('refuses a wrong %s for text: %j', (name, options) => {
+    const text: TextInput = [{ name: 'a.txt', bytes: new TextEncoder().encode('# x\n\ny') }]
+    for (const run of [textToSpec, findChapters]) refused(() => run(text, options as TextIngestOptions), 'invalid_input', name)
+  })
+  it('takes null for a text option that is absent', () => {
+    const nulls = { chapters: null, rules: null, lineBreaks: null, metadata: null, blankRunSize: null, onWarning: null, decode: null } as unknown as TextIngestOptions
+    expect(textToSpec('# x\n\ny', nulls)).toEqual(textToSpec('# x\n\ny'))
+  })
+})

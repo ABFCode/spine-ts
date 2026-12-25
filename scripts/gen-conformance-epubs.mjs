@@ -148,7 +148,7 @@ const books = {
   'nav-only.epub': {
     metadata: { title: 'Nav Only' },
     chapters: [{ title: 'Only', content: [paragraph('Hello.')] }],
-    options: { target: 'epub3' },
+    target: 'epub3',
   },
 
   'epub2.epub': {
@@ -158,7 +158,7 @@ const books = {
       identifier: { value: 'urn:uuid:123e4567-e89b-12d3-a456-426614174000', scheme: 'UUID' },
     },
     chapters: [{ title: 'Legacy Chapter', content: [paragraph('Legacy-compatible content.')] }],
-    options: { target: 'epub2' },
+    target: 'epub2',
   },
 }
 

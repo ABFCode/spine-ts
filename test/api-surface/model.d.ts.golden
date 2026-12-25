@@ -1,13 +1,15 @@
-import { Block, Warning } from './book.js';
+import { Block, Refinement, Warning } from './book.js';
 export interface WriteMetaValue {
     value: string;
     language?: string;
     fileAs?: string;
     role?: string;
     otherRoles?: string[];
+
     type?: string;
     displaySeq?: number;
-    properties?: Record<string, string>;
+
+    refinements?: Refinement[];
 }
 export interface WritePerson {
     name: string;
@@ -18,7 +20,7 @@ export interface WritePerson {
     otherRoles?: string[];
     language?: string;
     displaySeq?: number;
-    properties?: Record<string, string>;
+    refinements?: Refinement[];
 }
 export interface WriteTitle {
     value: string;
@@ -27,7 +29,7 @@ export interface WriteTitle {
     language?: string;
     fileAs?: string;
     displaySeq?: number;
-    properties?: Record<string, string>;
+    refinements?: Refinement[];
 }
 export interface WriteIdentifier {
     value: string;
@@ -53,6 +55,7 @@ export interface WriteMetadata {
     titles?: WriteTitle[];
     authors?: (string | WritePerson)[];
     contributors?: (string | WritePerson)[];
+
     language?: string;
     languages?: string[];
     identifier?: WriteIdentifier;
@@ -85,7 +88,16 @@ export interface WriteMetadata {
         name: string;
         content: string;
     }[];
+
+    accessibility?: {
+        feature?: string[];
+        mode?: string | string[];
+        modeSufficient?: string | string[];
+        hazard?: string[];
+        summary?: string;
+    };
 }
+
 export type ChapterContent = Block[] | {
     xhtml: string;
 } | {
@@ -153,9 +165,10 @@ export interface ChapterSpec {
 
     mediaOverlayHref?: string;
 
-    refinements?: Record<string, string>;
+    refinements?: Refinement[];
 
     tocChildren?: ChapterSpec[];
+
     excludeFromToc?: boolean;
 
     linear?: boolean;
@@ -172,20 +185,23 @@ export interface ResourceSpec {
 
     mediaOverlayHref?: string;
 
-    refinements?: Record<string, string>;
+    refinements?: Refinement[];
 }
 export interface ContainerEntrySpec {
 
     href: string;
     bytes: Uint8Array;
 }
-export interface CoverSpec {
 
-    bytes?: Uint8Array;
+export type CoverSpec = {
+    bytes: Uint8Array;
     mediaType?: string;
-
     href?: string;
-}
+} | {
+    href: string;
+    bytes?: undefined;
+    mediaType?: undefined;
+};
 export interface TocEntrySpec {
     label: string;
 
@@ -194,32 +210,22 @@ export interface TocEntrySpec {
     epubType?: string;
     children?: TocEntrySpec[];
 }
+
+export type EpubTarget = 'epub3+ncx' | 'epub3' | 'epub2';
+
 export interface WriteOptions {
 
-    target?: 'epub3' | 'epub3+ncx' | 'epub2';
-
-    deterministic?: boolean;
     prettyPrint?: boolean;
 
     compressionLevel?: number;
 
-    fixedLayout?: {
-        width: number;
-        height: number;
-    };
-
     onWarning?: (warning: Warning) => void;
-
-    accessibility?: {
-        feature?: string[];
-        mode?: string | string[];
-        modeSufficient?: string | string[];
-        hazard?: string[];
-        summary?: string;
-    };
 }
 export interface EpubSpec {
+
+    target?: EpubTarget;
     metadata: WriteMetadata;
+
     chapters: ChapterSpec[];
     resources?: ResourceSpec[];
     cover?: CoverSpec;
@@ -241,5 +247,9 @@ export interface EpubSpec {
     encryptionXml?: Uint8Array;
 
     containerEntries?: ContainerEntrySpec[];
-    options?: WriteOptions;
+
+    fixedLayout?: {
+        width: number;
+        height: number;
+    };
 }

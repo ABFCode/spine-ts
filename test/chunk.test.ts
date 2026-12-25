@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { parseXhtmlBlocks } from '../src/xhtml'
-import { blockToText, blocksToText, chunkIndexAt } from '../src/chunk'
+import { blockToText, blocksToText, indexAt } from '../src/chunk'
 import { stableId } from '../src/util'
 import { parse } from '../src/index'
 import type { ChunkingOptions } from '../src/types'
@@ -185,17 +185,17 @@ describe('chunks', () => {
     expect(book('<p id="only"></p>').chunks()).toEqual([])
   })
 
-  it('chunkIndexAt finds the chunk of a link or a chapter', () => {
+  it('indexAt finds the chunk of a link or a chapter', () => {
     const b = book('<h1 id="a">A</h1><p>one</p><h1 id="b">B</h1><p>two</p>')
     const chunks = b.chunks({ mode: 'size', maxChars: 6 })
     expect(chunks.map((c) => c.text)).toEqual(['A\n\none', 'B\n\ntwo'])
-    expect(chunkIndexAt(chunks, b.resolveAnchor('#a')!)).toBe(0)
-    expect(chunkIndexAt(chunks, b.resolveAnchor('OEBPS/chapter1.xhtml#b')!)).toBe(1)
-    expect(chunkIndexAt(chunks, { spineIndex: 0, blockIndex: 3 })).toBe(1)
-    expect(chunkIndexAt(chunks, { spineIndex: 9, blockIndex: 0 })).toBe(1)
-    expect(chunkIndexAt([], { spineIndex: 0, blockIndex: 0 })).toBe(-1)
+    expect(indexAt(chunks, b.resolveAnchor('#a')!)).toBe(0)
+    expect(indexAt(chunks, b.resolveAnchor('OEBPS/chapter1.xhtml#b')!)).toBe(1)
+    expect(indexAt(chunks, { spineIndex: 0, blockIndex: 3 })).toBe(1)
+    expect(indexAt(chunks, { spineIndex: 9, blockIndex: 0 })).toBe(1)
+    expect(indexAt([], { spineIndex: 0, blockIndex: 0 })).toBe(-1)
     const split = book(`<p>${words(40)}</p>`).chunks({ maxChars: 20 })
-    expect(chunkIndexAt(split, { spineIndex: 0, blockIndex: 0 })).toBe(0)
+    expect(indexAt(split, { spineIndex: 0, blockIndex: 0 })).toBe(0)
   })
 
   it('ids differ between books, options, and repeated paragraphs, and are repeatable', () => {

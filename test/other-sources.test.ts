@@ -59,7 +59,7 @@ describe('pages that are not documents', () => {
     expect(warnings).toEqual([])
     // an EPUB2 has no contents page for them to fall back to
     const spec = bookToSpec(parse(comic))
-    expect(() => writeEpub({ ...spec, options: { target: 'epub2' } })).not.toThrow()
+    expect(() => writeEpub({ ...spec, target: 'epub2' })).not.toThrow()
     expect(output.length).toBeGreaterThan(0)
   })
 
@@ -147,7 +147,7 @@ describe('rewriting', () => {
     expect(parse(source).metadata.namedMeta).toEqual(expected)
     const once = rewrite(source)
     expect(once.book.metadata.namedMeta).toEqual(expected)
-    expect(once.book.metadata.series).toBe('S')
+    expect(once.book.metadata.series?.name).toBe('S')
     const opf = once.book.openTextResource(once.book.rootfilePath) ?? ''
     expect(opf.match(/calibre:series"/g)).toHaveLength(1)
     expect(rewrite(once.output).output).toEqual(once.output)
@@ -309,7 +309,7 @@ it('writes dates, vendor landmarks, brackets, and custom columns so that they ar
   const opf = book.openTextResource(book.rootfilePath) ?? ''
   expect(opf).toContain('href="OEBPS/c%5B1%5D.xhtml"')
   expect(opf).not.toContain('date-type')
-  expect(book.metadata.dates).toMatchObject([{ value: '2017-01-20', scheme: 'modification' }])
+  expect(book.metadata.dates).toMatchObject([{ value: '2017-01-20', type: 'modification' }])
   expect(book.metadata.properties['calibre:user_metadata']).toEqual([column])
   expect(book.chapters()[0].text).toContain('Hello world')
   expect(book.landmarks.map((item) => item.epubType)).toEqual(['ibooks:reader-start-page'])

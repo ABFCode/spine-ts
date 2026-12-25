@@ -156,7 +156,7 @@ const EXT_TYPES: Record<string, string> = {
   '.opf': 'application/oebps-package+xml',
 }
 
-export function contentTypeFromHref(href: string): string {
+export function mediaTypeFromHref(href: string): string {
   return EXT_TYPES[posixExt(href).toLowerCase()] ?? ''
 }
 

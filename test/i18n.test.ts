@@ -118,13 +118,12 @@ describe('fixed-layout (pre-paginated)', () => {
           title: 'Fixed',
           language: 'ja',
           properties: {
-            'rendition:layout': 'pre-paginated',
             'rendition:orientation': 'portrait',
             'rendition:spread': 'none',
           },
         },
         chapters: [{ title: 'P1', content: { text: 'ページ一。' } }],
-        options: { fixedLayout: { width: 1200, height: 1600 } },
+        fixedLayout: { width: 1200, height: 1600 },
       }),
     )
     expect(book.metadata.properties['rendition:layout']).toEqual(['pre-paginated'])

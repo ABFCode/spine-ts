@@ -7,7 +7,7 @@ import {
   resolvePath,
   splitHrefAnchor,
   anchorKey,
-  contentTypeFromHref,
+  mediaTypeFromHref,
   isExternalHref,
 } from '../src/util'
 
@@ -81,10 +81,10 @@ describe('href helpers', () => {
   })
 
   it('maps content types', () => {
-    expect(contentTypeFromHref('img/cover.JPG')).toBe('image/jpeg')
-    expect(contentTypeFromHref('ch1.xhtml')).toBe('application/xhtml+xml')
-    expect(contentTypeFromHref('style.css')).toBe('text/css')
-    expect(contentTypeFromHref('unknown.bin')).toBe('')
+    expect(mediaTypeFromHref('img/cover.JPG')).toBe('image/jpeg')
+    expect(mediaTypeFromHref('ch1.xhtml')).toBe('application/xhtml+xml')
+    expect(mediaTypeFromHref('style.css')).toBe('text/css')
+    expect(mediaTypeFromHref('unknown.bin')).toBe('')
   })
 })
 

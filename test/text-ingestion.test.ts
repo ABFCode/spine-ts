@@ -151,20 +151,6 @@ describe('review-finding regressions', () => {
     expect(spec.chapters[0].content).toEqual({ text: 'One.\n\nTwo.' })
   })
 
-  it('write.onWarning overrides the ingestion sink for writer warnings', () => {
-    const ingest: Warning[] = []
-    const writer: Warning[] = []
-    const spec = textToSpec('Body.', {
-      metadata: { title: 'T' },
-      onWarning: (w) => ingest.push(w),
-      write: { onWarning: (w) => writer.push(w) },
-    })
-    expect(spec.options?.onWarning).toBeDefined()
-    spec.options!.onWarning!({ code: 'resource', message: 'from writer', path: '' })
-    expect(writer.map((w) => w.code)).toEqual(['resource'])
-    expect(ingest.some((w) => w.code === 'resource')).toBe(false)
-  })
-
   it('LF-only input is returned identically by normalizeText (no-copy fast path)', () => {
     const s = 'a\nb\nc'
     expect(normalizeText(s)).toBe(s)

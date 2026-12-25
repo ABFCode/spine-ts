@@ -153,7 +153,7 @@ describe('damaged packages', () => {
 
   it('leaves the spine alone when inference is off', () => {
     const bytes = makeZip(files({ 'OEBPS/content.opf': opf({ spine: '' }) }))
-    const fallbacks = { scanArchive: true, inferSpine: false, generateTOC: true, generateMetadata: true }
+    const fallbacks = { scanArchive: true, inferSpine: false, generateToc: true, generateMetadata: true }
     expect(parse(bytes, { fallbacks }).spine).toEqual([])
   })
 

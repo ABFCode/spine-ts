@@ -4,7 +4,7 @@ import { Archive } from './container'
 import { parseOpf, type OpfData } from './opf'
 import { walkHtml } from './tokenizer'
 import { collapseWhitespace } from './xhtml'
-import { canonicalEntryPath, contentTypeFromHref, stableId } from './util'
+import { canonicalEntryPath, mediaTypeFromHref, stableId } from './util'
 import type { ManifestItem, SpineItem } from './types'
 
 export function scoreOpf(data: OpfData | null): number {
@@ -42,11 +42,6 @@ export function selectRootfile(
   return { path: bestPath, opf: bestData, warnings: bestWarnings }
 }
 
-function baseName(p: string): string {
-  const i = p.lastIndexOf('/')
-  return i === -1 ? p : p.slice(i + 1)
-}
-
 export function isHtmlMedia(media: string): boolean {
   return media.toLowerCase().includes('html')
 }
@@ -64,7 +59,7 @@ export function pageKind(
   item: ManifestItem | undefined,
   text: () => string | undefined,
 ): 'document' | 'image' | 'foreign' {
-  const type = (item?.mediaType || contentTypeFromHref(path)).toLowerCase()
+  const type = (item?.mediaType || mediaTypeFromHref(path)).toLowerCase()
   if (type === '' || isHtmlMedia(type) || type.startsWith('image/svg') || OLD_DOCUMENTS.has(type)) return 'document'
   if (/\.x?html?$/i.test(path)) return 'document'
   if (type.startsWith('image/')) return 'image'
@@ -86,10 +81,10 @@ export function fallbackManifestFromArchive(archive: Archive): Map<string, Manif
     const id = 'item_' + stableId(clean)
     items.set(id, {
       id,
-      href: baseName(clean),
+      href: clean,
+      rawHref: clean,
       mediaType: 'application/xhtml+xml',
       properties: [],
-      path: clean,
     })
   }
   return items
@@ -99,8 +94,8 @@ export function fallbackManifestFromArchive(archive: Archive): Map<string, Manif
 export function fallbackSpineFromManifest(manifest: Map<string, ManifestItem>): SpineItem[] {
   const items = [...manifest.values()]
     .filter((item) => isHtmlMedia(item.mediaType))
-    .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
-  return items.map((item) => ({ idRef: item.id, href: item.path, linear: true, properties: [] }))
+    .sort((a, b) => (a.href < b.href ? -1 : a.href > b.href ? 1 : 0))
+  return items.map((item) => ({ idRef: item.id, href: item.href, linear: true, properties: [] }))
 }
 
 /** Streaming scan for the first <title>, first heading, and first <img src>. */

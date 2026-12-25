@@ -1,6 +1,6 @@
 // Found by a review of reading with invented books.
 import { describe, it, expect } from 'vitest'
-import { blocksToText, chunkIndexAt, parse, parseXhtmlBlocks } from '../src/index'
+import { blocksToText, indexAt, parse, parseXhtmlBlocks } from '../src/index'
 import { bookToSpec, writeEpub } from '../src/write'
 import { CONTAINER_XML, makeZip } from './helpers'
 
@@ -74,7 +74,7 @@ describe('reading', () => {
     const chunks = book.chunks({ mode: 'size', maxChars: 100 })
     expect(chunks.length).toBeGreaterThan(2)
     expect(new Set(chunks.map((c) => JSON.stringify([c.start, c.end, c.anchors]))).size).toBe(1)
-    expect(chunkIndexAt(chunks, { spineIndex: 0, blockIndex: 1 })).toBeGreaterThanOrEqual(0)
+    expect(indexAt(chunks, { spineIndex: 0, blockIndex: 1 })).toBeGreaterThanOrEqual(0)
   })
 
   it('gives blocks the attributes of the container their text stands in', () => {

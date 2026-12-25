@@ -1,12 +1,13 @@
 import { SpineError } from '../../errors'
 import { toFoundChapters, type FoundChapter } from './chapters'
 import type { TextInput, Warn } from './input'
-import { headingsFor, readParts, type TextIngestOptions } from './textToSpec'
+import { checkOptions, headingsFor, readParts, type TextIngestOptions } from './textToSpec'
 
 /** List the chapters `textToSpec` would cut, plus the lines that look like
  *  headings but were passed over (`include: false`). Edit the list and pass it
  *  as `chapters` with the same input and options. */
 export function findChapters(input: TextInput, opts: TextIngestOptions = {}): FoundChapter[] {
+  checkOptions(opts)
   const warn: Warn = (code, message, path = '') => {
     opts.onWarning?.({ code, message, path })
   }

@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest'
 import { parse, SpineError } from '../src/index'
 import { Archive } from '../src/container'
-import { bookToSpec, writeEpub, type ChapterContent, type EpubSpec, type WriteOptions } from '../src/write'
+import { bookToSpec, writeEpub, type ChapterContent, type EpubSpec } from '../src/write'
 import { CONTAINER_XML, makeZip } from './helpers'
 
 const page = (body: string, head = '<title>P</title>', doctype = '') => `${doctype}<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head>${head}</head><body>${body}</body></html>`
@@ -89,10 +89,10 @@ describe('reading', () => {
 })
 
 describe('writing', () => {
-  const written = (content: ChapterContent, options: WriteOptions = {}, more: Partial<EpubSpec> = {}) => {
+  const written = (content: ChapterContent, more: Partial<EpubSpec> = {}) => {
     const warnings: string[] = []
-    const b = parse(writeEpub({ metadata: { title: 'T' }, chapters: [{ title: 'A', content }], ...more, options: { onWarning: (w) => warnings.push(w.message), ...options } }))
-    return { xhtml: b.openTextResource(b.spine[0].href)!, properties: [...b.manifest.values()].find((i) => i.path === b.spine[0].href)!.properties, warnings }
+    const b = parse(writeEpub({ metadata: { title: 'T' }, chapters: [{ title: 'A', content }], ...more }, { onWarning: (w) => warnings.push(w.message) }))
+    return { xhtml: b.openTextResource(b.spine[0].href)!, properties: [...b.manifest.values()].find((i) => i.href === b.spine[0].href)!.properties, warnings }
   }
 
   it('declares the prefix a fragment uses, and rebuilds HTML5 for EPUB2', () => {
@@ -125,7 +125,7 @@ describe('writing', () => {
 
   it('declares what a page in bytes loads from elsewhere', () => {
     const xhtmlBytes = new TextEncoder().encode(page('<audio src="https://example.org/a.mp3"/>'))
-    expect(written({ xhtmlBytes }, {}, { resources: [{ href: 'https://example.org/a.mp3', mediaType: 'audio/mpeg' }] }).properties).toEqual(['remote-resources'])
+    expect(written({ xhtmlBytes }, { resources: [{ href: 'https://example.org/a.mp3', mediaType: 'audio/mpeg' }] }).properties).toEqual(['remote-resources'])
   })
 
   it('nests no body, and keeps a fragment with named entities', () => {
@@ -137,14 +137,14 @@ describe('writing', () => {
 
   it('declares what a page loads from elsewhere', () => {
     const more = { resources: [{ href: 'https://example.com/a.mp3', mediaType: 'audio/mpeg' }] }
-    expect(written({ xhtml: '<p>Hi</p><audio src="https://example.com/a.mp3" controls="controls"></audio>' }, {}, more).properties).toEqual(['remote-resources'])
+    expect(written({ xhtml: '<p>Hi</p><audio src="https://example.com/a.mp3" controls="controls"></audio>' }, more).properties).toEqual(['remote-resources'])
     expect(written({ xhtml: '<p><a href="https://example.com/">Hi</a></p>' }).properties).toEqual([])
   })
 
   it('warns when an EPUB3 book with its contents page in the reading order becomes EPUB2', () => {
     const warnings: string[] = []
     const spec = bookToSpec(book(page('<p>x</p>', undefined, '<!DOCTYPE html>'), { spine: '<itemref idref="n"/><itemref idref="c"/>' }))
-    writeEpub({ ...spec, options: { target: 'epub2', onWarning: (w) => warnings.push(w.message) } })
+    writeEpub({ ...spec, target: 'epub2' }, { onWarning: (w) => warnings.push(w.message) })
     expect(warnings.join()).toContain('EPUB2 needs XHTML 1.1')
   })
 
@@ -169,12 +169,12 @@ describe('writing', () => {
   it('keeps the CSS of a CDATA section', () => {
     const css = 'p::before { content: "&amp;lt; ]"; }'
     const b = book(page('<p>x<br></p>', `<style>/*<![CDATA[*/ ${css} /*]]>*/</style><style>a::before { content: "&amp;lt;"; }</style>`))
-    expect(bookToSpec(b, { preserveDocumentXhtml: false }).chapters[0].inlineStyles!.map((s) => s.css)).toEqual([`/**/ ${css} /**/`, 'a::before { content: "&lt;"; }'])
+    expect(bookToSpec(b, { documents: 'rebuild' }).chapters[0].inlineStyles!.map((s) => s.css)).toEqual([`/**/ ${css} /**/`, 'a::before { content: "&lt;"; }'])
   })
 
   it('has no viewport warning when each page brings its own', () => {
-    const spec = { metadata: { title: 'T', properties: { 'rendition:layout': 'pre-paginated' } }, options: {} }
-    expect(written({ xhtml: page('<p>x</p>') }, {}, spec as Partial<EpubSpec>).warnings.join()).not.toContain('viewport')
-    expect(written({ text: 'x' }, {}, spec as Partial<EpubSpec>).warnings.join()).toContain('viewport')
+    const spec = { metadata: { title: 'T', properties: { 'rendition:layout': 'pre-paginated' } } }
+    expect(written({ xhtml: page('<p>x</p>') }, spec as Partial<EpubSpec>).warnings.join()).not.toContain('viewport')
+    expect(written({ text: 'x' }, spec as Partial<EpubSpec>).warnings.join()).toContain('viewport')
   })
 })

@@ -15,12 +15,12 @@ import type { Block, Inline, StyleFlag, Table, TableCell, Figure } from '../type
 import type { DocumentLinkSpec, DocumentMetaSpec, InlineStyleSpec } from './model'
 
 export interface XhtmlWriterOptions {
+  /** Of the document: its `<title>`. */
   title?: string
   language?: string
   dir?: 'ltr' | 'rtl' | 'auto'
   /** Raw XHTML `epub:prefix` declaration for epub:type vocabularies. */
   epubPrefix?: string
-  documentTitle?: string
   htmlAttributes?: Record<string, string>
   headAttributes?: Record<string, string>
   bodyAttributes?: Record<string, string>
@@ -41,10 +41,8 @@ export interface XhtmlWriterOptions {
    * round-trips to identical archive paths.
    */
   baseHref?: string
-  /** viewport meta (REQUIRED by fixed-layout documents) */
-  viewport?: { width: number; height: number }
-  /** Raw viewport meta content; takes precedence over `viewport`. */
-  viewportContent?: string
+  /** Page size, which fixed-layout documents need, or a raw viewport. */
+  viewport?: { width: number; height: number } | string
   /** Inline CSS emitted after viewport metadata and before linked stylesheets. */
   inlineStyles?: InlineStyleSpec[]
 }
@@ -85,26 +83,6 @@ export function relativizeHref(target: string, baseHref: string): string {
   const ups = baseParts.length - common
   const rel = '../'.repeat(ups) + targetParts.slice(common).join('/')
   return rel + frag
-}
-
-/** Every inline in the blocks, wherever it sits: cells, captions, figures. */
-export function* blockInlines(blocks: Block[]): Generator<Inline, void, undefined> {
-  function* table(t: Table): Generator<Inline, void, undefined> {
-    for (const row of t.rows) {
-      for (const cell of row.cells) {
-        yield* cell.inlines
-        for (const nested of cell.tables ?? []) yield* table(nested)
-      }
-    }
-  }
-  for (const b of blocks) {
-    yield* b.inlines ?? []
-    if (b.table) yield* table(b.table)
-    if (b.figure) {
-      yield* b.figure.images
-      yield* b.figure.caption
-    }
-  }
 }
 
 interface Ctx {
@@ -450,9 +428,8 @@ export function documentXhtml(body: string, opts?: XhtmlWriterOptions): string {
   const doctype = epub2
     ? '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd">'
     : '<!DOCTYPE html>'
-  const viewportContent =
-    opts?.viewportContent ??
-    (opts?.viewport ? `width=${opts.viewport.width}, height=${opts.viewport.height}` : undefined)
+  const size = opts?.viewport
+  const viewportContent = typeof size === 'object' ? `width=${size.width}, height=${size.height}` : size
   const viewport = viewportContent
     ? `<meta name="viewport" content="${escapeAttr(viewportContent)}"/>${nl}`
     : ''
@@ -474,7 +451,7 @@ export function documentXhtml(body: string, opts?: XhtmlWriterOptions): string {
     `<?xml version="1.0" encoding="UTF-8"?>${nl}` +
     `${doctype}${nl}` +
     `<html xmlns="http://www.w3.org/1999/xhtml"${epubNs}${langAttrs}${dirAttr}${prefixAttr}${htmlAttributes}>${nl}` +
-    `<head${headAttributes}>${nl}<title>${escapeText(opts?.documentTitle ?? opts?.title ?? '')}</title>${nl}${viewport}${metadata}${metadata ? nl : ''}${inlineCss}${inlineCss ? nl : ''}${css}${css ? nl : ''}</head>${nl}` +
+    `<head${headAttributes}>${nl}<title>${escapeText(opts?.title ?? '')}</title>${nl}${viewport}${metadata}${metadata ? nl : ''}${inlineCss}${inlineCss ? nl : ''}${css}${css ? nl : ''}</head>${nl}` +
     `<body${bodyAttributes}>${nl}${body}${nl}</body>${nl}` +
     `</html>${nl}`
   )

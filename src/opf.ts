@@ -2,15 +2,16 @@
 // refinements/collections. Traverses the lenient in-tree XML model.
 import { parseXmlLenient, attr as xattr, childByLocal, textOf, type XElement } from './minidom'
 import { collapseWhitespace } from './xhtml'
-import { contentTypeFromHref } from './util'
+import { mediaTypeFromHref } from './util'
 import type {
   Collection,
   Identifier,
   ManifestItem,
   Metadata,
   MetaValue,
+  Refinement,
   SpineItem,
-  TOCItem,
+  TocItem,
   WarningCode,
 } from './types'
 
@@ -23,7 +24,7 @@ export interface OpfData {
   /** Value of the dc:identifier the package names as its unique-identifier. */
   uniqueIdentifier: string
   /** EPUB2 `<guide>` references, as landmarks (hrefs still relative). */
-  guide: TOCItem[]
+  guide: TocItem[]
   version: string
   /** Raw EPUB3 package `prefix` declaration. */
   packagePrefix: string
@@ -45,12 +46,12 @@ export function emptyMetadata(): Metadata {
     identifiers: [],
     publisher: '',
     publishers: [],
-    pubDate: '',
+    date: '',
     dates: [],
-    series: '',
-    seriesIndex: '',
     subjects: [],
-    rights: [],
+    rights: '',
+    rightsEntries: [],
+    description: '',
     descriptions: [],
     modified: '',
     collections: [],
@@ -88,7 +89,7 @@ function atoiSafe(v: string): number {
 }
 
 function mkMeta(id: string, value: string, lang = '', fileAs = '', role = ''): MetaValue {
-  return { id, value, language: lang, scheme: '', fileAs, role, displaySeq: 0, refinements: {} }
+  return { id, value, language: lang, type: '', fileAs, role, refinements: [] }
 }
 
 /**
@@ -131,9 +132,7 @@ export function parseOpf(
 
   let calibreSeries = ''
   let calibreSeriesIndex = ''
-  const refinements = new Map<string, Record<string, string>>()
-  /** The one refinement that commonly repeats. */
-  const roles = new Map<string, string[]>()
+  const refinements = new Map<string, Refinement[]>()
   const metaTargets = new Map<string, MetaValue[]>()
   const identifierTargets = new Map<string, Identifier>()
   const collectionTargets = new Map<string, Collection>()
@@ -145,7 +144,7 @@ export function parseOpf(
   }
   const addDate = (id: string, value: string, language: string, event = '') => {
     const mv = mkMeta(id, value, language)
-    mv.scheme = event // EPUB2 opf:event: publication, modification, …
+    mv.type = event // EPUB2 opf:event: publication, modification, …
     meta.dates.push(mv)
     track(id, mv)
   }
@@ -231,7 +230,7 @@ export function parseOpf(
         case 'rights':
           if (text) {
             const mv = mkMeta(id, text, lang)
-            meta.rights.push(mv)
+            meta.rightsEntries.push(mv)
             track(id, mv)
           }
           break
@@ -288,14 +287,12 @@ export function parseOpf(
           }
           if (property && refines) {
             if (text) {
-              const r = refinements.get(refines) ?? {}
-              if (property === 'role') {
-                const codes = roles.get(refines)
-                if (codes) codes.push(text)
-                else roles.set(refines, [text])
-              }
-              r[property] = text
-              refinements.set(refines, r)
+              const refinement: Refinement = { property, value: text }
+              if (lang) refinement.language = lang
+              if (attr(el, 'scheme')) refinement.scheme = attr(el, 'scheme')
+              const list = refinements.get(refines)
+              if (list) list.push(refinement)
+              else refinements.set(refines, [refinement])
             }
             break
           }
@@ -319,12 +316,12 @@ export function parseOpf(
       if (el.local !== 'item') continue
       const item: ManifestItem = {
         id: attr(el, 'id').trim(),
-        href: attr(el, 'href').trim(),
+        href: '', // resolved by `parse`, which knows where the OPF is
+        rawHref: attr(el, 'href').trim(),
         mediaType: attr(el, 'media-type'),
         properties: splitProps(attr(el, 'properties')),
         fallbackId: attr(el, 'fallback').trim() || undefined,
         mediaOverlayId: attr(el, 'media-overlay').trim() || undefined,
-        path: '',
       }
       const about = refinements.get(item.id)
       if (about) item.refinements = about
@@ -358,23 +355,16 @@ export function parseOpf(
     data.guide.push({ id: '', label: attr(el, 'title') || type, href, epubType: GUIDE_TYPES.get(type) ?? type, children: [] })
   }
 
-  for (const [id, codes] of roles) {
-    if (codes.length < 2) continue
-    const role = codes.includes('aut') ? 'aut' : codes[0]
-    refinements.get(id)!.role = role
-    const otherRoles = [...new Set(codes)].filter((code) => code !== role)
-    for (const mv of metaTargets.get(id) ?? []) if (otherRoles.length > 0) mv.otherRoles = otherRoles
-  }
   applyRefinements(metaTargets, identifierTargets, collectionTargets, refinements, meta)
   // The MAIN dc:title is the book's title even when it isn't listed first —
   // title-type refinements only bind in applyRefinements, so pick here (the
   // simple/refined layers must agree on the primary or writer round-trips
   // through bookToSpec would mis-merge).
-  const mainTitle = meta.titles.find((t) => t.scheme === 'main')
+  const mainTitle = meta.titles.find((t) => t.type === 'main')
   if (mainTitle) meta.title = mainTitle.value
   // calibre series only when EPUB3 belongs-to-collection didn't provide one
-  if (!meta.series && calibreSeries) meta.series = calibreSeries
-  if (!meta.seriesIndex && calibreSeriesIndex) meta.seriesIndex = calibreSeriesIndex
+  const series = meta.series?.name || calibreSeries
+  if (series) meta.series = { name: series, index: meta.series?.index || calibreSeriesIndex }
   return data
 }
 
@@ -382,18 +372,25 @@ function applyRefinements(
   metaTargets: Map<string, MetaValue[]>,
   identifierTargets: Map<string, Identifier>,
   collectionTargets: Map<string, Collection>,
-  refinements: Map<string, Record<string, string>>,
+  refinements: Map<string, Refinement[]>,
   meta: Metadata,
 ): void {
+  const titles = new Set(meta.titles)
+  const dates = new Set(meta.dates)
   for (const [id, props] of refinements) {
     const targets = metaTargets.get(id)
-    if (targets) for (const mv of targets) applyMetaProps(mv, props)
+    if (targets) {
+      applyMetaProps(targets.filter((mv) => titles.has(mv)), props, ['title-type'])
+      applyMetaProps(targets.filter((mv) => dates.has(mv)), props, ['date-type', 'dcterms:type'])
+      applyMetaProps(targets.filter((mv) => !titles.has(mv) && !dates.has(mv)), props, [])
+    }
+    const last = (property: string) => props.filter((p) => p.property === property).at(-1)?.value
     const ident = identifierTargets.get(id)
-    if (ident && props['identifier-type']) ident.type = props['identifier-type']
+    if (ident) ident.type = last('identifier-type') ?? ident.type
     const col = collectionTargets.get(id)
     if (col) {
-      if (props['collection-type']) col.type = props['collection-type']
-      if (props['group-position']) col.position = props['group-position']
+      col.type = last('collection-type') ?? col.type
+      col.position = last('group-position') ?? col.position
     }
   }
   // series/seriesIndex come from ONE collection: the first series-typed
@@ -402,42 +399,55 @@ function applyRefinements(
   // never leak into the series fields.
   const seriesCol =
     meta.collections.find((c) => c.type === 'series') ?? meta.collections.find((c) => !c.type)
-  if (seriesCol) {
-    if (!meta.series) meta.series = seriesCol.name
-    if (!meta.seriesIndex && seriesCol.position) meta.seriesIndex = seriesCol.position
-  }
+  if (seriesCol) meta.series = { name: seriesCol.name, index: seriesCol.position }
   if (!meta.title && meta.titles.length) meta.title = meta.titles[0].value
   if (!meta.language && meta.languages.length) meta.language = meta.languages[0]
   if (!meta.publisher && meta.publishers.length) meta.publisher = meta.publishers[0].value
+  meta.description = meta.descriptions[0]?.value ?? ''
+  meta.rights = meta.rightsEntries[0]?.value ?? ''
   // an unlabelled date is the publication date; a labelled other one is not,
   // unless it is all there is
-  const pubDate =
-    meta.dates.find((d) => d.scheme === 'publication' || d.scheme === 'issued') ??
-    meta.dates.find((d) => !d.scheme) ??
+  const date =
+    meta.dates.find((d) => d.type === 'publication' || d.type === 'issued') ??
+    meta.dates.find((d) => !d.type) ??
     meta.dates[0]
-  if (pubDate) meta.pubDate = pubDate.value
+  if (date) meta.date = date.value
 }
 
-function applyMetaProps(mv: MetaValue, props: Record<string, string>): void {
-  for (const [k, v] of Object.entries(props)) mv.refinements[k] = v
-  if (props['file-as']) mv.fileAs = props['file-as']
-  if (props['role']) mv.role = props['role']
-  if (props['display-seq']) mv.displaySeq = atoiSafe(props['display-seq'])
-  if (props['title-type'] && !mv.scheme) mv.scheme = props['title-type']
-  const dateType = props['date-type'] || props['dcterms:type']
-  if (dateType && !mv.scheme) mv.scheme = dateType
+/** Refinements with a field of their own go there, the rest into the list. The
+ *  entries are those with one id, so normally a single one. */
+function applyMetaProps(entries: MetaValue[], props: Refinement[], typeNames: string[]): void {
+  if (entries.length === 0) return
+  const found: Partial<MetaValue> = {}
+  const roles = new Set<string>()
+  const refinements: Refinement[] = []
+  for (const refinement of props) {
+    const { property, value } = refinement
+    if (property === 'file-as') found.fileAs = value
+    else if (property === 'role') roles.add(value)
+    else if (property === 'display-seq') found.displaySeq = atoiSafe(value)
+    else if (typeNames.includes(property)) found.type = value
+    else refinements.push(refinement)
+  }
+  if (roles.size > 0) {
+    found.role = roles.has('aut') ? 'aut' : [...roles][0]
+    roles.delete(found.role)
+    if (roles.size > 0) found.otherRoles = [...roles]
+  }
+  // what an EPUB2 `opf:event` says about a date stays
+  for (const entry of entries) Object.assign(entry, found, { refinements, type: entry.type || found.type || '' })
 }
 
-/** Port of resolveCover — expects manifest items to have `path` resolved. */
+/** Port of resolveCover — expects manifest items to have `href` resolved. */
 export function resolveCover(manifest: Map<string, ManifestItem>, coverId: string): string {
   const isImage = (item: ManifestItem | undefined): item is ManifestItem =>
-    item !== undefined && (item.mediaType || contentTypeFromHref(item.path)).toLowerCase().startsWith('image/')
+    item !== undefined && (item.mediaType || mediaTypeFromHref(item.href)).toLowerCase().startsWith('image/')
   const items = [...manifest.values()]
   // `<meta name="cover">` should name an item id; some books put the id of the
   // cover PAGE there, and some an href.
   const named = manifest.get(coverId)
-  if (isImage(named)) return named.path
+  if (isImage(named)) return named.href
   const marked = items.find((item) => item.properties.includes('cover-image'))
-  if (marked) return marked.path
-  return items.find((item) => coverId !== '' && item.href === coverId && isImage(item))?.path ?? ''
+  if (marked) return marked.href
+  return items.find((item) => coverId !== '' && item.rawHref === coverId && isImage(item))?.href ?? ''
 }

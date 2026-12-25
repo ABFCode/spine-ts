@@ -12,6 +12,7 @@ import { blocksToText, blockToText, resolveTextOptions } from './chunk'
 import { recoverCuts } from './recoverChapters'
 import { flattenToc } from './toc'
 import { isExternalHref, posixClean, posixExt, splitHrefAnchor } from './util'
+import { atLeastOne, oneOf } from './errors'
 import type {
   AnchorRef,
   Block,
@@ -20,13 +21,13 @@ import type {
   ChapterTitleSource,
   SpineItem,
   TextOptions,
-  TOCItem,
+  TocItem,
 } from './types'
 
 /** Structural view of Book that chapters need (avoids a circular import). */
 export interface ChapterSource {
   spine: SpineItem[]
-  toc: TOCItem[]
+  toc: TocItem[]
   blocks(spineIndex: number): Block[]
   resolveAnchor(href: string): AnchorRef | undefined
   /** Roughly how large a spine document is, known without reading it. */
@@ -106,7 +107,7 @@ export interface CutPoint {
 /**
  * All blocks in `[start, end)` — the chapter-coordinate slicer shared by
  * chapter extraction and `Book.blocksInRange`. Positions follow the
- * canonical encoding documented on ChapterPosition; out-of-range indices
+ * canonical encoding documented on Position; out-of-range indices
  * clamp, an inverted range is empty.
  */
 export function blocksInRangeOf(
@@ -202,16 +203,21 @@ function* spineChapters(
   }
 }
 
-export function* iterChaptersOf(
-  src: ChapterSource,
-  opts?: ChapterOptions,
-): Generator<Chapter, void, undefined> {
-  const textOpts = resolveTextOptions(opts?.text)
-  const titleSource = opts?.titleSource ?? 'auto'
-  const fallback = opts?.titleFallback ?? ''
+/** Checked at the call, not when the first chapter is taken. */
+export function iterChaptersOf(src: ChapterSource, opts: ChapterOptions = {}): Generator<Chapter, void, undefined> {
+  if (opts.granularity !== undefined) oneOf('granularity', opts.granularity, ['toc', 'spine'])
+  if (opts.titleSource !== undefined) oneOf('titleSource', opts.titleSource, ['auto', 'toc', 'heading', 'filename', 'none'])
+  if (opts.maxDepth !== undefined) atLeastOne('maxDepth', opts.maxDepth)
+  return chaptersOf(src, opts)
+}
+
+function* chaptersOf(src: ChapterSource, opts: ChapterOptions): Generator<Chapter, void, undefined> {
+  const textOpts = resolveTextOptions(opts.text)
+  const titleSource = opts.titleSource ?? 'auto'
+  const fallback = opts.titleFallback ?? ''
   if (src.spine.length === 0) return
 
-  const cuts = (opts?.granularity ?? 'toc') === 'toc' ? chapterCuts(src, opts?.maxDepth ?? Infinity) : []
+  const cuts = (opts.granularity ?? 'toc') === 'toc' ? chapterCuts(src, opts.maxDepth ?? Infinity) : []
   if (cuts.length === 0) {
     // No usable TOC targets (or spine granularity requested).
     yield* spineChapters(src, textOpts, titleSource, fallback)

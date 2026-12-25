@@ -73,7 +73,7 @@ describe('independent EPUB fidelity oracle', () => {
   it('accepts the rebuilding parse -> bookToSpec -> write pipeline', () => {
     const input = source()
     const book = parse(input)
-    const spec = bookToSpec(book, { preserveDocumentXhtml: false })
+    const spec = bookToSpec(book, { documents: 'rebuild' })
 
     // Every head/body feature in this fixture has an explicit normalized
     // representation; raw passthrough is not hiding a missing mapping.
