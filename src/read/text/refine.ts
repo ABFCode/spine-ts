@@ -289,7 +289,8 @@ function withCounted(found: readonly Heading[][], texts: readonly (readonly stri
   const counted = countedLines(lines)
   if (counted.length === 0 || (usual >= CONVENTION && usual * 2 >= counted.length) || (usual >= CONVENTION && /^第|^제/.test(counted[0].title))) return [...found]
   return found.map((headings, i) => {
-    const taken = new Set(headings.filter((h) => h.authored || USUAL.test(h.rule)).map((h) => h.line))
+    // what another rule knows by its words stays as it is
+    const taken = new Set(headings.filter((h) => !/^(?:allcaps-short|numbered-only)$/.test(h.rule)).map((h) => h.line))
     const added = counted.filter((h) => h.part === i && !taken.has(h.line)).map(({ part: _, ...h }): Heading => h)
     const at = new Set(added.map((h) => h.line))
     return [...headings.filter((h) => !at.has(h.line)), ...added].sort((a, b) => a.line - b.line)
