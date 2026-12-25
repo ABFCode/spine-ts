@@ -1,11 +1,11 @@
-// Port of book.go + content.go + parse.go orchestration, including fallback recovery.
+// Parsing an EPUB into a Book, including fallback recovery.
 import { resolveSubset } from './doctype'
 import { Archive, parseContainer, findOpfs } from './container'
 import { parseOpf, resolveCover, emptyMetadata, type OpfData } from './opf'
 import { resolveNavPath, resolveNcxPath, parseToc, assignTocIds, resolveTocHrefs } from './toc'
 import { blockToText, chunkBook } from './chunk'
 import { iterChaptersOf, blocksInRangeOf, spineIndexByHref } from './chapters'
-import { parseXhtmlBlocks } from './xhtml'
+import { collapseWhitespace, parseXhtmlBlocks } from './xhtml'
 import { findUnknownEntities } from './entities'
 import {
   posixClean,
@@ -23,7 +23,7 @@ import {
   fallbackSpineFromManifest,
   scanXhtmlForFallbacks,
 } from './fallback'
-import { atLeastOne, invalidInput, SpineError } from './errors'
+import { atLeastOne, invalidInput, renamed, SpineError } from './errors'
 import { ENCRYPTION_PATH, nonFontEncrypted, parseEncryption } from './encryption'
 import type {
   AnchorRef,
@@ -106,7 +106,7 @@ export class Book {
   private itemsByPath?: Map<string, ManifestItem>
 
   /** @internal Construct via `parse()` (or `textToBook()`) — this signature
-   *  may change in a minor release (the planned Source seam). */
+   *  may change in a minor release. */
   constructor(archive: Archive, opts: Pick<ParseOptions, 'blockAttributes'> = {}) {
     this.archive = archive
     this.blockAttributes = opts.blockAttributes === true
@@ -313,7 +313,7 @@ export class Book {
     return locate(spineIndex) ?? { href: this.spine[spineIndex].href, spineIndex, blockIndex: 0 }
   }
 
-  /** Port of deriveTOCFromHeadings — build a TOC from heading blocks. */
+  /** A contents list made from the headings of the pages. `toc` stays as it is. */
   deriveTocFromHeadings(): TocItem[] {
     const toc: TocItem[] = []
     const stack: { level: number; items: TocItem[] }[] = [{ level: 0, items: toc }]
@@ -322,8 +322,7 @@ export class Book {
       const blocks = this.blocksByHref(item.href)
       for (const block of blocks) {
         if (block.kind !== 'heading') continue
-        let label = blockToText(block)
-        if (!label) label = 'Untitled'
+        const label = collapseWhitespace(blockToText(block)) || 'Untitled'
         let level = block.level ?? 0
         if (level <= 0) level = 1
         while (stack.length > 0 && stack[stack.length - 1].level >= level) stack.pop()
@@ -339,7 +338,7 @@ export class Book {
     return toc
   }
 
-  /** Port of fillMissingMetadata. */
+  /** Take a missing title and cover from the first page. */
   fillMissingMetadata(): void {
     if (this.metadata.title && this.metadata.coverHref) return
     if (this.spine.length === 0) return
@@ -417,6 +416,7 @@ export function parse(input: Uint8Array | ArrayBuffer, opts: ParseOptions = {}):
   const tag = Object.prototype.toString.call(input)
   const bytes = tag === '[object ArrayBuffer]' ? new Uint8Array(input) : (input as Uint8Array)
   if (!ArrayBuffer.isView(bytes) || bytes.BYTES_PER_ELEMENT !== 1) invalidInput('parse needs the bytes of a file, as a Uint8Array or ArrayBuffer')
+  renamed(opts.fallbacks, 'generateTOC', 'generateToc')
   if (opts.maxInflatedBytes !== undefined) atLeastOne('maxInflatedBytes', opts.maxInflatedBytes)
   const fallbacks: FallbackPolicy = {
     scanArchive: true,

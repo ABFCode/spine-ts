@@ -94,7 +94,7 @@ describe('bookToSpec relationship fidelity', () => {
       expect.objectContaining({ href: 'META-INF/com.apple.ibooks.display-options.xml' }),
     ])
     expect(chapter.content).toEqual({
-      xhtmlBytes: sourceBook().openResource('OEBPS/text/chapter.xhtml'),
+      bytes: sourceBook().openResource('OEBPS/text/chapter.xhtml'),
     })
     expect(spec.resources).toEqual(
       expect.arrayContaining([
@@ -259,7 +259,7 @@ describe('bookToSpec relationship fidelity', () => {
     })
     const spec = bookToSpec(book)
     expect(spec.chapters[0].content).toEqual({
-      xhtmlBytes: book.openResource('OEBPS/text/chapter.xhtml'),
+      bytes: book.openResource('OEBPS/text/chapter.xhtml'),
     })
     expect(spec.chapters[0].headLinks!.filter((l) => l.rel?.includes('stylesheet')).map((l) => l.href)).toEqual(['OEBPS/shared/theme.css'])
     expect(() => writeEpub(spec)).not.toThrow()

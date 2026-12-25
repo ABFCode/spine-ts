@@ -119,13 +119,13 @@ describe('writing', () => {
   })
 
   it('takes null beside the content that is given', () => {
-    const content = { xhtml: null, text: 'hello', xhtmlBytes: null } as unknown as ChapterContent
+    const content = { xhtml: null, text: 'hello', bytes: null } as unknown as ChapterContent
     expect(written(content).xhtml).toContain('<p>hello</p>')
   })
 
   it('declares what a page in bytes loads from elsewhere', () => {
-    const xhtmlBytes = new TextEncoder().encode(page('<audio src="https://example.org/a.mp3"/>'))
-    expect(written({ xhtmlBytes }, { resources: [{ href: 'https://example.org/a.mp3', mediaType: 'audio/mpeg' }] }).properties).toEqual(['remote-resources'])
+    const bytes = new TextEncoder().encode(page('<audio src="https://example.org/a.mp3"/>'))
+    expect(written({ bytes }, { resources: [{ href: 'https://example.org/a.mp3', mediaType: 'audio/mpeg' }] }).properties).toEqual(['remote-resources'])
   })
 
   it('nests no body, and keeps a fragment with named entities', () => {
@@ -174,7 +174,7 @@ describe('writing', () => {
 
   it('has no viewport warning when each page brings its own', () => {
     const spec = { metadata: { title: 'T', properties: { 'rendition:layout': 'pre-paginated' } } }
-    expect(written({ xhtml: page('<p>x</p>') }, spec as Partial<EpubSpec>).warnings.join()).not.toContain('viewport')
+    expect(written({ xhtml: page('<p>x</p>', '<meta name="viewport" content="width=1, height=1"/>') }, spec as Partial<EpubSpec>).warnings.join()).not.toContain('viewport')
     expect(written({ text: 'x' }, spec as Partial<EpubSpec>).warnings.join()).toContain('viewport')
   })
 })

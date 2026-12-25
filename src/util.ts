@@ -88,7 +88,8 @@ export function decodeFragment(fragment: string): string {
   }
 }
 
-/** Port of resolvePath(base, href) — resolves an href against a base dir, percent-decoding its path and keeping any #fragment. */
+/** The archive path an href leads to from a file in folder `base`: decodes its
+ *  path, and keeps any #fragment. */
 export function resolvePath(base: string, href: string): string {
   href = href.trim() // as in a URL
   if (href === '') return ''

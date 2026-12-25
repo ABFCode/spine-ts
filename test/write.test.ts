@@ -368,8 +368,8 @@ describe('bookToSpec normalizer (whole corpus)', async () => {
       expect(values(rebuilt.metadata.rightsEntries)).toEqual(values(original.metadata.rightsEntries))
       expect(values(rebuilt.metadata.descriptions)).toEqual(values(original.metadata.descriptions))
       expect(
-        rebuilt.metadata.identifiers.map((item) => [item.value, item.type || item.scheme]),
-      ).toEqual(original.metadata.identifiers.map((item) => [item.value, item.type || item.scheme]))
+        rebuilt.metadata.identifiers.map((item) => [item.value, item.scheme]),
+      ).toEqual(original.metadata.identifiers.map((item) => [item.value, item.scheme]))
       expect(
         rebuilt.metadata.collections.map((item) => [item.name, item.type, item.position]),
       ).toEqual(original.metadata.collections.map((item) => [item.name, item.type, item.position]))
@@ -466,7 +466,7 @@ describe('bookToSpec document fidelity', () => {
     const original = parse(source)
     const spec = bookToSpec(original, { documents: 'keep' })
     expect(spec.chapters[0].content).toEqual({
-      xhtmlBytes: original.openResource('text/chapter.xhtml'),
+      bytes: original.openResource('text/chapter.xhtml'),
     })
     const rewritten = parse(writeEpub(spec))
     expect(rewritten.openTextResource('text/chapter.xhtml')).toBe(fullDocument)
@@ -685,14 +685,13 @@ describe('dual-layer merge — review regressions', () => {
     expect(book.metadata.series?.index).toBe('3')
   })
 
-  it('series does not inject a belongs-to-collection next to unrelated collections', () => {
+  it('series gets a collection of its own next to unrelated ones', () => {
     const book = wrap({
       title: 'T',
       series: { name: 'Calibre Only', index: '2' },
       collections: [{ name: 'A Set', type: 'set' }],
     })
-    // series is expressed via the calibre metas; collections keep only 'A Set'
-    expect(book.metadata.collections.map((c) => c.name)).toEqual(['A Set'])
+    expect(book.metadata.collections.map((c) => c.name)).toEqual(['A Set', 'Calibre Only'])
     expect(book.metadata.series?.name).toBe('Calibre Only')
     expect(book.metadata.series?.index).toBe('2')
   })

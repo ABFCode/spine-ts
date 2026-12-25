@@ -242,7 +242,8 @@ export function resolveTocHrefs(items: TocItem[], tocPath: string): void {
   }
 }
 
-/** Port of FlattenTOC. */
+/** The entries of a contents list in order, each with its depth and the index of
+ *  its parent (-1 at the top level). */
 export function flattenToc(items: TocItem[]): FlatTocItem[] {
   const out: FlatTocItem[] = []
   const walk = (list: TocItem[], depth: number, parent: number) => {

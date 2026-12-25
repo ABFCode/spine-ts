@@ -69,9 +69,10 @@ export interface Cover extends CoverInfo {
 
 export interface Identifier {
   id: string
-  scheme: string
   value: string
-  type: string
+  /** What kind it is, such as `ISBN` or `UUID`, if the book says. EPUB3 books often
+   *  use a code of the ONIX list 5 instead: `15` is an ISBN-13. */
+  scheme: string
 }
 
 /** EPUB3 metadata about another entry: `<meta refines property>`. */

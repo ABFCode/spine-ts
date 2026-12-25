@@ -216,6 +216,6 @@ describe('one page under many names', () => {
 })
 
 it('writes a text of very many chapters', () => {
-  const spec: EpubSpec = { metadata: { title: 'T' }, chapters: range(130_000).map((i) => ({ title: `${i}`, content: { xhtmlBytes: new Uint8Array(0) } })) }
+  const spec: EpubSpec = { metadata: { title: 'T' }, chapters: range(130_000).map((i) => ({ title: `${i}`, content: { bytes: new Uint8Array(0) } })) }
   expect(() => writeEpub(spec)).not.toThrow()
 }, 60_000)

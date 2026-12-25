@@ -1,7 +1,7 @@
 // Orchestration: TextInput → EpubSpec. Chapter cutting is delegated to the
 // splitting engine (split.ts + rules.ts, docs/PLAN §3); this file owns mode
 // dispatch, title derivation, and assembling the writer spec.
-import { atLeastOne, invalidInput, oneOf, SpineError } from '../../errors'
+import { atLeastOne, invalidInput, oneOf, renamed, SpineError } from '../../errors'
 import type { Warning, Block } from '../../types'
 import type { ChapterContent, ChapterSpec, EpubSpec, WriteMetadata } from '../../write/model'
 import { normalizeInput, type NormalizedPart, type TextInput, type Warn } from './input'
@@ -28,19 +28,20 @@ export interface TextIngestOptions {
   /** How to cut chapters. Default: 'heuristic'. A list from `findChapters`,
    *  edited or not, cuts exactly there. */
   chapters?: ChapterMode
-  /** For 'blank-runs'. Default 4. */
+  /** Blank lines that make a break, for 'blank-runs' only. Default 4. */
   blankRunSize?: number
   /** Extra heading rules. They run before the built-ins in 'heuristic' mode
    *  (see BUILTIN_RULES) and before markdown headings, the only other rule, in
-   *  'headings' mode. */
+   *  'headings' mode. The other modes do not use them. */
   rules?: HeadingRule[]
   /** Strip Project Gutenberg / common boilerplate. Default false. */
   stripBoilerplate?: boolean
   /** Within a paragraph, single newlines become spaces (default) or stay. */
   lineBreaks?: 'space' | 'preserve'
-  /** Decode label for Uint8Array input (see input.ts). */
+  /** Encoding of input given as bytes, such as `gb18030` or `windows-1251`.
+   *  Default UTF-8; a byte-order mark in the file wins. Text input ignores it. */
   encoding?: string
-  /** Caller-supplied byte decoder (see input.ts). */
+  /** Decodes the bytes instead, where the platform does not know the encoding. */
   decode?: (bytes: Uint8Array, encoding?: string) => string
   /** Told of every decision: chapters cut, lines passed over, defaults. */
   onWarning?: (warning: Warning) => void
@@ -67,6 +68,7 @@ function resolveMode(mode: ChapterMode | undefined): ChapterMode {
 /** The options as the types promise them, for callers without types. */
 export function checkOptions(opts: TextIngestOptions): void {
   if (typeof opts !== 'object' || opts === null) invalidInput('options must be an object')
+  renamed(opts, 'write', 'given to textToEpub directly: compressionLevel, prettyPrint')
   const { metadata, blankRunSize, rules, stripBoilerplate, lineBreaks, encoding, decode, onWarning } = opts
   if (metadata != null && typeof metadata !== 'object') invalidInput('metadata must be an object')
   if (metadata?.title != null && typeof metadata.title !== 'string') invalidInput('metadata.title must be a string')

@@ -79,6 +79,15 @@ describe('the contents list', () => {
     changed.toc!.push({ label: 'New', href: 'new.xhtml#p' })
     expect(write(changed).warnings).toEqual([])
   })
+  it('warns when a chapter is renamed in one place only', () => {
+    const changed = bookToSpec(parse(zip()))
+    changed.chapters[0].title = 'Beta'
+    expect(write(changed).warnings).toEqual([expect.stringContaining('"Alpha" for "Beta"')])
+    changed.toc![0].label = 'Beta'
+    const { book, warnings } = write(changed)
+    expect(warnings).toEqual([])
+    expect(book.toc[0].label).toBe('Beta')
+  })
 })
 
 describe('metadata', () => {
@@ -123,7 +132,39 @@ describe('metadata', () => {
     expect(odd.book.metadata.modified).toBe('2000-01-01T00:00:00Z')
     expect(write(spec({ metadata: { title: 'T', modified: '2020-13-45' } })).book.metadata.modified).toBe('2000-01-01T00:00:00Z')
     const old = write(spec({ target: 'epub2', metadata: { title: 'T', pageProgression: 'rtl', accessibility: { mode: 'textual' }, series: { name: 'S' }, collections: [{ name: 'S', type: 'series' }] } }))
-    expect(old.warnings).toEqual(['EPUB2 has no place for metadata.properties, metadata.pageProgression; left out'])
+    expect(old.warnings).toEqual(['EPUB2 has no place for metadata.pageProgression, metadata.accessibility; left out'])
+    const more = write(spec({
+      target: 'epub2',
+      fixedLayout: { width: 1, height: 1 },
+      metadata: { title: 'T', titles: [{ value: 'T', type: 'main' }, { value: 'U', type: 'subtitle' }], authors: [{ name: 'A', role: 'aut', otherRoles: ['ill'] }] },
+      chapters: [{ title: 'A', content: { text: 'x' }, tocChildren: [{ title: 'B', content: { text: 'y' }, spineProperties: ['page-spread-left'] }] }],
+    }))
+    expect(more.warnings).toEqual(['EPUB2 has no place for titles.type, otherRoles, spineProperties, fixedLayout; left out'])
+  })
+  it('writes a series beside other collections, and a new identifier in place of the first', () => {
+    for (const collections of [[{ name: 'Col', type: 'set' }], [{ name: 'Col' }]]) {
+      const { book } = write(spec({ metadata: { title: 'T', series: { name: 'Ser', index: '7', alsoCalibre: false }, collections } }))
+      expect(book.metadata.series).toEqual({ name: 'Ser', index: '7' })
+      expect(book.metadata.collections.map((c) => c.name)).toEqual(['Col', 'Ser'])
+    }
+    const identifiers = [{ value: 'old' }, { value: '9780000000002', scheme: 'ISBN' }]
+    const ids = (identifier: { value: string }) => write(spec({ metadata: { title: 'T', identifier, identifiers } })).book.metadata.identifiers.map((i) => i.value)
+    expect(ids({ value: 'new' })).toEqual(['new', '9780000000002'])
+    expect(ids({ value: '9780000000002' })).toEqual(['9780000000002', 'old'])
+  })
+  it('names the kind of an identifier the same in either version', () => {
+    for (const target of ['epub2', 'epub3'] as const) {
+      const { book } = write(spec({ target, metadata: { title: 'T', identifiers: [{ value: '1', scheme: 'ISBN' }] } }))
+      expect(book.metadata.identifiers).toEqual([{ id: 'uid', value: '1', scheme: 'ISBN' }])
+    }
+  })
+  it('warns about a page of a fixed layout without a viewport, and an unknown cover', () => {
+    const { warnings } = write(spec({
+      fixedLayout: { width: 1, height: 1 },
+      chapters: [{ title: 'A', content: { xhtml: page('x') } }],
+      cover: { bytes: new Uint8Array(20) },
+    }))
+    expect(warnings.join('\n')).toMatch(/no kind of picture[^]*"A" has no viewport/)
   })
   it('makes a book fixed-layout with fixedLayout alone', () => {
     const { book, warnings } = write(spec({ fixedLayout: { width: 600, height: 800 } }))
@@ -149,6 +190,14 @@ describe('arguments', () => {
     const lost = makeZip({ 'META-INF/container.xml': CONTAINER_XML, 'a.xhtml': page('x') })
     refused(() => parse(lost, { fallbacks: { scanArchive: false } }), 'no_rootfile', 'OEBPS/content.opf')
   })
+  it('leaves out what an item does not have', () => {
+    expect(Object.keys(parse(bytes).manifest.get('a')!)).toEqual(['id', 'href', 'rawHref', 'mediaType', 'properties'])
+  })
+  it('makes one line of a heading with a break', () => {
+    const book = parse(makeZip({ 'a.xhtml': page('<h1>One<br/><br/>Two</h1><p>x</p>') }))
+    expect(book.toc[0].label).toBe('One Two')
+    expect(book.chapters({ titleSource: 'heading' })[0].title).toBe('One Two')
+  })
   it('gives nothing for a document that is not there', () => {
     const book = parse(bytes)
     for (const index of [-1, 1.5, 99, NaN]) expect(book.blocks(index)).toEqual([])
@@ -172,6 +221,12 @@ describe('arguments', () => {
     ['titleSource', () => parse(bytes).chapters({ titleSource: loose('best') })],
     ['maxDepth', () => parse(bytes).chapters({ maxDepth: 0 })],
     ['documents', () => bookToSpec(parse(bytes), loose<BookToSpecOptions>({ documents: true }))],
+    ['preserveDocumentXhtml is now', () => bookToSpec(parse(bytes), loose<BookToSpecOptions>({ preserveDocumentXhtml: false }))],
+    ['write is now', () => textToEpub('x', loose<WriteOptions>({ write: {} }))],
+    ['generateTOC is now', () => parse(bytes, loose<ParseOptions>({ fallbacks: { generateTOC: false } }))],
+    ['text options', () => parse(bytes).chunks({ text: loose(5) })],
+    ['headingMarkers', () => parse(bytes).chapters({ text: { headingMarkers: loose('yes') } })],
+    ['titleFallback', () => parse(bytes).chapters({ titleFallback: loose(5) })],
     ['compressionLevel', () => writeEpub(spec(), { compressionLevel: 10 })],
     ['prettyPrint', () => writeEpub(spec(), loose<WriteOptions>({ prettyPrint: 'no' }))],
     ['onWarning', () => textToEpub('x', loose<WriteOptions>({ onWarning: 5 }))],

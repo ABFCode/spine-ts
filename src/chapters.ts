@@ -12,7 +12,8 @@ import { blocksToText, blockToText, resolveTextOptions } from './chunk'
 import { recoverCuts } from './recoverChapters'
 import { flattenToc } from './toc'
 import { isExternalHref, posixClean, posixExt, splitHrefAnchor } from './util'
-import { atLeastOne, oneOf } from './errors'
+import { atLeastOne, invalidInput, oneOf } from './errors'
+import { collapseWhitespace } from './xhtml'
 import type {
   AnchorRef,
   Block,
@@ -55,7 +56,7 @@ function firstHeadingTitle(blocks: Block[], opts: TextOptions): string {
   const headingOpts: TextOptions = { ...opts, includeHeadings: true, headingMarkers: false }
   for (const b of blocks) {
     if (b.kind !== 'heading') continue
-    const text = blockToText(b, headingOpts)
+    const text = collapseWhitespace(blockToText(b, headingOpts))
     if (text) return text
   }
   return ''
@@ -208,6 +209,7 @@ export function iterChaptersOf(src: ChapterSource, opts: ChapterOptions = {}): G
   if (opts.granularity !== undefined) oneOf('granularity', opts.granularity, ['toc', 'spine'])
   if (opts.titleSource !== undefined) oneOf('titleSource', opts.titleSource, ['auto', 'toc', 'heading', 'filename', 'none'])
   if (opts.maxDepth !== undefined) atLeastOne('maxDepth', opts.maxDepth)
+  if (opts.titleFallback !== undefined && typeof opts.titleFallback !== 'string') invalidInput('titleFallback must be a string')
   return chaptersOf(src, opts)
 }
 

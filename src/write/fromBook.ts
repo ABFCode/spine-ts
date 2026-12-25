@@ -5,7 +5,7 @@
 // normalizer: a cleaned, valid EPUB with the same content.
 import { mediaTypeFromHref, isExternalHref } from '../util'
 import type { Book } from '../book'
-import { oneOf } from '../errors'
+import { oneOf, renamed } from '../errors'
 import { pageKind } from '../fallback'
 import { parseXhtmlBlocks } from '../xhtml'
 import { isLegacyEncoded } from '../container'
@@ -91,6 +91,7 @@ export interface BookToSpecOptions {
 
 export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
   const documents = opts?.documents ?? 'repair'
+  renamed(opts, 'preserveDocumentXhtml', "documents: 'rebuild' (false) or 'keep' (true)")
   oneOf('documents', documents, ['repair', 'rebuild', 'keep'])
   const meta = book.metadata
   const includeResources = opts?.includeResources !== false
@@ -139,7 +140,7 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
   const identifiers: WriteIdentifier[] = [
     ...meta.identifiers.filter((i) => i.value === own),
     ...meta.identifiers.filter((i) => i.value !== own),
-  ].map((i) => ({ value: i.value, scheme: i.type || i.scheme || undefined }))
+  ].map((i) => ({ value: i.value, scheme: i.scheme || undefined }))
 
   const report = (code: Warning['code'], message: string, path: string) =>
     opts?.onWarning?.({ code, message, path })
@@ -249,7 +250,7 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
       return {
         ...common,
         mediaType: mediaType || 'application/octet-stream',
-        content: { xhtmlBytes: mediaBytes },
+        content: { bytes: mediaBytes },
         manifestProperties: manifestItem?.properties,
       }
     }
@@ -315,7 +316,7 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
       ...common,
       // states that an extension such as .xml is deliberate
       mediaType: /\.x?html?$/i.test(item.href) ? undefined : XHTML_TYPE,
-      content: updated ? { xhtml: withHtml5Doctype(document) } : recoded ? { xhtml: declaredAsUtf8(document) } : raw ? { xhtmlBytes: raw } : blocks,
+      content: updated ? { xhtml: withHtml5Doctype(document) } : recoded ? { xhtml: declaredAsUtf8(document) } : raw ? { bytes: raw } : blocks,
       language: documentMetadata.language,
       dir: documentMetadata.dir,
       epubPrefix: documentMetadata.epubPrefix,

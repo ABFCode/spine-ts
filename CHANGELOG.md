@@ -2,8 +2,9 @@
 
 ## Unreleased
 
-The API is cleaned up for 1.0, so this release breaks more than usual; TypeScript points
-at each place. Behind it are the fixes of a long bug hunt, tested on 670 store-bought and
+The API is cleaned up for 1.0, so this release breaks more than usual. TypeScript points
+at each place but one: `ManifestItem.href` is now the archive path, so look for that by
+hand. Behind it are the fixes of a long bug hunt, tested on 670 store-bought and
 converted books and 21 web novels.
 
 ### Breaking: names and shapes
@@ -20,12 +21,16 @@ converted books and 21 web novels.
 | `metadata.series`, `metadata.seriesIndex` | `metadata.series?.name`, `metadata.series?.index` |
 | `metadata.rights` (list) | `metadata.rightsEntries`; `rights` is now the text of the first |
 | `MetaValue.scheme` | `MetaValue.type` |
+| `MetaValue.displaySeq`: 0 when absent | absent |
+| `Identifier.scheme` (EPUB2), `Identifier.type` (EPUB3) | `Identifier.scheme` |
+| `content: { xhtmlBytes }` | `content: { bytes }`, which may also be a picture |
+| `cover: { href, mediaType }`, a text part with both `text` and `bytes` | refused by the types: a cover has `bytes` or names a resource, a part has one of the two |
 | `refinements: { name: value }`, `properties` of written people, titles, and values | `refinements: [{ property, value, language?, scheme? }]` |
 | `ManifestItem.path`, `ManifestItem.href` | `ManifestItem.href`, `ManifestItem.rawHref` |
 | `cover().contentType`, `contentTypeFromHref` | `cover().mediaType`, `mediaTypeFromHref` |
 | `ChapterPosition`, `TOCItem`, `FlatTOCItem`, `generateTOC` | `Position`, `TocItem`, `FlatTocItem`, `generateToc` |
 | `chunkIndexAt(chunks, at)` | `indexAt(chunksOrChapters, at)` |
-| `blocksToXhtml`: `documentTitle`, `viewportContent` | `title`, `viewport` |
+| `blocksToXhtml`: `documentTitle` beside `title`, `viewportContent` beside `viewport` | `title`, `viewport` (a size or a text) |
 
 `extractStylesheetHrefs` (use `extractDocumentMetadata(…).stylesheetHrefs`),
 `posixClean`, `posixDir`, `posixJoin`, `titleFromFilename`, `Segment`, and `Book.warn`
@@ -35,6 +40,11 @@ are no longer exported. `tokenize` and `walkHtml` stay, outside the stability co
 
 - A book is written with the language `und`, undetermined, unless you set
   `metadata.language`. It was `en`, for every imported text too.
+- `metadata.identifier` takes the place of the first of `identifiers`, as other simple
+  fields do. The old one stayed beside it.
+- `metadata.series` gets a collection of its own among other `collections`. It was only
+  in calibre's form, or nowhere with `alsoCalibre: false`.
+- Titles taken from a heading are one line, also where the heading has a line break.
 - `fixedLayout` alone makes a fixed-layout book. It only set the size of the pages.
 - Values that were silently ignored are refused with `invalid_input` or `invalid_spec`:
   an unknown `mode`, `granularity`, or `titleSource`, a `compressionLevel` above 9,
@@ -47,8 +57,9 @@ are no longer exported. `tokenize` and `walkHtml` stay, outside the stability co
 ### Added
 
 - `onWarning` names the fields of a chapter that have no effect because its page is
-  written as it is, chapters missing from `spec.toc`, dates that are none, and metadata
-  EPUB2 has no place for.
+  written as it is, chapters `spec.toc` leaves out or calls by another name, dates that
+  are none, fields EPUB2 has no place for, a cover of an unknown type, and pages of a
+  fixed layout without a viewport.
 - `metadata.description` and `metadata.rights`, so reading and writing use the same names.
 - Refinements that repeat, such as a name in Japanese and in Korean, are all kept, with
   their language.

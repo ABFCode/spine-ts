@@ -101,6 +101,8 @@ export interface WriteMetadata {
   subjects?: (string | WriteMetaValue)[]
   rights?: string
   rightsEntries?: (string | WriteMetaValue)[]
+  /** Also written the way calibre and many readers look for it, unless
+   *  `alsoCalibre` is false. EPUB2 knows no other way. */
   series?: { name: string; index?: string; alsoCalibre?: boolean }
   collections?: WriteCollection[]
   pageProgression?: 'ltr' | 'rtl'
@@ -129,7 +131,7 @@ export interface WriteMetadata {
 export type ChapterContent =
   | Block[]
   | { xhtml: string }
-  | { xhtmlBytes: Uint8Array }
+  | { bytes: Uint8Array }
   | { text: string }
 
 export interface InlineStyleSpec {
@@ -165,7 +167,7 @@ export interface ChapterSpec {
   /** archive path; default text/chNNNNN.xhtml */
   href?: string
   /** Manifest media type; default application/xhtml+xml. Anything else (an
-   *  SVG page) needs its complete source as `{ xhtmlBytes }`. */
+   *  SVG page, a picture) needs its complete source as `{ bytes }`. */
   mediaType?: string
   language?: string
   dir?: 'ltr' | 'rtl' | 'auto'
@@ -223,7 +225,7 @@ export interface ResourceSpec {
 export type PackagedResource = ResourceSpec & { bytes: Uint8Array }
 
 export interface ContainerEntrySpec {
-  /** Path below META-INF; container.xml/encryption.xml are managed separately. */
+  /** Full path, starting with `META-INF/`; container.xml/encryption.xml are managed separately. */
   href: string
   bytes: Uint8Array
 }
@@ -438,7 +440,7 @@ const withValue = <T extends string | WriteMetaValue>(e: T, v: string): T =>
   (typeof e === 'string' ? v : { ...(e as WriteMetaValue), value: v }) as T
 
 /**
- * Decision R3.6 (docs/R3-data-model-review.md): a set simple field is
+ * A set simple field is
  * authoritative for the PRIMARY entry of its refined array; the rest of the
  * array survives. The parser keeps the layers' primaries in agreement
  * (meta.title prefers the main-typed dc:title), so bookToSpec round-trips
@@ -473,11 +475,9 @@ function applySimpleOverrides(m: WriteMetadata): WriteMetadata {
   out.dates = overrideFirst(out.date, out.dates)
   out.rightsEntries = overrideFirst(out.rights, out.rightsEntries)
   out.languages = overrideFirst(out.language, out.languages)
-  // series overrides an EXISTING series-typed collection; when none exists
-  // the series is already expressed (calibre metas + the collections-empty
-  // materialization below), and injecting one would add a belongs-to-
-  // collection element that pure round-trips never had. `position` survives
-  // a rename unless the override restates the index.
+  // Among other collections the series needs an entry of its own type; without a
+  // type, readers take it for a series already. `position` survives a rename
+  // unless the override restates the index.
   if (out.series && out.collections && out.collections.length > 0) {
     const at = out.collections.findIndex((c) => c.type === 'series')
     if (at !== -1) {
@@ -490,8 +490,13 @@ function applySimpleOverrides(m: WriteMetadata): WriteMetadata {
       if (next.name !== cur.name || next.position !== cur.position) {
         out.collections = out.collections.map((c, i) => (i === at ? next : c))
       }
+    } else if (!out.collections.some((c) => !c.type && c.name === out.series!.name)) {
+      out.collections = [...out.collections, { name: out.series.name, type: 'series', position: out.series.index }]
     }
   }
+  // a new identifier takes the place of the first, one of the list comes first
+  const { identifier: own, identifiers } = out
+  if (own && identifiers?.length && !identifiers.some((i) => i.value === own.value)) out.identifiers = [own, ...identifiers.slice(1)]
   return out
 }
 
@@ -565,21 +570,53 @@ function openedPath(href: string): string {
 function propertiesOf({ content, manifestProperties, mediaType }: ChapterSpec): string[] {
   if (Array.isArray(content) || 'text' in content) return []
   // `bookToSpec` hands on what the source declares
-  if ('xhtmlBytes' in content && (manifestProperties || (mediaType && mediaType !== XHTML_TYPE))) return []
-  const source = 'xhtml' in content ? content.xhtml : decodeText(content.xhtmlBytes)
+  if ('bytes' in content && (manifestProperties || (mediaType && mediaType !== XHTML_TYPE))) return []
+  const source = 'xhtml' in content ? content.xhtml : decodeText(content.bytes)
   const { unmodeledFeatures: features, mediaHrefs } = extractDocumentMetadata(source)
   const property = { svg: 'svg', math: 'mathml', script: 'scripted', form: 'scripted' }
   const used = Object.entries(property).flatMap(([tag, name]) => (features.includes(tag) ? [name] : []))
   return mediaHrefs.some((href) => /^(?:https?:)?\/\//i.test(href)) ? [...used, 'remote-resources'] : used
 }
 
-/** What kind of picture these bytes are; JPEG if nothing says otherwise. */
-function imageType(bytes: Uint8Array): string {
+/** The fields of a spec that EPUB2 has no place for. */
+function lostInEpub2(spec: EpubSpec): string[] {
+  const { metadata: m } = spec
+  const entries = [m.titles, m.authors, m.contributors, m.publishers, m.dates, m.descriptions, m.subjects, m.rightsEntries, ...Object.values(m.dublinCore ?? {})]
+    .flatMap((list): (string | WriteMetaValue | WriteTitle | WritePerson)[] => list ?? [])
+    .filter((entry) => typeof entry === 'object')
+  const items = [...flatChapters(spec.chapters), ...(spec.resources ?? [])]
+  const fields: Record<string, unknown> = {
+    'metadata.modified': m.modified,
+    'metadata.links': m.links,
+    // calibre's own entries hold the series
+    'metadata.series': m.series?.alsoCalibre === false,
+    'metadata.collections': m.collections?.some((c) => c.name !== m.series?.name),
+    'metadata.pageProgression': m.pageProgression,
+    'metadata.properties': m.properties,
+    'metadata.accessibility': m.accessibility,
+    'titles.type': m.titles?.some((t) => t.type && t.type !== 'main'),
+    otherRoles: entries.some((entry) => 'otherRoles' in entry && entry.otherRoles?.length),
+    displaySeq: entries.some((entry) => entry.displaySeq),
+    refinements: [...entries, ...items].some((entry) => entry.refinements?.length),
+    mediaOverlayHref: items.some((item) => item.mediaOverlayHref),
+    spineProperties: items.some((item) => 'spineProperties' in item && item.spineProperties?.length),
+    epubPrefix: items.some((item) => 'epubPrefix' in item && item.epubPrefix),
+    packagePrefix: spec.packagePrefix,
+    fixedLayout: spec.fixedLayout,
+  }
+  return Object.entries(fields).flatMap(([name, value]) => (value && (typeof value !== 'object' || Object.keys(value).length > 0) ? [name] : []))
+}
+
+const flatChapters = (chapters: ChapterSpec[]): ChapterSpec[] => chapters.flatMap((c) => [c, ...flatChapters(c.tocChildren ?? [])])
+
+/** What kind of picture these bytes are, if they say so. */
+function imageType(bytes: Uint8Array): string | undefined {
   const head = String.fromCharCode(...bytes.subarray(0, 400))
   if (head.startsWith('\x89PNG')) return 'image/png'
   if (head.startsWith('GIF8')) return 'image/gif'
   if (head.startsWith('RIFF') && head.slice(8, 12) === 'WEBP') return 'image/webp'
-  return /<svg[\s>]/i.test(head) ? 'image/svg+xml' : 'image/jpeg'
+  if (head.startsWith('\xff\xd8')) return 'image/jpeg'
+  return /<svg[\s>]/i.test(head) ? 'image/svg+xml' : undefined
 }
 
 export function resolveSpec(input: EpubSpec, options: WriteOptions = {}): ResolvedSpec {
@@ -653,8 +690,8 @@ export function resolveSpec(input: EpubSpec, options: WriteOptions = {}): Resolv
       invalid(`chapter href must end in .xhtml/.html/.htm: ${href}`)
     }
     const mediaType = c.mediaType ?? XHTML_TYPE
-    if (mediaType !== XHTML_TYPE && (Array.isArray(c.content) || !('xhtmlBytes' in c.content))) {
-      invalid(`chapter ${href} of type ${mediaType} needs its source as xhtmlBytes`)
+    if (mediaType !== XHTML_TYPE && (Array.isArray(c.content) || !('bytes' in c.content))) {
+      invalid(`chapter ${href} of type ${mediaType} needs its source as bytes`)
     }
     validateArchivePath(href, 'chapter')
     claimPath(href)
@@ -765,7 +802,9 @@ export function resolveSpec(input: EpubSpec, options: WriteOptions = {}): Resolv
   let coverHref: string | undefined
   if (spec.cover) {
     if (spec.cover.bytes) {
-      const mediaType = spec.cover.mediaType ?? imageType(spec.cover.bytes)
+      const known = spec.cover.mediaType ?? imageType(spec.cover.bytes)
+      const mediaType = known ?? 'image/jpeg'
+      if (!known) warn('resource', 'the cover is no kind of picture Spine knows; written as a JPEG. Give it a mediaType')
       const ext = { 'image/png': 'png', 'image/gif': 'gif', 'image/webp': 'webp', 'image/svg+xml': 'svg' }[mediaType] ?? 'jpg'
       const isImage = (r: ResourceSpec) => (r.mediaType ?? '').toLowerCase().startsWith('image/')
       // The pages show the old cover by its path, so the new one goes there.
@@ -845,16 +884,24 @@ export function resolveSpec(input: EpubSpec, options: WriteOptions = {}): Resolv
 
   const toc = spec.toc && liveEntries(spec.toc, 'contents')
   if (toc && onWarning) {
-    const listed = new Set<string>()
+    // the first entry of each file
+    const labels = new Map<string, string>()
     const list = (entries: TocEntrySpec[]) => {
-      for (const { href, children } of entries) {
-        listed.add(href.split(/[?#]/u)[0])
+      for (const { href, label, children } of entries) {
+        const path = href.split(/[?#]/u)[0]
+        if (label && !labels.has(path)) labels.set(path, label)
         list(children ?? [])
       }
     }
     list(toc)
+    const renamed: string[] = []
     for (const { title, href, inToc } of flat) {
-      if (inToc && !listed.has(href)) warn('toc', `"${title}" is not in the contents list; add it to toc, or set excludeFromToc`, href)
+      const label = labels.get(href)
+      if (inToc && label === undefined) warn('toc', `"${title}" is not in the contents list; add it to toc, or set excludeFromToc`, href)
+      if (label !== undefined && label !== title) renamed.push(`"${label}" for "${title}"`)
+    }
+    if (renamed.length > 0) {
+      warn('toc', `the contents list has names of its own for ${renamed.length} chapter(s): ${renamed.slice(0, 3).join(', ')}. To rename a chapter there, change the label in toc`)
     }
   }
 
@@ -865,7 +912,7 @@ export function resolveSpec(input: EpubSpec, options: WriteOptions = {}): Resolv
     // metadata in that mode and is not used to generate its <head>.
     const rawDocument =
       !Array.isArray(ch.content) &&
-      ('xhtmlBytes' in ch.content ||
+      ('bytes' in ch.content ||
         ('xhtml' in ch.content && /<html[\s>]/i.test(ch.content.xhtml)))
     if (rawDocument) continue
     for (const css of ch.cssHrefs) {
@@ -945,14 +992,8 @@ export function resolveSpec(input: EpubSpec, options: WriteOptions = {}): Resolv
     if (date && !DATE.test(date)) warn('metadata', `date is not in the form 2026, 2026-12, or 2026-12-24: "${date}"`)
   }
   if (target === 'epub2') {
-    const lost = Object.entries({
-      properties: metadata.properties,
-      links: metadata.links,
-      // the series goes into calibre's own entries
-      collections: metadata.collections?.filter((c) => c.name !== metadata.series?.name),
-      pageProgression: metadata.pageProgression && [metadata.pageProgression],
-    }).flatMap(([name, value]) => (value && Object.keys(value).length > 0 ? [name] : []))
-    if (lost.length > 0) warn('metadata', `EPUB2 has no place for metadata.${lost.join(', metadata.')}; left out`)
+    const lost = lostInEpub2(spec)
+    if (lost.length > 0) warn('metadata', `EPUB2 has no place for ${lost.join(', ')}; left out`)
   }
 
   const identifier: WriteIdentifier =
@@ -966,8 +1007,8 @@ export function resolveSpec(input: EpubSpec, options: WriteOptions = {}): Resolv
           canonicalJson(metadata),
           ...flat.map((c) =>
             c.href + ':' +
-            (!Array.isArray(c.content) && 'xhtmlBytes' in c.content
-              ? bytesFingerprint(c.content.xhtmlBytes)
+            (!Array.isArray(c.content) && 'bytes' in c.content
+              ? bytesFingerprint(c.content.bytes)
               : canonicalJson(c.content)),
           ),
           ...resources.map((r) => r.href + ':' + (r.mediaType ?? '') + ':' + bytesFingerprint(r.bytes)),
@@ -980,7 +1021,7 @@ export function resolveSpec(input: EpubSpec, options: WriteOptions = {}): Resolv
   let viewport = spec.fixedLayout
   if (isFixed && !viewport) {
     viewport = { width: 1200, height: 1600 }
-    const isWhole = ({ content }: ResolvedChapter) => !Array.isArray(content) && ('xhtmlBytes' in content || ('xhtml' in content && /<html[\s>]/i.test(content.xhtml)))
+    const isWhole = ({ content }: ResolvedChapter) => !Array.isArray(content) && ('bytes' in content || ('xhtml' in content && /<html[\s>]/i.test(content.xhtml)))
     if (!flat.every((c) => c.viewport || isWhole(c))) warn('viewport', 'pre-paginated layout without fixedLayout; the pages get a viewport of 1200x1600')
   }
 

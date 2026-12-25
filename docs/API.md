@@ -108,7 +108,7 @@ All thrown errors are `SpineError` instances with a stable `code`:
 | code | meaning |
 | --- | --- |
 | `empty_input` | zero-length input |
-| `invalid_zip` | not a zip archive (original error in `cause`) |
+| `invalid_zip` | not a zip archive |
 | `missing_container` | no META-INF/container.xml (only thrown when `scanArchive` is off) |
 | `malformed_container` | container.xml unparseable even after sanitization (only thrown when `scanArchive` is off) |
 | `no_rootfile` | `rootfilePath` is not in the archive; or container.xml names no OPF, or one that is not there, and `scanArchive` is off |
@@ -178,13 +178,17 @@ degrade to the fallback scaffolding.
 | `blocksInRange(start, end)` | all blocks in `[start, end)` chapter coordinates — the canonical chapter slicer |
 | `rootfilePath` / `basePath` | where the OPF lives (informational) |
 | `pageProgression` | `'ltr' \| 'rtl' \| 'default'` reading direction |
+| `packageVersion` | version of EPUB as the package states it, such as `2.0` or `3.0` |
+| `packagePrefix` / `packageLanguage` / `packageDir` | attributes of the package element, `''` when absent |
 | `deriveTocFromHeadings()` / `fillMissingMetadata()` | the TOC/metadata fallback steps, callable directly when the corresponding `FallbackPolicy` flag is off |
 | `flattenToc(items)` (free function) | depth-first `FlatTocItem[]` with `depth`/`parent` |
 
 ## Metadata
 
-`book.metadata` and the `metadata` of a spec use the same names. A simple field holds
-the main value, a list holds every entry with what the book says about it:
+`book.metadata` and the `metadata` of a spec use the same names, except for the authors
+with their details: `creators` when reading, `authors` when writing, where a name is
+`name`, not `value`. `bookToSpec` turns one into the other. A simple field holds the
+main value, a list holds every entry with what the book says about it:
 
 | simple | list |
 | --- | --- |
@@ -197,7 +201,8 @@ the main value, a list holds every entry with what the book says about it:
 
 An entry of a list (`MetaValue`) has `value`, `language`, `fileAs` (how to sort it),
 `role` and `otherRoles` (an author who also illustrated), `type` (`subtitle`,
-`publication`), and `displaySeq`. Anything else is in `refinements`:
+`publication`), and `displaySeq`. An identifier has a `value` and a `scheme`, such as
+`ISBN` or, in many EPUB3 books, `15`, which is the ONIX code for it. Anything else is in `refinements`:
 
 ```ts
 creator.refinements
@@ -226,6 +231,8 @@ interface Block {
   figure?: Figure         // { images, caption }
   inlines?: Inline[]
   anchors?: string[]      // ids that resolve to this block
+  epubType?: string       // such as 'footnote', see below
+  attrs?: { class?: string; lang?: string; dir?: string; style?: string } // opt-in, see below
 }
 
 interface Inline {
@@ -235,6 +242,7 @@ interface Inline {
   src?: string; alt?: string // images
   emph?: boolean; strong?: boolean; code?: boolean // styling flags, combinable,
   sub?: boolean; sup?: boolean                     // set only when true
+  epubType?: string       // of a link, such as 'noteref'
 }
 ```
 
@@ -276,8 +284,9 @@ text) is CSS-layer and unmodeled; `book.pageProgression` is modeled.
 (`block.epubType === 'footnote'` for aside footnotes) and links carry their
 own (`inline.epubType === 'noteref'`) — enough to build popup footnotes:
 on a `noteref` link, look up its target with `resolveAnchor(link.href)`, check
-that the result has an `id`, and
-render that block inline.
+that the result has an `id`, and render that block inline. A note of several
+paragraphs is several blocks: go on with those after it that have the same `epubType`
+and no `anchors`, since an anchor starts the next note.
 
 **Reading direction**: `book.pageProgression` is `'rtl'` for right-to-left
 books (manga, Arabic, Hebrew), `'ltr'` when declared, `'default'` otherwise.
@@ -329,8 +338,8 @@ book.chunks()                                  // one chunk per block with text
 book.chunks({ mode: 'size', maxChars: 2000 })  // whole blocks, up to 2,000 characters
 ```
 
-A chunk has the same shape as a chapter: `id`, `index`, `text`, `href`, `start`,
-`end`, and the `anchors` (element ids) inside it. Get its content back with
+Like a chapter, a chunk has `index`, `text`, `href`, `start`, and `end`; it also has an
+`id` and the `anchors` (element ids) inside it. Get its content back with
 `book.blocksInRange(chunk.start, chunk.end)`.
 
 `maxChars` is a true limit in either mode, counted in characters
@@ -400,7 +409,7 @@ splits the book well, the list is used as it is. `book.toc` never changes, and
 Titles resolve TOC label → first heading → cleaned filename, overridable via
 `titleSource`, with `titleFallback` as the last resort.
 
-## Writing EPUBs (experimental until 1.0)
+## Writing EPUBs
 
 The writer is a separate subpath, so parser-only consumers do not load it:
 
@@ -439,7 +448,7 @@ set it; `new Date().toISOString()` will do. `metadata.language` is `'und'`,
 undetermined, unless you set it, and readers choose fonts, hyphenation, and voices by it.
 
 Chapter content accepts canonical `Block[]`, an XHTML document or fragment via
-`{ xhtml }`, or blank-line-separated plain text via `{ text }`. XHTML is written as
+`{ xhtml }` or `{ bytes }`, or blank-line-separated plain text via `{ text }`. XHTML is written as
 it is, a fragment inside a page made from the chapter's fields; a fragment that is
 not well-formed is rebuilt from its blocks, with a warning. On a complete document
 those fields have no effect, and a warning names those that differ from it. Hrefs in
@@ -515,10 +524,10 @@ contents page is part of the reading order, the generated one is renamed.
 
 Such a spec has its own `toc`, taken from the book, which decides the contents list:
 
-- To rename a chapter there, change the `label` of its entry. `chapter.title` only
-  names the chapter in warnings, since the page has its own title and headings.
+- To rename a chapter, change its `title` and the `label` of its entry. The list shows
+  the label; `writeEpub` warns when the two differ. The heading on the page is content.
 - To add a chapter, also add an entry. `writeEpub` warns when one is missing.
-- To change the order, move the entries too.
+- To change the order, move the entries too: nothing warns about their order.
 - To have the list made from the chapters instead, `delete spec.toc`, and give the
   chapters to list their `title` and `excludeFromToc: false`.
 
@@ -531,11 +540,15 @@ chapters around.
 The source's unique identifier stays first in `metadata.identifiers`. Replacing
 it gives the book a new identity and breaks embedded fonts obfuscated with it.
 
+To change the language, set `spec.metadata.language`, and the `language` of each chapter,
+which `bookToSpec` takes from the page. A kept page keeps its own, so pages have to be
+rebuilt (below) for that.
+
 EPUB2 books keep their guide, as `landmarks`, and page list. A resource whose
 `href` is an external URL and has no `bytes` is listed in the manifest as remote.
 
 A spine item that is not a document (a picture, SVG, or other type) is kept as
-`{ xhtmlBytes }` with its `mediaType`.
+`{ bytes }` with its `mediaType`.
 
 The option `documents` says what happens to the pages. With `'repair'`, the default,
 every sound document is kept byte for byte, so the book looks the
@@ -547,7 +560,7 @@ With `includeResources: false`, documents are rebuilt where blocks can hold them
 without links to stylesheets and scripts left out on purpose. Images stay in the
 blocks, for you to supply or remove; `writeEpub` warns about each that is missing.
 
-A kept chapter has `content: { xhtmlBytes }`, and that page decides everything
+A kept chapter has `content: { bytes }`, and that page decides everything
 about itself: `language`, `documentTitle`, `cssHrefs`, `inlineStyles`, and the
 other document fields describe it, and changing them has no effect but a warning. To edit a book's text as blocks, or
 to turn an EPUB2 book into EPUB3 (older pages use a doctype and entities EPUB3
@@ -573,8 +586,11 @@ they are as well; validate the result.
 the PRIMARY entry of its refined array (`titles[]`, `descriptions[]`, …,
 `collections[]`); the rest of the refined entries (subtitles, extra
 descriptions) survive. So the override above just works even though
-`bookToSpec` filled `titles[]`. To clear a field entirely, clear both
-layers.
+`bookToSpec` filled `titles[]`. The other way round, a change to entry 0 of a list has no
+effect while the simple field says something else. To clear a field entirely, clear both
+layers. An `identifier` of your own takes the place of the first of `identifiers`, unless
+it is one of them. `series` is also written as calibre does it, unless
+`alsoCalibre` is false; in EPUB2 there is no other way.
 
 **Cover replacement**: `spec.cover = { bytes, mediaType }` on a spec from
 `bookToSpec` replaces the old picture in its place, so the cover page inside the
@@ -589,7 +605,7 @@ For a complete file-based example, see
 epubcheck; the manual reader procedure is in
 `docs/write-release-checklist.md`.
 
-## Text ingestion (experimental until 1.0)
+## Text ingestion
 
 Plain-text ingestion is its own subpath: `.txt` webnovel rips in,
 shelf-ready EPUBs (or parsed `Book`s) out. `textToSpec` is the primary

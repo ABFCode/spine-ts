@@ -1,5 +1,5 @@
 // Block→text extraction and chunk generation.
-import { atLeastOne, oneOf } from './errors'
+import { atLeastOne, invalidInput, oneOf } from './errors'
 import { globalId, trimTrailing, collapseSpacesAroundNewlines } from './util'
 import type {
   Block,
@@ -58,6 +58,11 @@ export function* blockInlines(blocks: readonly Block[]): Generator<Inline, void,
 
 /** Fill unset text-option fields with the defaults. */
 export function resolveTextOptions(options: TextOptions = {}): ResolvedTextOptions {
+  if (typeof options !== 'object' || options === null) invalidInput('the text options must be an object')
+  for (const [name, preset] of Object.entries(DEFAULT_TEXT_OPTIONS)) {
+    const value: unknown = options[name as keyof TextOptions]
+    if (value !== undefined && typeof value !== typeof preset) invalidInput(`${name} must be a ${typeof preset}`)
+  }
   const set = Object.entries(options).filter(([, value]) => value !== undefined)
   return { ...DEFAULT_TEXT_OPTIONS, ...Object.fromEntries(set) }
 }

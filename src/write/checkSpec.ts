@@ -126,8 +126,8 @@ function chapters(value: unknown, at: string, depth = 1): void {
     const isContent =
       Array.isArray(content)
         ? blocks(content, `${here}.content`)
-        : isObject(content) && (typeof content.text === 'string' || typeof content.xhtml === 'string' || isBytes(content.xhtmlBytes))
-    if (!isContent) fail(`${here}.content`, 'blocks, { text }, { xhtml }, or { xhtmlBytes }')
+        : isObject(content) && (typeof content.text === 'string' || typeof content.xhtml === 'string' || isBytes(content.bytes))
+    if (!isContent) fail(`${here}.content`, 'blocks, { text }, { xhtml }, or { bytes }')
     for (const name of ['cssHrefs', 'manifestProperties', 'spineProperties']) texts(chapter[name], `${here}.${name}`)
     for (const name of ['headLinks', 'headMetadata', 'inlineStyles']) {
       list(chapter[name], `${here}.${name}`).forEach((item, k) => {

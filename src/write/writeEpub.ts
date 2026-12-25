@@ -116,8 +116,8 @@ function chapterBytes(
   viewport?: { width: number; height: number },
   target: EpubTarget = 'epub3',
 ): Uint8Array {
-  if (!Array.isArray(chapter.content) && 'xhtmlBytes' in chapter.content) {
-    return chapter.content.xhtmlBytes
+  if (!Array.isArray(chapter.content) && 'bytes' in chapter.content) {
+    return chapter.content.bytes
   }
   return strToU8(chapterXhtml(chapter, bookTitle, language, pretty, viewport, target))
 }
@@ -136,13 +136,13 @@ interface References {
 function references(chapter: ResolvedChapter): References {
   const blocks = chapterBlocks(chapter)
   if (blocks === null) {
-    const content = chapter.content as { xhtml: string } | { xhtmlBytes: Uint8Array }
+    const content = chapter.content as { xhtml: string } | { bytes: Uint8Array }
     if (chapter.mediaType !== XHTML_TYPE) return { mediaHrefs: [], linkHrefs: [] }
-    const source = 'xhtml' in content ? content.xhtml : decodeText(content.xhtmlBytes)
+    const source = 'xhtml' in content ? content.xhtml : decodeText(content.bytes)
     const found = extractDocumentMetadata(source, chapter.href)
     // a page without a doctype fits either version
     const hasDoctype = /<!doctype/i.test(source.slice(0, 4096))
-    const page = 'xhtmlBytes' in content || /<html[\s>]/i.test(source) ? found : undefined
+    const page = 'bytes' in content || /<html[\s>]/i.test(source) ? found : undefined
     return { ...found, legacyXhtml: hasDoctype ? found.legacyXhtml : undefined, hasNav: /<nav[\s>]/i.test(source), page }
   }
   const mediaHrefs: string[] = []
@@ -205,6 +205,9 @@ export function writeEpub(input: EpubSpec, options: WriteOptions = {}): Uint8Arr
   for (const ch of options.onWarning ? spec.chapters : []) {
     const { mediaHrefs, linkHrefs, legacyXhtml, hasNav, unmodeledFeatures, page } = references(ch)
     const idle = page ? idleFields(ch.source, page, (path) => linkable.has(path)) : []
+    if (page && spec.viewport && !page.viewport && spec.target !== 'epub2') {
+      spec.warn('viewport', `"${ch.title}" has no viewport, which every page of a fixed layout needs`, ch.href)
+    }
     if (idle.length > 0) {
       spec.warn('content', `${idle.join(', ')} of "${ch.title}" ${idle.length > 1 ? 'have' : 'has'} no effect: the page is written as it is, and says otherwise. Edit the page, or give the chapter blocks`, ch.href)
     }

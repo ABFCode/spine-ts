@@ -62,8 +62,7 @@ book.blocks(0)                // structured blocks for spine item 0
 
 ### Writing and normalizing EPUBs
 
-The experimental writer lives at a separate subpath, keeping parser-only
-bundles unchanged:
+The writer lives at a separate subpath, keeping parser-only bundles small:
 
 ```ts
 import { parse } from '@abfcode/spine'
@@ -84,8 +83,7 @@ const edited = writeEpub(spec)
 
 Output is deterministic by default. EPUB3+NCX, nav-only EPUB3, and EPUB2 are
 supported; the generated conformance matrix passes epubcheck with warnings
-treated as failures. The writer API remains experimental until 1.0. See
-[the API reference](docs/API.md#writing-epubs-experimental-until-10).
+treated as failures. See [the API reference](docs/API.md#writing-epubs).
 
 ### Text ingestion (.txt → EPUB)
 
@@ -107,7 +105,7 @@ list first with `findChapters`, let people fix it, and pass it back. Handles leg
 (`gb18030`, `shift-jis`, ...), multi-file rips, Gutenberg boilerplate, and
 poetry; output passes epubcheck warning-free. It is not a Markdown converter:
 beyond headings, Markdown stays in the text as typed. Full options in
-[the API reference](docs/API.md#text-ingestion-experimental-until-10).
+[the API reference](docs/API.md#text-ingestion).
 
 ### Chapters (RAG / TTS / export)
 

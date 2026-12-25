@@ -204,7 +204,7 @@ export function parseOpf(
           break
         case 'identifier':
           if (text) {
-            const ident: Identifier = { id, scheme: attr(el, 'scheme'), value: text, type: '' }
+            const ident: Identifier = { id, value: text, scheme: attr(el, 'scheme') }
             meta.identifiers.push(ident)
             if (id) identifierTargets.set(id, ident)
           }
@@ -320,9 +320,11 @@ export function parseOpf(
         rawHref: attr(el, 'href').trim(),
         mediaType: attr(el, 'media-type'),
         properties: splitProps(attr(el, 'properties')),
-        fallbackId: attr(el, 'fallback').trim() || undefined,
-        mediaOverlayId: attr(el, 'media-overlay').trim() || undefined,
       }
+      const fallbackId = attr(el, 'fallback').trim()
+      if (fallbackId) item.fallbackId = fallbackId
+      const mediaOverlayId = attr(el, 'media-overlay').trim()
+      if (mediaOverlayId) item.mediaOverlayId = mediaOverlayId
       const about = refinements.get(item.id)
       if (about) item.refinements = about
       if (item.id) manifest.set(item.id, item)
@@ -386,7 +388,7 @@ function applyRefinements(
     }
     const last = (property: string) => props.filter((p) => p.property === property).at(-1)?.value
     const ident = identifierTargets.get(id)
-    if (ident) ident.type = last('identifier-type') ?? ident.type
+    if (ident) ident.scheme = last('identifier-type') ?? ident.scheme
     const col = collectionTargets.get(id)
     if (col) {
       col.type = last('collection-type') ?? col.type

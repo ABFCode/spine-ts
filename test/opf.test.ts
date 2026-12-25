@@ -53,7 +53,7 @@ describe('parseOpf (EPUB3)', () => {
     expect(creator.fileAs).toBe('Author, Jane')
     expect(creator.role).toBe('aut')
     expect(creator.displaySeq).toBe(1)
-    expect(data.metadata.identifiers[0].type).toBe('15')
+    expect(data.metadata.identifiers[0].scheme).toBe('15')
   })
 
   it('resolves series from belongs-to-collection', () => {

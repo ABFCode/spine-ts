@@ -28,7 +28,7 @@ export interface HeadingRule {
    *  upper-bound guard for weak patterns. A pattern that fires hundreds of
    *  times isn't a chapter convention: ALL-CAPS lines that abundant are
    *  dialogue/character-names/poetry, bare numbers that abundant are page
-   *  numbers. Calibrated against the txt-vs-epub oracle (§5). */
+   *  numbers. */
   maxMatches?: number
 }
 
