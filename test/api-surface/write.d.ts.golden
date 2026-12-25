@@ -1,14 +1,14 @@
-import { ChapterContent, ChapterSpec, ContainerEntrySpec, CoverSpec, DocumentLinkSpec, DocumentMetaSpec, DublinCoreElement, EpubSpec, InlineStyleSpec, ResourceSpec, TocEntrySpec, WriteCollection, WriteIdentifier, WriteLink, WriteMetaValue, WriteMetadata, WriteOptions, WritePerson, WriteTitle } from './model.js';
-import { Block, Book, Warning, WarningCode } from './book.js';
+import { ChapterContent, ChapterSpec, ContainerEntrySpec, CoverSpec, DocumentLinkSpec, DocumentMetaSpec, DublinCoreElement, EpubSpec, EpubTarget, InlineStyleSpec, ResourceSpec, TocEntrySpec, WriteCollection, WriteIdentifier, WriteLink, WriteMetaValue, WriteMetadata, WriteOptions, WritePerson, WriteTitle } from './model.js';
+import { Block, Book, Refinement, Warning, WarningCode } from './book.js';
 
-export declare function writeEpub(input: EpubSpec): Uint8Array<ArrayBuffer>;
+export declare function writeEpub(input: EpubSpec, options?: WriteOptions): Uint8Array<ArrayBuffer>;
 interface XhtmlWriterOptions {
+
     title?: string;
     language?: string;
     dir?: 'ltr' | 'rtl' | 'auto';
 
     epubPrefix?: string;
-    documentTitle?: string;
     htmlAttributes?: Record<string, string>;
     headAttributes?: Record<string, string>;
     bodyAttributes?: Record<string, string>;
@@ -28,9 +28,7 @@ interface XhtmlWriterOptions {
     viewport?: {
         width: number;
         height: number;
-    };
-
-    viewportContent?: string;
+    } | string;
 
     inlineStyles?: InlineStyleSpec[];
 }
@@ -44,7 +42,7 @@ interface BookToSpecOptions {
 
     includeResources?: boolean;
 
-    preserveDocumentXhtml?: boolean;
+    documents?: 'repair' | 'rebuild' | 'keep';
 
     onWarning?: (warning: Warning) => void;
 }
@@ -94,5 +92,4 @@ interface DocumentMetadata {
     linkHrefs: string[];
 }
 export declare function extractDocumentMetadata(source: string, baseHref?: string): DocumentMetadata;
-export declare function extractStylesheetHrefs(source: string, baseHref?: string): string[];
-export type { BookToSpecOptions, ChapterContent, ChapterSpec, ContainerEntrySpec, CoverSpec, DocumentLinkSpec, DocumentMetaSpec, DocumentMetadata, DublinCoreElement, EpubSpec, InlineStyleSpec, ResourceSpec, TocEntrySpec, Warning, WarningCode, WriteCollection, WriteIdentifier, WriteLink, WriteMetaValue, WriteMetadata, WriteOptions, WritePerson, WriteTitle, XhtmlWriterOptions };
+export type { BookToSpecOptions, ChapterContent, ChapterSpec, ContainerEntrySpec, CoverSpec, DocumentLinkSpec, DocumentMetaSpec, DocumentMetadata, DublinCoreElement, EpubSpec, EpubTarget, InlineStyleSpec, Refinement, ResourceSpec, TocEntrySpec, Warning, WarningCode, WriteCollection, WriteIdentifier, WriteLink, WriteMetaValue, WriteMetadata, WriteOptions, WritePerson, WriteTitle, XhtmlWriterOptions };

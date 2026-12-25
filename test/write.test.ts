@@ -63,8 +63,8 @@ describe('writeEpub end-to-end', () => {
     expect(book.metadata.authors).toEqual(['Ann Author'])
     expect(book.metadata.creators[0].fileAs).toBe('Author, Ann')
     expect(book.metadata.creators[0].role).toBe('aut')
-    expect(book.metadata.series).toBe('The Series')
-    expect(book.metadata.seriesIndex).toBe('2')
+    expect(book.metadata.series?.name).toBe('The Series')
+    expect(book.metadata.series?.index).toBe('2')
     expect(book.pageProgression).toBe('rtl')
     expect(book.metadata.properties['rendition:layout']).toEqual(['reflowable'])
     expect(book.metadata.properties['schema:accessibilityFeature']).toEqual([
@@ -108,7 +108,7 @@ describe('writeEpub end-to-end', () => {
   it('emits NCX alongside nav by default and its TOC matches', () => {
     const ncx = book.openResource('toc.ncx')
     expect(ncx).toBeDefined()
-    const navOnly = parse(writeEpub({ ...baseSpec(), options: { target: 'epub3' } }))
+    const navOnly = parse(writeEpub({ ...baseSpec(), target: 'epub3' }))
     expect(navOnly.openResource('toc.ncx')).toBeUndefined()
     expect(flattenToc(navOnly.toc).map((t) => t.label)).toEqual(
       flattenToc(book.toc).map((t) => t.label),
@@ -155,7 +155,7 @@ describe('compatibility and metadata fidelity', () => {
             ],
           },
         ],
-        options: { target: 'epub2' },
+        target: 'epub2',
       }),
     )
 
@@ -191,7 +191,7 @@ describe('compatibility and metadata fidelity', () => {
               role: 'aut',
               language: 'en',
               displaySeq: 1,
-              properties: { 'alternate-script': 'kana' },
+              refinements: [{ property: 'alternate-script', value: 'kana', language: 'ja' }, { property: 'alternate-script', value: 'hangul', language: 'ko' }],
             },
           ],
           publishers: [
@@ -209,20 +209,13 @@ describe('compatibility and metadata fidelity', () => {
             { name: 'A Series', type: 'series', position: '2' },
             { name: 'A Set', type: 'set' },
           ],
+          accessibility: { feature: ['structuralNavigation'], mode: 'textual', hazard: ['none'], summary: 'Accessible text.' },
         },
         chapters: [{ title: 'Only', content: [] }],
-        options: {
-          accessibility: {
-            feature: ['structuralNavigation'],
-            mode: 'textual',
-            hazard: ['none'],
-            summary: 'Accessible text.',
-          },
-        },
       }),
     )
 
-    expect(written.metadata.titles.map((v) => [v.value, v.scheme, v.displaySeq])).toEqual([
+    expect(written.metadata.titles.map((v) => [v.value, v.type, v.displaySeq])).toEqual([
       ['Metadata', 'main', 1],
       ['The Subtitle', 'subtitle', 2],
     ])
@@ -233,12 +226,12 @@ describe('compatibility and metadata fidelity', () => {
       language: 'en',
       displaySeq: 1,
     })
-    expect(written.metadata.creators[0].refinements['alternate-script']).toBe('kana')
+    expect(written.metadata.creators[0].refinements).toEqual([{ property: 'alternate-script', value: 'kana', language: 'ja' }, { property: 'alternate-script', value: 'hangul', language: 'ko' }])
     expect(written.metadata.publishers.map((v) => [v.value, v.language])).toEqual([
       ['First House', 'en'],
       ['Second House', 'fr'],
     ])
-    expect(written.metadata.dates.map((v) => [v.value, v.scheme])).toEqual([
+    expect(written.metadata.dates.map((v) => [v.value, v.type])).toEqual([
       ['2020-01-01', 'publication'],
       ['2021-01-01', 'reprint'],
     ])
@@ -322,8 +315,7 @@ describe('writeEpub validation', () => {
           ],
         },
       ],
-      options: { onWarning: (w) => warnings.push(`${w.code}:${w.message}`) },
-    })
+    }, { onWarning: (w) => warnings.push(`${w.code}:${w.message}`) })
     expect(warnings.some((w) => w.startsWith('resource:') && w.includes('images/nope.png'))).toBe(true)
   })
 })
@@ -357,23 +349,15 @@ describe('bookToSpec normalizer (whole corpus)', async () => {
       expect(rebuilt.metadata.title).toBe(original.metadata.title)
       expect(rebuilt.metadata.authors).toEqual(original.metadata.authors)
       expect(rebuilt.metadata.language).toBe(original.metadata.language)
-      // Documented normalization: the writer always encodes file-as/role/
-      // title-type/date-type/display-seq as EPUB3 refine metas, so books that
-      // carried them as EPUB2 opf: attributes gain refinements entries on
-      // rebuild. The facts themselves are compared via the first-class fields
-      // below; only refinements BEYOND the promoted set must round-trip.
-      const PROMOTED = ['file-as', 'role', 'title-type', 'date-type', 'display-seq']
       const values = (items: typeof original.metadata.titles) =>
         items.map((item) => ({
           value: item.value,
           language: item.language,
-          scheme: item.scheme,
+          type: item.type,
           fileAs: item.fileAs,
           role: item.role,
           displaySeq: item.displaySeq,
-          refinements: Object.fromEntries(
-            Object.entries(item.refinements).filter(([k]) => !PROMOTED.includes(k)),
-          ),
+          refinements: item.refinements,
         }))
       expect(values(rebuilt.metadata.titles)).toEqual(values(original.metadata.titles))
       expect(values(rebuilt.metadata.creators)).toEqual(values(original.metadata.creators))
@@ -381,11 +365,11 @@ describe('bookToSpec normalizer (whole corpus)', async () => {
       expect(values(rebuilt.metadata.publishers)).toEqual(values(original.metadata.publishers))
       expect(values(rebuilt.metadata.dates)).toEqual(values(original.metadata.dates))
       expect(values(rebuilt.metadata.subjects)).toEqual(values(original.metadata.subjects))
-      expect(values(rebuilt.metadata.rights)).toEqual(values(original.metadata.rights))
+      expect(values(rebuilt.metadata.rightsEntries)).toEqual(values(original.metadata.rightsEntries))
       expect(values(rebuilt.metadata.descriptions)).toEqual(values(original.metadata.descriptions))
       expect(
-        rebuilt.metadata.identifiers.map((item) => [item.value, item.type || item.scheme]),
-      ).toEqual(original.metadata.identifiers.map((item) => [item.value, item.type || item.scheme]))
+        rebuilt.metadata.identifiers.map((item) => [item.value, item.scheme]),
+      ).toEqual(original.metadata.identifiers.map((item) => [item.value, item.scheme]))
       expect(
         rebuilt.metadata.collections.map((item) => [item.name, item.type, item.position]),
       ).toEqual(original.metadata.collections.map((item) => [item.name, item.type, item.position]))
@@ -480,9 +464,9 @@ describe('bookToSpec document fidelity', () => {
 
   it('optionally passes complete source documents through without losing unmodeled markup', () => {
     const original = parse(source)
-    const spec = bookToSpec(original, { preserveDocumentXhtml: true })
+    const spec = bookToSpec(original, { documents: 'keep' })
     expect(spec.chapters[0].content).toEqual({
-      xhtmlBytes: original.openResource('text/chapter.xhtml'),
+      bytes: original.openResource('text/chapter.xhtml'),
     })
     const rewritten = parse(writeEpub(spec))
     expect(rewritten.openTextResource('text/chapter.xhtml')).toBe(fullDocument)
@@ -544,11 +528,12 @@ describe('metadata dual-layer merge', () => {
             { name: 'Stale Series', type: 'series', position: '1' },
             { name: 'A Set', type: 'set' },
           ],
+          accessibility: { feature: ['structuralNavigation'], mode: 'textual', hazard: ['none'], summary: 'Accessible text.' },
         }),
       ),
     )
-    expect(book.metadata.series).toBe('Real Series')
-    expect(book.metadata.seriesIndex).toBe('2')
+    expect(book.metadata.series?.name).toBe('Real Series')
+    expect(book.metadata.series?.index).toBe('2')
     expect(book.metadata.collections.map((c) => c.name)).toContain('A Set')
     expect(book.metadata.collections.map((c) => c.name)).not.toContain('Stale Series')
   })
@@ -578,8 +563,7 @@ describe('cover replaces colliding resource', () => {
       chapters: [{ title: 'C1', content: { text: 'body' } }],
       resources: [{ href: 'images/cover.png', bytes: new Uint8Array([1, 2, 3]), mediaType: 'image/png' }],
       cover: { bytes: PNG, mediaType: 'image/png' },
-      options: { onWarning: (w) => warnings.push(`${w.code}:${w.message}`) },
-    })
+    }, { onWarning: (w) => warnings.push(`${w.code}:${w.message}`) })
     const book = parse(bytes)
     expect(book.cover()?.bytes.length).toBe(PNG.length)
     expect(warnings.some((w) => w.startsWith('resource:cover replaces resource'))).toBe(true)
@@ -697,20 +681,19 @@ describe('dual-layer merge — review regressions', () => {
       series: { name: 'New Name' },
       collections: [{ name: 'Old Name', type: 'series', position: '3' }],
     })
-    expect(book.metadata.series).toBe('New Name')
-    expect(book.metadata.seriesIndex).toBe('3')
+    expect(book.metadata.series?.name).toBe('New Name')
+    expect(book.metadata.series?.index).toBe('3')
   })
 
-  it('series does not inject a belongs-to-collection next to unrelated collections', () => {
+  it('series gets a collection of its own next to unrelated ones', () => {
     const book = wrap({
       title: 'T',
       series: { name: 'Calibre Only', index: '2' },
       collections: [{ name: 'A Set', type: 'set' }],
     })
-    // series is expressed via the calibre metas; collections keep only 'A Set'
-    expect(book.metadata.collections.map((c) => c.name)).toEqual(['A Set'])
-    expect(book.metadata.series).toBe('Calibre Only')
-    expect(book.metadata.seriesIndex).toBe('2')
+    expect(book.metadata.collections.map((c) => c.name)).toEqual(['A Set', 'Calibre Only'])
+    expect(book.metadata.series?.name).toBe('Calibre Only')
+    expect(book.metadata.series?.index).toBe('2')
   })
 
   it('cover replacement refuses a NON-image resource at the cover path', () => {

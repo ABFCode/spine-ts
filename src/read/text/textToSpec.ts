@@ -1,9 +1,9 @@
 // Orchestration: TextInput → EpubSpec. Chapter cutting is delegated to the
 // splitting engine (split.ts + rules.ts, docs/PLAN §3); this file owns mode
 // dispatch, title derivation, and assembling the writer spec.
-import { SpineError } from '../../errors'
+import { atLeastOne, invalidInput, oneOf, renamed, SpineError } from '../../errors'
 import type { Warning, Block } from '../../types'
-import type { ChapterContent, ChapterSpec, EpubSpec, WriteMetadata, WriteOptions } from '../../write/model'
+import type { ChapterContent, ChapterSpec, EpubSpec, WriteMetadata } from '../../write/model'
 import { normalizeInput, type NormalizedPart, type TextInput, type Warn } from './input'
 import { cutAtHeadings, findHeadings, splitByBlankRuns, type Heading, type Segment } from './split'
 import { refineHeadings } from './refine'
@@ -22,34 +22,30 @@ export type ChapterMode =
   | readonly ChapterChoice[]
 
 export interface TextIngestOptions {
-  /** Merged into the resulting EpubSpec.metadata; title defaults to a
-   *  derived value (sole part name, else 'Untitled', with a warning). */
+  /** Metadata of the book. Without a `title`, one is taken from the text or the
+   *  file name, else it is 'Untitled'. Set `language`: it is not guessed. */
   metadata?: Partial<WriteMetadata>
   /** How to cut chapters. Default: 'heuristic'. A list from `findChapters`,
    *  edited or not, cuts exactly there. */
   chapters?: ChapterMode
-  /** For 'blank-runs'. Default 4. */
+  /** Blank lines that make a break, for 'blank-runs' only. Default 4. */
   blankRunSize?: number
   /** Extra heading rules. They run before the built-ins in 'heuristic' mode
    *  (see BUILTIN_RULES) and before markdown headings, the only other rule, in
-   *  'headings' mode. */
+   *  'headings' mode. The other modes do not use them. */
   rules?: HeadingRule[]
   /** Strip Project Gutenberg / common boilerplate. Default false. */
   stripBoilerplate?: boolean
   /** Within a paragraph, single newlines become spaces (default) or stay. */
   lineBreaks?: 'space' | 'preserve'
-  /** Decode label for Uint8Array input (see input.ts). */
+  /** Encoding of input given as bytes, such as `gb18030` or `windows-1251`.
+   *  Default UTF-8; a byte-order mark in the file wins. Text input ignores it. */
   encoding?: string
-  /** Caller-supplied byte decoder (see input.ts). */
+  /** Decodes the bytes instead, where the platform does not know the encoding. */
   decode?: (bytes: Uint8Array, encoding?: string) => string
-  /** Observe every ingestion decision (chapter cut, fallback, defaulting).
-   *  Writer warnings arrive here too unless write.onWarning overrides. */
+  /** Told of every decision: chapters cut, lines passed over, defaults. */
   onWarning?: (warning: Warning) => void
-  /** Forwarded to writeEpub. */
-  write?: WriteOptions
 }
-
-const KNOWN_MODES = new Set<string>(['heuristic', 'headings', 'blank-runs', 'per-part', 'none'])
 
 // instanceof fails for a RegExp from an iframe
 const isRegExp = (value: unknown): boolean => Object.prototype.toString.call(value) === '[object RegExp]'
@@ -60,15 +56,42 @@ const isChoices = (mode: ChapterMode): mode is readonly ChapterChoice[] => Array
 /** Validate the mode at the options boundary: unknown modes are caller
  *  errors, never a silent fallback. */
 function resolveMode(mode: ChapterMode | undefined): ChapterMode {
-  if (mode === undefined) return 'heuristic'
+  if (mode == null) return 'heuristic'
   if (typeof mode === 'string') {
-    if (!KNOWN_MODES.has(mode)) {
-      throw new SpineError('invalid_input', `unknown chapters mode '${mode}'`)
-    }
+    oneOf('chapters', mode, ['heuristic', 'headings', 'blank-runs', 'per-part', 'none'])
     return mode
   }
   if (isChoices(mode) || (typeof mode === 'object' && mode !== null && isRegExp(mode.match))) return mode
-  throw new SpineError('invalid_input', 'chapters mode must be a known string, { match: RegExp }, or a chapter list')
+  return invalidInput('chapters must be the name of a mode, { match: RegExp }, or a chapter list')
+}
+
+/** The options as the types promise them, for callers without types. */
+export function checkOptions(opts: TextIngestOptions): void {
+  if (typeof opts !== 'object' || opts === null) invalidInput('options must be an object')
+  renamed(opts, 'write', 'given to textToEpub directly: compressionLevel, prettyPrint')
+  const { metadata, blankRunSize, rules, stripBoilerplate, lineBreaks, encoding, decode, onWarning } = opts
+  if (metadata != null && typeof metadata !== 'object') invalidInput('metadata must be an object')
+  if (metadata?.title != null && typeof metadata.title !== 'string') invalidInput('metadata.title must be a string')
+  if (blankRunSize != null) atLeastOne('blankRunSize', blankRunSize)
+  if (lineBreaks != null) oneOf('lineBreaks', lineBreaks, ['space', 'preserve'])
+  if (stripBoilerplate != null && typeof stripBoilerplate !== 'boolean') invalidInput('stripBoilerplate must be true or false')
+  if (encoding != null && typeof encoding !== 'string') invalidInput('encoding must be a string')
+  if (decode != null && typeof decode !== 'function') invalidInput('decode must be a function')
+  if (onWarning != null && typeof onWarning !== 'function') invalidInput('onWarning must be a function')
+  if (rules == null) return
+  if (!Array.isArray(rules)) invalidInput('rules must be an array')
+  rules.forEach((rule, i) => {
+    if (typeof rule !== 'object' || rule === null || typeof rule.name !== 'string' || !isRegExp(rule.match)) {
+      invalidInput(`rules[${i}] needs a name and a match: RegExp`)
+    }
+    if (rule.title != null && typeof rule.title !== 'function') invalidInput(`rules[${i}].title must be a function`)
+    if (rule.level != null && typeof rule.level !== 'function' && !(Number.isInteger(rule.level) && rule.level >= 1 && rule.level <= 6)) {
+      invalidInput(`rules[${i}].level must be 1 to 6, or a function`)
+    }
+    for (const name of ['minMatches', 'maxMatches'] as const) {
+      if (rule[name] != null && !(typeof rule[name] === 'number' && rule[name] >= 0)) invalidInput(`rules[${i}].${name} must be a number from 0`)
+    }
+  })
 }
 
 /** 'dir/my_novel-01.txt' → 'my novel 01'. The name is a filename, not a URL:
@@ -155,15 +178,14 @@ function fallbackTitle(
   return partTitle || (soleParts ? bookTitle : `Part ${emitted + 1}`)
 }
 
+/** Turn text into the spec of a book, for `writeEpub`. */
 export function textToSpec(input: TextInput, opts: TextIngestOptions = {}): EpubSpec {
+  checkOptions(opts)
   const warn: Warn = (code, message, path = '') => {
     opts.onWarning?.({ code, message, path })
   }
   const mode = resolveMode(opts.chapters)
   const lineBreaks: LineBreaks = opts.lineBreaks ?? 'space'
-  if (lineBreaks !== 'space' && lineBreaks !== 'preserve') {
-    throw new SpineError('invalid_input', "lineBreaks must be 'space' or 'preserve'")
-  }
   const cleaned = readParts(input, opts, warn)
 
   // Split first so the book title can fall back to an authored heading.
@@ -244,13 +266,5 @@ export function textToSpec(input: TextInput, opts: TextIngestOptions = {}): Epub
     }
   }
 
-  // One warning sink: an explicit write.onWarning overrides; otherwise writer
-  // warnings surface through the ingestion channel.
-  const onWarning = opts.write?.onWarning ?? opts.onWarning
-
-  return {
-    metadata: { ...opts.metadata, title },
-    chapters,
-    options: { ...opts.write, ...(onWarning ? { onWarning } : {}) },
-  }
+  return { metadata: { ...opts.metadata, title }, chapters }
 }

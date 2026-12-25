@@ -1,10 +1,10 @@
 // Orchestration: EpubSpec -> Uint8Array (a valid EPUB3 archive).
 import { zipSync, strToU8, type Zippable, type ZipOptions } from 'fflate'
-import { blockInlines, blocksToXhtml, documentXhtml, textToParagraphBlocks } from './xhtmlWriter'
+import { blocksToXhtml, documentXhtml, textToParagraphBlocks } from './xhtmlWriter'
 import { buildOpf, OPF_PATH } from './opfWriter'
 import { buildTocEntries, buildNavDoc, buildNcx } from './navWriter'
-import { resolveSpec, XHTML_TYPE, type EpubSpec, type ResolvedChapter } from './model'
-import { extractDocumentMetadata } from './documentMetadata'
+import { canonicalJson, resolveSpec, XHTML_TYPE, type ChapterSpec, type EpubSpec, type EpubTarget, type ResolvedChapter, type WriteOptions } from './model'
+import { asUtf8, extractDocumentMetadata, type DocumentMetadata } from './documentMetadata'
 import { isWellFormed } from './wellFormed'
 import { decodeText } from '../container'
 import { attr, elementsByLocal, parseXmlLenient } from '../minidom'
@@ -12,6 +12,7 @@ import { decodeEntities } from '../entities'
 import { walkHtml } from '../tokenizer'
 import { parseXhtmlBlocks } from '../xhtml'
 import { isExternalHref, resolvePath } from '../util'
+import { blockInlines } from '../chunk'
 import type { Block } from '../types'
 
 const CONTAINER_XML = `<?xml version="1.0" encoding="UTF-8"?>
@@ -77,14 +78,13 @@ function chapterXhtml(
   language: string,
   pretty: boolean,
   viewport?: { width: number; height: number },
-  target: 'epub3' | 'epub3+ncx' | 'epub2' = 'epub3',
+  target: EpubTarget = 'epub3',
 ): string {
   const opts = {
-    title: chapter.title.trim() || bookTitle,
+    title: chapter.documentTitle ?? (chapter.title.trim() || bookTitle),
     language: chapter.language ?? language,
     dir: chapter.dir,
     epubPrefix: chapter.epubPrefix,
-    documentTitle: chapter.documentTitle,
     htmlAttributes: chapter.htmlAttributes,
     headAttributes: chapter.headAttributes,
     bodyAttributes: chapter.bodyAttributes,
@@ -93,8 +93,7 @@ function chapterXhtml(
     cssHrefs: chapter.cssHrefs,
     baseHref: chapter.href,
     prettyPrint: pretty,
-    viewport,
-    viewportContent: chapter.viewport,
+    viewport: chapter.viewport ?? viewport,
     inlineStyles: chapter.inlineStyles,
     target: target === 'epub2' ? ('epub2' as const) : ('epub3' as const),
   }
@@ -115,27 +114,36 @@ function chapterBytes(
   language: string,
   pretty: boolean,
   viewport?: { width: number; height: number },
-  target: 'epub3' | 'epub3+ncx' | 'epub2' = 'epub3',
+  target: EpubTarget = 'epub3',
 ): Uint8Array {
-  if (!Array.isArray(chapter.content) && 'xhtmlBytes' in chapter.content) {
-    return chapter.content.xhtmlBytes
+  if (!Array.isArray(chapter.content) && 'bytes' in chapter.content) {
+    return chapter.content.bytes
   }
   return strToU8(chapterXhtml(chapter, bookTitle, language, pretty, viewport, target))
 }
 
+interface References {
+  mediaHrefs: string[]
+  linkHrefs: string[]
+  legacyXhtml?: boolean
+  hasNav?: boolean
+  unmodeledFeatures?: string[]
+  /** A page that is written as it is. */
+  page?: DocumentMetadata
+}
+
 /** What a chapter shows and links to, as archive paths or URLs. */
-function references(
-  chapter: ResolvedChapter,
-): { mediaHrefs: string[]; linkHrefs: string[]; legacyXhtml?: boolean; hasNav?: boolean; unmodeledFeatures?: string[] } {
+function references(chapter: ResolvedChapter): References {
   const blocks = chapterBlocks(chapter)
   if (blocks === null) {
-    const content = chapter.content as { xhtml: string } | { xhtmlBytes: Uint8Array }
+    const content = chapter.content as { xhtml: string } | { bytes: Uint8Array }
     if (chapter.mediaType !== XHTML_TYPE) return { mediaHrefs: [], linkHrefs: [] }
-    const source = 'xhtml' in content ? content.xhtml : decodeText(content.xhtmlBytes)
+    const source = 'xhtml' in content ? content.xhtml : decodeText(content.bytes)
     const found = extractDocumentMetadata(source, chapter.href)
     // a page without a doctype fits either version
     const hasDoctype = /<!doctype/i.test(source.slice(0, 4096))
-    return { ...found, legacyXhtml: hasDoctype ? found.legacyXhtml : undefined, hasNav: /<nav[\s>]/i.test(source) }
+    const page = 'bytes' in content || /<html[\s>]/i.test(source) ? found : undefined
+    return { ...found, legacyXhtml: hasDoctype ? found.legacyXhtml : undefined, hasNav: /<nav[\s>]/i.test(source), page }
   }
   const mediaHrefs: string[] = []
   const linkHrefs: string[] = []
@@ -146,15 +154,46 @@ function references(
   return { mediaHrefs, linkHrefs }
 }
 
+/** The fields that say something else than the page itself, which wins. */
+function idleFields(chapter: ChapterSpec, page: DocumentMetadata, isInBook: (path: string) => boolean): string[] {
+  const idle: string[] = []
+  for (const name of ['language', 'dir', 'epubPrefix', 'documentTitle', 'viewport'] as const) {
+    if ((chapter[name] ?? '').trim() !== (page[name] ?? '').trim() && chapter[name] != null) idle.push(name)
+  }
+  for (const name of ['htmlAttributes', 'headAttributes', 'bodyAttributes', 'inlineStyles'] as const) {
+    if (chapter[name] != null && canonicalJson(chapter[name]) !== canonicalJson(page[name])) idle.push(name)
+  }
+  if (chapter.headMetadata != null && canonicalJson(chapter.headMetadata.map(asUtf8)) !== canonicalJson(page.headMetadata.map(asUtf8))) {
+    idle.push('headMetadata')
+  }
+  // one list of links; `bookToSpec` leaves out those to missing files
+  const { cssHrefs, headLinks } = chapter
+  if (cssHrefs != null || headLinks != null) {
+    const wanted = new Set([...(cssHrefs ?? []), ...(headLinks ?? []).map((link) => link.href)])
+    const there = new Set(page.headLinks.map((link) => link.href))
+    const added = [...wanted].filter((href) => !there.has(href))
+    const removed = [...there].filter((href) => !wanted.has(href) && (isExternalHref(href) || isInBook(href.split(/[?#]/u)[0])))
+    const isStyle = (href: string) => cssHrefs?.includes(href) || page.stylesheetHrefs.includes(href)
+    const known = new Set(page.headLinks.map(canonicalJson))
+    const altered = (headLinks ?? []).some((link) => there.has(link.href) && !known.has(canonicalJson(link)))
+    const styles = cssHrefs == null ? [] : [...added, ...removed].filter(isStyle)
+    if (styles.length > 0) idle.push('cssHrefs')
+    if (altered || styles.length < added.length + removed.length) idle.push('headLinks')
+  }
+  return idle
+}
+
 // Hrefs keep `#`, `?` and `:` escaped (see decodeHrefPath); zip entry names
 // hold the characters themselves.
 function entryName(href: string): string {
   return href.replace(/%(?:23|3a|3f)/gi, (escape) => decodeURIComponent(escape))
 }
 
-/** Build a complete EPUB archive from the spec. Throws SpineError('invalid_spec'|...) on bad input. */
-export function writeEpub(input: EpubSpec): Uint8Array<ArrayBuffer> {
-  const spec = resolveSpec(input)
+/** Build an EPUB from the spec: the same spec always gives the same bytes. Throws
+ *  a `SpineError` for a spec that cannot make a book; everything else worth
+ *  knowing goes to `options.onWarning`. */
+export function writeEpub(input: EpubSpec, options: WriteOptions = {}): Uint8Array<ArrayBuffer> {
+  const spec = resolveSpec(input, options)
 
   const toc = buildTocEntries(spec)
 
@@ -166,8 +205,15 @@ export function writeEpub(input: EpubSpec): Uint8Array<ArrayBuffer> {
   // reading every document again is only worth it when someone listens
   const misfits: string[] = []
   let wasEpub3 = input.navHref != null
-  for (const ch of input.options?.onWarning ? spec.chapters : []) {
-    const { mediaHrefs, linkHrefs, legacyXhtml, hasNav, unmodeledFeatures } = references(ch)
+  for (const ch of options.onWarning ? spec.chapters : []) {
+    const { mediaHrefs, linkHrefs, legacyXhtml, hasNav, unmodeledFeatures, page } = references(ch)
+    const idle = page ? idleFields(ch.source, page, (path) => linkable.has(path)) : []
+    if (page && spec.viewport && !page.viewport && spec.target !== 'epub2') {
+      spec.warn('viewport', `"${ch.title}" has no viewport, which every page of a fixed layout needs`, ch.href)
+    }
+    if (idle.length > 0) {
+      spec.warn('content', `${idle.join(', ')} of "${ch.title}" ${idle.length > 1 ? 'have' : 'has'} no effect: the page is written as it is, and says otherwise. Edit the page, or give the chapter blocks`, ch.href)
+    }
     wasEpub3 ||= hasNav === true
     if (spec.target === 'epub2' ? legacyXhtml === false : legacyXhtml) misfits.push(ch.href)
     if (!Array.isArray(ch.content) && 'xhtml' in ch.content && !/<html[\s>]/i.test(ch.content.xhtml) && fragment(ch.content.xhtml, spec.target) === undefined) {
@@ -185,7 +231,7 @@ export function writeEpub(input: EpubSpec): Uint8Array<ArrayBuffer> {
   // many EPUB2 books have HTML5 pages; those with a nav document were EPUB3
   if (misfits.length > 0 && (spec.target !== 'epub2' || wasEpub3)) {
     const [is, needs] = spec.target === 'epub2' ? ['HTML5', 'EPUB2 needs XHTML 1.1'] : ['XHTML 1', 'EPUB3 needs HTML5']
-    spec.warn('content', `${misfits.length} page(s) are ${is} and stay as they are, but ${needs}: keep the target of the source, or rebuild them (preserveDocumentXhtml: false)`, misfits[0])
+    spec.warn('content', `${misfits.length} page(s) are ${is} and stay as they are, but ${needs}: keep the target of the source, or rebuild them (documents: 'rebuild')`, misfits[0])
   }
   if (spec.encryptionXml) {
     const { root } = parseXmlLenient(decodeText(spec.encryptionXml))
@@ -196,7 +242,7 @@ export function writeEpub(input: EpubSpec): Uint8Array<ArrayBuffer> {
   }
 
   const level = spec.compressionLevel as ZipOptions['level']
-  const mtime = FIXED_MTIME // fixed even for non-deterministic builds: content, not clock, defines an epub
+  const mtime = FIXED_MTIME // content, not clock, defines an epub
   const entry = (bytes: Uint8Array): [Uint8Array, ZipOptions] => [bytes, { level, mtime }]
 
   const files: Zippable = {

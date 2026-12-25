@@ -3,6 +3,7 @@
 // primary artifact; textToEpub/textToBook are derivations through the writer
 // round-trip so the displayed Book and the written file can never disagree.
 import { parse, type Book } from '../../book'
+import type { WriteOptions } from '../../write/model'
 import { writeEpub } from '../../write/writeEpub'
 import { textToSpec, type TextIngestOptions } from './textToSpec'
 import type { TextInput } from './input'
@@ -13,21 +14,18 @@ export type { ChapterChoice, FoundChapter } from './chapters'
 export type { TextIngestOptions, ChapterMode } from './textToSpec'
 export { BUILTIN_RULES, MD_HEADING_RULE } from './rules'
 export type { HeadingRule } from './rules'
-export type { Segment } from './split'
 export type { TextInput, TextPart } from './input'
 // TextIngestOptions.onWarning is typed with these — name them from this subpath
 export type { Warning, WarningCode } from '../../types'
 
-/** Ingest text and write it straight to EPUB bytes. */
-export function textToEpub(input: TextInput, opts?: TextIngestOptions): Uint8Array<ArrayBuffer> {
-  return writeEpub(textToSpec(input, opts))
+/** Turn text into the bytes of an EPUB. Also takes the options of `writeEpub`;
+ *  for a cover, or another EPUB version, use `textToSpec` and `writeEpub`. */
+export function textToEpub(input: TextInput, opts?: TextIngestOptions & WriteOptions): Uint8Array<ArrayBuffer> {
+  return writeEpub(textToSpec(input, opts), opts)
 }
 
-/** Ingest text into a parsed Book (via the writeEpub → parse round-trip).
- *  The intermediate zip never leaves memory, so it defaults to stored
- *  (level 0) instead of the writer's DEFLATE level 6 — compressing bytes
- *  that are inflated microseconds later is pure waste on large novels. An
- *  explicit opts.write.compressionLevel still wins. */
+/** Turn text into a `Book`, the same that the EPUB would give. */
 export function textToBook(input: TextInput, opts?: TextIngestOptions): Book {
-  return parse(textToEpub(input, { ...opts, write: { compressionLevel: 0, ...opts?.write } }))
+  // the archive never leaves memory, so compressing it would be wasted
+  return parse(textToEpub(input, { ...opts, compressionLevel: 0 }))
 }

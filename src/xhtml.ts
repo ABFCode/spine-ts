@@ -15,7 +15,7 @@ export interface BlockParserOptions {
    */
   baseHref?: string
   /**
-   * Populate `block.attrs` (class/lang/dir) from each block's element —
+   * Populate `block.attrs` (class/lang/dir/style) from each block's element —
    * for publisher-styling heuristics, per-element TTS language, and RTL
    * runs. Off by default to keep block payloads lean.
    */

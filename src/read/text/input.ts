@@ -3,19 +3,18 @@
 // TextDecoder; caller-supplied decode as the escape valve), then line-ending
 // and BOM cleanup. See docs/PLAN-text-ingestion.md §3.5.
 import { decodeText, decodeUtf16 } from '../../container'
-import { SpineError } from '../../errors'
+import { invalidInput, SpineError } from '../../errors'
 import { stripIllegalXml } from '../../write/escape'
 import type { WarningCode } from '../../types'
 
 /** One document, or an ordered list of named parts (the multi-file case). */
-export type TextInput = string | Uint8Array | TextPart[]
+export type TextInput = string | Uint8Array | readonly TextPart[]
 
-export interface TextPart {
-  /** Part name (typically a filename); used for per-part titles and warning paths. */
-  name: string
-  text?: string
-  bytes?: Uint8Array
-}
+/** One file of several, as text or as bytes. Its name, usually a file name,
+ *  gives untitled chapters a title and warnings their `path`. */
+export type TextPart =
+  | { name: string; text: string; bytes?: undefined }
+  | { name: string; bytes: Uint8Array; text?: undefined }
 
 export interface DecodeOptions {
   /** Decode label for Uint8Array input (e.g. 'gb18030', 'shift-jis',
@@ -74,7 +73,10 @@ function decodeBytes(bytes: Uint8Array, opts: DecodeOptions, path: string, warn:
 }
 
 function decodeRaw(bytes: Uint8Array, opts: DecodeOptions, path: string, warn: Warn): string {
-  if (opts.decode) return opts.decode(bytes, opts.encoding)
+  if (opts.decode) {
+    const text: unknown = opts.decode(bytes, opts.encoding)
+    return typeof text === 'string' ? text : invalidInput('decode must return a string')
+  }
   const label = opts.encoding?.trim().toLowerCase() ?? ''
   const isUtf16Label = UTF16LE_LABELS.has(label) || UTF16BE_LABELS.has(label)
   // A half code unit at the end of UTF-16 input is silently unrepresentable;

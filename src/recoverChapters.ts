@@ -2,7 +2,7 @@
 // a single entry ("Start"), or point every entry at the first page. The book
 // itself usually still shows where its chapters start.
 import { blockToText } from './chunk'
-import { CHAPTER_WORD, CJK_CHAPTER, FRONT_BACK, PART_WORD } from './headingWords'
+import { CHAPTER_WORD, CJK_CHAPTER, CJK_VOLUME, FRONT_BACK, PART_WORD } from './headingWords'
 import { isExternalHref } from './util'
 import type { ChapterSource, CutPoint } from './chapters'
 import type { Block } from './types'
@@ -173,7 +173,8 @@ export function recoverCuts(src: ChapterSource, tocCuts: CutPoint[]): CutPoint[]
   const offsets = new Map(lines.map((line) => [place(line), line.offset]))
   const offsetOf = (at: { spineIndex: number; blockIndex: number }): number =>
     offsets.get(place(at)) ?? documentStarts[at.spineIndex] ?? total
-  if (total < LONG_BOOK || longestShare(current.map(offsetOf), total) < COLLAPSED) return undefined
+  const held = longestShare(current.map(offsetOf), total)
+  if (total < LONG_BOOK || held < COLLAPSED) return undefined
 
   const cutAt = (line: Line, label = line.text): Cut => ({
     spineIndex: line.spineIndex,
@@ -228,7 +229,7 @@ export function recoverCuts(src: ChapterSource, tocCuts: CutPoint[]): CutPoint[]
   }
   consider(byHeading)
 
-  const announces = (text: string): boolean => [CHAPTER_WORD, PART_WORD, FRONT_BACK, CJK_CHAPTER].some((rule) => rule.test(text))
+  const announces = (text: string): boolean => [CHAPTER_WORD, PART_WORD, FRONT_BACK, CJK_CHAPTER, CJK_VOLUME].some((rule) => rule.test(text))
   consider(titled(announces))
   // bare numbers may be page numbers, which come more often
   consider(titled((text) => announces(text) || numberOf(text) !== undefined), 4000)
@@ -248,7 +249,14 @@ export function recoverCuts(src: ChapterSource, tocCuts: CutPoint[]): CutPoint[]
 
   const best = Math.min(...candidates.map(share))
   const found = candidates.find((cuts) => share(cuts) <= best * 1.5)
-  if (!found) return undefined
+  const share100 = `${Math.round(held * 100)}% of the book`
+  const useless = tocCuts.length > 0 ? `the contents list puts ${share100} in one chapter` : `there is no working contents list, and one file holds ${share100}`
+  if (!found) {
+    const files = documentStarts.filter((start, i) => (documentStarts[i + 1] ?? total) > start).length
+    src.warn?.(`${useless}, and nothing in the text shows where others start` + (files > 1 ? `; granularity 'spine' cuts at its ${files} files` : ''))
+    return undefined
+  }
+  src.warn?.(`${useless}; chapters were found in the text instead`)
 
   // Entries of the list that do lead somewhere are kept, and so are their names,
   // except for the one name of a stub.

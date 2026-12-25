@@ -49,17 +49,17 @@
 17489	ok		ch=154	toc=1	spine=13	rt=1/1	08125ddd0c347fef
 19942	ok		ch=72	toc=1	spine=6	rt=1/1	3ffa0569b382e536
 21700	ok		ch=22	toc=0	spine=20	rt=1/1	caab34222f1c0616
-23838	ok		ch=2	toc=0	spine=9	rt=1/1	21507fe1182c1713
-23841	ok		ch=2	toc=0	spine=39	rt=1/1	c7f3d24fe81e6878
-23962	ok		ch=102	toc=0	spine=31	rt=1/1	db78511ccf0ddf89
+23838	ok	toc	ch=2	toc=0	spine=9	rt=1/1	21507fe1182c1713
+23841	ok	toc	ch=100	toc=0	spine=39	rt=1/1	c7f3d24fe81e6878
+23962	ok	toc	ch=102	toc=0	spine=31	rt=1/1	db78511ccf0ddf89
 24051	ok		ch=2	toc=0	spine=2	rt=1/1	e12b3b63879c6e3a
-24264	ok		ch=44	toc=0	spine=31	rt=1/1	22097070a4fe9a4d
-25328	ok		ch=2	toc=0	spine=5	rt=1/1	e7d373cc2305ed3a
+24264	ok	toc	ch=44	toc=0	spine=31	rt=1/1	22097070a4fe9a4d
+25328	ok	toc	ch=2	toc=0	spine=5	rt=1/1	e7d373cc2305ed3a
 25344	ok		ch=58	toc=1	spine=11	rt=1/1	1d2b078b760bcdd5
-26904	ok		ch=42	toc=0	spine=9	rt=1/1	4b7370406c919f87
+26904	ok	toc	ch=42	toc=0	spine=9	rt=1/1	4b7370406c919f87
 27100	ok		ch=22	toc=1	spine=5	rt=1/1	dbf1e3bda21ccf58
-27104	ok		ch=14	toc=0	spine=6	rt=1/1	12487be66aec4080
-29558	ok		ch=12	toc=0	spine=27	rt=1/1	95f71122ccd06c16
+27104	ok	toc	ch=14	toc=0	spine=6	rt=1/1	12487be66aec4080
+29558	ok	toc	ch=12	toc=0	spine=27	rt=1/1	95f71122ccd06c16
 31284	ok		ch=6	toc=0	spine=8	rt=1/1	aea384f7257057cd
 35899	ok		ch=20	toc=1	spine=5	rt=1/1	46ef6570e6994859
 64317	ok		ch=13	toc=0	spine=7	rt=1/1	abdba71c61f685c4

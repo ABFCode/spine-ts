@@ -175,6 +175,37 @@ describe('chapters of a book whose contents list is of no use', () => {
     expect(book.chapters({ maxDepth: 1 })).toHaveLength(9)
   })
 
+  it('says that the list was of no use, once', () => {
+    const all = chapters(12, (i) => p(`Chapter ${i}`))
+    const found = epub([p('A Novel'), all], START)
+    expect(found.warnings).toEqual([])
+    for (const _ of range(2)) expect(found.chapters().length).toBeGreaterThan(10)
+    expect(found.warnings.map((w) => [w.code, w.message])).toEqual([['toc', expect.stringMatching(/\d% of the book in one chapter; chapters were found in the text/)]])
+
+    // cut by size, with nothing that names a chapter
+    const lost = epub(range(6).map(() => prose(60_000)), START)
+    expect(titles(lost)).toEqual(['Start'])
+    expect(lost.warnings.map((w) => w.message)).toEqual([expect.stringMatching(/nothing in the text shows.*'spine' cuts at its 6 files/)])
+    expect(lost.chapters({ granularity: 'spine' })).toHaveLength(6)
+  })
+
+  it('joins the files of a chapter when the list is good', () => {
+    const files = range(24).map((i) => (i % 3 === 1 ? `<h1>Chapter ${(i + 2) / 3}</h1>` : '') + prose(8000))
+    const book = epub(files, range(8).map((i) => [`Chapter ${i}`, `part${(i - 1) * 3}.xhtml`]))
+    expect(titles(book)).toEqual(range(8).map((i) => `Chapter ${i}`))
+    expect(book.chapters().every((c) => c.end.spineIndex - c.start.spineIndex === 3)).toBe(true)
+    expect(book.warnings).toEqual([])
+    assertChapterPartition(book)
+  })
+
+  it('knows the volumes of a Chinese classic, not a volume that is mentioned', () => {
+    const numbers = '一二三四五六七八'.split('')
+    for (const title of [(n: string) => `卷${n}`, (n: string) => `漢書\u3000卷${n}`, (n: string) => `卷之${n} 高帝`]) {
+      const all = numbers.map((n) => p(title(n)) + prose(20_000) + p(`語在卷${n}。`) + p(`卷${n}所載`)).join('')
+      expect(titles(epub([all], [['Start', 'part0.xhtml']]))).toEqual(numbers.map((n) => title(n).replace(/\s+/g, ' ')))
+    }
+  })
+
   it('stays fast on hostile books', () => {
     const start = performance.now()
     const line = (i: number) => `<p id="x${i}"><a href="part0.xhtml#x${(i * 7) % 30_000}">Chapter ${i}</a></p>`

@@ -1,6 +1,6 @@
 // Small files that cost much more than their size. Found by a review.
 import { describe, it, expect } from 'vitest'
-import { parse, SpineError, type TOCItem } from '../src/index'
+import { parse, SpineError, type TocItem } from '../src/index'
 import { bookToSpec, writeEpub, type EpubSpec } from '../src/write'
 import { findChapters } from '../src/read/text'
 import { CONTAINER_XML, makeZip } from './helpers'
@@ -21,7 +21,7 @@ function within(ms: number, run: () => void) {
   expect(performance.now() - start).toBeLessThan(ms)
 }
 const nav = (list: string) => ({ manifest: '<item id="n" href="n.xhtml" media-type="application/xhtml+xml" properties="nav"/>', files: { 'OEBPS/n.xhtml': page(`<nav epub:type="toc">${list}</nav>`) } })
-const depth = (items: TOCItem[]): number => {
+const depth = (items: TocItem[]): number => {
   let level = items
   let n = 0
   for (; level.length > 0; n++) level = level.flatMap((item) => item.children)
@@ -75,7 +75,7 @@ describe('small files that ask for much', () => {
     expect(() => structuredClone(b.landmarks)).not.toThrow()
     const spec = bookToSpec(b)
     expect(() => writeEpub(spec)).not.toThrow()
-    expect(new TextDecoder('latin1').decode(writeEpub({ ...spec, options: { target: 'epub2', compressionLevel: 0 } }))).toContain('type="other.constructor"')
+    expect(new TextDecoder('latin1').decode(writeEpub({ ...spec, target: 'epub2' }, { compressionLevel: 0 }))).toContain('type="other.constructor"')
   })
 
   it('writes no more than a contents list of a hundred levels', () => {
@@ -89,7 +89,7 @@ describe('small files that ask for much', () => {
 
   it('rebuilds a page with many stylesheets in linear time, and no script from a style', () => {
     const links = range(40_000).map((i) => `<link rel="stylesheet" href="https://x.test/${i}.css"/>`).join('')
-    within(5000, () => writeEpub(bookToSpec(book({ files: { 'OEBPS/a.xhtml': page('<p>x<br></p>', links) } }), { preserveDocumentXhtml: false })))
+    within(5000, () => writeEpub(bookToSpec(book({ files: { 'OEBPS/a.xhtml': page('<p>x<br></p>', links) } }), { documents: 'rebuild' })))
     const style = book({ files: { 'OEBPS/a.xhtml': page('<p>x<br></p>', '<style><script>alert(1)</script></style>') } })
     expect(parse(writeEpub(bookToSpec(style))).openTextResource('OEBPS/a.xhtml')).toContain('<style>&lt;script>alert(1)&lt;/script></style>')
   }, 20_000)
@@ -126,7 +126,13 @@ describe('a spec of the wrong shape', () => {
     ['coverHref', (s) => (s.coverHref = 5)],
     ['toc', (s) => (s.toc = [cycle])],
     ['toc[0].href', (s) => (s.toc = [{ label: 'x' }])],
-    ['options', (s) => (s.options = 5)],
+    ['options is the second argument', (s) => (s.options = { target: 'epub2' })],
+    ['target', (s) => (s.target = 'epub4')],
+    ['fixedLayout', (s) => (s.fixedLayout = { width: 0, height: 5 })],
+    ['metadata.pageProgression', (s) => (s.metadata.pageProgression = 'down')],
+    ['metadata.accessibility.mode', (s) => (s.metadata.accessibility = { mode: 5 })],
+    ['metadata.authors[0].refinements[0].value', (s) => (s.metadata.authors = [{ name: 'A', refinements: [{ property: 'x' }] }])],
+    ['chapters[0].linear', (s) => (s.chapters[0].linear = 'no')],
     ['path', (s) => (s.resources = [{ href: 'C%3A/Windows/x.css', bytes: new Uint8Array(1) }])],
     ['path is too long', (s) => (s.resources = [{ href: 'a/'.repeat(70) + 'x.css', bytes: new Uint8Array(1) }])],
   ])('is refused with the name of the field: %s', (field, change) => {
@@ -148,7 +154,7 @@ describe('any wrong value in any field of a spec', () => {
   const full = (): EpubSpec => ({
     ...bookToSpec(
       book({
-        metadata: '<dc:creator id="c">A</dc:creator><meta property="role" refines="#c">aut</meta><meta property="role" refines="#c">ill</meta><meta property="belongs-to-collection" id="s">S</meta><dc:source>o</dc:source><meta property="rendition:flow">paginated</meta><meta name="a" content="b"/><link rel="record" href="r.xml" media-type="application/xml"/>',
+        metadata: '<dc:creator id="c">A</dc:creator><meta property="role" refines="#c">aut</meta><meta property="role" refines="#c">ill</meta><meta property="alternate-script" refines="#c" xml:lang="ja" scheme="q">B</meta><meta property="belongs-to-collection" id="s">S</meta><dc:source>o</dc:source><meta property="rendition:flow">paginated</meta><meta name="a" content="b"/><link rel="record" href="r.xml" media-type="application/xml"/>',
         manifest: '<item id="img" href="c.png" media-type="image/png" properties="cover-image"/><item id="n" href="n.xhtml" media-type="application/xhtml+xml" properties="nav"/><item id="css" href="s.css" media-type="text/css"/>',
         files: {
           'OEBPS/c.png': '\x89PNG', 'OEBPS/s.css': 'p{}', 'OEBPS/r.xml': '<r/>',
@@ -156,9 +162,11 @@ describe('any wrong value in any field of a spec', () => {
           'OEBPS/a.xhtml': page('<h1 id="y">T</h1><p class="k">a <b>b</b> <a href="n.xhtml">l</a></p><ul><li>x</li></ul><table><tr><td>c<table><tr><td>d</td></tr></table></td></tr></table><figure><img src="c.png" alt="i"/><figcaption>f</figcaption></figure><pre>z</pre>', '<link rel="stylesheet" href="s.css" media="print"/><style>p{color:red}</style><meta name="x" content="y"/>'),
         },
       }),
-      { preserveDocumentXhtml: false },
+      { documents: 'rebuild' },
     ),
     containerEntries: [{ href: 'META-INF/x.xml', bytes: css }],
+    target: 'epub3',
+    fixedLayout: { width: 10, height: 20 },
   })
   const wrong: unknown[] = [null, 5, 'x', '', [], {}, [null], [5], [{}], true, NaN, -1, 1e9, { length: 3 }, new Uint8Array(2), '<x>&"\u0000', undefined]
   type Path = (string | number)[]
@@ -180,7 +188,7 @@ describe('any wrong value in any field of a spec', () => {
         parent[path[path.length - 1]] = value
         for (const target of ['epub3+ncx', 'epub2'] as const) {
           try {
-            writeEpub(path[0] === 'options' ? spec : { ...spec, options: { ...spec.options, target, onWarning: () => {} } })
+            writeEpub(path[0] === 'target' ? spec : { ...spec, target }, { onWarning: () => {} })
           } catch (error) {
             if (!(error instanceof SpineError)) others.add(`${path.join('.')} = ${JSON.stringify(value)}: ${error}`)
           }
@@ -208,6 +216,6 @@ describe('one page under many names', () => {
 })
 
 it('writes a text of very many chapters', () => {
-  const spec: EpubSpec = { metadata: { title: 'T' }, chapters: range(130_000).map((i) => ({ title: `${i}`, content: { xhtmlBytes: new Uint8Array(0) } })) }
+  const spec: EpubSpec = { metadata: { title: 'T' }, chapters: range(130_000).map((i) => ({ title: `${i}`, content: { bytes: new Uint8Array(0) } })) }
   expect(() => writeEpub(spec)).not.toThrow()
 }, 60_000)

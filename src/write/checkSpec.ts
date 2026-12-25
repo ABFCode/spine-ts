@@ -1,8 +1,8 @@
 // The shape of a spec from outside TypeScript: JSON, a form, another language.
 // What the types promise is checked once here, so that a mistake is an
 // `invalid_spec` that names the field, not a TypeError from deep inside.
-import { SpineError } from '../errors'
-import type { EpubSpec } from './model'
+import { renamed, SpineError } from '../errors'
+import type { EpubSpec, WriteOptions } from './model'
 
 /** Far above any real contents list; what recurses over one has its limits. */
 const MAX_DEPTH = 100
@@ -31,8 +31,9 @@ function values(value: Shape, at: string, names: string[], key: string, orText: 
       const shape = object(entry, here)
       if (typeof shape[key] !== 'string') fail(`${here}.${key}`, 'a string')
       strings(shape, here, ['language', 'fileAs', 'role', 'type', 'scheme', 'position'])
+      if (shape.displaySeq != null && !Number.isInteger(shape.displaySeq)) fail(`${here}.displaySeq`, 'a whole number')
       texts(shape.otherRoles, `${here}.otherRoles`)
-      attributes(shape.properties, `${here}.properties`)
+      refinements(shape.refinements, `${here}.refinements`)
     })
   }
 }
@@ -48,7 +49,24 @@ function entries(value: unknown, at: string, depth = 1): void {
   })
 }
 
-/** Names with text, such as attributes and refinements. */
+function refinements(value: unknown, at: string): void {
+  list(value, at).forEach((entry, i) => {
+    const here = `${at}[${i}]`
+    const shape = object(entry, here)
+    for (const name of ['property', 'value']) if (typeof shape[name] !== 'string') fail(`${here}.${name}`, 'a string')
+    strings(shape, here, ['language', 'scheme'])
+  })
+}
+
+const oneOf = (value: unknown, at: string, allowed: string[]): void => {
+  if (value != null && !allowed.includes(value as string)) fail(at, allowed.map((name) => `'${name}'`).join(' or '))
+}
+
+const booleans = (value: Shape, at: string, names: string[]): void => {
+  for (const name of names) if (value[name] != null && typeof value[name] !== 'boolean') fail(`${at}.${name}`, 'true or false')
+}
+
+/** Names with text, such as attributes. */
 function attributes(value: unknown, at: string): void {
   if (value == null) return
   const shape = object(value, at)
@@ -102,13 +120,14 @@ function chapters(value: unknown, at: string, depth = 1): void {
     const chapter = object(entry, here)
     if (typeof chapter.title !== 'string') fail(`${here}.title`, 'a string')
     strings(chapter, here, ['href', 'mediaType', 'language', 'documentTitle', 'epubPrefix', 'viewport'])
-    if (chapter.dir != null && !['ltr', 'rtl', 'auto'].includes(chapter.dir as string)) fail(`${here}.dir`, "'ltr', 'rtl' or 'auto'")
+    oneOf(chapter.dir, `${here}.dir`, ['ltr', 'rtl', 'auto'])
+    booleans(chapter, here, ['linear', 'excludeFromToc'])
     const { content } = chapter
     const isContent =
       Array.isArray(content)
         ? blocks(content, `${here}.content`)
-        : isObject(content) && (typeof content.text === 'string' || typeof content.xhtml === 'string' || isBytes(content.xhtmlBytes))
-    if (!isContent) fail(`${here}.content`, 'blocks, { text }, { xhtml }, or { xhtmlBytes }')
+        : isObject(content) && (typeof content.text === 'string' || typeof content.xhtml === 'string' || isBytes(content.bytes))
+    if (!isContent) fail(`${here}.content`, 'blocks, { text }, { xhtml }, or { bytes }')
     for (const name of ['cssHrefs', 'manifestProperties', 'spineProperties']) texts(chapter[name], `${here}.${name}`)
     for (const name of ['headLinks', 'headMetadata', 'inlineStyles']) {
       list(chapter[name], `${here}.${name}`).forEach((item, k) => {
@@ -120,7 +139,8 @@ function chapters(value: unknown, at: string, depth = 1): void {
         attributes(shape.attributes, `${at}.attributes`)
       })
     }
-    for (const name of ['htmlAttributes', 'headAttributes', 'bodyAttributes', 'refinements']) attributes(chapter[name], `${here}.${name}`)
+    for (const name of ['htmlAttributes', 'headAttributes', 'bodyAttributes']) attributes(chapter[name], `${here}.${name}`)
+    refinements(chapter.refinements, `${here}.refinements`)
     chapters(chapter.tocChildren, `${here}.tocChildren`, depth + 1)
   })
 }
@@ -139,6 +159,10 @@ function withoutNulls<T>(value: T): T {
 /** The spec, without fields that are `null`. */
 export function checkSpec(input: EpubSpec): EpubSpec {
   const spec = object(input, 'spec')
+  // up to 0.19 they were part of the spec
+  if (spec.options != null) {
+    throw new SpineError('invalid_spec', 'invalid epub spec: options is the second argument of writeEpub; target and fixedLayout stand in the spec itself, accessibility in its metadata')
+  }
   const metadata = object(spec.metadata, 'metadata')
   strings(metadata, 'metadata', ['title', 'language', 'publisher', 'date', 'modified', 'description', 'rights'])
   values(metadata, 'metadata', ['authors', 'contributors'], 'name', true)
@@ -168,6 +192,18 @@ export function checkSpec(input: EpubSpec): EpubSpec {
   for (const [name, key] of [['identifier', 'value'], ['series', 'name']] as const) {
     if (metadata[name] != null && typeof object(metadata[name], `metadata.${name}`)[key] !== 'string') fail(`metadata.${name}.${key}`, 'a string')
   }
+  if (metadata.series != null) {
+    const { index } = metadata.series as Shape
+    if (index != null && typeof index !== 'string' && !Number.isFinite(index)) fail('metadata.series.index', 'a string or a number')
+    booleans(metadata.series as Shape, 'metadata.series', ['alsoCalibre'])
+  }
+  if (metadata.identifier != null) strings(metadata.identifier as Shape, 'metadata.identifier', ['scheme'])
+  oneOf(metadata.pageProgression, 'metadata.pageProgression', ['ltr', 'rtl', 'default'])
+  if (metadata.accessibility != null) {
+    for (const [name, value] of Object.entries(object(metadata.accessibility, 'metadata.accessibility'))) {
+      if (typeof value !== 'string') texts(value, `metadata.accessibility.${name}`)
+    }
+  }
   chapters(spec.chapters, 'chapters')
   for (const [name, needsBytes] of [['resources', false], ['containerEntries', true]] as const) {
     list(spec[name], name).forEach((entry, i) => {
@@ -176,7 +212,7 @@ export function checkSpec(input: EpubSpec): EpubSpec {
       if ((needsBytes || file.bytes != null) && !isBytes(file.bytes)) fail(`${name}[${i}].bytes`, 'a Uint8Array')
       strings(file, `${name}[${i}]`, ['mediaType', 'fallbackHref', 'mediaOverlayHref'])
       texts(file.properties, `${name}[${i}].properties`)
-      attributes(file.refinements, `${name}[${i}].refinements`)
+      refinements(file.refinements, `${name}[${i}].refinements`)
     })
   }
   if (spec.cover != null) {
@@ -187,13 +223,25 @@ export function checkSpec(input: EpubSpec): EpubSpec {
   strings(spec, 'spec', ['navHref', 'coverHref', 'packagePrefix', 'packageLanguage'])
   if (spec.encryptionXml != null && !isBytes(spec.encryptionXml)) fail('encryptionXml', 'a Uint8Array')
   for (const name of ['toc', 'landmarks', 'pageList']) entries(spec[name], name)
-  if (spec.options != null) {
-    const { target, fixedLayout } = object(spec.options, 'options')
-    if (fixedLayout != null) {
-      const { width, height } = object(fixedLayout, 'options.fixedLayout')
-      if (typeof width !== 'number' || typeof height !== 'number') fail('options.fixedLayout', 'a width and a height in numbers')
-    }
-    if (target != null && !['epub3', 'epub3+ncx', 'epub2'].includes(target as string)) fail('options.target', "'epub3', 'epub3+ncx' or 'epub2'")
+  oneOf(spec.target, 'target', ['epub3+ncx', 'epub3', 'epub2'])
+  oneOf(spec.packageDir, 'packageDir', ['ltr', 'rtl', 'auto'])
+  if (spec.fixedLayout != null) {
+    const { width, height } = object(spec.fixedLayout, 'fixedLayout')
+    if (![width, height].every((size) => typeof size === 'number' && size > 0 && size < Infinity)) fail('fixedLayout', 'a width and a height in numbers')
   }
   return withoutNulls(input)
+}
+
+export function checkWriteOptions(options: WriteOptions): void {
+  const refuse = (what: string): never => {
+    throw new SpineError('invalid_input', `write options: ${what}`)
+  }
+  if (!isObject(options)) refuse('must be an object')
+  for (const name of ['target', 'fixedLayout']) renamed(options, name, `spec.${name}`)
+  renamed(options, 'accessibility', 'spec.metadata.accessibility')
+  renamed(options, 'deterministic', 'always on; metadata.modified sets a date')
+  const { compressionLevel: level, prettyPrint, onWarning } = options
+  if (level != null && !(Number.isInteger(level) && level >= 0 && level <= 9)) refuse(`compressionLevel must be 0 to 9, got ${level}`)
+  if (prettyPrint != null && typeof prettyPrint !== 'boolean') refuse('prettyPrint must be true or false')
+  if (onWarning != null && typeof onWarning !== 'function') refuse('onWarning must be a function')
 }

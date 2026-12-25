@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { parse, titleFromFilename } from '../src/index'
+import { parse } from '../src/index'
+import { titleFromFilename } from '../src/chapters'
 import { makeZip } from './helpers'
 
 const XHTML = (body: string, title = 'T') => `<?xml version="1.0"?>
@@ -116,7 +117,7 @@ describe('spine-granularity chapters and fallback', () => {
         'intro-part.xhtml': XHTML('<h1>Introduction</h1><p>intro text</p>'),
         'chapter_two.xhtml': XHTML('<p>no heading here</p>'),
       }),
-      { fallbacks: { scanArchive: true, inferSpine: true, generateMetadata: true, generateTOC: false } },
+      { fallbacks: { scanArchive: true, inferSpine: true, generateMetadata: true, generateToc: false } },
     )
 
   it('degrades to spine granularity when there is no TOC', () => {
@@ -171,7 +172,7 @@ describe('titleFromFilename', () => {
   })
 })
 
-// R3.1 (docs/R3-data-model-review.md): the canonical ChapterPosition
+// R3.1 (docs/R3-data-model-review.md): the canonical Position
 // encoding is contract — chapters tile the book half-open, end === next
 // start, terminal sentinel {spine.length, 0} — and blocksInRange is the
 // blessed slicer for it.

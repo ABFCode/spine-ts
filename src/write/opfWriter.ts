@@ -1,7 +1,8 @@
 // ResolvedSpec -> OPF package document (EPUB3 with EPUB2 compat metadata).
 import { encodeHref, escapeText, escapeAttr } from './escape'
-import { contentTypeFromHref } from '../util'
+import { mediaTypeFromHref } from '../util'
 import { metaValue } from './model'
+import type { Refinement } from '../types'
 import type { DublinCoreElement, ResolvedSpec, WriteMetaValue, WritePerson } from './model'
 
 // The OPF lives at the archive ROOT so manifest hrefs are
@@ -35,15 +36,15 @@ export function buildOpf(spec: ResolvedSpec): string {
   // ── metadata ──
   let refineId = 0
   const nextId = (prefix: string) => `${prefix}${++refineId}`
-  const refine = (id: string, property: string, value: string | number | undefined, scheme?: string) => {
+  const refine = (id: string, property: string, value: string | number | undefined, scheme?: string, language?: string) => {
     if (epub2 || value === undefined || value === '') return
-    const schemeAttr = scheme ? ` scheme="${escapeAttr(scheme)}"` : ''
+    const schemeAttr = (scheme ? ` scheme="${escapeAttr(scheme)}"` : '') + (language ? ` xml:lang="${escapeAttr(language)}"` : '')
     push(
       `<meta refines="#${id}" property="${escapeAttr(property)}"${schemeAttr}>${escapeText(String(value))}</meta>`,
     )
   }
-  const extraRefinements = (id: string, properties: Record<string, string> | undefined) => {
-    for (const [property, value] of Object.entries(properties ?? {})) refine(id, property, value)
+  const extraRefinements = (id: string, refinements: Refinement[] | undefined) => {
+    for (const { property, value, scheme, language } of refinements ?? []) refine(id, property, value, scheme, language)
   }
 
   const uidScheme =
@@ -71,7 +72,7 @@ export function buildOpf(spec: ResolvedSpec): string {
     refine(id, 'title-type', t.type)
     refine(id, 'file-as', t.fileAs)
     refine(id, 'display-seq', t.displaySeq)
-    extraRefinements(id, t.properties)
+    extraRefinements(id, t.refinements)
   })
 
   const people = (list: (string | WritePerson)[] | undefined, tag: 'creator' | 'contributor') => {
@@ -85,7 +86,7 @@ export function buildOpf(spec: ResolvedSpec): string {
       for (const role of [p.role, ...(p.otherRoles ?? [])]) refine(id, 'role', role, 'marc:relators')
       refine(id, 'file-as', p.fileAs)
       refine(id, 'display-seq', p.displaySeq)
-      extraRefinements(id, p.properties)
+      extraRefinements(id, p.refinements)
     })
   }
   people(m.authors, 'creator')
@@ -115,7 +116,7 @@ export function buildOpf(spec: ResolvedSpec): string {
       for (const role of [value.role, ...(value.otherRoles ?? [])]) refine(id, 'role', role, 'marc:relators')
       if (typeProperty) refine(id, typeProperty, value.type)
       if (value.displaySeq !== undefined) refine(id, 'display-seq', value.displaySeq)
-      extraRefinements(id, value.properties)
+      extraRefinements(id, value.refinements)
     })
   }
   emitValues('publisher', m.publishers)
@@ -140,14 +141,15 @@ export function buildOpf(spec: ResolvedSpec): string {
   }
   if (m.series?.alsoCalibre !== false && m.series) {
     push(`<meta name="calibre:series" content="${escapeAttr(m.series.name)}"/>`)
-    if (m.series.index !== undefined) {
-      push(`<meta name="calibre:series_index" content="${escapeAttr(m.series.index)}"/>`)
+    const index = String(m.series.index ?? '')
+    if (index) {
+      push(`<meta name="calibre:series_index" content="${escapeAttr(index)}"/>`)
     }
   }
 
   if (!epub2) {
     for (const [property, value] of Object.entries(m.properties ?? {})) {
-      for (const v of Array.isArray(value) ? value : [value]) {
+      for (const v of value === undefined ? [] : Array.isArray(value) ? value : [value]) {
         push(`<meta property="${escapeAttr(property)}">${escapeText(v)}</meta>`)
       }
     }
@@ -212,7 +214,7 @@ export function buildOpf(spec: ResolvedSpec): string {
     const props = [...(r.properties ?? [])]
     if (r.href === spec.coverHref && !props.includes('cover-image')) props.push('cover-image')
     const propAttr = !epub2 && props.length > 0 ? ` properties="${escapeAttr(props.join(' '))}"` : ''
-    const mediaType = r.mediaType || contentTypeFromHref(r.href) || 'application/octet-stream'
+    const mediaType = r.mediaType || mediaTypeFromHref(r.href) || 'application/octet-stream'
     manifest.push(
       `<item id="${id}" href="${escapeAttr(encodeHref(r.href))}" media-type="${escapeAttr(mediaType)}"${propAttr}${relationshipAttrs(r)}/>`,
     )

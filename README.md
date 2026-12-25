@@ -53,7 +53,7 @@ npm install @abfcode/spine
 ```ts
 import { parse } from '@abfcode/spine'
 
-const book = parse(epubBytes) // Uint8Array
+const book = parse(epubBytes) // Uint8Array or ArrayBuffer
 
 book.metadata.title           // 'Moby Dick; Or, The Whale'
 book.toc                      // normalized table of contents
@@ -62,15 +62,14 @@ book.blocks(0)                // structured blocks for spine item 0
 
 ### Writing and normalizing EPUBs
 
-The experimental writer lives at a separate subpath, keeping parser-only
-bundles unchanged:
+The writer lives at a separate subpath, keeping parser-only bundles small:
 
 ```ts
 import { parse } from '@abfcode/spine'
 import { writeEpub, bookToSpec } from '@abfcode/spine/write'
 
 const bytes = writeEpub({
-  metadata: { title: 'My Book', authors: ['A. Writer'] },
+  metadata: { title: 'My Book', language: 'en', authors: ['A. Writer'] },
   chapters: [
     { title: 'One', content: { text: 'First paragraph.\n\nSecond paragraph.' } },
   ],
@@ -84,10 +83,9 @@ const edited = writeEpub(spec)
 
 Output is deterministic by default. EPUB3+NCX, nav-only EPUB3, and EPUB2 are
 supported; the generated conformance matrix passes epubcheck with warnings
-treated as failures. The writer API remains experimental until 1.0. See
-[the API reference](docs/API.md#writing-epubs-experimental-until-10).
+treated as failures. See [the API reference](docs/API.md#writing-epubs).
 
-### Text ingestion (.txt / .md → EPUB)
+### Text ingestion (.txt → EPUB)
 
 Huge amounts of webnovel content circulate as giant `.txt` rips. The `/text`
 subpath turns them into shelf-ready books — for a library app's import flow,
@@ -101,12 +99,13 @@ const book = textToBook(txtBytes) // or parse it in one step
 ```
 
 Chapters are found from the book's own contents page and from headings
-(`Chapter 1` / `CAPÍTULO IV` / markdown / CJK `第一章` / ALL-CAPS conventions...),
+(`Chapter 1` / `CAPÍTULO IV` / Markdown `#` / CJK `第一章` / ALL-CAPS conventions...),
 with a bias toward under-splitting: a marker-less wall stays one chapter. Show the
 list first with `findChapters`, let people fix it, and pass it back. Handles legacy encodings
 (`gb18030`, `shift-jis`, ...), multi-file rips, Gutenberg boilerplate, and
-poetry; output passes epubcheck warning-free. Full options in
-[the API reference](docs/API.md#text-ingestion-experimental-until-10).
+poetry; output passes epubcheck warning-free. It is not a Markdown converter:
+beyond headings, Markdown stays in the text as typed. Full options in
+[the API reference](docs/API.md#text-ingestion).
 
 ### Chapters (RAG / TTS / export)
 

@@ -94,7 +94,7 @@ describe('bookToSpec relationship fidelity', () => {
       expect.objectContaining({ href: 'META-INF/com.apple.ibooks.display-options.xml' }),
     ])
     expect(chapter.content).toEqual({
-      xhtmlBytes: sourceBook().openResource('OEBPS/text/chapter.xhtml'),
+      bytes: sourceBook().openResource('OEBPS/text/chapter.xhtml'),
     })
     expect(spec.resources).toEqual(
       expect.arrayContaining([
@@ -114,13 +114,13 @@ describe('bookToSpec relationship fidelity', () => {
     expect(rewritten.manifest.get(spine.idRef)?.properties).toEqual(['scripted', 'svg', 'mathml'])
     expect(rewritten.manifest.get(spine.idRef)?.mediaOverlayId).toBeTruthy()
     const overlay = rewritten.manifest.get(rewritten.manifest.get(spine.idRef)!.mediaOverlayId!)
-    expect(overlay?.path).toBe('OEBPS/media/chapter.smil')
+    expect(overlay?.href).toBe('OEBPS/media/chapter.smil')
     const diagram = [...rewritten.manifest.values()].find(
-      (item) => item.path === 'OEBPS/images/diagram.svg',
+      (item) => item.href === 'OEBPS/images/diagram.svg',
     )!
-    expect(rewritten.manifest.get(diagram.fallbackId!)?.path).toBe('OEBPS/images/diagram.png')
+    expect(rewritten.manifest.get(diagram.fallbackId!)?.href).toBe('OEBPS/images/diagram.png')
     expect(
-      [...rewritten.manifest.values()].some((item) => item.path === 'OEBPS/text/notes.xhtml'),
+      [...rewritten.manifest.values()].some((item) => item.href === 'OEBPS/text/notes.xhtml'),
     ).toBe(true)
     expect(rewritten.packagePrefix).toBe('test: https://example.com/vocab#')
     expect(rewritten.packageLanguage).toBe('ko')
@@ -147,7 +147,7 @@ describe('bookToSpec relationship fidelity', () => {
     const book = sourceBook()
     const warnings: string[] = []
     const spec = bookToSpec(book, {
-      preserveDocumentXhtml: false,
+      documents: 'rebuild',
       onWarning: (warning) => warnings.push(warning.message),
     })
     const content = spec.chapters[0].content
@@ -163,9 +163,9 @@ describe('bookToSpec relationship fidelity', () => {
     ])
     expect(spec.chapters[0].manifestProperties).toEqual([])
     expect(warnings).toEqual([
-      expect.stringContaining('semantic normalization drops unmodeled document features'),
+      expect.stringContaining('drops what blocks cannot hold'),
     ])
-    expect(book.warnings.at(-1)?.path).toBe('OEBPS/text/chapter.xhtml')
+    expect(book.warnings).toEqual([]) // the book itself is as it was
   })
 
   it('drops invalidated signature/hash files loudly instead of copying stale claims', () => {
@@ -176,7 +176,7 @@ describe('bookToSpec relationship fidelity', () => {
         'META-INF/manifest.xml': '<manifest/>',
       }),
       {
-        preserveDocumentXhtml: true,
+        documents: 'keep',
         onWarning: (warning) => warnings.push(warning.path),
       },
     )
@@ -187,14 +187,14 @@ describe('bookToSpec relationship fidelity', () => {
   })
 
   it('rejects unsafe container paths and non-manifest relationship targets', () => {
-    const unsafePath = bookToSpec(sourceBook(), { preserveDocumentXhtml: true })
+    const unsafePath = bookToSpec(sourceBook(), { documents: 'keep' })
     unsafePath.containerEntries = [
       { href: 'META-INF/../content.opf', bytes: new Uint8Array([1]) },
     ]
     expect(() => writeEpub(unsafePath)).toThrow(/clean archive path/)
 
     const invalidRelationship = bookToSpec(sourceBook(), {
-      preserveDocumentXhtml: true,
+      documents: 'keep',
     })
     invalidRelationship.chapters[0].fallbackHref =
       'META-INF/com.apple.ibooks.display-options.xml'
@@ -202,7 +202,7 @@ describe('bookToSpec relationship fidelity', () => {
       /fallback target .* is not among chapters or resources/,
     )
 
-    const unsafeResource = bookToSpec(sourceBook(), { preserveDocumentXhtml: true })
+    const unsafeResource = bookToSpec(sourceBook(), { documents: 'keep' })
     unsafeResource.resources!.push({
       href: '../escaped.css',
       bytes: new Uint8Array([1]),
@@ -210,7 +210,7 @@ describe('bookToSpec relationship fidelity', () => {
     })
     expect(() => writeEpub(unsafeResource)).toThrow(/resource path must be a clean archive path/)
 
-    const writerCollision = bookToSpec(sourceBook(), { preserveDocumentXhtml: true })
+    const writerCollision = bookToSpec(sourceBook(), { documents: 'keep' })
     writerCollision.resources!.push({ href: 'content.opf', bytes: new Uint8Array([1]) })
     expect(() => writeEpub(writerCollision)).toThrow(/resource path is owned by writeEpub/)
   })
@@ -259,14 +259,14 @@ describe('bookToSpec relationship fidelity', () => {
     })
     const spec = bookToSpec(book)
     expect(spec.chapters[0].content).toEqual({
-      xhtmlBytes: book.openResource('OEBPS/text/chapter.xhtml'),
+      bytes: book.openResource('OEBPS/text/chapter.xhtml'),
     })
     expect(spec.chapters[0].headLinks!.filter((l) => l.rel?.includes('stylesheet')).map((l) => l.href)).toEqual(['OEBPS/shared/theme.css'])
     expect(() => writeEpub(spec)).not.toThrow()
 
     const warnings: string[] = []
     bookToSpec(book, {
-      preserveDocumentXhtml: false,
+      documents: 'rebuild',
       onWarning: (warning) => warnings.push(warning.message),
     })
     expect(warnings).toContainEqual(expect.stringContaining('base'))
@@ -294,7 +294,7 @@ describe('bookToSpec relationship fidelity', () => {
   it('can deliberately omit manifest resources without an accidental relationship throw', () => {
     const spec = bookToSpec(sourceBook(), {
       includeResources: false,
-      preserveDocumentXhtml: false,
+      documents: 'rebuild',
     })
     expect(spec.resources).toEqual([])
     expect(spec.chapters[0].cssHrefs).toEqual([])
@@ -313,12 +313,12 @@ describe('bookToSpec relationship fidelity', () => {
       'META-INF/container.xml': CONTAINER_XML,
       'OEBPS/content.opf': OPF,
     }))
-    const spec = bookToSpec(book, { preserveDocumentXhtml: true })
+    const spec = bookToSpec(book, { documents: 'keep' })
     expect(spec.chapters[0].content).toEqual([])
   })
 
   it('validates a stylesheet resource independently of its fragment', () => {
-    const spec = bookToSpec(sourceBook(), { preserveDocumentXhtml: false })
+    const spec = bookToSpec(sourceBook(), { documents: 'rebuild' })
     spec.chapters[0].cssHrefs = ['OEBPS/styles/book.css?theme=night#night']
     expect(() => writeEpub(spec)).not.toThrow()
   })
@@ -334,7 +334,7 @@ describe('bookToSpec relationship fidelity', () => {
       bytes[3 + i * 2] = code >> 8
     }
     const book = sourceBook({ 'OEBPS/text/chapter.xhtml': bytes })
-    const rewritten = parse(writeEpub(bookToSpec(book, { preserveDocumentXhtml: true })))
+    const rewritten = parse(writeEpub(bookToSpec(book, { documents: 'keep' })))
     expect(rewritten.openResource('OEBPS/text/chapter.xhtml')).toEqual(bytes)
     expect(rewritten.openTextResource('OEBPS/text/chapter.xhtml')).toContain('<title>관계</title>')
   })

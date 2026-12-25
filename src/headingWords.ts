@@ -41,3 +41,7 @@ export const FRONT_BACK =
 
 /** 第12章 */
 export const CJK_CHAPTER = /^第[0-9０-９一二三四五六七八九十百千万零〇○两]+[章回节節卷部]/
+
+/** 卷二 or 漢書 卷二, as in the classics; also how prose cites one */
+export const CJK_VOLUME =
+  /^卷之?[一二三四五六七八九十百零〇]+(?=\s|$)|^\p{sc=Han}{1,8}\s{1,4}卷之?[一二三四五六七八九十百零〇]+$/u

@@ -2,14 +2,83 @@
 
 ## Unreleased
 
-Tested on 670 store-bought and converted books and 21 web novels.
+The API is cleaned up for 1.0, so this release breaks more than usual. TypeScript points
+at each place but one: `ManifestItem.href` is now the archive path, so look for that by
+hand. Behind it are the fixes of a long bug hunt, tested on 670 store-bought and
+converted books and 21 web novels.
+
+### Breaking: names and shapes
+
+| before | now |
+| --- | --- |
+| `writeEpub({ ...spec, options: { onWarning, prettyPrint, compressionLevel } })` | `writeEpub(spec, { onWarning, prettyPrint, compressionLevel })` |
+| `spec.options.target`, `spec.options.fixedLayout` | `spec.target`, `spec.fixedLayout` |
+| `spec.options.accessibility` | `spec.metadata.accessibility` |
+| `options.deterministic` | gone: output always is; set `metadata.modified` for a real date |
+| `bookToSpec(book, { preserveDocumentXhtml: false })`, `true` | `{ documents: 'rebuild' }`, `'keep'`; the default is `'repair'` |
+| `textToEpub(text, { write: { compressionLevel } })` | `textToEpub(text, { compressionLevel })`; for `target`, use `textToSpec` |
+| `metadata.pubDate` | `metadata.date` |
+| `metadata.series`, `metadata.seriesIndex` | `metadata.series?.name`, `metadata.series?.index` |
+| `metadata.rights` (list) | `metadata.rightsEntries`; `rights` is now the text of the first |
+| `MetaValue.scheme` | `MetaValue.type` |
+| `MetaValue.displaySeq`: 0 when absent | absent |
+| `Identifier.scheme` (EPUB2), `Identifier.type` (EPUB3) | `Identifier.scheme` |
+| `content: { xhtmlBytes }` | `content: { bytes }`, which may also be a picture |
+| `cover: { href, mediaType }`, a text part with both `text` and `bytes` | refused by the types: a cover has `bytes` or names a resource, a part has one of the two |
+| `refinements: { name: value }`, `properties` of written people, titles, and values | `refinements: [{ property, value, language?, scheme? }]` |
+| `ManifestItem.path`, `ManifestItem.href` | `ManifestItem.href`, `ManifestItem.rawHref` |
+| `cover().contentType`, `contentTypeFromHref` | `cover().mediaType`, `mediaTypeFromHref` |
+| `ChapterPosition`, `TOCItem`, `FlatTOCItem`, `generateTOC` | `Position`, `TocItem`, `FlatTocItem`, `generateToc` |
+| `chunkIndexAt(chunks, at)` | `indexAt(chunksOrChapters, at)` |
+| `blocksToXhtml`: `documentTitle` beside `title`, `viewportContent` beside `viewport` | `title`, `viewport` (a size or a text) |
+
+`extractStylesheetHrefs` (use `extractDocumentMetadata(…).stylesheetHrefs`),
+`posixClean`, `posixDir`, `posixJoin`, `titleFromFilename`, `Segment`, and `Book.warn`
+are no longer exported. `tokenize` and `walkHtml` stay, outside the stability contract.
+
+### Breaking: behaviour
+
+- A book is written with the language `und`, undetermined, unless you set
+  `metadata.language`. It was `en`, for every imported text too.
+- `metadata.identifier` takes the place of the first of `identifiers`, as other simple
+  fields do. The old one stayed beside it.
+- `metadata.series` gets a collection of its own among other `collections`. It was only
+  in calibre's form, or nowhere with `alsoCalibre: false`.
+- Titles taken from a heading are one line, also where the heading has a line break.
+- `fixedLayout` alone makes a fixed-layout book. It only set the size of the pages.
+- Values that were silently ignored are refused with `invalid_input` or `invalid_spec`:
+  an unknown `mode`, `granularity`, or `titleSource`, a `compressionLevel` above 9,
+  fractions in `maxChars`, a `maxDepth` that is no whole number from 1, a `level` outside
+  1 to 6 in a heading rule, a `linear` that is no boolean, and any text option of the
+  wrong kind.
+- `MetaValue.refinements` holds only what has no field of its own, so no longer
+  `file-as`, `role`, `display-seq`, or the type of a title or date.
+- A container that names a missing package is `no_rootfile` when `scanArchive` is off.
+
+### Added
+
+- `onWarning` names the fields of a chapter that have no effect because its page is
+  written as it is, chapters `spec.toc` leaves out or calls by another name, dates that
+  are none, fields EPUB2 has no place for, a cover of an unknown type, and pages of a
+  fixed layout without a viewport.
+- `metadata.description` and `metadata.rights`, so reading and writing use the same names.
+- Refinements that repeat, such as a name in Japanese and in Korean, are all kept, with
+  their language.
+- `parse` takes an `ArrayBuffer`. `blockInlines` and `comparePositions` are exported.
+- `metadata.modified` takes any ISO date, such as `new Date().toISOString()`.
+- The documentation lists what each warning code means, how to rename, add, and move
+  chapters of a book, and says that text import is not a Markdown converter.
 
 ### Changed
 
 - `chapters()` finds the chapters of a book whose contents list is of no use, such as
-  one with the single entry "Start". 121 of the 670 books came out as one giant
-  chapter; now 28 do, most of them without any sign of where chapters start. Books
-  with a working list are cut as before.
+  one with the single entry "Start". 114 of the 670 books came out as one or two
+  chapters although they have more files; now 25 do, whose files a converter cut by size,
+  with nothing that names a chapter. Books with a working list are cut as before. A `toc` warning says when a list was of no use,
+  and whether chapters were found. Apps that call `chapters()` with the default options
+  get new chapter lists for such books, so positions stored by chapter number shift.
+- `卷二` and `漢書 卷二`, as in the Chinese classics, start a chapter. In text import the
+  rule is named `cjk-volume` and needs three of them.
 - Text import finds the chapters of serials, whose titles hold the number anywhere:
   `Title-342화(342/684)`, `Title - Chapter 569`, `**Chapter 12: X**`, `正文卷 第二章`,
   `134：X`. In 11 web novels set aside for scoring, 92% of the chapters are found, up

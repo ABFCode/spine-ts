@@ -1,6 +1,10 @@
-// Port of Spine's data model (types.go). Kinds are string unions here (matching
-// the JSON wire contract) rather than Go's int enums.
+// The data model. Kinds are string unions, matching the JSON wire contract.
 
+/**
+ * What the book says about itself. A simple field (`title`, `publisher`, …) is
+ * the main entry of its list (`titles`, `publishers`, …). `''` and `[]` mean that
+ * the book does not say. The names are those of `WriteMetadata`.
+ */
 export interface Metadata {
   title: string
   titles: MetaValue[]
@@ -12,12 +16,14 @@ export interface Metadata {
   identifiers: Identifier[]
   publisher: string
   publishers: MetaValue[]
-  pubDate: string
+  date: string
   dates: MetaValue[]
-  series: string
-  seriesIndex: string
+  /** From an EPUB3 collection or calibre. Absent when there is none. */
+  series?: { name: string; index: string }
   subjects: MetaValue[]
-  rights: MetaValue[]
+  rights: string
+  rightsEntries: MetaValue[]
+  description: string
   descriptions: MetaValue[]
   modified: string
   collections: Collection[]
@@ -53,7 +59,7 @@ export interface MetadataLink {
 
 export interface CoverInfo {
   href: string
-  contentType: string
+  mediaType: string
 }
 
 export interface Cover extends CoverInfo {
@@ -63,23 +69,35 @@ export interface Cover extends CoverInfo {
 
 export interface Identifier {
   id: string
-  scheme: string
   value: string
-  type: string
+  /** What kind it is, such as `ISBN` or `UUID`, if the book says. EPUB3 books often
+   *  use a code of the ONIX list 5 instead: `15` is an ISBN-13. */
+  scheme: string
+}
+
+/** EPUB3 metadata about another entry: `<meta refines property>`. */
+export interface Refinement {
+  property: string
+  value: string
+  language?: string
+  scheme?: string
 }
 
 export interface MetaValue {
   id: string
   value: string
   language: string
-  scheme: string
+  /** Which title or date it is: `subtitle`, `publication`, … */
+  type: string
   fileAs: string
   /** MARC relator code. `aut` when it is one of several. */
   role: string
   /** The rest, when the source gives several: an author who is also `ill`. */
   otherRoles?: string[]
-  displaySeq: number
-  refinements: Record<string, string>
+  displaySeq?: number
+  /** Whatever else the book says about it, such as `alternate-script`. A
+   *  property may repeat, once per language. */
+  refinements: Refinement[]
 }
 
 export interface Collection {
@@ -91,8 +109,11 @@ export interface Collection {
 
 export interface ManifestItem {
   id: string
-  /** As written in the OPF (relative to the OPF's own directory). */
+  /** Archive-root-relative canonical path (what `Book.openResource` takes), or
+   *  the URL of a remote resource. */
   href: string
+  /** As written in the OPF (relative to the OPF's own directory). */
+  rawHref: string
   mediaType: string
   properties: string[]
   /** Manifest item id referenced by the OPF `fallback` attribute. */
@@ -100,9 +121,7 @@ export interface ManifestItem {
   /** Manifest item id referenced by the EPUB3 `media-overlay` attribute. */
   mediaOverlayId?: string
   /** EPUB3 metadata about this item, such as `media:duration`. */
-  refinements?: Record<string, string>
-  /** Archive-root-relative canonical path (what `Book.openResource` takes). */
-  path: string
+  refinements?: Refinement[]
 }
 
 export interface SpineItem {
@@ -113,7 +132,7 @@ export interface SpineItem {
   properties: string[]
 }
 
-export interface TOCItem {
+export interface TocItem {
   id: string
   label: string
   /** Archive-root-relative canonical path; may carry a #fragment. Empty for
@@ -121,10 +140,10 @@ export interface TOCItem {
   href: string
   /** `epub:type` of the entry's link; names what a landmark is ('cover', …). */
   epubType?: string
-  children: TOCItem[]
+  children: TocItem[]
 }
 
-export interface FlatTOCItem {
+export interface FlatTocItem {
   id: string
   label: string
   href: string
@@ -133,7 +152,7 @@ export interface FlatTOCItem {
 }
 
 /** Where an internal href leads (see `Book.resolveAnchor`). */
-export interface AnchorRef extends ChapterPosition {
+export interface AnchorRef extends Position {
   /** Archive path of the document. */
   href: string
   /** The element id at this position. Absent when the href names no id, or one
@@ -329,7 +348,8 @@ export interface ChapterOptions {
    * 'spine': one chapter per spine document.
    */
   granularity?: 'toc' | 'spine'
-  /** Only TOC entries at depth < maxDepth become cut points (1 = top level only). */
+  /** How many levels of the contents list start a chapter: 1 for the top level
+   *  only. Default all. */
   maxDepth?: number
   titleSource?: ChapterTitleSource
   /** Used when title resolution comes up empty. */
@@ -346,7 +366,7 @@ export interface ChapterOptions {
  * chapter ending at a file boundary encodes it as `{nextFile, 0}`, never
  * `{lastFile, blockCount}`. Slice content with `Book.blocksInRange`.
  */
-export interface ChapterPosition {
+export interface Position {
   spineIndex: number
   blockIndex: number
 }
@@ -360,9 +380,9 @@ export interface Chapter {
   depth: number
   /** Index of the parent chapter in this list (-1 = top level). */
   parent: number
-  start: ChapterPosition
-  /** Exclusive end: the first position NOT in this chapter (see ChapterPosition). */
-  end: ChapterPosition
+  start: Position
+  /** Exclusive end: the first position NOT in this chapter (see Position). */
+  end: Position
   text: string
 }
 
@@ -376,8 +396,8 @@ export interface Chunk {
   href: string
   /** The blocks the text came from: `book.blocksInRange(start, end)`. Chunks
    *  split from one long paragraph share the same range. */
-  start: ChapterPosition
-  end: ChapterPosition
+  start: Position
+  end: Position
   /** Element ids within the range. */
   anchors: string[]
 }

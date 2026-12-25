@@ -1,9 +1,9 @@
 // Block→text extraction and chunk generation.
-import { SpineError } from './errors'
+import { atLeastOne, invalidInput, oneOf } from './errors'
 import { globalId, trimTrailing, collapseSpacesAroundNewlines } from './util'
 import type {
   Block,
-  ChapterPosition,
+  Position,
   ChunkingOptions,
   Chunk,
   Inline,
@@ -39,9 +39,32 @@ export function cellParts(cell: TableCell): (Inline[] | Table)[] {
   return parts
 }
 
+/** Every inline in the blocks, wherever it sits: cells, captions, figures. */
+export function* blockInlines(blocks: readonly Block[]): Generator<Inline, void, undefined> {
+  function* inTable(table: Table): Generator<Inline, void, undefined> {
+    for (const row of table.rows) {
+      for (const cell of row.cells) for (const part of cellParts(cell)) yield* Array.isArray(part) ? part : inTable(part)
+    }
+  }
+  for (const block of blocks) {
+    yield* block.inlines ?? []
+    if (block.table) yield* inTable(block.table)
+    if (block.figure) {
+      yield* block.figure.images
+      yield* block.figure.caption
+    }
+  }
+}
+
 /** Fill unset text-option fields with the defaults. */
-export function resolveTextOptions(options: TextOptions = {}): ResolvedTextOptions {
-  const set = Object.entries(options).filter(([, value]) => value !== undefined)
+export function resolveTextOptions(given?: TextOptions): ResolvedTextOptions {
+  const options = given ?? {}
+  if (typeof options !== 'object') invalidInput('the text options must be an object')
+  for (const [name, preset] of Object.entries(DEFAULT_TEXT_OPTIONS)) {
+    const value: unknown = options[name as keyof TextOptions]
+    if (value != null && typeof value !== typeof preset) invalidInput(`${name} must be a ${typeof preset}`)
+  }
+  const set = Object.entries(options).filter(([, value]) => value != null)
   return { ...DEFAULT_TEXT_OPTIONS, ...Object.fromEntries(set) }
 }
 
@@ -84,7 +107,7 @@ function figureToText(fig: Figure, opts: ResolvedTextOptions): string {
 }
 
 /** Concatenate the text of all blocks, blank-line separated. */
-export function blocksToText(blocks: Block[], options?: TextOptions): string {
+export function blocksToText(blocks: readonly Block[], options?: TextOptions): string {
   const opts = resolveTextOptions(options)
   return blocks
     .map((block) => extract(block, opts))
@@ -164,17 +187,18 @@ interface ChunkSource {
 
 const SEPARATOR = '\n\n'
 
-export function chunkBook(src: ChunkSource, opts: ChunkingOptions = {}): Chunk[] {
+export function chunkBook(src: ChunkSource, opts: ChunkingOptions): Chunk[] {
   const mode = opts.mode ?? 'paragraph'
+  oneOf('mode', mode, ['paragraph', 'size'])
   const max = opts.maxChars ?? (mode === 'size' ? 4000 : Infinity)
-  if (!(max >= 1)) throw new SpineError('invalid_input', `maxChars must be at least 1, got ${max}`)
+  atLeastOne('maxChars', max)
   const textOpts = resolveTextOptions(opts.text)
   const out: Chunk[] = []
 
   src.spine.forEach(({ href }, spineIndex) => {
     if (!href) return
     const blocks = src.blocks(spineIndex)
-    const position = (blockIndex: number): ChapterPosition =>
+    const position = (blockIndex: number): Position =>
       blockIndex < blocks.length ? { spineIndex, blockIndex } : { spineIndex: spineIndex + 1, blockIndex: 0 }
     const firstChunk = out.length
     let from = 0 // first block of the chunk being filled
@@ -228,15 +252,19 @@ export function chunkBook(src: ChunkSource, opts: ChunkingOptions = {}): Chunk[]
   return out
 }
 
-/** Index of the chunk that holds a position (a chapter's `start`, a resolved
- *  anchor), else of the next one; -1 when there are no chunks. */
-export function chunkIndexAt(chunks: readonly Chunk[], at: ChapterPosition): number {
+/** Which position comes first in the book: negative, 0, or positive, for `sort`. */
+export function comparePositions(a: Position, b: Position): number {
+  return a.spineIndex - b.spineIndex || a.blockIndex - b.blockIndex
+}
+
+/** Index of the chunk or chapter that holds a position (a resolved anchor, a
+ *  chapter's `start`), else of the next one; -1 when there are none. */
+export function indexAt(ranges: readonly { end: Position }[], at: Position): number {
   let low = 0
-  let high = chunks.length - 1
+  let high = ranges.length - 1
   while (low < high) {
     const mid = (low + high) >> 1
-    const { end } = chunks[mid]
-    if (end.spineIndex > at.spineIndex || (end.spineIndex === at.spineIndex && end.blockIndex > at.blockIndex)) high = mid
+    if (comparePositions(ranges[mid].end, at) > 0) high = mid
     else low = mid + 1
   }
   return high

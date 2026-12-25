@@ -377,8 +377,8 @@ describe('findChapters', () => {
     }
   })
 
-  it.each([0, 7, 2.5, NaN])('takes back its own list when a rule says level %d', (level) => {
-    const opts = { rules: [{ name: 'mine', match: /^@/, level }] }
+  it.each([0, 7, 2.5, NaN])('takes back its own list when a rule finds level %d', (level) => {
+    const opts = { rules: [{ name: 'mine', match: /^@/, level: () => level }] }
     expect(textToSpec('@a\n\nx', { ...opts, chapters: findChapters('@a\n\nx', opts) })).toEqual(textToSpec('@a\n\nx', opts))
   })
 

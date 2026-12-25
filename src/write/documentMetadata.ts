@@ -7,6 +7,7 @@ import { walkHtml } from '../tokenizer'
 import { XML_ATTRIBUTE } from './escape'
 import { isExternalHref, posixDir, resolvePath } from '../util'
 import { doctypeEnd } from './wellFormed'
+import type { DocumentMetaSpec } from './model'
 
 export interface DocumentMetadata {
   language?: string
@@ -57,6 +58,17 @@ export interface DocumentMetadata {
 export function withHtml5Doctype(source: string): string {
   const [start, end] = doctypeRange(source) ?? [0, 0]
   return declaredAsUtf8(`${source.slice(0, start)}<!DOCTYPE html>${source.slice(end)}`)
+}
+
+/** A normalized document is written as UTF-8, whatever the source declared. */
+export function asUtf8(meta: DocumentMetaSpec): DocumentMetaSpec {
+  if (meta.httpEquiv?.toLowerCase() === 'content-type') {
+    return { ...meta, content: meta.content?.replace(/(charset\s?=\s?)[^;\s]+/i, '$1utf-8') }
+  }
+  if (meta.attributes?.charset) {
+    return { ...meta, attributes: { ...meta.attributes, charset: 'utf-8' } }
+  }
+  return meta
 }
 
 /** The document with the encoding it will be written in, in place of its own. */
@@ -314,8 +326,4 @@ export function extractDocumentMetadata(source: string, baseHref = ''): Document
     mediaHrefs: [...mediaRefs].map(resolveDocumentHref),
     linkHrefs: [...linkOutRefs].map(resolveDocumentHref),
   }
-}
-
-export function extractStylesheetHrefs(source: string, baseHref = ''): string[] {
-  return extractDocumentMetadata(source, baseHref).stylesheetHrefs
 }

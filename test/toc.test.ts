@@ -96,9 +96,9 @@ describe('EPUB3 nav parsing', () => {
 })
 
 describe('contents documents', () => {
-  const item = (id: string, path: string, mediaType = '', properties: string[] = []): [string, ManifestItem] => [
+  const item = (id: string, href: string, mediaType = '', properties: string[] = []): [string, ManifestItem] => [
     id,
-    { id, href: path, mediaType, properties, path },
+    { id, href, rawHref: href, mediaType, properties },
   ]
 
   it('finds the nav by its property, and the NCX by the spine or its type', () => {

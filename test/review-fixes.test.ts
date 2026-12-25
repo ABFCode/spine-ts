@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest'
 import { parse, parseXhtmlBlocks, flattenToc } from '../src/index'
 import { assignTocIds } from '../src/toc'
 import { makeZip, simpleEpub, CHAPTER1 } from './helpers'
-import type { TOCItem } from '../src/types'
+import type { TocItem } from '../src/types'
 
 describe('epub:type survives same-tag nested children (finding A)', () => {
   it('keeps footnote context after an inner same-named element closes', () => {
@@ -87,7 +87,7 @@ describe('multi-rootfile recovery warnings surface (finding C)', () => {
 
 describe('TOC ids unique beyond 26 siblings (finding D)', () => {
   it('assigns distinct ids to identical items at indexes 0 and 26', () => {
-    const items: TOCItem[] = Array.from({ length: 30 }, () => ({
+    const items: TocItem[] = Array.from({ length: 30 }, () => ({
       id: '',
       label: '* * *',
       href: 'same.xhtml',

@@ -55,8 +55,8 @@ describe('calibre series fallback', () => {
         ),
       }),
     )
-    expect(book.metadata.series).toBe('The Great Saga')
-    expect(book.metadata.seriesIndex).toBe('4')
+    expect(book.metadata.series?.name).toBe('The Great Saga')
+    expect(book.metadata.series?.index).toBe('4')
   })
 
   it('EPUB3 belongs-to-collection wins over calibre metadata', () => {
@@ -69,7 +69,7 @@ describe('calibre series fallback', () => {
         ),
       }),
     )
-    expect(book.metadata.series).toBe('Real Series')
+    expect(book.metadata.series?.name).toBe('Real Series')
   })
 })
 
@@ -128,7 +128,7 @@ describe('package version fidelity', () => {
       }),
     )
     expect(book.packageVersion).toBe('2.0')
-    expect(bookToSpec(book).options?.target).toBe('epub2')
+    expect(bookToSpec(book).target).toBe('epub2')
   })
 })
 

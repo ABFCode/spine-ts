@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest'
 import { unzipSync, strFromU8 } from 'fflate'
 import { parse } from '../src/index'
 import type { Block, Warning } from '../src/types'
-import { blocksToXhtml, bookToSpec, writeEpub, type EpubSpec } from '../src/write'
+import { blocksToXhtml, bookToSpec, writeEpub, type BookToSpecOptions, type EpubSpec } from '../src/write'
 import { CONTAINER_XML, makeZip } from './helpers'
 
 const X1 = '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd">'
@@ -23,11 +23,11 @@ function source(o: { version?: string; toc?: string[]; pages?: Record<string, st
     ...o.files,
   })
 }
-const REBUILD = { preserveDocumentXhtml: false }
+const REBUILD: BookToSpecOptions = { documents: 'rebuild' }
 
 function write(spec: EpubSpec) {
   const warnings: Warning[] = []
-  const bytes = writeEpub({ ...spec, options: { ...spec.options, onWarning: (w) => warnings.push(w) } })
+  const bytes = writeEpub(spec, { onWarning: (w) => warnings.push(w) })
   const files = Object.fromEntries(Object.entries(unzipSync(bytes)).map(([name, data]) => [name, strFromU8(data)]))
   return { files, book: parse(bytes), messages: warnings.map((w) => w.message), opf: files['content.opf'] }
 }
@@ -37,7 +37,7 @@ describe('writing', () => {
   it('writes only the meta elements HTML5 has', () => {
     const head = '<meta http-equiv="Content-Type" content="application/xhtml+xml; charset=utf-8"/><meta http-equiv="Content-Style-Type" content="text/css"/><meta name="DC.x" content="y" scheme="z"/><meta name="old" value="v"/>'
     const spec = bookToSpec(parse(source({ version: '2.0', pages: { a: page('<p>x</p>', head, X1) } })), REBUILD)
-    const v3 = write({ ...spec, options: { target: 'epub3' } }).files['OEBPS/a.xhtml']
+    const v3 = write({ ...spec, target: 'epub3' }).files['OEBPS/a.xhtml']
     expect(v3).toContain('<meta http-equiv="content-type" content="text/html; charset=utf-8"/>'.replace('content-type', 'Content-Type'))
     expect(v3).not.toMatch(/Style-Type|scheme|"old"/)
     expect(write(spec).files['OEBPS/a.xhtml']).toContain('scheme="z"')
@@ -47,7 +47,7 @@ describe('writing', () => {
     const html = write(book([
       { title: 'A', content: [{ kind: 'list_item', ordered: true, listIndex: 2, inlines: [{ kind: 'text', text: 'two' }] }, { kind: 'table', table: { rows: [{ cells: [] }] } }] },
       { title: 'B', content: { text: '' } },
-    ], { options: { target: 'epub2' } })).files
+    ], { target: 'epub2' })).files
     expect(html['text/ch00001.xhtml']).not.toMatch(/start=|<tr>|<table/)
     expect(html['text/ch00002.xhtml']).toContain('<div></div>')
   })
@@ -97,10 +97,10 @@ describe('writing', () => {
 
   it('says so when kept pages do not fit the target', () => {
     const v2 = bookToSpec(parse(source({ version: '2.0', pages: { a: page('<p>x</p>', '', X1) } })))
-    expect(write({ ...v2, options: {} }).messages.join()).toContain('1 page(s) are XHTML 1')
+    expect(write({ ...v2, target: undefined }).messages.join()).toContain('1 page(s) are XHTML 1')
     expect(write(v2).messages).toEqual([])
     const v3 = bookToSpec(parse(source()))
-    expect(write({ ...v3, options: { target: 'epub2' } }).messages.join()).toContain('2 page(s) are HTML5')
+    expect(write({ ...v3, target: 'epub2' }).messages.join()).toContain('2 page(s) are HTML5')
     expect(write(v3).messages).toEqual([])
   })
 
@@ -124,7 +124,7 @@ describe('writing', () => {
 
   it('looks at the bytes of a cover without a type', () => {
     const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2])
-    expect(write(book([{ title: 'A', content: [p('x')] }], { cover: { bytes: png } })).book.cover()).toMatchObject({ href: 'images/cover.png', contentType: 'image/png' })
+    expect(write(book([{ title: 'A', content: [p('x')] }], { cover: { bytes: png } })).book.cover()).toMatchObject({ href: 'images/cover.png', mediaType: 'image/png' })
   })
 
   it('reports names that clash, dropped landmarks, and missing encrypted files', () => {

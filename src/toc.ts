@@ -6,30 +6,30 @@ import { walkHtml } from './tokenizer'
 import { parseXmlLenient, childByLocal, childrenByLocal, elementsByLocal, textOf, type XElement } from './minidom'
 import { posixDir, resolvePath, stableId, epubTypeNames, epubTypeOf } from './util'
 import { collapseWhitespace } from './xhtml'
-import type { FlatTOCItem, ManifestItem, TOCItem, WarningCode } from './types'
+import type { FlatTocItem, ManifestItem, TocItem, WarningCode } from './types'
 import type { Archive } from './container'
 
 export interface NavData {
-  toc: TOCItem[]
-  landmarks: TOCItem[]
-  pageList: TOCItem[]
+  toc: TocItem[]
+  landmarks: TocItem[]
+  pageList: TocItem[]
 }
 
 /** The EPUB3 contents document, which counts where a book has both kinds. */
 export function resolveNavPath(manifest: Map<string, ManifestItem>): string {
-  return [...manifest.values()].find((item) => item.properties.includes('nav'))?.path ?? ''
+  return [...manifest.values()].find((item) => item.properties.includes('nav'))?.href ?? ''
 }
 
 /** The EPUB2 one (NCX). */
 export function resolveNcxPath(manifest: Map<string, ManifestItem>, spineToc: string): string {
   const named = manifest.get(spineToc)
-  if (named) return named.path
+  if (named) return named.href
   for (const item of manifest.values()) {
     if (
       item.mediaType.toLowerCase() === 'application/x-dtbncx+xml' ||
-      item.path.toLowerCase().endsWith('.ncx')
+      item.href.toLowerCase().endsWith('.ncx')
     ) {
-      return item.path
+      return item.href
     }
   }
   return ''
@@ -66,7 +66,7 @@ function parseNcx(xmlText: string, warn?: (message: string) => void): Pick<NavDa
   const { root, errors } = parseXmlLenient(xmlText)
   if (!root) throw new Error(`malformed NCX: ${errors[0] ?? 'no root'}`) // becomes a warning
   if (errors.length > 0) warn?.(`malformed NCX recovered: ${errors[0]}`)
-  const convert = (points: XElement[], depth = 1): TOCItem[] =>
+  const convert = (points: XElement[], depth = 1): TocItem[] =>
     points
       .map((p) => {
         const labelEl = childByLocal(p, 'navLabel')
@@ -110,11 +110,11 @@ function navTypeFromAttrs(attrs: Record<string, string>, typeNames: readonly str
 
 /** EPUB3 nav parsing: a state machine over tokenizer events. */
 function parseNav(htmlText: string): NavData {
-  const toc: TOCItem[] = []
-  const landmarks: TOCItem[] = []
-  const pageList: TOCItem[] = []
-  let stack: TOCItem[][] = []
-  let curItem: TOCItem | null = null
+  const toc: TocItem[] = []
+  const landmarks: TocItem[] = []
+  const pageList: TocItem[] = []
+  let stack: TocItem[][] = []
+  let curItem: TocItem | null = null
   let inNav = false
   let navType: NavKind = 'unknown'
   let inLink = false
@@ -130,7 +130,7 @@ function parseNav(htmlText: string): NavData {
     }
   }
 
-  const root = (): TOCItem[] =>
+  const root = (): TocItem[] =>
     navType === 'landmarks' ? landmarks : navType === 'pageList' ? pageList : toc
 
   let typeNames = ['epub:type']
@@ -155,7 +155,7 @@ function parseNav(htmlText: string): NavData {
         break
       case 'li': {
         const list = stack[stack.length - 1]
-        const item: TOCItem = { id: '', label: '', href: '', children: [] }
+        const item: TocItem = { id: '', label: '', href: '', children: [] }
         list.push(item)
         curItem = item
         headingBuf = ''
@@ -224,7 +224,7 @@ function pathToStrings(path: number[]): string[] {
   return path.map((v) => String(v))
 }
 
-export function assignTocIds(items: TOCItem[], path: number[]): void {
+export function assignTocIds(items: TocItem[], path: number[]): void {
   items.forEach((item, i) => {
     const idxPath = [...path, i]
     if (!item.id) item.id = stableId(...pathToStrings(idxPath), item.href, item.label)
@@ -232,7 +232,7 @@ export function assignTocIds(items: TOCItem[], path: number[]): void {
   })
 }
 
-export function resolveTocHrefs(items: TOCItem[], tocPath: string): void {
+export function resolveTocHrefs(items: TocItem[], tocPath: string): void {
   const base = posixDir(tocPath)
   for (const item of items) {
     if (item.href) {
@@ -242,10 +242,11 @@ export function resolveTocHrefs(items: TOCItem[], tocPath: string): void {
   }
 }
 
-/** Port of FlattenTOC. */
-export function flattenToc(items: TOCItem[]): FlatTOCItem[] {
-  const out: FlatTOCItem[] = []
-  const walk = (list: TOCItem[], depth: number, parent: number) => {
+/** The entries of a contents list in order, each with its depth and the index of
+ *  its parent (-1 at the top level). */
+export function flattenToc(items: TocItem[]): FlatTocItem[] {
+  const out: FlatTocItem[] = []
+  const walk = (list: TocItem[], depth: number, parent: number) => {
     for (const item of list) {
       const idx = out.length
       out.push({
