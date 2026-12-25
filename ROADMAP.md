@@ -212,10 +212,15 @@ preview ergonomics continue after this release.
 - [x] Chapters found in books whose contents list is of no use, and in serials.
 - [x] Said clearly that text import is not a Markdown converter.
 
+## Milestone 16 — chapters without the word "chapter" (0.21.0) — DONE
+
+- [x] Titles that only the empty lines around them show, in any language, measured on
+      random books kept aside.
+- [x] Chapters in some forty more languages, believed only in a book that counts them.
+
 ## Next (unscheduled, demand-driven)
 
 - [ ] 1.0, once apps have used 0.20.0 for a while without needing a break.
-
 - [ ] Execute the [post-0.12 product quality, performance, and 1.0 evidence
       plan](docs/PLAN-post-0.12.md): performance tracking, release verification,
       and consumer dogfood.

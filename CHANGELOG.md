@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.21.0 - 2026-12-25
+
+Text import finds many more chapters. Nothing in the API changes, but the same text can
+give more chapters than before, so positions stored by chapter number may shift when it
+is imported again. EPUBs whose contents list works are cut as before.
 
 ### Added
 
