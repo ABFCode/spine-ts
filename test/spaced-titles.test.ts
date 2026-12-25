@@ -83,6 +83,19 @@ describe('titles between empty lines', () => {
     }
   })
 
+  it.each([
+    'She never came back', 'Silence fell at last', 'Three days later', '"Not now"', '“No”', '»Nein«', '— Pas maintenant', '「いいえ」', '彼女は帰ってこなかった',
+    '그녀는 돌아오지 않았다', '她再也沒有回來', 'NO!', 'A/N: thanks for reading', '(To be continued)', 'Next Chapter', 'Previous | Next', 'Dear Tom', '4 June', 'Written by Jane Smith',
+  ])('do not add a lone line to a book that is cut well: %s', (line) => {
+    for (const at of [2, 5]) expect(cut(chapters.map((c, i) => book(i === at || (line.startsWith('Written') && i === 0) ? [c, line] : [c])).join('').trim()).filter((t) => !t.startsWith('Written'))).toEqual(chapters)
+  })
+
+  it('add a lone title that looks like one', () => {
+    for (const line of ['The Letter', "XXVII The Jolly-boat's Last Trip", 'EPILOGUE OF SORTS', 'What the Miller Said']) {
+      expect(cut(chapters.map((c, i) => book(i === 3 ? [c, line] : [c])).join('').trim())).toEqual([...chapters.slice(0, 4), line, ...chapters.slice(4)])
+    }
+  })
+
   it('are not seen in poems, double-spaced text, or Chinese paragraphs', () => {
     const stanza = 'The snow comes down,\nthe road is white,\nand no one walks.'
     expect(cut(Array.from({ length: 30 }, () => `${stanza}\n\n${stanza}\n\n${stanza}\n\n${stanza}`).join('\n\n\n\n'))).toHaveLength(1)

@@ -27,6 +27,8 @@ const USUAL_TEXT = 1000
 const CHAPTER_TEXT = 3000
 /** A dedication or an advertisement is this much shorter than the chapters. */
 const TINY = 0.1
+/** Fewer new titles than this share of the chapters have to look the part. */
+const FEW = 0.3
 /** One chapter with this much of the book is several. */
 const HOLE = 0.35
 
@@ -69,9 +71,15 @@ function blocksOf(lines: readonly string[]): Block[] {
 const canTitle = (text: string, lines: number): boolean =>
   text !== '' &&
   text.length + 2 * (text.match(WIDE)?.length ?? 0) <= TITLE_LENGTH &&
-  !/^\p{Ll}|@|[,;，；、]$/u.test(text) &&
+  !/^\p{Ll}|^[—–―-]|@|[,;，；、]$/u.test(text) &&
+  // somebody speaks, unless it is “THE LETTER”
+  (!/^["“”‘'«»„‚‹›「『]/.test(text) || isCapitals(text)) &&
   // several lines that end a sentence are a stanza or a paragraph
   (lines === 1 || !isSentence(text))
+
+const isCapitals = (text: string): boolean => /\p{Lu}/u.test(text) && !/\p{Ll}/u.test(text)
+/** "The House by the River", where every word of some length has a capital. */
+const isTitleCase = (text: string): boolean => isCapitals(text) || (/\p{Lu}/u.test(text) && !/(?<![\p{L}'’-])(?!(?:from|with|into|upon|over|than|that)(?!\p{L}))\p{Ll}\p{L}{3}/u.test(text) && /\p{L}{4}/u.test(text))
 
 /** "She never came back.", not "BUDAPEST." or "Kapitel IV." */
 function isSentence(text: string): boolean {
@@ -79,8 +87,7 @@ function isSentence(text: string): boolean {
   while (end > 0 && !/\p{L}/u.test(text[end - 1])) end--
   const tail = text.slice(end)
   if (!/[.!?…。！？]/.test(tail) || /\p{Nd}\./u.test(tail)) return false
-  const isCapitals = /\p{Lu}/u.test(text) && !/\p{Ll}/u.test(text)
-  return !isCapitals && !/^[IVXLC]+$/.test(text.slice(0, end).split(' ').at(-1)!)
+  return !(isCapitals(text) && !tail.includes('!')) && !/^[IVXLC]+$/.test(text.slice(0, end).split(' ').at(-1)!)
 }
 
 interface Title extends Block {
@@ -129,8 +136,11 @@ function titlesBelow(blocks: readonly Block[], gap: number, headings: readonly H
 const LAST_WORDS = /^\P{L}*(?:the end|end|finis|fin|fine|ende|einde|fim|slut|loppu|v[eé]ge|koniec|konec|fino|τ[εέ]λο[σς]|конец|кінець)\P{L}*$/iu
 const NO_CHAPTER =
   /^\P{L}*(?:transcriber\P{L}*s? notes?|(?:table of )?contents|index|errata|footnotes?|the end|(?:list of )?illustrations?|page|table des mati[eè]res|inhalt(?:sverzeichnis)?|[ií]ndice|sommaire|tabla de contenidos?|[ií]ndex|inneh[åa]ll|indhold|inhoud|sis[äa]llys(?:luettelo)?|tartalom|spis tre[śs]ci|obsah|περιεχ[όο]μενα|содержание|оглавление)\P{L}*$/iu
+/** What sites and writers of serials put between chapters */
+const FURNITURE =
+  /^\P{L}*(?:to be continued|tbc|(?:next|previous|prev|last) (?:chapter|page|part)|previous|next|end of (?:chapter|part|book|volume)|a\s?\/\s?n|t\s?\/\s?n|(?:author|translator|editor)['’]?s?['’]? (?:note|corner)|(?:sorry|thanks|thank you) for|read more|dear\s|yours[\s,]|(?:未完|つづく|続く|待续|待續|계속|下一章|上一章))/iu
 /** "By Jane A. Smith", not "By the River" */
-const BYLINE = /^\P{L}*(?:[Bb]y|BY)\s\p{Lu}[\p{L}.]*(?:\s\p{Lu}[\p{L}.]*){1,3}$/u
+const BYLINE = /^\P{L}*(?:[Ww]ritten )?(?:[Bb]y|BY)\s\p{Lu}[\p{L}.]*(?:\s\p{Lu}[\p{L}.]*){1,3}$/u
 const GUTENBERG_START = /^\*{3} ?START OF /
 const GUTENBERG_END = /^\*{3} ?END OF /
 
@@ -179,14 +189,19 @@ export function withSpacedTitles(headings: readonly Heading[], lines: readonly s
     const [above, below] = [headings[next - 1], headings[next]]
     return (!above || lengthFrom(above.end, line) >= TEXT) && (!below || (below.line >= end && lengthFrom(end, below.line) >= TEXT))
   }
+  const own = blocks.find((block) => block.line > from && block.title !== '')?.title.toLowerCase()
   const isChapter = ({ line, title }: Title): boolean => {
     if (line < from || (end >= 0 && line >= end)) return false
     // the book's own name, at its start or once more on a page of its own
-    if (hasChapters && title.toLowerCase() === blocks[0].title.toLowerCase()) return false
-    return !NO_CHAPTER.test(title) && !BYLINE.test(title) && !(hasWords && /\p{Nd}/u.test(title))
+    if (hasChapters && title.toLowerCase() === own) return false
+    if (BYLINE.test(title) && line <= (headings[0]?.line ?? found[0].line)) return false
+    return !NO_CHAPTER.test(title) && !FURNITURE.test(title) && !(hasWords && /\p{Nd}/u.test(title))
   }
-  const added = found
-    .filter((title) => isChapter(title) && isApart(title))
+  const titles = found.filter((title) => isChapter(title) && isApart(title))
+  // one or two more in a book that is cut well may be anything
+  const isSure = !hasChapters || titles.length >= Math.max(ENOUGH, headings.length * FEW)
+  const added = titles
+    .filter(({ title }) => isSure || (isTitleCase(title) && !/\p{Nd}/u.test(title)))
     .map(({ line, end, title }): Heading => ({ line, end, title, level: 1, rule: 'spacing', authored: false, opens: false }))
   return [...headings, ...added].sort((a, b) => a.line - b.line)
 }
