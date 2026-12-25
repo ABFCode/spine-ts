@@ -1,7 +1,7 @@
 // The shape of a spec from outside TypeScript: JSON, a form, another language.
 // What the types promise is checked once here, so that a mistake is an
 // `invalid_spec` that names the field, not a TypeError from deep inside.
-import { SpineError } from '../errors'
+import { renamed, SpineError } from '../errors'
 import type { EpubSpec, WriteOptions } from './model'
 
 /** Far above any real contents list; what recurses over one has its limits. */
@@ -193,10 +193,12 @@ export function checkSpec(input: EpubSpec): EpubSpec {
     if (metadata[name] != null && typeof object(metadata[name], `metadata.${name}`)[key] !== 'string') fail(`metadata.${name}.${key}`, 'a string')
   }
   if (metadata.series != null) {
-    strings(metadata.series as Shape, 'metadata.series', ['index'])
+    const { index } = metadata.series as Shape
+    if (typeof index !== 'number') strings(metadata.series as Shape, 'metadata.series', ['index'])
     booleans(metadata.series as Shape, 'metadata.series', ['alsoCalibre'])
   }
-  oneOf(metadata.pageProgression, 'metadata.pageProgression', ['ltr', 'rtl'])
+  if (metadata.identifier != null) strings(metadata.identifier as Shape, 'metadata.identifier', ['scheme'])
+  oneOf(metadata.pageProgression, 'metadata.pageProgression', ['ltr', 'rtl', 'default'])
   if (metadata.accessibility != null) {
     for (const [name, value] of Object.entries(object(metadata.accessibility, 'metadata.accessibility'))) {
       if (typeof value !== 'string') texts(value, `metadata.accessibility.${name}`)
@@ -235,6 +237,9 @@ export function checkWriteOptions(options: WriteOptions): void {
     throw new SpineError('invalid_input', `write options: ${what}`)
   }
   if (!isObject(options)) refuse('must be an object')
+  for (const name of ['target', 'fixedLayout']) renamed(options, name, `spec.${name}`)
+  renamed(options, 'accessibility', 'spec.metadata.accessibility')
+  renamed(options, 'deterministic', 'always on; metadata.modified sets a date')
   const { compressionLevel: level, prettyPrint, onWarning } = options
   if (level != null && !(Number.isInteger(level) && level >= 0 && level <= 9)) refuse(`compressionLevel must be 0 to 9, got ${level}`)
   if (prettyPrint != null && typeof prettyPrint !== 'boolean') refuse('prettyPrint must be true or false')

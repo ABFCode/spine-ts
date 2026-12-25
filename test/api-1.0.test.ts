@@ -42,6 +42,12 @@ describe('fields of a page that is kept', () => {
     expect(write(read()).warnings).toEqual([])
     expect(write(bookToSpec(parse(zip()), { documents: 'keep' })).warnings).toEqual([])
   })
+  it('are silent when the page only got a new doctype and encoding', () => {
+    for (const meta of ['<meta http-equiv="Content-Type" content="text/html; charset=UTF-8"/>', '<meta charset="UTF-8"/>']) {
+      const old = page('<p>x</p>', meta).replace('<!DOCTYPE html>', '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd">')
+      expect(write(bookToSpec(parse(zip('', { 'OEBPS/a.xhtml': old })))).warnings).toEqual([])
+    }
+  })
   it.each<[string, (chapter: EpubSpec['chapters'][number]) => void]>([
     ['language', (c) => (c.language = 'de')],
     ['dir', (c) => (c.dir = 'rtl')],
@@ -52,6 +58,7 @@ describe('fields of a page that is kept', () => {
     ['inlineStyles', (c) => c.inlineStyles!.pop()],
     ['cssHrefs', (c) => c.cssHrefs!.push('OEBPS/s2.css')],
     ['cssHrefs', (c) => (c.cssHrefs = [])],
+    ['headLinks', (c) => { c.cssHrefs = undefined; c.headLinks = [{ rel: 'stylesheet', type: 'text/css', href: 'OEBPS/s.css', media: 'print' }] }],
     ['headLinks', (c) => c.headLinks!.push({ rel: 'author', href: 'https://x.test/' })],
   ])('warn when changed: %s', (field, change) => {
     const changed = read()
@@ -166,6 +173,31 @@ describe('metadata', () => {
     }))
     expect(warnings.join('\n')).toMatch(/no kind of picture[^]*"A" has no viewport/)
   })
+  it('takes a number for the place in a series, and the reading direction a book has', () => {
+    const { opf, book, warnings } = write(spec({ metadata: { title: 'T', series: { name: 'S', index: 0 }, pageProgression: 'default' } }))
+    expect(book.metadata.series).toEqual({ name: 'S', index: '0' })
+    expect(opf).toContain('content="0"')
+    expect(warnings).toEqual([])
+  })
+  it('refuses days that are none, and years no calendar has', () => {
+    for (const modified of ['2020-02-30', '9999-12-31T23:59:59-14:00', '0000-01-01T00:00:00+14:00']) {
+      const { book, warnings } = write(spec({ metadata: { title: 'T', modified } }))
+      expect(book.metadata.modified).toBe('2000-01-01T00:00:00Z')
+      expect(warnings).toHaveLength(1)
+    }
+  })
+  it('gives what is said about one id to one entry', () => {
+    const shared = '<dc:contributor id="d">B</dc:contributor>'.repeat(1000) + '<meta refines="#d" property="role">ill</meta><meta refines="#d" property="file-as">B, b</meta>' + '<meta refines="#d" property="alternate-script" xml:lang="ja">r</meta>'.repeat(1000)
+    const { contributors } = parse(zip(shared)).metadata
+    expect(contributors[0]).toMatchObject({ role: 'ill', fileAs: 'B, b' })
+    expect(contributors[0].refinements).toHaveLength(1000)
+    expect(contributors[999]).toMatchObject({ role: 'ill', fileAs: '', refinements: [] })
+    expect(writeEpub(bookToSpec(parse(zip(shared))), { compressionLevel: 0 }).length).toBeLessThan(1_000_000)
+  })
+  it('keeps a book with an absurd place in the display order', () => {
+    const { book } = write(bookToSpec(parse(zip(`<meta refines="#c" property="display-seq">${'9'.repeat(400)}</meta>`))))
+    expect(book.metadata.creators[0].displaySeq).toBe(Number.MAX_SAFE_INTEGER)
+  })
   it('makes a book fixed-layout with fixedLayout alone', () => {
     const { book, warnings } = write(spec({ fixedLayout: { width: 600, height: 800 } }))
     expect(book.metadata.properties['rendition:layout']).toEqual(['pre-paginated'])
@@ -176,6 +208,7 @@ describe('metadata', () => {
 
 describe('arguments', () => {
   const bytes = zip()
+  const loose = <T>(value: unknown) => value as T
   it('takes an ArrayBuffer', () => {
     expect(parse(new Uint8Array(bytes).buffer).metadata.title).toBe('T')
   })
@@ -198,6 +231,17 @@ describe('arguments', () => {
     expect(book.toc[0].label).toBe('One Two')
     expect(book.chapters({ titleSource: 'heading' })[0].title).toBe('One Two')
   })
+  it('scans on when a container names one missing and one broken package', () => {
+    const container = CONTAINER_XML.replace(/(<rootfile )[^>]*>/, '$1full-path="no.opf" media-type="application/oebps-package+xml"/>$1full-path="bad.opf" media-type="application/oebps-package+xml"/>')
+    expect(parse(makeZip({ 'META-INF/container.xml': container, 'bad.opf': 'garbage', 'c.xhtml': page('<p>x</p>') })).spine).toHaveLength(1)
+  })
+  it('takes null as absent', () => {
+    const book = parse(bytes, loose<ParseOptions>({ maxInflatedBytes: null, fallbacks: null }))
+    expect(book.chapters(loose(null))).toHaveLength(1)
+    expect(book.chapters(loose({ granularity: null, titleSource: null, maxDepth: null, titleFallback: null, text: null }))).toHaveLength(1)
+    expect(book.chunks(loose({ mode: null, maxChars: null, text: { includeHeadings: null } }))).toHaveLength(1)
+    expect(parse(bytes, { maxInflatedBytes: 1e8 / 3 }).spine).toHaveLength(1)
+  })
   it('gives nothing for a document that is not there', () => {
     const book = parse(bytes)
     for (const index of [-1, 1.5, 99, NaN]) expect(book.blocks(index)).toEqual([])
@@ -210,7 +254,6 @@ describe('arguments', () => {
     expect([...chapters].reverse().sort((a, b) => comparePositions(a.start, b.start))).toEqual(chapters)
   })
 
-  const loose = <T>(value: unknown) => value as T
   it.each<[string, () => unknown]>([
     ['bytes of a file', () => parse(loose<Uint8Array>('book.epub'))],
     ['bytes of a file', () => parse(loose<Uint8Array>(undefined))],
@@ -222,6 +265,7 @@ describe('arguments', () => {
     ['maxDepth', () => parse(bytes).chapters({ maxDepth: 0 })],
     ['documents', () => bookToSpec(parse(bytes), loose<BookToSpecOptions>({ documents: true }))],
     ['preserveDocumentXhtml is now', () => bookToSpec(parse(bytes), loose<BookToSpecOptions>({ preserveDocumentXhtml: false }))],
+    ['target is now spec.target', () => writeEpub(spec(), loose<WriteOptions>({ target: 'epub2' }))],
     ['write is now', () => textToEpub('x', loose<WriteOptions>({ write: {} }))],
     ['generateTOC is now', () => parse(bytes, loose<ParseOptions>({ fallbacks: { generateTOC: false } }))],
     ['text options', () => parse(bytes).chunks({ text: loose(5) })],

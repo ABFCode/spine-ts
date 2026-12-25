@@ -33,6 +33,8 @@ export interface ChapterSource {
   resolveAnchor(href: string): AnchorRef | undefined
   /** Roughly how large a spine document is, known without reading it. */
   size?(spineIndex: number): number
+  /** Told when the contents list is of no use. */
+  warn?(message: string): void
 }
 
 function cleanBase(href: string): string {
@@ -205,11 +207,12 @@ function* spineChapters(
 }
 
 /** Checked at the call, not when the first chapter is taken. */
-export function iterChaptersOf(src: ChapterSource, opts: ChapterOptions = {}): Generator<Chapter, void, undefined> {
-  if (opts.granularity !== undefined) oneOf('granularity', opts.granularity, ['toc', 'spine'])
-  if (opts.titleSource !== undefined) oneOf('titleSource', opts.titleSource, ['auto', 'toc', 'heading', 'filename', 'none'])
-  if (opts.maxDepth !== undefined) atLeastOne('maxDepth', opts.maxDepth)
-  if (opts.titleFallback !== undefined && typeof opts.titleFallback !== 'string') invalidInput('titleFallback must be a string')
+export function iterChaptersOf(src: ChapterSource, options?: ChapterOptions): Generator<Chapter, void, undefined> {
+  const opts = options ?? {}
+  if (opts.granularity != null) oneOf('granularity', opts.granularity, ['toc', 'spine'])
+  if (opts.titleSource != null) oneOf('titleSource', opts.titleSource, ['auto', 'toc', 'heading', 'filename', 'none'])
+  if (opts.maxDepth != null) atLeastOne('maxDepth', opts.maxDepth)
+  if (opts.titleFallback != null && typeof opts.titleFallback !== 'string') invalidInput('titleFallback must be a string')
   return chaptersOf(src, opts)
 }
 

@@ -75,11 +75,11 @@ export interface WriteMetadata {
 
     series?: {
         name: string;
-        index?: string;
+        index?: string | number;
         alsoCalibre?: boolean;
     };
     collections?: WriteCollection[];
-    pageProgression?: 'ltr' | 'rtl';
+    pageProgression?: 'ltr' | 'rtl' | 'default';
     dublinCore?: Partial<Record<DublinCoreElement, (string | WriteMetaValue)[]>>;
     links?: WriteLink[];
 

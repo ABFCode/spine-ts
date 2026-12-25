@@ -173,7 +173,8 @@ export function recoverCuts(src: ChapterSource, tocCuts: CutPoint[]): CutPoint[]
   const offsets = new Map(lines.map((line) => [place(line), line.offset]))
   const offsetOf = (at: { spineIndex: number; blockIndex: number }): number =>
     offsets.get(place(at)) ?? documentStarts[at.spineIndex] ?? total
-  if (total < LONG_BOOK || longestShare(current.map(offsetOf), total) < COLLAPSED) return undefined
+  const held = longestShare(current.map(offsetOf), total)
+  if (total < LONG_BOOK || held < COLLAPSED) return undefined
 
   const cutAt = (line: Line, label = line.text): Cut => ({
     spineIndex: line.spineIndex,
@@ -248,7 +249,13 @@ export function recoverCuts(src: ChapterSource, tocCuts: CutPoint[]): CutPoint[]
 
   const best = Math.min(...candidates.map(share))
   const found = candidates.find((cuts) => share(cuts) <= best * 1.5)
-  if (!found) return undefined
+  const useless = `the contents list puts ${Math.round(held * 100)}% of the book in one chapter`
+  if (!found) {
+    const files = documentStarts.filter((start, i) => (documentStarts[i + 1] ?? total) > start).length
+    src.warn?.(`${useless}, and nothing in the text shows where others start` + (files > 1 ? `; granularity 'spine' cuts at its ${files} files` : ''))
+    return undefined
+  }
+  src.warn?.(`${useless}; chapters were found in the text instead`)
 
   // Entries of the list that do lead somewhere are kept, and so are their names,
   // except for the one name of a stub.

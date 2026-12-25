@@ -174,8 +174,11 @@ function idleFields(chapter: ChapterSpec, page: DocumentMetadata, isInBook: (pat
     const added = [...wanted].filter((href) => !there.has(href))
     const removed = [...there].filter((href) => !wanted.has(href) && (isExternalHref(href) || isInBook(href.split(/[?#]/u)[0])))
     const isStyle = (href: string) => cssHrefs?.includes(href) || page.stylesheetHrefs.includes(href)
-    if ([...added, ...removed].some(isStyle)) idle.push('cssHrefs')
-    if (![...added, ...removed].every(isStyle)) idle.push('headLinks')
+    const known = new Set(page.headLinks.map(canonicalJson))
+    const altered = (headLinks ?? []).some((link) => there.has(link.href) && !known.has(canonicalJson(link)))
+    const styles = cssHrefs == null ? [] : [...added, ...removed].filter(isStyle)
+    if (styles.length > 0) idle.push('cssHrefs')
+    if (altered || styles.length < added.length + removed.length) idle.push('headLinks')
   }
   return idle
 }

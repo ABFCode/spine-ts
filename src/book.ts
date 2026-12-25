@@ -23,7 +23,7 @@ import {
   fallbackSpineFromManifest,
   scanXhtmlForFallbacks,
 } from './fallback'
-import { atLeastOne, invalidInput, renamed, SpineError } from './errors'
+import { invalidInput, renamed, SpineError } from './errors'
 import { ENCRYPTION_PATH, nonFontEncrypted, parseEncryption } from './encryption'
 import type {
   AnchorRef,
@@ -224,7 +224,8 @@ export class Book {
     if (!href) return undefined
     const bytes = this.openResource(href)
     if (!bytes) return undefined
-    return { href, mediaType: this.itemAt(href)?.mediaType || mediaTypeFromHref(href), bytes }
+    const item = [...this.manifest.values()].find((item) => item.href === href)
+    return { href, mediaType: item?.mediaType || mediaTypeFromHref(href), bytes }
   }
 
   /** The book's text in pieces, for search and retrieval. The array is kept for
@@ -258,6 +259,9 @@ export class Book {
         blocks: (i) => this.blocks(i),
         resolveAnchor: (href) => this.resolveAnchor(href),
         size: (i) => this.archive.compressedSize(this.spine[i].href),
+        warn: (message) => {
+          if (!this.warnings.some((w) => w.message === message)) this.warn('toc', message)
+        },
       },
       opts,
     )
@@ -402,9 +406,9 @@ type Warn = (code: WarningCode, message: string, path?: string) => void
 /** More pages shown again than this are no design. */
 const MAX_REPEATS = 20
 
-/** Without the keys that are there but undefined, which would hide a default. */
+/** Without the keys that hold nothing, which would hide a default. */
 const given = <T extends object>(options: T | undefined): Partial<T> =>
-  Object.fromEntries(Object.entries(options ?? {}).filter(([, value]) => value !== undefined)) as Partial<T>
+  Object.fromEntries(Object.entries(options ?? {}).filter(([, value]) => value != null)) as Partial<T>
 
 /**
  * Read an EPUB. The book keeps the bytes, not a copy, and reads its pages from
@@ -417,7 +421,8 @@ export function parse(input: Uint8Array | ArrayBuffer, opts: ParseOptions = {}):
   const bytes = tag === '[object ArrayBuffer]' ? new Uint8Array(input) : (input as Uint8Array)
   if (!ArrayBuffer.isView(bytes) || bytes.BYTES_PER_ELEMENT !== 1) invalidInput('parse needs the bytes of a file, as a Uint8Array or ArrayBuffer')
   renamed(opts.fallbacks, 'generateTOC', 'generateToc')
-  if (opts.maxInflatedBytes !== undefined) atLeastOne('maxInflatedBytes', opts.maxInflatedBytes)
+  const { maxInflatedBytes: limit } = opts
+  if (limit != null && !(typeof limit === 'number' && limit >= 1)) invalidInput(`maxInflatedBytes must be a number from 1, got ${String(limit)}`)
   const fallbacks: FallbackPolicy = {
     scanArchive: true,
     inferSpine: true,
@@ -425,7 +430,7 @@ export function parse(input: Uint8Array | ArrayBuffer, opts: ParseOptions = {}):
     generateMetadata: true,
     ...given(opts.fallbacks),
   }
-  const archive = new Archive(bytes, opts.maxInflatedBytes)
+  const archive = new Archive(bytes, limit ?? undefined)
   const book = new Book(archive, opts)
   const warn: Warn = (code, message, path = '') => {
     book.warnings.push({ code, message, path })
@@ -454,7 +459,7 @@ export function parse(input: Uint8Array | ArrayBuffer, opts: ParseOptions = {}):
   if (!rootfilePath && rootfiles.length > 0) {
     if (rootfiles.length > 1) {
       const sel = selectRootfile(archive, rootfiles)
-      rootfilePath = sel.path || rootfiles[0]
+      rootfilePath = sel.path || rootfiles.find((p) => archive.has(p)) || rootfiles[0]
       opf = sel.opf
       for (const w of sel.warnings) warn('opf', w, rootfilePath)
     } else {

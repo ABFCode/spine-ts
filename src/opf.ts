@@ -83,7 +83,7 @@ function atoiSafe(v: string): number {
   let n = 0
   for (const ch of v.trim()) {
     if (ch < '0' || ch > '9') return n
-    n = n * 10 + (ch.charCodeAt(0) - 48)
+    n = Math.min(n * 10 + (ch.charCodeAt(0) - 48), Number.MAX_SAFE_INTEGER)
   }
   return n
 }
@@ -326,7 +326,7 @@ export function parseOpf(
       const mediaOverlayId = attr(el, 'media-overlay').trim()
       if (mediaOverlayId) item.mediaOverlayId = mediaOverlayId
       const about = refinements.get(item.id)
-      if (about) item.refinements = about
+      if (about) item.refinements = about.map((refinement) => ({ ...refinement }))
       if (item.id) manifest.set(item.id, item)
     }
   }
@@ -423,13 +423,16 @@ function applyMetaProps(entries: MetaValue[], props: Refinement[], typeNames: st
   const found: Partial<MetaValue> = {}
   const roles = new Set<string>()
   const refinements: Refinement[] = []
+  let rank = typeNames.length
   for (const refinement of props) {
     const { property, value } = refinement
     if (property === 'file-as') found.fileAs = value
     else if (property === 'role') roles.add(value)
     else if (property === 'display-seq') found.displaySeq = atoiSafe(value)
-    else if (typeNames.includes(property)) found.type = value
-    else refinements.push(refinement)
+    else if (typeNames.includes(property)) {
+      if (typeNames.indexOf(property) <= rank) found.type = value
+      rank = Math.min(rank, typeNames.indexOf(property))
+    } else refinements.push({ ...refinement })
   }
   if (roles.size > 0) {
     found.role = roles.has('aut') ? 'aut' : [...roles][0]
@@ -437,7 +440,14 @@ function applyMetaProps(entries: MetaValue[], props: Refinement[], typeNames: st
     if (roles.size > 0) found.otherRoles = [...roles]
   }
   // what an EPUB2 `opf:event` says about a date stays
-  for (const entry of entries) Object.assign(entry, found, { refinements, type: entry.type || found.type || '' })
+  Object.assign(entries[0], found, { refinements, type: entries[0].type || found.type || '' })
+  // An id belongs to one entry. Where several have it, the others get only what
+  // may be true of all, and is short: a small file could ask for gigabytes.
+  const isShort = (text: string | undefined): text is string => text !== undefined && text.length <= 40
+  for (const entry of entries.slice(1)) {
+    if (isShort(found.role)) entry.role = found.role
+    if (isShort(found.type)) entry.type ||= found.type
+  }
 }
 
 /** Port of resolveCover — expects manifest items to have `href` resolved. */

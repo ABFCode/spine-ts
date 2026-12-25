@@ -141,14 +141,15 @@ export function buildOpf(spec: ResolvedSpec): string {
   }
   if (m.series?.alsoCalibre !== false && m.series) {
     push(`<meta name="calibre:series" content="${escapeAttr(m.series.name)}"/>`)
-    if (m.series.index) {
-      push(`<meta name="calibre:series_index" content="${escapeAttr(m.series.index)}"/>`)
+    const index = String(m.series.index ?? '')
+    if (index) {
+      push(`<meta name="calibre:series_index" content="${escapeAttr(index)}"/>`)
     }
   }
 
   if (!epub2) {
     for (const [property, value] of Object.entries(m.properties ?? {})) {
-      for (const v of Array.isArray(value) ? value : [value]) {
+      for (const v of value === undefined ? [] : Array.isArray(value) ? value : [value]) {
         push(`<meta property="${escapeAttr(property)}">${escapeText(v)}</meta>`)
       }
     }

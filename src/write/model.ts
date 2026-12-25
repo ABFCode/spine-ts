@@ -103,9 +103,9 @@ export interface WriteMetadata {
   rightsEntries?: (string | WriteMetaValue)[]
   /** Also written the way calibre and many readers look for it, unless
    *  `alsoCalibre` is false. EPUB2 knows no other way. */
-  series?: { name: string; index?: string; alsoCalibre?: boolean }
+  series?: { name: string; index?: string | number; alsoCalibre?: boolean }
   collections?: WriteCollection[]
-  pageProgression?: 'ltr' | 'rtl'
+  pageProgression?: 'ltr' | 'rtl' | 'default'
   dublinCore?: Partial<Record<DublinCoreElement, (string | WriteMetaValue)[]>>
   links?: WriteLink[]
   /** raw package-level meta properties: rendition:*, schema:*, anything */
@@ -366,7 +366,11 @@ function utcSeconds(date: string): string | undefined {
   // a time without a zone would be read as local, and differ by computer
   const isLocal = /T[\d:.]+$/.test(date)
   const at = new Date(isLocal ? `${date}Z` : date)
-  return Number.isNaN(at.getTime()) ? undefined : at.toISOString().replace(/\.\d+Z$/, 'Z')
+  // not 30 February, which would count as 1 March
+  const day = new Date(date.slice(0, 10))
+  if (Number.isNaN(at.getTime()) || Number.isNaN(day.getTime()) || !day.toISOString().startsWith(date.slice(0, 10))) return undefined
+  const utc = at.toISOString().replace(/\.\d+Z$/, 'Z')
+  return /^\d{4}-/.test(utc) ? utc : undefined // a zone may lead out of the calendar
 }
 
 function invalid(message: string): never {
@@ -485,13 +489,13 @@ function applySimpleOverrides(m: WriteMetadata): WriteMetadata {
       const next = {
         ...cur,
         name: out.series.name,
-        ...(out.series.index !== undefined ? { position: out.series.index } : {}),
+        ...(out.series.index !== undefined ? { position: String(out.series.index) } : {}),
       }
       if (next.name !== cur.name || next.position !== cur.position) {
         out.collections = out.collections.map((c, i) => (i === at ? next : c))
       }
     } else if (!out.collections.some((c) => !c.type && c.name === out.series!.name)) {
-      out.collections = [...out.collections, { name: out.series.name, type: 'series', position: out.series.index }]
+      out.collections = [...out.collections, { name: out.series.name, type: 'series', position: out.series.index?.toString() }]
     }
   }
   // a new identifier takes the place of the first, one of the list comes first
@@ -516,7 +520,7 @@ function materializeRefined(m: WriteMetadata, language: string): WriteMetadata {
   out.dates = lift(out.dates, out.date)
   out.rightsEntries = lift(out.rightsEntries, out.rights)
   if ((!out.collections || out.collections.length === 0) && out.series) {
-    out.collections = [{ name: out.series.name, type: 'series', position: out.series.index }]
+    out.collections = [{ name: out.series.name, type: 'series', position: out.series.index?.toString() }]
   }
   return out
 }
@@ -591,7 +595,7 @@ function lostInEpub2(spec: EpubSpec): string[] {
     // calibre's own entries hold the series
     'metadata.series': m.series?.alsoCalibre === false,
     'metadata.collections': m.collections?.some((c) => c.name !== m.series?.name),
-    'metadata.pageProgression': m.pageProgression,
+    'metadata.pageProgression': m.pageProgression !== 'default' && m.pageProgression,
     'metadata.properties': m.properties,
     'metadata.accessibility': m.accessibility,
     'titles.type': m.titles?.some((t) => t.type && t.type !== 'main'),

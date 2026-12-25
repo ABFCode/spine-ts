@@ -63,9 +63,9 @@ export function withHtml5Doctype(source: string): string {
 /** A normalized document is written as UTF-8, whatever the source declared. */
 export function asUtf8(meta: DocumentMetaSpec): DocumentMetaSpec {
   if (meta.httpEquiv?.toLowerCase() === 'content-type') {
-    return { ...meta, content: meta.content?.replace(/(charset\s?=\s?)(?!utf-8)[^;\s]+/i, '$1utf-8') }
+    return { ...meta, content: meta.content?.replace(/(charset\s?=\s?)[^;\s]+/i, '$1utf-8') }
   }
-  if (meta.attributes?.charset && !/^utf-8$/i.test(meta.attributes.charset)) {
+  if (meta.attributes?.charset) {
     return { ...meta, attributes: { ...meta.attributes, charset: 'utf-8' } }
   }
   return meta

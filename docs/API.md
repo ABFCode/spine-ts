@@ -403,8 +403,10 @@ or entries that all lead to the first page. When one chapter would hold at least
 itself: the links of a contents page inside it, the list's own titles, headings,
 lines such as "Chapter 12", "Part Two" or "Seven", and files that are clearly
 chapters. They have depth 0, and working entries of the list are kept. If nothing
-splits the book well, the list is used as it is. `book.toc` never changes, and
-`'spine'` ignores all this.
+splits the book well, the list is used as it is: some converters cut a book by size and
+leave no title in it. A `toc` warning in `book.warnings` says which of the two happened,
+once `chapters()` has run, so an app can take `granularity: 'spine'` for the pieces.
+`book.toc` never changes, and `'spine'` ignores all this.
 
 Titles resolve TOC label → first heading → cleaned filename, overridable via
 `titleSource`, with `titleFallback` as the last resort.

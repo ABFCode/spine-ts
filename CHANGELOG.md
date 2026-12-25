@@ -48,8 +48,9 @@ are no longer exported. `tokenize` and `walkHtml` stay, outside the stability co
 - `fixedLayout` alone makes a fixed-layout book. It only set the size of the pages.
 - Values that were silently ignored are refused with `invalid_input` or `invalid_spec`:
   an unknown `mode`, `granularity`, or `titleSource`, a `compressionLevel` above 9,
-  fractions in `maxChars` and `maxDepth`, a `linear` that is no boolean, and any text
-  option of the wrong kind.
+  fractions in `maxChars`, a `maxDepth` that is no whole number from 1, a `level` outside
+  1 to 6 in a heading rule, a `linear` that is no boolean, and any text option of the
+  wrong kind.
 - `MetaValue.refinements` holds only what has no field of its own, so no longer
   `file-as`, `role`, `display-seq`, or the type of a title or date.
 - A container that names a missing package is `no_rootfile` when `scanArchive` is off.
@@ -73,7 +74,10 @@ are no longer exported. `tokenize` and `walkHtml` stay, outside the stability co
 - `chapters()` finds the chapters of a book whose contents list is of no use, such as
   one with the single entry "Start". 121 of the 670 books came out as one giant
   chapter; now 28 do, most of them without any sign of where chapters start. Books
-  with a working list are cut as before.
+  with a working list are cut as before. A `toc` warning says when a list was of no use,
+  and whether chapters were found. Apps that call `chapters()` with the default options
+  get new chapter lists for such books, so positions stored by chapter number shift.
+- `卷二` and `漢書 卷二`, as in the Chinese classics, start a chapter.
 - Text import finds the chapters of serials, whose titles hold the number anywhere:
   `Title-342화(342/684)`, `Title - Chapter 569`, `**Chapter 12: X**`, `正文卷 第二章`,
   `134：X`. In 11 web novels set aside for scoring, 92% of the chapters are found, up

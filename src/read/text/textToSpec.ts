@@ -88,7 +88,9 @@ export function checkOptions(opts: TextIngestOptions): void {
     if (rule.level != null && typeof rule.level !== 'function' && !(Number.isInteger(rule.level) && rule.level >= 1 && rule.level <= 6)) {
       invalidInput(`rules[${i}].level must be 1 to 6, or a function`)
     }
-    for (const name of ['minMatches', 'maxMatches'] as const) if (rule[name] != null) atLeastOne(`rules[${i}].${name}`, rule[name])
+    for (const name of ['minMatches', 'maxMatches'] as const) {
+      if (rule[name] != null && !(typeof rule[name] === 'number' && rule[name] >= 0)) invalidInput(`rules[${i}].${name} must be a number from 0`)
+    }
   })
 }
 
