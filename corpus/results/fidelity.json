@@ -1327,8 +1327,8 @@
     {
       "id": "w3c-samples/kusamakura-japanese-vertical-writing",
       "sourceSha256": "6d4d4ed5eda3f612e3263c54fa0f74ccfa87260f43e81bb58ea658636e52eeb7",
-      "outputSha256": "30e6f27e7dab17f887911cce4af86f24d10c46944c86501c25d0485db050455d",
-      "secondOutputSha256": "30e6f27e7dab17f887911cce4af86f24d10c46944c86501c25d0485db050455d",
+      "outputSha256": "bf97c76a9e9a94f07902c92a30df532077534ef664f4c788bea7f2dd0e605302",
+      "secondOutputSha256": "bf97c76a9e9a94f07902c92a30df532077534ef664f4c788bea7f2dd0e605302",
       "entries": 30,
       "manifestItems": 26,
       "spineItems": 16,
@@ -1344,8 +1344,8 @@
     {
       "id": "w3c-samples/kusamakura-preview",
       "sourceSha256": "805582bc9680a92deef0bcfef218f5ed91b93c9a686db68c8b7431d97fc37a3b",
-      "outputSha256": "1fe0f767e6cd270f21e0b7160e444d28f4d514a4dd97b9cc47fb0442a40c8575",
-      "secondOutputSha256": "1fe0f767e6cd270f21e0b7160e444d28f4d514a4dd97b9cc47fb0442a40c8575",
+      "outputSha256": "9f1258792f1b19d535ec8070c6aa2eb49ecb5bc111f481e4634e1f91ad99727c",
+      "secondOutputSha256": "9f1258792f1b19d535ec8070c6aa2eb49ecb5bc111f481e4634e1f91ad99727c",
       "entries": 17,
       "manifestItems": 11,
       "spineItems": 3,
@@ -1361,8 +1361,8 @@
     {
       "id": "w3c-samples/kusamakura-preview-embedded",
       "sourceSha256": "3264675235acced8188969b55ba419f7355c4db61725a3cf2bf1470d2eb99dbe",
-      "outputSha256": "d7bf85a800cdd91ea68457b84a6acc4b22560cf6b8fbe3a0da00bd15c9d538db",
-      "secondOutputSha256": "d7bf85a800cdd91ea68457b84a6acc4b22560cf6b8fbe3a0da00bd15c9d538db",
+      "outputSha256": "dd938a59a1aa7385bdc29f682e98fc35018db93cbe24e16f013127fc47e60fc2",
+      "secondOutputSha256": "dd938a59a1aa7385bdc29f682e98fc35018db93cbe24e16f013127fc47e60fc2",
       "entries": 30,
       "manifestItems": 26,
       "spineItems": 16,
@@ -1393,8 +1393,8 @@
     {
       "id": "w3c-samples/mahabharata",
       "sourceSha256": "fd1b19a1258857fe31081e2a22b3013e84663501c731d88a27bc06cf476a8a06",
-      "outputSha256": "a89882af16a3bea7f03733e2ba32632fc90bba73b15299e1f74309977595e49c",
-      "secondOutputSha256": "a89882af16a3bea7f03733e2ba32632fc90bba73b15299e1f74309977595e49c",
+      "outputSha256": "92de39588824f2accc4891244202dda31f8692a24838bb6493bbf53440fa5438",
+      "secondOutputSha256": "92de39588824f2accc4891244202dda31f8692a24838bb6493bbf53440fa5438",
       "entries": 2020,
       "manifestItems": 2017,
       "spineItems": 2014,
@@ -1438,8 +1438,8 @@
     {
       "id": "w3c-samples/mymedia_lite",
       "sourceSha256": "6623732b1aa7cefed26e2db95f7ac14c80360b99d328ed927b93548a96990c62",
-      "outputSha256": "4f075302b35bc9cd71d61f5ce8c5d0dfe54f21816c12f805254cd9fb99720cc6",
-      "secondOutputSha256": "4f075302b35bc9cd71d61f5ce8c5d0dfe54f21816c12f805254cd9fb99720cc6",
+      "outputSha256": "05fee1380de28430ecc055f02f349068a061e22027d65ffa192a40e36e7c5bc3",
+      "secondOutputSha256": "05fee1380de28430ecc055f02f349068a061e22027d65ffa192a40e36e7c5bc3",
       "entries": 22,
       "manifestItems": 19,
       "spineItems": 7,
@@ -1498,8 +1498,8 @@
     {
       "id": "w3c-samples/regime-anticancer-arabic",
       "sourceSha256": "5d10bf6a73f461b7b23294b6e34b72f2a1184c9543a424b4a0f737ed33967e96",
-      "outputSha256": "df8db2275e0cec6a5e69e7570ec9c6d7ffeb364880468fc00df0b17fd899af07",
-      "secondOutputSha256": "df8db2275e0cec6a5e69e7570ec9c6d7ffeb364880468fc00df0b17fd899af07",
+      "outputSha256": "45164defb2c8f383fc305521c05c938dad6be589ae85140981f71c49682aa574",
+      "secondOutputSha256": "45164defb2c8f383fc305521c05c938dad6be589ae85140981f71c49682aa574",
       "entries": 11,
       "manifestItems": 8,
       "spineItems": 3,
@@ -4466,7 +4466,7 @@
       "firstPassDiffs": 0,
       "secondPassDiffs": 0,
       "warnings": [
-        "content:EPUB/content_001.xhtml:semantic normalization drops unmodeled document features: p::p"
+        "content:EPUB/content_001.xhtml:rebuilding the page drops what blocks cannot hold: p::p"
       ],
       "epubcheck": "not-run"
     },
@@ -4773,14 +4773,14 @@
     {
       "id": "w3c-tests/xx-epub-template",
       "sourceSha256": "2eff564a95b94bcf81362eb0e4ee25eba61b806694a8df1727010b6a2c952ba5",
-      "outputSha256": "e0130cb45ddbb865e6c601ae04632ab1271fc0bee11b21f1d88e746542a9eca3",
-      "secondOutputSha256": "e0130cb45ddbb865e6c601ae04632ab1271fc0bee11b21f1d88e746542a9eca3",
+      "outputSha256": "21f42e0d45f0f5edeba34b281e6a138454610232e13ef7cf86f99d0c43445768",
+      "secondOutputSha256": "21f42e0d45f0f5edeba34b281e6a138454610232e13ef7cf86f99d0c43445768",
       "entries": 5,
       "manifestItems": 2,
       "spineItems": 1,
       "documents": 2,
       "rawDocumentsPreserved": 1,
-      "firstPassDiffs": 0,
+      "firstPassDiffs": 1,
       "secondPassDiffs": 0,
       "warnings": [],
       "epubcheck": "not-run"
@@ -4788,14 +4788,14 @@
     {
       "id": "w3c-tests/xx-lay-pp-template",
       "sourceSha256": "2d996458cacad88e606faaf02300ca4956367dc6540dd2ee3ce70ed806f5a879",
-      "outputSha256": "05a7480fafae5a0b9fe5d7a215a095d194da588138da67d73421415fc67aa28f",
-      "secondOutputSha256": "05a7480fafae5a0b9fe5d7a215a095d194da588138da67d73421415fc67aa28f",
+      "outputSha256": "d22163ce35f2f7d3921a81782767f1acd6a1e26607288f1d0d01f66d76d5d3df",
+      "secondOutputSha256": "d22163ce35f2f7d3921a81782767f1acd6a1e26607288f1d0d01f66d76d5d3df",
       "entries": 11,
       "manifestItems": 8,
       "spineItems": 4,
       "documents": 5,
       "rawDocumentsPreserved": 4,
-      "firstPassDiffs": 0,
+      "firstPassDiffs": 1,
       "secondPassDiffs": 0,
       "warnings": [],
       "epubcheck": "not-run"
@@ -4893,8 +4893,8 @@
     {
       "id": "standard-ebooks/friedrich-nietzsche_beyond-good-and-evil_helen-zimmern",
       "sourceSha256": "a6dbddd737229bb496abbbd776d76c33446b707117c05e8418ea55a275b88409",
-      "outputSha256": "5142172d07f94cd7ee505540aa055f419dea10237dd2e8a507a91e42f82c8fe4",
-      "secondOutputSha256": "5142172d07f94cd7ee505540aa055f419dea10237dd2e8a507a91e42f82c8fe4",
+      "outputSha256": "edc918938528bdd736b3cc78ad7b7850a299a90d99447ab11b4ef7994e5b8cf4",
+      "secondOutputSha256": "edc918938528bdd736b3cc78ad7b7850a299a90d99447ab11b4ef7994e5b8cf4",
       "entries": 27,
       "manifestItems": 24,
       "spineItems": 17,
@@ -4953,8 +4953,8 @@
     {
       "id": "standard-ebooks/laozi_tao-te-ching_james-legge",
       "sourceSha256": "8c5a98747c1a8ff92a5869bdb6bf70ad9ed778355684e5376da28c8afeaaaca4",
-      "outputSha256": "b6f37ed1d0fd9ab9d91dd55a65f820984fc319d544b3715d65d4f57fe0b88dd4",
-      "secondOutputSha256": "b6f37ed1d0fd9ab9d91dd55a65f820984fc319d544b3715d65d4f57fe0b88dd4",
+      "outputSha256": "cbdaa4a874d25bce126a33fe7f7a80776b9af4fcd6a16c4908816dd9efc505e6",
+      "secondOutputSha256": "cbdaa4a874d25bce126a33fe7f7a80776b9af4fcd6a16c4908816dd9efc505e6",
       "entries": 22,
       "manifestItems": 19,
       "spineItems": 12,
@@ -5203,9 +5203,9 @@
       "firstPassDiffs": 3,
       "secondPassDiffs": 0,
       "warnings": [
-        "content:EPUB/ch02-git-basics-chapter.xhtml:semantic normalization drops unmodeled document features: script, scripted",
-        "content:EPUB/ch06-github.xhtml:semantic normalization drops unmodeled document features: script, scripted",
-        "content:EPUB/ch10-git-internals.xhtml:semantic normalization drops unmodeled document features: script, scripted"
+        "content:EPUB/ch02-git-basics-chapter.xhtml:rebuilding the page drops what blocks cannot hold: script, scripted",
+        "content:EPUB/ch06-github.xhtml:rebuilding the page drops what blocks cannot hold: script, scripted",
+        "content:EPUB/ch10-git-internals.xhtml:rebuilding the page drops what blocks cannot hold: script, scripted"
       ],
       "epubcheck": "not-run"
     },

@@ -8,7 +8,7 @@ epub30-spec	ok		ch=316	toc=6	spine=11	rt=5/5	175bd29cdef7116c
 figure-gallery-bindings	ok		ch=1	toc=0	spine=1	rt=12/12	f58e57fb0bf0569d
 georgia-cfi	ok		ch=11	toc=1	spine=2	rt=1/1	a9c72f8179a9e1e8
 georgia-pls-ssml	ok		ch=11	toc=1	spine=2	rt=1/1	76389fa39f1ff1dd
-GhV-oeb-page	ok		ch=3	toc=0	spine=9	rt=1/1	0cdff79558dcff4a
+GhV-oeb-page	ok	toc	ch=3	toc=0	spine=9	rt=1/1	0cdff79558dcff4a
 haruko-ahl	ok		ch=2	toc=0	spine=13	rt=1/1	fcb903e34e0de48a
 haruko-html-jpeg	ok		ch=2	toc=0	spine=13	rt=1/1	fcb903e34e0de48a
 haruko-jpeg	ok		ch=2	toc=0	spine=13	rt=1/1	62aad8660fc03ac2

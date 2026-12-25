@@ -111,7 +111,9 @@
         "pkg-spine-duplicate-item-hyperlink": "a page listed twice is kept once, with a warning",
         "pkg-spine-duplicate-item-rendering": "a page listed twice is kept once, with a warning",
         "pkg-spine-duplicate-item-ui": "a page listed twice is kept once, with a warning",
-        "pkg-version-backward": "version 0 is written as 3.0"
+        "pkg-version-backward": "version 0 is written as 3.0",
+        "xx-epub-template": "the modification date is a TODO, which EPUB does not allow; a valid one is written",
+        "xx-lay-pp-template": "the modification date is a TODO, which EPUB does not allow; a valid one is written"
       }
     },
     "standard-ebooks": {

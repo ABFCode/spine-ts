@@ -1,8 +1,8 @@
-5139	ok		ch=3	toc=0	spine=6	rt=938/938	88f0b89369fc525a
+5139	ok	toc	ch=3	toc=0	spine=6	rt=938/938	88f0b89369fc525a
 6263	ok		ch=20	toc=1	spine=4	rt=588/588	aa5a01280cfe5485
 10014	ok		ch=3	toc=2	spine=3	rt=22/22	d9600d13d2013d82
 15949	ok		ch=4	toc=0	spine=4	rt=16/16	8b6c27c5f92272ab
-16157	ok		ch=12	toc=2	spine=6	rt=2690/2690	f98d43b9b247736b
+16157	ok	toc	ch=12	toc=2	spine=6	rt=2690/2690	f98d43b9b247736b
 16523	ok		ch=215	toc=1	spine=8	rt=11/11	2de8b11e13dcd50b
 20865	ok		ch=167	toc=3	spine=6	rt=718/718	a3dcf1dbd29488de
 22009	ok		ch=9	toc=1	spine=3	rt=443/443	4f7202d28f0db1ca
@@ -15,15 +15,15 @@
 33817	ok		ch=35	toc=2	spine=3	rt=138/138	597cff12db62c1c2
 34225	ok		ch=7	toc=0	spine=6	rt=383/383	b7de25f464b1b74d
 34635	ok		ch=20	toc=2	spine=8	rt=10/10	a2376ead191d95d3
-39561	ok		ch=2	toc=0	spine=5	rt=632/632	8a722bbd2f456777
+39561	ok	toc	ch=2	toc=0	spine=5	rt=632/632	8a722bbd2f456777
 42774	ok		ch=29	toc=1	spine=3	rt=246/246	40d4e5feea97b3bc
-45696	ok		ch=10	toc=1	spine=9	rt=25/25	a4c65ec4cd805175
+45696	ok	toc	ch=10	toc=1	spine=9	rt=25/25	a4c65ec4cd805175
 48526	ok		ch=18	toc=1	spine=5	rt=552/552	dfdba4ca9e5b691c
 49289	ok		ch=41	toc=2	spine=6	rt=330/330	fb56b54303399680
 59290	ok		ch=101	toc=2	spine=70	rt=85/85	6ca1ba19b6123e57
 66553	ok		ch=17	toc=0	spine=4	rt=429/429	c015b477afd30a0d
 69899	ok		ch=210	toc=1	spine=8	rt=23/23	90529e63a5e4bf29
-72634	ok		ch=13	toc=0	spine=4	rt=632/632	d06795273eca3dcf
+72634	ok	toc	ch=13	toc=0	spine=4	rt=632/632	d06795273eca3dcf
 73440	ok		ch=7	toc=1	spine=9	rt=17/17	6f4e73a096dc4696
 75087	ok		ch=11	toc=0	spine=12	rt=13/13	97944aac231f0820
 75409	ok		ch=29	toc=0	spine=5	rt=12/12	af1b0f6e2b338069

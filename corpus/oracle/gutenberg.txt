@@ -9,7 +9,8 @@
 #   act-scene           962    962  100.0%   19.7%
 #   allcaps-short        33     31   93.9%    0.6%
 #   chapter-word        545    510   93.6%   10.4%
-#   cjk-chapter         374    292   78.1%    6.0%
+#   cjk-chapter         275    194   70.5%    4.0%
+#   cjk-volume           99     98   99.0%    2.0%
 #   contents           1537   1529   99.5%   31.3%
 #   front-back           29     18   62.1%    0.4%
 #   part-word            42     36   85.7%    0.7%
@@ -70,7 +71,7 @@
 19942	72	31	30	contents	-
 21700	22	18	18	contents	-
 23838	2	47	0	allcaps-short	-
-23841	100	99	98	cjk-chapter	-
+23841	100	99	98	cjk-volume	-
 23962	102	100	100	cjk-chapter	-
 24051	2	0	0	-	-
 24264	44	123	42	cjk-chapter	allcaps-short:below-min:1
