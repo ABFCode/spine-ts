@@ -12,8 +12,8 @@ Tested on 670 store-bought and converted books and 21 web novels.
   with a working list are cut as before.
 - Text import finds the chapters of serials, whose titles hold the number anywhere:
   `Title-342화(342/684)`, `Title - Chapter 569`, `**Chapter 12: X**`, `正文卷 第二章`,
-  `134：X`. In 11 web novels set aside for scoring, 91% of the chapters are found, up
-  from 45%, and 92% of the cuts are right, up from 75%. The rule is named `serial`.
+  `134：X`. In 11 web novels set aside for scoring, 92% of the chapters are found, up
+  from 45%, and 93% of the cuts are right, up from 75%. The rule is named `serial`.
 - Text with one paragraph per line, as most web novels have it, keeps its paragraphs.
   Each chapter came out as a single one. Wrapped text is joined as before.
 - An `{ xhtml }` fragment is written as it is. It was rebuilt from its blocks, which
@@ -50,6 +50,9 @@ Tested on 670 store-bought and converted books and 21 web novels.
   in code blocks were taken for chapters; words around a form feed or vertical tab were
   joined; a zero-width space hid a heading; leaving the first heading out of an edited
   list made the next one the book's title.
+- A Project Gutenberg marker quoted in a story no longer cuts the book, and one that
+  wraps is removed whole. Contents lists may have tabs, dashes or ellipses before the
+  page numbers. An unknown `lineBreaks` is refused.
 - Writing: books turned from EPUB2 into EPUB3 kept `<meta>` elements that EPUB3 forbids;
   EPUB2 pages built from blocks had empty bodies and rows and `start` attributes; list
   items without a `listIndex` became a list each; a chapter added without an `href`
