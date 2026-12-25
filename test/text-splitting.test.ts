@@ -41,6 +41,11 @@ describe('built-in rules (heuristic mode)', () => {
     expect(titles(spec)).toEqual(['Prologue', 'Chapter 1', 'Epilogue'])
   })
 
+  it('takes the volumes of a classic for chapters, not a citation of one', () => {
+    const cut = (text: string) => textToSpec(text, { metadata: { title: 'T' } }).chapters.map((c) => c.title)
+    expect(cut(['一', '二', '三'].map((n) => `漢書　卷${n}\n\n正文正文正文。`).join('\n\n'))).toEqual(['漢書 卷一', '漢書 卷二', '漢書 卷三'])
+    expect(cut(['一', '二', '三'].map((n) => `第${n}章\n\n正文正文正文。\n\n詳見 卷${n === '一' ? '三' : '五章'}\n\n正文\n卷三\n正文`).join('\n\n'))).toEqual(['第一章', '第二章', '第三章'])
+  })
   it('cjk-chapter matches hanzi and arabic numerals', () => {
     const text = '第一章 起点\n\n正文。\n\n第12章 转折\n\n更多正文。\n\n第三卷 终结\n\n结束。'
     const spec = textToSpec(text, { metadata: { title: 'T' } })

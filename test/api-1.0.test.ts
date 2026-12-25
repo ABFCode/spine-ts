@@ -94,6 +94,8 @@ describe('the contents list', () => {
     const { book, warnings } = write(changed)
     expect(warnings).toEqual([])
     expect(book.toc[0].label).toBe('Beta')
+    const parts = spec({ toc: [{ label: 'Part I', href: 'a.xhtml', children: [{ label: 'One ', href: 'a.xhtml#x' }] }], chapters: [{ title: 'One', href: 'a.xhtml', content: { text: 'x' } }] })
+    expect(write(parts).warnings).toEqual([])
   })
 })
 
@@ -180,7 +182,7 @@ describe('metadata', () => {
     expect(warnings).toEqual([])
   })
   it('refuses days that are none, and years no calendar has', () => {
-    for (const modified of ['2020-02-30', '9999-12-31T23:59:59-14:00', '0000-01-01T00:00:00+14:00']) {
+    for (const modified of ['2020-02-30', '9999-12-31T23:59:59-14:00', '0000-01-01T00:00:00+14:00', '0001-01-01T00:00:00+14:00']) {
       const { book, warnings } = write(spec({ metadata: { title: 'T', modified } }))
       expect(book.metadata.modified).toBe('2000-01-01T00:00:00Z')
       expect(warnings).toHaveLength(1)
@@ -193,6 +195,24 @@ describe('metadata', () => {
     expect(contributors[0].refinements).toHaveLength(1000)
     expect(contributors[999]).toMatchObject({ role: 'ill', fileAs: '', refinements: [] })
     expect(writeEpub(bookToSpec(parse(zip(shared))), { compressionLevel: 0 }).length).toBeLessThan(1_000_000)
+  })
+  it('copies what is said about one manifest id once', () => {
+    const many = zip('<meta refines="#m" property="p">v</meta>'.repeat(20_000)).slice()
+    const started = performance.now()
+    const items = '<item id="m" href="a.xhtml" media-type="application/xhtml+xml"/>'.repeat(20_000)
+    const opf = parse(many).openTextResource('OEBPS/content.opf')!.replace('<manifest>', `<manifest>${items}`)
+    expect(parse(zip('', { 'OEBPS/content.opf': opf })).manifest.get('m')?.refinements).toHaveLength(20_000)
+    expect(performance.now() - started).toBeLessThan(3000)
+  })
+  it('keeps the kind of an identifier of the list', () => {
+    const { book } = write(spec({ metadata: { title: 'T', identifier: { value: '2' }, identifiers: [{ value: '1' }, { value: '2', scheme: 'ISBN' }] } }))
+    expect(book.metadata.identifiers.map((i) => [i.value, i.scheme])).toEqual([['2', 'ISBN'], ['1', '']])
+  })
+  it('does not call lost what a kept EPUB2 page still has', () => {
+    const xhtml = page('<p>x</p>', '', 'xmlns:epub="http://www.idpf.org/2007/ops" epub:prefix="x: https://x.test/"')
+    const input = (content: EpubSpec['chapters'][number]['content']) => spec({ target: 'epub2', chapters: [{ title: 'A', content, epubPrefix: 'x: https://x.test/' }] })
+    expect(write(input({ bytes: new TextEncoder().encode(xhtml) })).warnings.join()).not.toContain('epubPrefix')
+    expect(write(input({ text: 'x' })).warnings.join()).toContain('epubPrefix')
   })
   it('keeps a book with an absurd place in the display order', () => {
     const { book } = write(bookToSpec(parse(zip(`<meta refines="#c" property="display-seq">${'9'.repeat(400)}</meta>`))))
@@ -237,6 +257,8 @@ describe('arguments', () => {
   })
   it('takes null as absent', () => {
     const book = parse(bytes, loose<ParseOptions>({ maxInflatedBytes: null, fallbacks: null }))
+    expect(parse(bytes, loose(null)).chunks(loose(null))).toHaveLength(1)
+    expect(writeEpub(spec(), loose<WriteOptions>({ target: undefined })).length).toBeGreaterThan(0)
     expect(book.chapters(loose(null))).toHaveLength(1)
     expect(book.chapters(loose({ granularity: null, titleSource: null, maxDepth: null, titleFallback: null, text: null }))).toHaveLength(1)
     expect(book.chunks(loose({ mode: null, maxChars: null, text: { includeHeadings: null } }))).toHaveLength(1)
@@ -257,6 +279,7 @@ describe('arguments', () => {
   it.each<[string, () => unknown]>([
     ['bytes of a file', () => parse(loose<Uint8Array>('book.epub'))],
     ['bytes of a file', () => parse(loose<Uint8Array>(undefined))],
+    ['fallbacks', () => parse(bytes, loose<ParseOptions>({ fallbacks: true }))],
     ['maxInflatedBytes', () => parse(bytes, loose<ParseOptions>({ maxInflatedBytes: '5' }))],
     ['mode', () => parse(bytes).chunks({ mode: loose('sentence') })],
     ['maxChars', () => parse(bytes).chunks({ maxChars: 10.5 })],

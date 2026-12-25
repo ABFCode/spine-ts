@@ -370,7 +370,7 @@ function utcSeconds(date: string): string | undefined {
   const day = new Date(date.slice(0, 10))
   if (Number.isNaN(at.getTime()) || Number.isNaN(day.getTime()) || !day.toISOString().startsWith(date.slice(0, 10))) return undefined
   const utc = at.toISOString().replace(/\.\d+Z$/, 'Z')
-  return /^\d{4}-/.test(utc) ? utc : undefined // a zone may lead out of the calendar
+  return /^(?!0000)\d{4}-/.test(utc) ? utc : undefined // a zone may lead out of the calendar
 }
 
 function invalid(message: string): never {
@@ -500,7 +500,9 @@ function applySimpleOverrides(m: WriteMetadata): WriteMetadata {
   }
   // a new identifier takes the place of the first, one of the list comes first
   const { identifier: own, identifiers } = out
-  if (own && identifiers?.length && !identifiers.some((i) => i.value === own.value)) out.identifiers = [own, ...identifiers.slice(1)]
+  const same = identifiers?.find((i) => i.value === own?.value)
+  if (own && same) out.identifier = { ...own, scheme: own.scheme ?? same.scheme }
+  else if (own && identifiers?.length) out.identifiers = [own, ...identifiers.slice(1)]
   return out
 }
 
@@ -582,6 +584,10 @@ function propertiesOf({ content, manifestProperties, mediaType }: ChapterSpec): 
   return mediaHrefs.some((href) => /^(?:https?:)?\/\//i.test(href)) ? [...used, 'remote-resources'] : used
 }
 
+/** Is it a complete page, which is written as it is? */
+const isWhole = ({ content }: { content: ChapterContent }): boolean =>
+  !Array.isArray(content) && ('bytes' in content || ('xhtml' in content && /<html[\s>]/i.test(content.xhtml)))
+
 /** The fields of a spec that EPUB2 has no place for. */
 function lostInEpub2(spec: EpubSpec): string[] {
   const { metadata: m } = spec
@@ -596,7 +602,7 @@ function lostInEpub2(spec: EpubSpec): string[] {
     'metadata.series': m.series?.alsoCalibre === false,
     'metadata.collections': m.collections?.some((c) => c.name !== m.series?.name),
     'metadata.pageProgression': m.pageProgression !== 'default' && m.pageProgression,
-    'metadata.properties': m.properties,
+    'metadata.properties': Object.values(m.properties ?? {}).some((value) => value !== undefined),
     'metadata.accessibility': m.accessibility,
     'titles.type': m.titles?.some((t) => t.type && t.type !== 'main'),
     otherRoles: entries.some((entry) => 'otherRoles' in entry && entry.otherRoles?.length),
@@ -604,7 +610,8 @@ function lostInEpub2(spec: EpubSpec): string[] {
     refinements: [...entries, ...items].some((entry) => entry.refinements?.length),
     mediaOverlayHref: items.some((item) => item.mediaOverlayHref),
     spineProperties: items.some((item) => 'spineProperties' in item && item.spineProperties?.length),
-    epubPrefix: items.some((item) => 'epubPrefix' in item && item.epubPrefix),
+    // a page written as it is keeps its own
+    epubPrefix: items.some((item) => 'epubPrefix' in item && item.epubPrefix && !isWhole(item)),
     packagePrefix: spec.packagePrefix,
     fixedLayout: spec.fixedLayout,
   }
@@ -888,21 +895,22 @@ export function resolveSpec(input: EpubSpec, options: WriteOptions = {}): Resolv
 
   const toc = spec.toc && liveEntries(spec.toc, 'contents')
   if (toc && onWarning) {
-    // the first entry of each file
-    const labels = new Map<string, string>()
+    const labels = new Map<string, string[]>()
     const list = (entries: TocEntrySpec[]) => {
       for (const { href, label, children } of entries) {
         const path = href.split(/[?#]/u)[0]
-        if (label && !labels.has(path)) labels.set(path, label)
+        const known = labels.get(path)
+        if (known) known.push(label.trim())
+        else labels.set(path, [label.trim()])
         list(children ?? [])
       }
     }
     list(toc)
     const renamed: string[] = []
     for (const { title, href, inToc } of flat) {
-      const label = labels.get(href)
-      if (inToc && label === undefined) warn('toc', `"${title}" is not in the contents list; add it to toc, or set excludeFromToc`, href)
-      if (label !== undefined && label !== title) renamed.push(`"${label}" for "${title}"`)
+      const known = labels.get(href)
+      if (inToc && !known) warn('toc', `"${title}" is not in the contents list; add it to toc, or set excludeFromToc`, href)
+      if (known?.[0] && !known.includes(title.trim())) renamed.push(`"${known[0]}" for "${title}"`)
     }
     if (renamed.length > 0) {
       warn('toc', `the contents list has names of its own for ${renamed.length} chapter(s): ${renamed.slice(0, 3).join(', ')}. To rename a chapter there, change the label in toc`)
@@ -1025,7 +1033,6 @@ export function resolveSpec(input: EpubSpec, options: WriteOptions = {}): Resolv
   let viewport = spec.fixedLayout
   if (isFixed && !viewport) {
     viewport = { width: 1200, height: 1600 }
-    const isWhole = ({ content }: ResolvedChapter) => !Array.isArray(content) && ('bytes' in content || ('xhtml' in content && /<html[\s>]/i.test(content.xhtml)))
     if (!flat.every((c) => c.viewport || isWhole(c))) warn('viewport', 'pre-paginated layout without fixedLayout; the pages get a viewport of 1200x1600')
   }
 

@@ -43,7 +43,7 @@ export function oneOf(name: string, value: unknown, allowed: readonly string[]):
 
 /** Names of options up to 0.19 whose silent loss would change the result. */
 export function renamed(options: object | undefined | null, name: string, now: string): void {
-  if (options && name in options) invalidInput(`${name} is now ${now}`)
+  if ((options as Record<string, unknown> | null | undefined)?.[name] != null) invalidInput(`${name} is now ${now}`)
 }
 
 /** A whole number from 1, or no limit. */

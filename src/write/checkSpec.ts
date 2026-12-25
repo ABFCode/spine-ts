@@ -194,7 +194,7 @@ export function checkSpec(input: EpubSpec): EpubSpec {
   }
   if (metadata.series != null) {
     const { index } = metadata.series as Shape
-    if (typeof index !== 'number') strings(metadata.series as Shape, 'metadata.series', ['index'])
+    if (index != null && typeof index !== 'string' && !Number.isFinite(index)) fail('metadata.series.index', 'a string or a number')
     booleans(metadata.series as Shape, 'metadata.series', ['alsoCalibre'])
   }
   if (metadata.identifier != null) strings(metadata.identifier as Shape, 'metadata.identifier', ['scheme'])

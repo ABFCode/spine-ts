@@ -649,7 +649,7 @@ deliberately no charset guessing: when bytes do not decode cleanly, a
   - It looks for markdown `#`/`##`/`###`; `Chapter 1` / `CHAPTER IV` / `Ch. 3` /
     `Chapter Twenty-Two`, `Part`/`Book`/`Volume`, `Act`/`Scene`, and
     `Prologue`/`Epilogue`-style front and back matter, also in French, Spanish,
-    Italian, Portuguese, German, and Dutch; CJK `第一章`/`第十二回`/`第三卷`;
+    Italian, Portuguese, German, and Dutch; CJK `第一章`/`第十二回`/`第三卷`/`卷三`;
     isolated numbers and roman numerals; and consistent ALL-CAPS lines.
   - Serials put the number anywhere in the title (`Title-342화(342/684)`,
     `Title - Chapter 569`, `134：X`). Lines of one shape whose numbers count up

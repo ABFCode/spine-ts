@@ -187,7 +187,7 @@ interface ChunkSource {
 
 const SEPARATOR = '\n\n'
 
-export function chunkBook(src: ChunkSource, opts: ChunkingOptions = {}): Chunk[] {
+export function chunkBook(src: ChunkSource, opts: ChunkingOptions): Chunk[] {
   const mode = opts.mode ?? 'paragraph'
   oneOf('mode', mode, ['paragraph', 'size'])
   const max = opts.maxChars ?? (mode === 'size' ? 4000 : Infinity)

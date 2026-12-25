@@ -368,7 +368,7 @@ export declare class Book {
     private fallbackBlocks;
     cover(): Cover | undefined;
 
-    chunks(opts?: ChunkingOptions): Chunk[];
+    chunks(options?: ChunkingOptions): Chunk[];
 
     chapters(opts?: ChapterOptions): Chapter[];
 
@@ -384,5 +384,5 @@ export declare class Book {
     fillMissingMetadata(): void;
 }
 
-export declare function parse(input: Uint8Array | ArrayBuffer, opts?: ParseOptions): Book;
+export declare function parse(input: Uint8Array | ArrayBuffer, options?: ParseOptions): Book;
 export {};

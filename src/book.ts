@@ -230,7 +230,8 @@ export class Book {
 
   /** The book's text in pieces, for search and retrieval. The array is kept for
    *  each set of options and shared: copy it before changing it. */
-  chunks(opts: ChunkingOptions = {}): Chunk[] {
+  chunks(options?: ChunkingOptions): Chunk[] {
+    const opts = options ?? {}
     const cacheKey = `${opts.mode}:${opts.maxChars}:${JSON.stringify(opts.text ?? {})}`
     let chunks = this.chunksCache.get(cacheKey)
     if (!chunks) {
@@ -415,11 +416,13 @@ const given = <T extends object>(options: T | undefined): Partial<T> =>
  * them when asked, so do not change them. Throws a `SpineError` for a file that
  * is no readable book; whatever else is wrong is in `book.warnings`.
  */
-export function parse(input: Uint8Array | ArrayBuffer, opts: ParseOptions = {}): Book {
+export function parse(input: Uint8Array | ArrayBuffer, options?: ParseOptions): Book {
+  const opts = options ?? {}
   // by tag: from another realm (an iframe, a worker) it is no instance of ours
   const tag = Object.prototype.toString.call(input)
   const bytes = tag === '[object ArrayBuffer]' ? new Uint8Array(input) : (input as Uint8Array)
   if (!ArrayBuffer.isView(bytes) || bytes.BYTES_PER_ELEMENT !== 1) invalidInput('parse needs the bytes of a file, as a Uint8Array or ArrayBuffer')
+  if (typeof (opts.fallbacks ?? {}) !== 'object') invalidInput('fallbacks must be an object')
   renamed(opts.fallbacks, 'generateTOC', 'generateToc')
   const { maxInflatedBytes: limit } = opts
   if (limit != null && !(typeof limit === 'number' && limit >= 1)) invalidInput(`maxInflatedBytes must be a number from 1, got ${String(limit)}`)

@@ -4,7 +4,7 @@
 // come before weak ones. Every rule name appears in `chapter_break` warnings,
 // making each cut auditable.
 
-import { CHAPTER_WORD, CJK_CHAPTER, FRONT_BACK, NUMBERISH, PART_WORD } from '../../headingWords'
+import { CHAPTER_WORD, CJK_CHAPTER, CJK_VOLUME, FRONT_BACK, NUMBERISH, PART_WORD } from '../../headingWords'
 
 export interface HeadingRule {
   /** Appears in warnings (e.g. 'chapter-word', 'cjk-chapter'). */
@@ -83,6 +83,12 @@ export const BUILTIN_RULES: readonly HeadingRule[] = Object.freeze([
     // 第12章 / 第一章 / 第十二回 / 第三卷 — arabic, full-width, or hanzi numerals
     name: 'cjk-chapter',
     match: CJK_CHAPTER,
+  }),
+  Object.freeze({
+    name: 'cjk-volume',
+    match: CJK_VOLUME,
+    requireBlankAbove: true,
+    minMatches: 3,
   }),
   Object.freeze({
     // A bare number on its own line. Weak: page numbers and lists also look

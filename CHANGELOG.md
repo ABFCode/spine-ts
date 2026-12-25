@@ -72,12 +72,13 @@ are no longer exported. `tokenize` and `walkHtml` stay, outside the stability co
 ### Changed
 
 - `chapters()` finds the chapters of a book whose contents list is of no use, such as
-  one with the single entry "Start". 121 of the 670 books came out as one giant
-  chapter; now 28 do, most of them without any sign of where chapters start. Books
-  with a working list are cut as before. A `toc` warning says when a list was of no use,
+  one with the single entry "Start". 114 of the 670 books came out as one or two
+  chapters although they have more files; now 25 do, whose files a converter cut by size,
+  with nothing that names a chapter. Books with a working list are cut as before. A `toc` warning says when a list was of no use,
   and whether chapters were found. Apps that call `chapters()` with the default options
   get new chapter lists for such books, so positions stored by chapter number shift.
-- `卷二` and `漢書 卷二`, as in the Chinese classics, start a chapter.
+- `卷二` and `漢書 卷二`, as in the Chinese classics, start a chapter. In text import the
+  rule is named `cjk-volume` and needs three of them.
 - Text import finds the chapters of serials, whose titles hold the number anywhere:
   `Title-342화(342/684)`, `Title - Chapter 569`, `**Chapter 12: X**`, `正文卷 第二章`,
   `134：X`. In 11 web novels set aside for scoring, 92% of the chapters are found, up

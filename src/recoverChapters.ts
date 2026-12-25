@@ -2,7 +2,7 @@
 // a single entry ("Start"), or point every entry at the first page. The book
 // itself usually still shows where its chapters start.
 import { blockToText } from './chunk'
-import { CHAPTER_WORD, CJK_CHAPTER, FRONT_BACK, PART_WORD } from './headingWords'
+import { CHAPTER_WORD, CJK_CHAPTER, CJK_VOLUME, FRONT_BACK, PART_WORD } from './headingWords'
 import { isExternalHref } from './util'
 import type { ChapterSource, CutPoint } from './chapters'
 import type { Block } from './types'
@@ -229,7 +229,7 @@ export function recoverCuts(src: ChapterSource, tocCuts: CutPoint[]): CutPoint[]
   }
   consider(byHeading)
 
-  const announces = (text: string): boolean => [CHAPTER_WORD, PART_WORD, FRONT_BACK, CJK_CHAPTER].some((rule) => rule.test(text))
+  const announces = (text: string): boolean => [CHAPTER_WORD, PART_WORD, FRONT_BACK, CJK_CHAPTER, CJK_VOLUME].some((rule) => rule.test(text))
   consider(titled(announces))
   // bare numbers may be page numbers, which come more often
   consider(titled((text) => announces(text) || numberOf(text) !== undefined), 4000)

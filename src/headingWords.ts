@@ -39,6 +39,9 @@ export const PART_WORD = new RegExp(
 export const FRONT_BACK =
   /^(?:prologue|epilogue|introduction|foreword|afterword|preface|conclusion|pr[eé]face|avant-propos|[eé]pilogue|pr[oó]logo|ep[ií]logo|introducci[oó]n|vorwort|nachwort|prolog|epilog|einleitung|prefazione|introduzione)(?=[\s.:—–-]*$|\s?[.-]\s|\s?[:：—–]|\s(?:\d+|[ivx]+)$|\s\([^)]*\)$)|^(?:prologue|epilogue|prolog|epilog)\s.{0,50}[^\s.,;]$/iu
 
-/** 第12章, or as in the classics 卷二 and 漢書 卷二 */
-export const CJK_CHAPTER =
-  /^第[0-9０-９一二三四五六七八九十百千万零〇○两]+[章回节節卷部]|^卷之?[一二三四五六七八九十百零〇]+(?=\s|$)|^\p{sc=Han}{1,8}\s{1,4}卷之?[一二三四五六七八九十百零〇]+$/u
+/** 第12章 */
+export const CJK_CHAPTER = /^第[0-9０-９一二三四五六七八九十百千万零〇○两]+[章回节節卷部]/
+
+/** 卷二 or 漢書 卷二, as in the classics; also how prose cites one */
+export const CJK_VOLUME =
+  /^卷之?[一二三四五六七八九十百零〇]+(?=\s|$)|^\p{sc=Han}{1,8}\s{1,4}卷之?[一二三四五六七八九十百零〇]+$/u

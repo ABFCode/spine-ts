@@ -325,9 +325,12 @@ export function parseOpf(
       if (fallbackId) item.fallbackId = fallbackId
       const mediaOverlayId = attr(el, 'media-overlay').trim()
       if (mediaOverlayId) item.mediaOverlayId = mediaOverlayId
+      if (item.id) manifest.set(item.id, item)
+    }
+    // once for each id, not for each element that claims it
+    for (const item of manifest.values()) {
       const about = refinements.get(item.id)
       if (about) item.refinements = about.map((refinement) => ({ ...refinement }))
-      if (item.id) manifest.set(item.id, item)
     }
   }
 
