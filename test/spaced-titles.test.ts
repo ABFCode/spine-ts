@@ -1,0 +1,70 @@
+// Titles that only the empty lines around them show, in any language.
+import { describe, expect, it } from 'vitest'
+import { findChapters, textToSpec } from '../src/read/text'
+
+const SENTENCE = 'The road went on over the hill and nobody spoke of what had happened there.'
+/** Paragraphs of about `length` characters. */
+const prose = (length: number) => Array.from({ length: Math.ceil(length / 240) }, () => `${SENTENCE}\n${SENTENCE}\n${SENTENCE}`).join('\n\n')
+const book = (titles: string[], above = 4, below = 1, length = 4000) => titles.map((t) => '\n'.repeat(above + 1) + t + '\n'.repeat(below + 1) + prose(length)).join('')
+const cut = (text: string) => textToSpec(text, { metadata: { title: 'T' } }).chapters.map((c) => c.title)
+const NAMES = ['The House by the River', 'An old friend', 'Night.', 'What the Miller Said', 'Morning']
+
+describe('titles between empty lines', () => {
+  it.each([3, 4, 5, 9])('are found below gaps of %d lines', (gap) => {
+    expect(cut(prose(500) + book(NAMES, gap))).toEqual(['T', ...NAMES])
+    expect(findChapters(prose(500) + book(NAMES, gap)).filter((c) => c.include).map((c) => c.rule)).toEqual(NAMES.map(() => 'spacing'))
+  })
+
+  it('are found in any language, on up to three lines', () => {
+    const names = ['Budapesten', 'Ő és én', 'Το σπίτι στο ποτάμι', 'Старый друг', '老朋友', 'The House\nby the River']
+    expect(cut(prose(500) + book(names))).toEqual(['T', ...names.map((n) => n.replace('\n', ' '))])
+  })
+
+  it('are chapters rather than sections, where gaps differ', () => {
+    const text = prose(500) + NAMES.map((n) => book([n], 5, 1, 1500) + book(['Part of it', 'More of it'], 3, 1, 1500)).join('')
+    expect(cut(text)).toEqual(['T', ...NAMES])
+  })
+
+  it('join chapters that have the same look, and fill large holes', () => {
+    const mixed = ['CHAPTER I', 'CHAPTER II', 'CHAPTER III', 'The Letter', 'CHAPTER IV']
+    expect(cut(prose(500) + book(mixed))).toEqual(['T', ...mixed])
+    const holes = ['PREFACE', 'INTRODUCTION', ...Array.from({ length: 12 }, (_, i) => `Of the ${i + 1}th day`), 'Conclusion']
+    expect(cut(prose(500) + book(holes)).slice(1)).toEqual(holes)
+  })
+
+  it('leave a book alone that is cut well', () => {
+    const chapters = Array.from({ length: 6 }, (_, i) => `Chapter ${i + 1}`)
+    const plain = chapters.map((c) => `${c}\n\n${prose(4000)}`).join('\n\n')
+    expect(cut(plain)).toEqual(chapters)
+    // letters with a date, and sections below smaller gaps
+    expect(cut(book(chapters.flatMap((c) => [c, 'August 13th, 1799'])).trim())).toEqual(chapters)
+    expect(cut(chapters.map((c) => book([c], 5) + book(['A section'], 3)).join('').trim())).toEqual(chapters)
+  })
+
+  it.each<[string, string]>([
+    ['paragraphs far apart', Array.from({ length: 30 }, () => prose(700).replace(/\n\n/g, '\n\n\n')).join('\n\n\n\n')],
+    ['short lines far apart', Array.from({ length: 60 }, (_, i) => `He said nothing ${i}.`).join('\n\n\n\n')],
+    ['scene breaks', Array.from({ length: 8 }, () => prose(3000)).join('\n\n\n\n* * *\n\n\n\n')],
+    ['pictures', Array.from({ length: 8 }, (_, i) => prose(3000) + `\n\n\n\n[Illustration: No. ${i}]`).join('\n\n\n\n')],
+    ['one or two gaps', prose(500) + book(NAMES.slice(0, 2))],
+  ])('are not seen in %s', (_, text) => {
+    expect(cut(text)).toHaveLength(1)
+  })
+
+  it('leave out dedications, contents, and what follows the end', () => {
+    const text = '\n\n\n\nTo my mother\n\n\n\n\nContents\n\n' + 'The House 1\n'.repeat(30) + book(NAMES) + '\n\n\n\n\nTHE END' + book(['Other books by the author', 'New novels'], 4, 1, 900)
+    expect(cut(text).filter((t) => t !== 'T')).toEqual(NAMES)
+  })
+
+  it('do not cut within files that are chapters already, or against markup', () => {
+    const parts = [1, 2, 3].map((n) => ({ name: `${n}.txt`, text: prose(500) + book(NAMES) }))
+    expect(textToSpec(parts, { metadata: { title: 'T' } }).chapters).toHaveLength(3)
+    const marked = ['# One', '# Two', '# Three']
+    expect(cut(marked.map((m) => `${m}\n\n${prose(1000)}${book(['A line'], 4)}`).join('\n\n'))).toEqual(['One', 'Two', 'Three'])
+  })
+
+  it('go back and forth through the chapter list', () => {
+    const text = prose(500) + book(NAMES)
+    expect(textToSpec(text, { metadata: { title: 'T' }, chapters: findChapters(text) })).toEqual(textToSpec(text, { metadata: { title: 'T' } }))
+  })
+})

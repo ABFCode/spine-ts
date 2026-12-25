@@ -660,6 +660,10 @@ deliberately no charset guessing: when bytes do not decode cleanly, a
     other patterns and the contents page do.
   - When the book has a contents page, the titles listed there are found in the
     text, in order. That also works for unmarked titles such as `Economy`.
+  - Titles that only the empty lines around them show are found (rule `spacing`) where
+    gaps of one width nearly always have a short line below them. They are added in a
+    book cut nowhere else, to chapters that have the same look, and in a book of which
+    one chapter still holds a third.
   - A chapter needs text: a list of chapters, or the second copy of a heading, is
     not one. ALL-CAPS lines count only in a book without chapter headings.
   - The bias is under-splitting: a marker-less wall stays one chapter, never
@@ -683,10 +687,11 @@ block (markdown `##` keeps its level); custom rules are supplied via
 built-in rules are second-guessed, also when you pass one in `rules`. A line passed
 over stays ordinary text.
 
-On 101 randomly chosen Gutenberg novels, 88% of the cuts are chapters in the
-EPUB edition and 67% of its entries are found (many of the rest are title pages
-and license text). Reference works, magazines, and poetry do worse, so let people
-check the result when it matters.
+On 144 random Gutenberg books in 18 languages, looked at by nobody beforehand, 84% of the
+cuts are entries of the EPUB edition's contents list, and 55% of its entries are found
+(many of the rest are title pages, sections, and license text). Reference works,
+magazines, and poetry do worse than novels, so let people check the result when it
+matters.
 
 ### Previewing chapters
 

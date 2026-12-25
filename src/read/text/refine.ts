@@ -7,6 +7,7 @@ import type { Warn } from './input'
 import { countedChapter, countedLines, isFrontOrBack } from '../../otherLanguages'
 import { announcesChapter } from './rules'
 import { serialHeadings } from './serial'
+import { withSpacedTitles } from './spacing'
 import { canonicalTitle, type Heading } from './split'
 
 /** This many real chapter headings make any other kind of evidence noise. */
@@ -348,6 +349,10 @@ export function refineHeadings(
       })
       chosen = choose(parts, texts, all)
     }
+  }
+  // files are chapters already, and markup is the author's word
+  if (parts.length === 1 && chosen[0].filter((h) => h.authored).length < CONVENTION) {
+    chosen = [withSpacedTitles(chosen[0], texts[0], chosen[0].filter(isUsual).length >= CONVENTION)]
   }
   chosen = withFrontAndBack(chosen, texts)
   return chosen.map((headings, i) => {
