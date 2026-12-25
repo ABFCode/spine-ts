@@ -37,8 +37,13 @@ const fixtures = readdirSync(join(root, 'test/fixtures'))
 // Settle the heap before reading: repeated GC lets V8 finish incremental
 // collection and free young-gen transients, so the reading is a real
 // low-water mark rather than a warmup high-water mark.
-const heapNow = () => {
-  for (let i = 0; i < 4; i++) gc()
+// The pause lets the current job end: until then V8 may keep the last book
+// (~21MB), which made this check fail at random.
+const heapNow = async () => {
+  for (let i = 0; i < 4; i++) {
+    await new Promise((done) => setImmediate(done))
+    gc()
+  }
   return process.memoryUsage().heapUsed
 }
 
@@ -64,11 +69,10 @@ let warnings = 0
   const samples = []
   for (let i = 0; i < TOTAL; i++) {
     pass()
-    if (i % 2 === 1) samples.push(heapNow())
+    if (i % 2 === 1) samples.push(await heapNow())
   }
   const tail = samples.slice(Math.floor(samples.length / 2)) // second half = steady state
-  // Now and then one pass's book is collected a pass late (~21MB). A leak lifts
-  // the lowest samples as well, so compare those.
+  // A leak lifts the lowest samples as well, so compare those.
   const [first, last] = [Math.min(...tail.slice(0, 4)), Math.min(...tail.slice(-4))]
   const growth = last - first
   const mb = (n) => (n / 1024 / 1024).toFixed(1) + 'MB'
@@ -85,16 +89,16 @@ let warnings = 0
 // ── 2. lazy-zip claim ────────────────────────────────────────────────────────
 {
   const big = fixtures.reduce((a, b) => (a.bytes.length > b.bytes.length ? a : b))
-  const retained = (use) => {
-    const before = heapNow()
-    let book = parse(big.bytes)
+  const retained = async (use) => {
+    const before = await heapNow()
+    const book = parse(big.bytes)
     use(book)
-    const during = heapNow()
-    book = null
+    const during = await heapNow()
+    use(book) // so that it is still held above
     return during - before
   }
-  const metaOnly = retained(() => {})
-  const full = retained((b) => {
+  const metaOnly = await retained(() => {})
+  const full = await retained((b) => {
     for (let i = 0; i < b.spine.length; i++) b.blocks(i)
   })
   const mb = (n) => (n / 1024 / 1024).toFixed(2) + 'MB'
@@ -116,15 +120,15 @@ let warnings = 0
 // Retained heap is the median of 3 trials to damp GC jitter.
 {
   const ENVELOPE_MIN_BYTES = 1_000_000
-  const medianRetained = (bytes) => {
+  const medianRetained = async (bytes) => {
     const xs = []
     for (let t = 0; t < 3; t++) {
-      const before = heapNow()
-      let book = parse(bytes)
+      const before = await heapNow()
+      const book = parse(bytes)
       for (let i = 0; i < book.spine.length; i++) book.blocks(i)
       book.chunks({ mode: 'size', maxChars: 2000 })
-      const during = heapNow()
-      book = null
+      const during = await heapNow()
+      book.blocks(0) // so that it is still held above
       xs.push((during - before) / bytes.length)
     }
     xs.sort((a, b) => a - b)
@@ -133,7 +137,7 @@ let warnings = 0
   const current = {}
   for (const { name, bytes } of fixtures) {
     if (bytes.byteLength < ENVELOPE_MIN_BYTES) continue
-    current[name] = medianRetained(bytes)
+    current[name] = await medianRetained(bytes)
   }
   if (UPDATE || !existsSync(envelopePath)) {
     // ×2 headroom over the observed median — generous, since the point is to
