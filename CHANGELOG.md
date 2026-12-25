@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.20.0 - 2026-12-24
 
 The API is cleaned up for 1.0, so this release breaks more than usual. TypeScript points
 at each place but one: `ManifestItem.href` is now the archive path, so look for that by
@@ -73,10 +73,11 @@ are no longer exported. `tokenize` and `walkHtml` stay, outside the stability co
 
 - `chapters()` finds the chapters of a book whose contents list is of no use, such as
   one with the single entry "Start". 114 of the 670 books came out as one or two
-  chapters although they have more files; now 25 do, whose files a converter cut by size,
-  with nothing that names a chapter. Books with a working list are cut as before. A `toc` warning says when a list was of no use,
-  and whether chapters were found. Apps that call `chapters()` with the default options
-  get new chapter lists for such books, so positions stored by chapter number shift.
+  chapters although they have more than two files. Now 25 do: a converter cut them by
+  size, with nothing that names a chapter. Books with a working list are cut as before.
+  A `toc` warning says when a list was of no use, and whether chapters were found. Apps
+  that call `chapters()` with the default options get new chapter lists for such books,
+  so positions stored by chapter number shift.
 - `卷二` and `漢書 卷二`, as in the Chinese classics, start a chapter. In text import the
   rule is named `cjk-volume` and needs three of them.
 - Text import finds the chapters of serials, whose titles hold the number anywhere:

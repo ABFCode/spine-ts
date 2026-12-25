@@ -31,7 +31,9 @@
 //     Telling words in angle brackets from elements, by a list of HTML's, and
 //     reading the older encoding a page names added 5,916: 126,121. The bugs a
 //     review of reading found (doctypes with declarations, missing `</head>`,
-//     ids, list numbers, UTF-16 without a mark) took 5,368 more: 131,489.
+//     ids, list numbers, UTF-16 without a mark) took 5,368 more: 131,489. More
+//     such fixes, and for 0.20.0 the checks of options and refinements as a
+//     list, brought it to about 141,200.
 import { readFileSync } from 'node:fs'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'

@@ -204,11 +204,20 @@ preview ergonomics continue after this release.
 - [x] Rewriting keeps every sound page as it is, checked by looks in Chromium and
       by content in calibre and Foliate's engine.
 
+## Milestone 15 — an API to keep (0.20.0) — DONE
+
+- [x] The API cleaned up for 1.0, by [plan](docs/PLAN-api-1.0.md): one name for each
+      thing, options apart from the spec, no setting that silently does nothing.
+- [x] About 100 bugs found by repeated reviews and fixed; hostile files bounded.
+- [x] Chapters found in books whose contents list is of no use, and in serials.
+- [x] Said clearly that text import is not a Markdown converter.
+
 ## Next (unscheduled, demand-driven)
 
+- [ ] 1.0, once apps have used 0.20.0 for a while without needing a break.
+
 - [ ] Execute the [post-0.12 product quality, performance, and 1.0 evidence
-      plan](docs/PLAN-post-0.12.md): Markdown truth,
-      performance tracking, release verification,
+      plan](docs/PLAN-post-0.12.md): performance tracking, release verification,
       and consumer dogfood.
 - [ ] Optional full HTML5 entity table as a separate opt-in module.
 - [ ] Streaming/incremental parse API for very large single documents.

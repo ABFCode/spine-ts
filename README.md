@@ -44,7 +44,7 @@ npm install @abfcode/spine
   html5lib conformance, property-based laws, generative + mutational fuzzing,
   a hostile-input suite (zip bombs, ReDoS, entity expansion), golden corpora,
   differential-vs-jsdom, generated round-trips, warning-free epubcheck, a
-  3,000-chapter scale harness, and a **wild corpus of 65 real books** parsed
+  3,000-chapter scale harness, and a **corpus of 500 books from many sources** parsed
   end-to-end with committed diffable results. Mutation-tested (StrykerJS) and
   perf/memory-regression-tracked. See [Verification](#verification).
 
@@ -228,7 +228,7 @@ committed baseline:
 
 | lane | command | what it guards |
 | --- | --- | --- |
-| Wild corpus | `pnpm verify:corpus` | 65 real books parsed end-to-end; committed diffable per-book results |
+| Wild corpus | `pnpm verify:corpus` | 500 books parsed end-to-end; committed diffable per-book results |
 | Writer fidelity | `pnpm verify:fidelity`, `pnpm verify:fidelity:corpus -- --epubcheck`, `pnpm verify:fidelity:render` | independent raw relationship graph, first- and second-pass preservation, external EPUBCheck, computed-style and pixel parity, and controls that must fail when a stylesheet is detached |
 | Splitter oracle | `pnpm verify:splitter` | text-splitter precision/recall vs the same books' EPUB chapters |
 | Chapter recovery | `pnpm verify:chapters` | chapters found in corpus books when their good contents list is hidden |
