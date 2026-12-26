@@ -56,9 +56,10 @@ const BROKEN_CJK = /([\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\u3000-\u303f\uff0
  *  writeEpub's chapter builder and by text ingestion (@abfcode/spine/text),
  *  so both spokes agree on what a text chapter means. */
 export function textToParagraphBlocks(text: string): Block[] {
+  const isCjk = /[\u3005-\u9fff\uf900-\ufaff\ud840-\ud8ff]/.test(text)
   return text
     .split(/\r?\n\s*\r?\n/)
-    .map((para) => para.replace(/\r\n?/g, '\n').replace(BROKEN_CJK, '$1').replace(/[ \t\n\f\v]+/g, ' ').trim())
+    .map((para) => (isCjk ? para.replace(/\r\n?/g, '\n').replace(BROKEN_CJK, '$1') : para).replace(/[ \t\r\n\f\v]+/g, ' ').trim())
     .filter((para) => para !== '')
     .map((para) => ({ kind: 'paragraph' as const, inlines: [{ kind: 'text' as const, text: para }], anchors: [] }))
 }

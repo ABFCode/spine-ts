@@ -91,7 +91,7 @@ export const separateIndents = (text: string): string => text.replace(/\n(?=(?: 
 const ITEM = /^\s*(?:([-*•–—])|(\d{1,3})[.)])\s+\S/
 
 /** How wide the lines are where the text was wrapped, or Infinity where it was not. */
-export function wrapWidth(texts: readonly string[]): number {
+function wrapWidth(texts: readonly string[]): number {
   const lengths: number[] = []
   for (const text of texts) {
     const lines = text.split('\n')
@@ -106,8 +106,7 @@ export function wrapWidth(texts: readonly string[]): number {
 /** The items of a list, and what people say after a dash, on lines of their own.
  *  Where a text is wrapped at `width`, a line that had room for the next word was
  *  ended on purpose; at one that had none, a dash or number may come by chance. */
-export function separateItems(text: string, width: number): string {
-  if (!/^[ \t]*(?:[-*•–—]|\d{1,3}[.)])[ \t]/m.test(text)) return text
+function separateItems(text: string, width: number): string {
   const lines = text.split('\n')
   const items = lines.map((line) => ITEM.exec(line))
   const isBlank = (i: number): boolean => !lines[i] || lines[i].trim() === ''
@@ -142,6 +141,14 @@ export function separateItems(text: string, width: number): string {
     }
     return isItem && !isFirst ? ['', line] : [line]
   }).join('\n')
+}
+
+const HAS_ITEM = /^[ \t]*(?:[-*•–—]|\d{1,3}[.)])[ \t]/m
+
+/** `separateItems` for the texts of a book. */
+export function withItems(texts: readonly string[]): (text: string) => string {
+  const width = texts.some((text) => HAS_ITEM.test(text)) ? wrapWidth(texts) : 0
+  return (text) => (HAS_ITEM.test(text) ? separateItems(text, width) : text)
 }
 
 /** Blank lines between the lines, so that they stay paragraphs. */

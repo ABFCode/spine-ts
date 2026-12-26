@@ -9,7 +9,7 @@ import { cutAtHeadings, findHeadings, splitByBlankRuns, type Heading, type Segme
 import { refineHeadings } from './refine'
 import { headingsFromChoices, type ChapterChoice } from './chapters'
 import { announcesChapter, BUILTIN_RULES, MD_HEADING_RULE, namesPart, type HeadingRule } from './rules'
-import { hasIndents, hasLineParagraphs, separateIndents, separateItems, separateLines, textToBlocks, wrapWidth, type LineBreaks } from './paragraphs'
+import { hasIndents, hasLineParagraphs, separateIndents, separateLines, textToBlocks, withItems, type LineBreaks } from './paragraphs'
 import { stripGutenberg } from './boilerplate'
 import { stripIllegalXml } from '../../write/escape'
 
@@ -270,8 +270,7 @@ export function textToSpec(input: TextInput, opts: TextIngestOptions = {}): Epub
 
   if (lineBreaks === 'space') {
     const texts = (mode === 'none' ? cleaned : partSegments.flatMap(({ segments }) => segments)).map(({ text }) => text)
-    const width = wrapWidth(texts)
-    const separate = hasLineParagraphs(texts) ? separateLines : hasIndents(texts) ? separateIndents : (text: string) => separateItems(text, width)
+    const separate = hasLineParagraphs(texts) ? separateLines : hasIndents(texts) ? separateIndents : withItems(texts)
     for (const { segments } of partSegments) for (const seg of segments) seg.text = separate(seg.text)
     for (const part of cleaned) part.text = separate(part.text)
   }
