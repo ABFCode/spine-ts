@@ -1,6 +1,6 @@
-deu	ok		ch=23	toc=2	spine=14	rt=8/8	9055f1322c822c38
-eng	ok		ch=23	toc=2	spine=14	rt=7/7	aa1c2af669db822c
-fra	ok		ch=23	toc=2	spine=14	rt=8/8	0b685d7ac5d36d67
-ita	ok		ch=23	toc=2	spine=14	rt=8/8	a9bbd43936c1b58b
-swe	ok		ch=23	toc=2	spine=14	rt=7/7	faa8dcb184034020
-tur	ok		ch=23	toc=2	spine=14	rt=7/7	96430e88fec8b6e1
+deu	ok		ch=23	toc=2	spine=14	rt=37/37	66fa43a2d5f85187
+eng	ok		ch=23	toc=2	spine=14	rt=37/37	447947da45cc639b
+fra	ok		ch=23	toc=2	spine=14	rt=37/37	e8ef2b5a1ebac9a4
+ita	ok		ch=23	toc=2	spine=14	rt=37/37	c62425b9efdbf32a
+swe	ok		ch=23	toc=2	spine=14	rt=37/37	b22d84f6ef56bc6e
+tur	ok		ch=23	toc=2	spine=14	rt=37/37	14ade01d623553a4

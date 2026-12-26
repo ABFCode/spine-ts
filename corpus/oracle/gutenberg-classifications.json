@@ -128,6 +128,7 @@
       "classification": "chapter-epigraph-noise",
       "note": "Parts are found; one quoted line in capitals is a false cut."
     },
-    "24264": { "role": "lead", "metric": "exclude", "classification": "ground-truth-limitation", "note": "The EPUB glues most chapter titles onto the text below them, so only 42 of its 120 chapters can be compared; all 42 match." }
+    "24264": { "role": "lead", "metric": "exclude", "classification": "ground-truth-limitation", "note": "The EPUB glues most chapter titles onto the text below them, so only 42 of its 120 chapters can be compared; all 42 match." },
+    "29558": { "role": "lead", "metric": "include", "classification": "usable-with-wrapper-noise", "note": "The preface and all nine chapters are found; two entries of its contents page, which lists authors and pages, are cut too." }
   }
 }

@@ -487,8 +487,8 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
   const joined = (...words: string[]): string => [...new Set(words.map((word) => collapseWhitespace(word)).filter(Boolean))].join('. ')
   const release = (words: string[]) => {
     for (const word of words.splice(0)) {
-      if (word.trim() === '') continue
-      ensureBlock()
+      if (word.trim() !== '') ensureBlock()
+      else if (!cur) continue
       addInlineText(word, preDepth > 0)
     }
   }
@@ -861,7 +861,11 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
       words[words.length - 1] = (words[words.length - 1] ?? '') + raw
       return
     }
-    if (drawing && !drawing.first && raw.trim() !== '') release(drawing.words)
+    if (drawing && !drawing.first && drawing.words.length > 0) {
+      // the space between two of them waits as they do
+      if (raw.trim() === '') return void (drawing.words[drawing.words.length - 1] += raw)
+      release(drawing.words)
+    }
     if (preDepth === 0 && collapseWhitespace(raw) === '') {
       // Whitespace-only: meaningful only as a separator between inline runs
       // in an already-open inline context (`<em>a</em> <em>b</em>`). It never

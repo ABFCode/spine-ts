@@ -14,7 +14,7 @@ css-epub-line-break	ok		ch=1	toc=0	spine=1	rt=11/11	da7c9a3696c6a9bb
 css-epub-text-align-last	ok		ch=1	toc=0	spine=1	rt=17/17	4e7895a07e93e39d
 css-epub-text-combine-horizontal	ok		ch=1	toc=0	spine=1	rt=10/10	51b7afca8436bba4
 css-epub-text-emphasis	ok		ch=1	toc=0	spine=4	rt=30/30	6e44467763dc88db
-css-epub-text-orientation	ok		ch=1	toc=0	spine=2	rt=2/2	8c4a1435b099505d
+css-epub-text-orientation	ok		ch=1	toc=0	spine=2	rt=6/6	8c4a1435b099505d
 css-epub-text-transform	ok		ch=1	toc=0	spine=1	rt=3/3	e9d37615997345ac
 css-epub-text-underline-position	ok		ch=1	toc=0	spine=5	rt=4/4	0a21e83d3bba3a35
 css-epub-word-break	ok		ch=1	toc=0	spine=1	rt=8/8	cd8f4c94b42605a2
@@ -22,9 +22,9 @@ css-epub-writing-mode	ok		ch=1	toc=0	spine=3	rt=3/3	464dd75be3930154
 fxl-layout-duplication	ok		ch=4	toc=0	spine=4	rt=2/2	da3cc3a1c8db6f44
 fxl-page-spread-break	ok		ch=4	toc=0	spine=4	rt=3/3	d9e88f26acf2283a
 fxl-page-spread-center	ok		ch=4	toc=0	spine=4	rt=1/1	e18096ab4f7bd507
-fxl-spine-overrides_behave-as-global	ok		ch=2	toc=0	spine=2	rt=1/1	b68d59bbdd29e0c9
+fxl-spine-overrides_behave-as-global	ok		ch=2	toc=0	spine=2	rt=11/11	b68d59bbdd29e0c9
 fxl-spine-overrides_behave-as-global-bis	ok		ch=3	toc=0	spine=3	rt=12/12	2028d6e661481f13
-fxl-spine-overrides_duplicate	ok		ch=2	toc=0	spine=2	rt=1/1	b68d59bbdd29e0c9
+fxl-spine-overrides_duplicate	ok		ch=2	toc=0	spine=2	rt=11/11	b68d59bbdd29e0c9
 lay-fxl-layout-default	ok		ch=1	toc=0	spine=1	rt=8/8	32cb0e1f125fedf1
 lay-fxl-layout-pre-paginated	ok		ch=4	toc=0	spine=4	rt=2/2	8426e0f91f418ce8
 lay-fxl-layout-pre-paginated-spreads	ok		ch=4	toc=0	spine=4	rt=2/2	d6355c26f088914f
@@ -46,13 +46,13 @@ lay-fxl-xhtml-icb_multi	ok		ch=2	toc=0	spine=2	rt=1/1	5bed088e68929943
 lay-fxl-xhtml-icb_multi_declarations	ok		ch=2	toc=0	spine=2	rt=1/1	c1b9dd3b052ba4de
 lay-fxl-xhtml-icb_repeated-in-meta	ok		ch=2	toc=0	spine=2	rt=1/1	7f52d1269e242307
 lay-fxl-xhtml-icb_units	ok		ch=2	toc=0	spine=2	rt=1/1	c1b9dd3b052ba4de
-lay-page-layout-both	ok		ch=4	toc=0	spine=4	rt=1/1	6d8f21e2028b50b4
-lay-page-layout-both-spread	ok		ch=5	toc=0	spine=5	rt=1/1	77994e6bab58b787
-lay-pkg-flow-paginated	ok		ch=4	toc=0	spine=4	rt=3/3	fecc10f0ba3e0950
-lay-pkg-flow-scrolled-continuous	ok		ch=4	toc=0	spine=4	rt=3/3	ad0df380fdb06729
-lay-pkg-flow-scrolled-doc	ok		ch=4	toc=0	spine=4	rt=3/3	a18cbfbb8487919c
+lay-page-layout-both	ok		ch=4	toc=0	spine=4	rt=6/6	6d8f21e2028b50b4
+lay-page-layout-both-spread	ok		ch=5	toc=0	spine=5	rt=6/6	77994e6bab58b787
+lay-pkg-flow-paginated	ok		ch=4	toc=0	spine=4	rt=75/75	fecc10f0ba3e0950
+lay-pkg-flow-scrolled-continuous	ok		ch=4	toc=0	spine=4	rt=75/75	ad0df380fdb06729
+lay-pkg-flow-scrolled-doc	ok		ch=4	toc=0	spine=4	rt=75/75	a18cbfbb8487919c
 lay-pp-embedded-images	ok		ch=9	toc=0	spine=9	rt=1/1	3fc31eb348d7f1d3
-lay-pp-embedded-images-svg	ok		ch=9	toc=0	spine=9	rt=1/1	da03b68c344ae2fe
+lay-pp-embedded-images-svg	ok		ch=9	toc=0	spine=9	rt=1/1	68eeaeaf7a5b5505
 lay-pp-images-in-spine	ok		ch=9	toc=0	spine=9	rt=1/1	658d22dd3adbe22e
 lay-pp-images-mixed	ok		ch=9	toc=0	spine=9	rt=1/1	cc382e0cd1e87a38
 lay-pp-layout-default	ok		ch=1	toc=0	spine=1	rt=8/8	32cb0e1f125fedf1
@@ -62,11 +62,11 @@ lay-pp-layout-pre-paginated-spreads	ok		ch=4	toc=0	spine=4	rt=2/2	d6355c26f08891
 lay-pp-page-spread-combined	ok		ch=4	toc=0	spine=4	rt=1/1	aa721f7e120bf97b
 lay-pp-page-spread-left	ok		ch=4	toc=0	spine=4	rt=1/1	1d9e996ce8cbc4f1
 lay-pp-page-spread-right	ok		ch=4	toc=0	spine=4	rt=1/1	7afd7267b05f5740
-lay-pp-spine-overrides_behave-as-global	ok		ch=2	toc=0	spine=2	rt=1/1	f9ec1bb845e79bd8
+lay-pp-spine-overrides_behave-as-global	ok		ch=2	toc=0	spine=2	rt=12/12	f9ec1bb845e79bd8
 lay-pp-spine-overrides_behave-as-global-bis	ok		ch=3	toc=0	spine=3	rt=13/13	b15ec72936f91ca2
-lay-pp-spine-overrides_image-only-pp	ok		ch=2	toc=0	spine=2	rt=1/1	2f35e4cca1e458d6
+lay-pp-spine-overrides_image-only-pp	ok		ch=2	toc=0	spine=2	rt=12/12	2f35e4cca1e458d6
 lay-pp-spine-overrides_image-only-reflow	ok		ch=3	toc=0	spine=3	rt=13/13	45ee2b93a0806163
-lay-pp-spine-overrides_image-spine-pp	ok		ch=2	toc=0	spine=2	rt=1/1	769ea59250b42649
+lay-pp-spine-overrides_image-spine-pp	ok		ch=2	toc=0	spine=2	rt=12/12	769ea59250b42649
 lay-pp-spine-overrides_image-spine-reflow	ok		ch=2	toc=0	spine=3	rt=13/13	e9ce8c3aa1d27088
 lay-pp-spread-none	ok		ch=4	toc=0	spine=4	rt=1/1	c9a2aeb2722d4c82
 lay-pp-svg-icb_multi	ok		ch=3	toc=0	spine=3	rt=1/1	295aa579d78dbd07
@@ -76,10 +76,10 @@ lay-pp-xhtml-icb_multi	ok		ch=2	toc=0	spine=2	rt=1/1	5bed088e68929943
 lay-pp-xhtml-icb_multi_declarations	ok		ch=2	toc=0	spine=2	rt=1/1	c1b9dd3b052ba4de
 lay-pp-xhtml-icb_repeated-in-meta	ok		ch=2	toc=0	spine=2	rt=1/1	7f52d1269e242307
 lay-pp-xhtml-icb_units	ok		ch=2	toc=0	spine=2	rt=1/1	c1b9dd3b052ba4de
-lay-reflow-align-x-center	ok		ch=1	toc=0	spine=3	rt=4/4	bef74890b42d48a9
+lay-reflow-align-x-center	ok		ch=1	toc=0	spine=3	rt=7/7	bef74890b42d48a9
 lay-rendition-flow-pre-pag	ok		ch=1	toc=0	spine=4	rt=23/23	150e0df23a307d01
 lay-roll-embedded-images	ok		ch=9	toc=0	spine=9	rt=1/1	3fc31eb348d7f1d3
-lay-roll-embedded-images-svg	ok		ch=9	toc=0	spine=9	rt=1/1	da03b68c344ae2fe
+lay-roll-embedded-images-svg	ok		ch=9	toc=0	spine=9	rt=1/1	68eeaeaf7a5b5505
 lay-roll-images-in-spine	ok		ch=9	toc=0	spine=9	rt=1/1	658d22dd3adbe22e
 lay-roll-images-mixed	ok		ch=9	toc=0	spine=9	rt=1/1	cc382e0cd1e87a38
 lay-viewport-meta-prop	ok		ch=4	toc=0	spine=4	rt=2/2	30872d87d5ed9d27
@@ -88,7 +88,7 @@ mol-audio-exceeding-clipend	ok		ch=2	toc=0	spine=2	rt=5/5	c41b066c0db06936
 mol-audio-no-clipbegin	ok		ch=2	toc=0	spine=2	rt=5/5	b53c28e859df3804
 mol-audio-no-clipend	ok		ch=2	toc=0	spine=2	rt=5/5	59f28a3296b14bdf
 mol-css	ok		ch=2	toc=0	spine=2	rt=4/4	478820abbd5300f9
-mol-ignore	ok		ch=2	toc=0	spine=2	rt=2/2	bb4dedb1a93fc372
+mol-ignore	ok		ch=2	toc=0	spine=2	rt=3/3	bb4dedb1a93fc372
 mol-navigation	ok		ch=2	toc=0	spine=2	rt=4/4	95c294ac94d34305
 mol-support_xhtml	ok		ch=2	toc=0	spine=2	rt=5/5	ce7543fbc6ce7852
 mol-support_xhtml-fxl	ok		ch=2	toc=0	spine=2	rt=5/5	ce7543fbc6ce7852
@@ -118,7 +118,7 @@ ocf-font_obfuscation_bis	ok		ch=1	toc=0	spine=1	rt=3/3	d449ea454175a1db
 ocf-metainf-inc	ok		ch=1	toc=0	spine=1	rt=1/1	667b6e463e716510
 ocf-metainf-manifest	ok		ch=1	toc=0	spine=1	rt=1/1	e9be47afce743a3d
 ocf-package_arbitrary	ok		ch=1	toc=0	spine=1	rt=1/1	52f4cdf34083cdd9
-ocf-package_multiple	ok		ch=1	toc=0	spine=1	rt=1/1	52f4cdf34083cdd9
+ocf-package_multiple	ok	container	ch=1	toc=0	spine=1	rt=1/1	52f4cdf34083cdd9
 ocf-url_link-leaking-relative	ok		ch=1	toc=0	spine=1	rt=2/2	492ddf08164dc9a4
 ocf-url_link-path-absolute	ok		ch=1	toc=0	spine=1	rt=2/2	492ddf08164dc9a4
 ocf-url_link-relative	ok		ch=1	toc=0	spine=1	rt=2/2	492ddf08164dc9a4
@@ -198,8 +198,8 @@ scr-support	ok		ch=1	toc=0	spine=1	rt=1/1	6e323711a3792d7e
 scr-support_iframe	ok		ch=1	toc=0	spine=1	rt=1/1	c441e3b4523b3e4b
 scr-support_origin	ok		ch=2	toc=0	spine=2	rt=4/4	7d9abbc567c5199c
 scr-support_origin_unique	ok		ch=1	toc=0	spine=1	rt=4/4	e006bac6a0c10978
-scr-support_scrolled-continuous	ok		ch=4	toc=0	spine=4	rt=4/4	c8bba3cf77517837
-scr-support_scrolled-doc	ok		ch=4	toc=0	spine=4	rt=4/4	0471a41e63dd9b32
+scr-support_scrolled-continuous	ok		ch=4	toc=0	spine=4	rt=75/75	c8bba3cf77517837
+scr-support_scrolled-doc	ok		ch=4	toc=0	spine=4	rt=75/75	0471a41e63dd9b32
 scr-support_svg	ok		ch=1	toc=0	spine=1	rt=1/1	f0810e9e53f7e8d0
 scr-support-fallback	ok		ch=1	toc=0	spine=1	rt=1/1	52f79106bc073387
 sec-untrusted-consent_network	ok		ch=1	toc=0	spine=1	rt=16/16	920efbed9601df6e
