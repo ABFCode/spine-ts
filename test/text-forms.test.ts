@@ -13,6 +13,7 @@ const titles = (input: Input, options?: TextIngestOptions) => {
   const spec = textToSpec(input, options)
   return [spec.metadata.title, ...spec.chapters.map(({ title }) => title)]
 }
+const found = (text: string) => findChapters(text).filter((c) => c.include).map((c) => c.title)
 const paragraphs = (text: string, options?: TextIngestOptions): string[] => {
   const book = textToBook(text, { metadata: { title: 'T' }, chapters: 'none', ...options })
   return book.spine.flatMap((_, i) => book.blocks(i)).map((block: Block) => blocksToText([block]))
@@ -72,6 +73,20 @@ describe('headings in Markdown', () => {
   it('refuse a rule whose title is not text', () => {
     const rules = [{ ...MD_HEADING_RULE, name: 'mine', title: () => undefined as unknown as string }]
     expect(() => textToSpec('# a\n\nb', { rules })).toThrow('the title of rule mine must be a string')
+  })
+})
+
+describe('a contents page that tells what is in each chapter', () => {
+  const roman = ['I', 'II', 'III', 'IV', 'V']
+  const summary = `${PROSE.repeat(4)}— Of the hill. — Of the road.`
+  const book = (length: number) => `Foreword\n\n${body()}\n\n${roman.map((n) => `Chapter ${n}.\n\n${summary}`).join('\n\n')}\n\n\n${roman.map((n) => `${n}.\n\nON THE ROAD ${n}\n\n${body(length)}`).join('\n\n\n')}`
+
+  it('does not stand for the chapters, which have only numerals', () => {
+    expect(found(book(6000))).toEqual(['Foreword', ...roman.map((n) => `${n}. ON THE ROAD ${n}`)])
+  })
+
+  it('is no such page if it is as long as they are', () => {
+    expect(found(book(1600)).slice(1, 6)).toEqual(roman.map((n) => `Chapter ${n}.`))
   })
 })
 

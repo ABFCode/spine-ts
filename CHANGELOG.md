@@ -85,6 +85,8 @@ opens, every page has the text that a browser shows, and no text is lost by rewr
 - Text import: the first of several `# Dawn`, `# Dusk` headings is a chapter, and no longer
   the title of the book, unless next to nothing stands between it and them. `# Dedication`,
   `# Contents`, `# Notes`, and the like are never the title.
+- Text import: a contents page with a long summary of "Chapter I" to "Chapter V" is not
+  taken for the chapters of a text that heads them "I" to "V".
 - Text import: web novels with one paragraph per line and an empty line now and then keep
   their paragraphs in Chinese, Japanese, Arabic, and other scripts without capitals.
   Wrapped lines of Chinese and Japanese are joined without a space.

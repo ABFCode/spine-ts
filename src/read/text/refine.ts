@@ -18,6 +18,8 @@ const ORNAMENT = 40
 const LITTLE_TEXT = 200
 /** An entry of a contents list may carry a summary up to this long. */
 const SUMMARY = 600
+/** The most of a book that a contents page with summaries takes. */
+const CONTENTS_SHARE = 0.15
 /** The usual length of a chapter headed by a bare numeral. */
 const NUMERAL_TEXT = 1500
 /** Lines this long are prose wrapped at a page width; longer ones are whole
@@ -68,6 +70,16 @@ function arePages(found: readonly Heading[]): boolean {
   const numbers = found.filter((h) => h.rule === 'numbered-only').map((h) => parseInt(h.title, 10))
   const chapters = found.filter((h) => h.rule !== 'numbered-only').length
   return chapters > 0 && numbers.filter((n, i) => i > 0 && n <= numbers[i - 1]).length < chapters / 2
+}
+
+/** The entries of a contents page that says at length what is in "Chapter I" to
+ *  "Chapter V", before a text whose chapters are headed "I" to "V". */
+function listedByNumber(headings: readonly Heading[], numbered: readonly Heading[], lines: readonly string[]): Set<Heading> {
+  const chapters = headings.filter((h) => SURE.test(h.rule))
+  const start = numbered[0]?.line ?? 0
+  if (chapters.length < CONVENTION || numbered.length < chapters.length * 0.8 || chapters[chapters.length - 1].end > start) return new Set()
+  const length = (from: number, to: number) => lines.slice(from, to).reduce((sum, line) => sum + line.trim().length, 0)
+  return length(chapters[0].line, start) < length(start, lines.length) * CONTENTS_SHARE ? new Set(chapters) : new Set()
 }
 
 /** Characters between each heading and the next. */
@@ -398,13 +410,15 @@ function choose(
     const guesses = headings.filter((h) => !h.authored)
     const contents = findContentsPage(lines, budget)
     const numbered = !contents && parts.length === 1 ? numerals(lines) : []
-    const useNumerals = numbered.length > chapterHeadings
+    const inList = listedByNumber(headings, numbered, lines)
+    const useNumerals = numbered.length > chapterHeadings || inList.size > 0
 
     // "THE STORM" over the "I" of each story names it
     const firsts = useNumerals ? numbered.filter((n) => /^\P{L}*I\P{L}*$/u.test(n.title)) : []
     const names = (h: Heading) => firsts.length > 1 && firsts.some((n) => h.line < n.line && besides(h, n, lines))
 
     let kept = guesses.filter((h) => {
+      if (inList.has(h)) return false
       if (contents && h.line >= contents.start && h.line < contents.end) return false
       if (h.rule === 'numbered-only') return !useNumerals
       if (h.rule !== 'allcaps-short') return true
