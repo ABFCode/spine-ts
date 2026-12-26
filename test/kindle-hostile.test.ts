@@ -49,7 +49,7 @@ describe('hostile Kindle files', () => {
     const itself = huffmanRecords([{ text: codes(0, 0, 1), isCodes: true }, { text: 'a' }])
     expect(quickly(oldBook(bytesOf(codes(0, 1)), { compression: 17480, huff: [2, 2] }, itself))).toBe('read')
     const doubling = huffmanRecords([{ text: 'abcdefgh' }, ...Array.from({ length: 31 }, (_, i) => ({ text: codes(i, i), isCodes: true }))])
-    expect(quickly(oldBook(bytesOf(codes(31)), { compression: 17480, huff: [2, 2] }, doubling))).toBe('invalid_input')
+    expect(quickly(oldBook(bytesOf(codes(31)), { compression: 17480, huff: [2, 2] }, doubling))).toBe('malformed_container')
   })
 
   it.each([
@@ -109,6 +109,25 @@ describe('hostile Kindle files', () => {
     }
     expect(held(64 * 1024 * 1024)).toBeLessThan(10_000)
     expect(held(1000)).toBeLessThan(10_000) // each keeps its own bytes and no more
+  })
+
+  it('with packed records that are no fonts', () => {
+    const packed = zlibSync(new Uint8Array(8_000_000))
+    const others = Array.from({ length: 12 }, () => bytesOf('FONT', be(8_000_000), be(1), be(24), be(0), be(24), packed))
+    const css = others.map((_, i) => `@font-face{src:url(kindle:embed:${(i + 1).toString(32).toUpperCase().padStart(4, '0')})}`).join('')
+    const file = pagesFile(['<html><head><link rel="stylesheet" href="kindle:flow:0001"/></head><body>a</body></html>'], { flows: [css], others })
+    // each is charged with what it unpacks to, so the limit ends it
+    const start = performance.now()
+    kindleToSpec(file, { maxInflatedBytes: 10_000_000 })
+    const limited = performance.now() - start
+    kindleToSpec(file)
+    expect(limited).toBeLessThan((performance.now() - start - limited) * 0.7)
+  })
+
+  it('with thousands of values, or a long one', () => {
+    const { metadata } = kindleToSpec(oldBook('<p>a</p>', { exth: [...Array.from({ length: 3000 }, (_, i): [number, string] => [100, `A${i}`]), [103, 'x'.repeat(300_000)]] }))
+    expect(metadata.authors).toHaveLength(1000)
+    expect(metadata.description!.length).toBeLessThanOrEqual(100_000)
   })
 
   it('with a contents list of great depth, or whose entries share a long label', () => {

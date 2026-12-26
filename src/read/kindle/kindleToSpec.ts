@@ -9,12 +9,12 @@ import type { ChapterSpec, EpubSpec, ResourceSpec, TocEntrySpec } from '../../wr
 import { isWellFormed } from '../../write/wellFormed'
 import { parseXhtmlBlocks } from '../../xhtml'
 import { readText } from './compression'
-import { finishPage, idOf, MISSING } from './finishPage'
+import { finishPage, MISSING } from './finishPage'
 import { readHeader, type KindleHeader } from './header'
 import { readIndex, type KindleIndex } from './indx'
 import { base32, LINK, readKf8, type Kf8Text } from './kf8'
 import { numberIn, readMetadata } from './metadata'
-import { splitPages } from './pages'
+import { idOf, splitPages } from './pages'
 import { ascii, NONE, PalmDatabase } from './palm'
 import { readResource, type KindleResource } from './resources'
 import { decode, isKnownCodepage, latin1, startOfCharacter, tagFinder } from './text'
@@ -28,6 +28,10 @@ export interface KindleOptions {
 }
 
 const MAX_BYTES = 64 * 1024 * 1024
+/** Bytes of a book in which the reader looks for chapters. */
+const LONG_BOOK = 150_000
+/** Not `<bob@example.org>`, or the signs of a formula. */
+const HAS_TAGS = /<\/?(?:html|body|p|div|br|hr|h[1-6]|b|i|u|em|strong|font|center|a|img|ul|ol|li|table|blockquote)(?:\s+[a-z]+\s*=[^<>]*)?\s*\/?>/i
 
 type Warn = (code: WarningCode, message: string, path?: string) => void
 
@@ -42,14 +46,13 @@ class Resources {
     const known = this.specs.get(index)
     if (known) return known.href
     if (this.missing.has(index)) return undefined
-    const found: KindleResource | undefined = Number.isInteger(index) ? readResource(this.db, this.first, index, this.left) : undefined
+    const found: KindleResource | undefined = Number.isInteger(index) ? readResource(this.db, this.first, index, this.left, (bytes) => (this.left -= bytes)) : undefined
     if (!found) {
       this.missing.add(index)
       this.warn('resource', `picture or font ${index} is missing or damaged`)
       return undefined
     }
     const { bytes, mediaType, extension } = found
-    if (mediaType.startsWith('font/')) this.left -= bytes.length
     const href = `${mediaType.startsWith('font/') ? 'fonts' : 'images'}/${String(index).padStart(5, '0')}.${extension}`
     this.specs.set(index, { href, bytes, mediaType })
     return href
@@ -83,7 +86,7 @@ function nest(index: KindleIndex | undefined, codepage: number, hrefOf: (entry: 
 }
 
 /** Without a contents list, the page that shows one serves: its links, in order. */
-function contentsOf(html: string, resolve: (href: string) => string): TocEntrySpec[] {
+function contentsOf(html: string, resolve: (href: string) => string | undefined): TocEntrySpec[] {
   const entries: TocEntrySpec[] = []
   for (const block of parseXhtmlBlocks(html)) {
     for (const inline of block.inlines ?? []) {
@@ -91,6 +94,7 @@ function contentsOf(html: string, resolve: (href: string) => string): TocEntrySp
       if (inline.kind !== 'link' || !inline.href || label === '') continue
       const last = entries[entries.length - 1]
       const href = resolve(inline.href)
+      if (href === undefined) continue
       if (last?.href === href) last.label += ` ${label}`
       else entries.push({ label, href })
     }
@@ -108,6 +112,8 @@ interface Content {
   resources: ResourceSpec[]
   toc: TocEntrySpec[]
   landmarks: TocEntrySpec[]
+  /** Of the pages, without stylesheets. */
+  length: number
 }
 
 /** Read a Kindle or Mobipocket file into the spec of a book, for `writeEpub`. */
@@ -132,14 +138,14 @@ export function kindleToSpec(bytes: Uint8Array | ArrayBuffer, options?: KindleOp
   if (text.length === 0) throw new SpineError('no_spine', 'this Kindle file has no text')
   if (!isKnownCodepage(header.codepage)) warn('content', `the text is in the unknown code page ${header.codepage}; read as Windows-1252`)
   const { metadata, isFixedLayout, size } = readMetadata(header)
-  if (db.type === 'TEXtREAd' && db.name !== '') metadata.title = decode(db.name, header.codepage)
+  if (db.type === 'TEXtREAd') metadata.title = decode(db.name, header.codepage).trim() || metadata.title
   const resources = new Resources(db, outer.firstImage, limit, warn)
   const content = header.version === 8 ? readNewer(db, header, text, resources, metadata.title, isFixedLayout ? size : undefined) : readOlder(db, header, text, resources)
   if (content.chapters.length === 0) throw new SpineError('no_spine', 'this Kindle file has no text')
 
   // Long books without a list and without headings were cut by size, often within a
   // chapter. With one entry the reader looks for the chapters in the text.
-  if (text.length > 150_000 && content.toc.length === 0 && content.chapters.every(({ title }, i) => title === `Section ${i + 1}`)) {
+  if (content.length > LONG_BOOK && content.toc.length === 0 && content.chapters.every(({ title }, i) => title === `Section ${i + 1}`)) {
     content.toc = [{ label: metadata.title, href: content.chapters[0].href! }]
     for (const chapter of content.chapters) chapter.excludeFromToc = true
   }
@@ -183,7 +189,7 @@ const FILEPOS = /\sfilepos\s*=\s*["']?0*(\d{1,10})/gi
 function readOlder(db: PalmDatabase, header: KindleHeader, bytes: Uint8Array, resources: Resources): Content {
   let source = latin1(bytes)
   // plain text, from before the format had tags: each line is a paragraph
-  if (db.type === 'TEXtREAd' && !/<[a-z][^<>]*>/i.test(source)) source = source.split(/\r\n?|\n/).map((line) => `<p>${escapeText(line)}</p>`).join('')
+  if (db.type === 'TEXtREAd' && !HAS_TAGS.test(source)) source = source.split(/\r\n?|\n/).map((line) => `<p>${escapeText(line)}</p>`).join('')
   const ncx = header.ncx >= NONE ? undefined : readIndex(db, header.base + header.ncx)
   const places = new Set<number>()
   for (const [, place] of source.matchAll(FILEPOS)) places.add(Number(place))
@@ -223,19 +229,25 @@ function readOlder(db: PalmDatabase, header: KindleHeader, bytes: Uint8Array, re
     const page = pageOf.get(place)
     return page === undefined ? undefined : `${pathOf(page)}#place${place}`
   }
-  const resolve = (href: string): string => hrefOf(Number(/^#place(\d+)$/.exec(href)?.[1] ?? NaN)) ?? href
+  /** The page that holds an id, as seen from page `from`. */
+  const names = pages.map((page) => new Set(page.names))
+  const pageWith = (id: string, from: number): number | undefined => {
+    const place = /^place(\d+)$/.exec(id)?.[1]
+    return place ? pageOf.get(Number(place)) : names[from].has(id) ? from : pageOfName.get(id)
+  }
 
   let toc = nest(ncx, header.codepage, ({ tags }) => hrefOf(tags.get(1)?.[0] ?? 0))
   const listed = guide.find(({ type }) => type === 'toc')
   const listPage = listed && pageOf.get(listed.place)
-  if (toc.length === 0 && listPage !== undefined) toc = contentsOf(pages[listPage].html, resolve)
+  if (toc.length === 0 && listPage !== undefined) toc = contentsOf(pages[listPage].html, (href) => {
+    const page = href.startsWith('#') ? pageWith(href.slice(1), listPage) : undefined
+    return page === undefined ? undefined : pathOf(page) + href
+  })
 
-  const names = pages.map((page) => new Set(page.names))
   const chapters = pages.map(({ html, heading }, i) => {
     // a link starts so, and no text can: its `<` is escaped
     const body = html.replace(/<a href="#([^"]*)"/g, (link, id: string) => {
-      const place = /^place(\d+)$/.exec(id)?.[1]
-      const page = place ? pageOf.get(Number(place)) : names[i].has(decodeEntities(id)) ? i : pageOfName.get(decodeEntities(id))
+      const page = pageWith(decodeEntities(id), i)
       if (page === undefined) return '<a'
       return page === i ? link : `<a href="${pathOf(page).slice(5)}#${id}"`
     })
@@ -243,6 +255,7 @@ function readOlder(db: PalmDatabase, header: KindleHeader, bytes: Uint8Array, re
   })
   return {
     chapters: titled(chapters, toc),
+    length: source.length,
     resources: [],
     toc,
     landmarks: guide.flatMap(({ type, title, place }) => {
@@ -275,7 +288,7 @@ function readNewer(db: PalmDatabase, header: KindleHeader, bytes: Uint8Array, re
   const hrefOf = (place: ReturnType<Kf8Text['resolve']>): string | undefined => {
     if (!place || !marked[place.page]) return undefined
     const id = marked[place.page].ids.get(place.offset)
-    return pathOf(place.page) + (id ? `#${idOf(decode(id, header.codepage))}` : '')
+    return pathOf(place.page) + (id ? `#${idOf(decodeEntities(decode(id, header.codepage)))}` : '')
   }
 
   const flows = new Map<number, ResourceSpec>()
@@ -309,7 +322,7 @@ function readNewer(db: PalmDatabase, header: KindleHeader, bytes: Uint8Array, re
       const href = hrefOf(book.resolve(base32(fragment), base32(offset)))
       return href === undefined ? MISSING : escapeAttr(href.replace(/^text\//, ''))
     })
-    const page = finishPage(/<html[\s>]/i.test(text) ? links(text) : `<html><body>${links(text)}</body></html>`, title, size)
+    const page = finishPage(links(text), title, size)
     const blocks = isWellFormed(page, false) ? undefined : parseXhtmlBlocks(page, { baseHref: pathOf(i), blockAttributes: true })
     const heading = /<h[1-3][\s>]/i.test(page) ? headingOf(page) : ''
     return { href: pathOf(i), content: blocks ?? { xhtml: page }, heading }
@@ -323,10 +336,11 @@ function readNewer(db: PalmDatabase, header: KindleHeader, bytes: Uint8Array, re
   if (toc.length === 0 && listed) {
     const { content } = chapters[listed.page]
     const base = pathOf(listed.page)
-    if ('xhtml' in content) toc = contentsOf(content.xhtml, (href) => (href.startsWith('#') ? base + href : `text/${href}`))
+    if ('xhtml' in content) toc = contentsOf(content.xhtml, (href) => (href.startsWith('#') ? base + href : /^part\d+\.xhtml/.test(href) ? `text/${href}` : undefined))
   }
   return {
     chapters: titled(chapters, toc),
+    length: book.pages.reduce((sum, { source }) => sum + source.length, 0),
     resources: [...flows.values()],
     toc,
     landmarks: guideEntries.flatMap(({ type, title, place }) => {
@@ -383,7 +397,9 @@ function markPlaces(source: string, places: ReadonlySet<number>, codepage: numbe
       const name = /^<([a-z][\w:-]*)([^>]*)/i.exec(source.slice(tag, tag + 4096))
       const own = name && OWN_ID.exec(name[2])
       const id = own?.[1] ?? own?.[2]
-      last = { tag, id: id !== undefined && id.length <= MAX_ID && firsts.get(id) === tag ? id : `place${tag}` }
+      let given = `place${tag}`
+      if (firsts.has(given)) given += 'x'
+      last = { tag, id: id !== undefined && id.length <= MAX_ID && firsts.get(id) === tag ? id : given }
       if (own && last.id !== id) {
         // the same id was on another element before
         const at = tag + 1 + name[1].length + own.index

@@ -3,7 +3,7 @@
 // well-formed, keeps the structure, and has the old attributes as CSS.
 import { SpineError } from '../../errors'
 import { walkHtml } from '../../tokenizer'
-import { isExternalHref } from '../../util'
+import { decodeFragment, isExternalHref } from '../../util'
 import { escapeAttr, escapeText } from '../../write/escape'
 
 export interface Page {
@@ -39,13 +39,18 @@ const CHILD: Record<string, string> = { ul: 'li', ol: 'li', dl: 'dd', table: 'tr
 const WALLS = new Set(['table', 'td', 'th', 'caption'])
 const isHeading = (tag: string): boolean => /^h[1-6]$/.test(tag)
 
-/** Nothing real nests deeper; what does is written without its tags. */
+/** Nothing real nests deeper; what does stands beside the deepest. */
 const MAX_DEPTH = 100
+/** Bold, color, and the like in each other; of more, the outermost end. */
+const MAX_INLINES = 20
 /** A page repeats what is open around it, so tags can make a text grow; a real one
  *  at most doubles. */
-const maxLength = (source: string): number => source.length * 20 + 1_000_000
+const maxLength = (source: string): number => source.length * 8 + 1_000_000
 /** No title is longer. */
 const MAX_HEADING = 1000
+/** A heading with more text or paragraphs was never closed. */
+const LONG_HEADING = 300
+const HEADING_BLOCKS = 10
 const FONT_SIZES = ['x-small', 'small', 'medium', 'large', 'x-large', 'xx-large', 'xx-large']
 
 /** Declarations to which others can be added. */
@@ -81,10 +86,13 @@ function styleOf(tag: string, attrs: Record<string, string>): string {
 /** Leads out of the book, and not to a file of whoever made it. */
 export const isWebHref = (href: string): boolean => isExternalHref(href) && !/^(?:file|kindle|mbp|res|about|javascript|vbscript):/i.test(href)
 
-const nameOf = (attrs: Record<string, string>): string | undefined => [attrs.id, attrs.name].find((id) => id && /^[^\s"<>&]+$/.test(id))
-
 /** An id for a place in the text. */
 const PLACE = /^place(\d+)$/
+/** An id holds no spaces. */
+export const idOf = (id: string): string => id.trim().replace(/\s+/g, '_')
+/** A name of the book as an id, which is none of a place. */
+const ownId = (name: string | undefined): string | undefined => idOf(name ?? '').replace(PLACE, 'place-$1') || undefined
+const nameOf = (attrs: Record<string, string>): string | undefined => ownId(attrs.id) ?? ownId(attrs.name)
 const placesIn = (ids: readonly string[]): number[] => ids.flatMap((id) => PLACE.exec(id)?.[1] ?? []).map(Number)
 
 interface Block {
@@ -99,6 +107,8 @@ interface Inline {
   start: string
   /** How many blocks were open when it began. */
   depth: number
+  /** The same for each time it began again inside of itself. */
+  again: number[]
 }
 
 class PageWriter {
@@ -118,8 +128,6 @@ class PageWriter {
   private ids: string[] = []
   /** Ids that are on this page. */
   private given: string[] = []
-  /** Blocks that were left out below the deepest that is kept. */
-  private tooDeep = 0
   /** An id counts once on a page. */
   private taken = new Set<string>()
 
@@ -174,6 +182,7 @@ class PageWriter {
     }
     this.add(`<${tag === 'center' ? 'div' : tag}${id === undefined ? '' : ` id="${escapeAttr(id)}"`}${start}`)
     if (tag === 'ol' && /^\d{1,6}$/.test(attrs.start ?? '')) this.add(` start="${attrs.start}"`)
+    if (tag === 'li' && /^\d{1,6}$/.test(attrs.value ?? '')) this.add(` value="${attrs.value}"`)
     this.add('>')
     this.blocks.push({ tag, isWritten: true, start })
     this.hasInline = false
@@ -195,6 +204,7 @@ class PageWriter {
     }
     // what was left open in a paragraph does not go on in the next
     this.inlines = this.inlines.filter(({ depth }) => depth <= this.blocks.length)
+    for (const inline of this.inlines) inline.again = inline.again.filter((depth) => depth <= this.blocks.length)
   }
 
   private indexOf(tags: readonly string[], walls: ReadonlySet<string> = new Set()): number {
@@ -207,11 +217,11 @@ class PageWriter {
   }
 
   startBlock(tag: string, attrs: Record<string, string>): void {
-    if (this.blocks.length >= MAX_DEPTH) {
-      this.tooDeep++
-      return
+    let inHeading = this.blocks.findIndex((block) => block.isWritten && isHeading(block.tag))
+    if (inHeading >= 0 && (this.headingText.length > LONG_HEADING || this.blocks.length - inHeading > HEADING_BLOCKS)) {
+      this.closeBlocks(inHeading)
+      inHeading = -1
     }
-    const inHeading = this.blocks.findIndex((block) => block.isWritten && isHeading(block.tag))
     if (inHeading >= 0 && !isHeading(tag)) {
       // the lines of a title may be paragraphs of their own
       if (this.headingText.trim() !== '') this.lineBreak()
@@ -219,6 +229,7 @@ class PageWriter {
       return
     }
     this.closeInlines()
+    this.closeBlocks(MAX_DEPTH - 1)
     for (const open of ['p', 'pre', 'address']) {
       const at = this.indexOf([open], WALLS)
       if (at >= 0) this.closeBlocks(at)
@@ -241,10 +252,6 @@ class PageWriter {
   }
 
   endBlock(tag: string): void {
-    if (this.tooDeep > 0) {
-      this.tooDeep--
-      return
-    }
     const isOfTable = tag in PARENTS || tag === 'table'
     const at = this.indexOf([tag], isOfTable ? undefined : WALLS)
     if (at >= 0) this.closeBlocks(at)
@@ -254,27 +261,37 @@ class PageWriter {
     const place = /^0*(\d{1,10})$/.exec((attrs.filepos ?? '').trim())?.[1]
     // the files a book was made from are gone, and links to them lead nowhere
     const isAlive = isWebHref(attrs.href ?? '') || attrs.href?.startsWith('#')
-    const href = tag !== 'a' ? undefined : place !== undefined ? `#place${place}` : isAlive ? attrs.href : undefined
+    const href = tag !== 'a' ? undefined : place !== undefined ? `#place${place}` : isAlive ? attrs.href!.replace(/^#(.*)$/s, (_, name: string) => `#${ownId(decodeFragment(name)) ?? ''}`) : undefined
     if (tag === 'a') {
       if (this.inlines.some((open) => open.tag === 'a')) this.endInline('a')
       const id = this.unused(nameOf(attrs))
       if (id !== undefined) this.ids.push(id)
       if (href === undefined) return
     }
-    if (this.inlines.length >= MAX_DEPTH) return
     const style = styleOf(tag, attrs)
     const start =
       `<${INLINES[tag]}` +
       (href === undefined ? '' : ` href="${escapeAttr(href)}"`) +
       (attrs.class ? ` class="${escapeAttr(attrs.class)}"` : '') +
       (style === '' ? '' : ` style="${escapeAttr(style)}"`)
-    this.inlines.push({ tag, start: `${start}>`, depth: this.blocks.length })
+    const depth = this.blocks.length
+    const same = tag === 'a' ? undefined : this.inlines.find((inline) => inline.start === `${start}>`)
+    if (same) {
+      if (same.again.length < MAX_DEPTH) same.again.push(depth)
+      return
+    }
+    if (this.inlines.length >= MAX_INLINES) {
+      const oldest = this.inlines.findIndex((inline) => inline.tag !== 'a')
+      this.closeInlines(oldest)
+      this.inlines.splice(oldest, 1)
+    }
+    this.inlines.push({ tag, start: `${start}>`, depth, again: [] })
   }
 
   endInline(tag: string): void {
     let at = this.inlines.length - 1
     while (at >= 0 && this.inlines[at].tag !== tag) at--
-    if (at < 0) return
+    if (at < 0 || this.inlines[at].again.pop() !== undefined) return
     this.closeInlines(at)
     this.inlines.splice(at, 1)
   }
@@ -338,7 +355,7 @@ class PageWriter {
       this.given = []
       this.taken = new Set()
     }
-    ;[this.html, this.length, this.hasPicture, this.heading, this.headingText, this.hasInline, this.tooDeep] = ['', 0, false, '', '', false, 0]
+    ;[this.html, this.length, this.hasPicture, this.heading, this.headingText, this.hasInline] = ['', 0, false, '', '', false]
     for (const block of open) {
       if (block.isWritten) this.add(`<${block.tag === 'center' ? 'div' : block.tag}${block.start}>`)
       this.blocks.push(block)
@@ -346,14 +363,16 @@ class PageWriter {
     this.inlines = inlines.filter(({ depth }) => depth <= this.blocks.length)
   }
 
-  /** Targets that no text follows belong to the last page. */
+  /** Ids that no text follows belong to the last page. */
   finish(): Page[] {
     this.breakPage()
     const last = this.pages[this.pages.length - 1]
-    const rest = this.ids.filter((id) => PLACE.test(id))
     if (last) {
-      last.html += rest.map((id) => `<a id="${id}"></a>`).join('')
+      const names = new Set(last.names)
+      const rest = this.ids.filter((id) => !names.has(id))
+      last.html += rest.map((id) => `<a id="${escapeAttr(id)}"></a>`).join('')
       last.targets = last.targets.concat(placesIn(rest))
+      last.names = last.names.concat(rest.filter((id) => !PLACE.test(id)))
     }
     return this.pages
   }

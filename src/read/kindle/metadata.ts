@@ -19,9 +19,12 @@ const MAX_VALUES = 1000
 /** The title is on every page. */
 const MAX_TITLE = 1000
 
+/** Not in the middle of a character. */
+const cut = (text: string, length: number): string => (text.length <= length ? text : text.slice(0, length).replace(/[\ud800-\udbff]$/, ''))
+
 export function readMetadata(header: KindleHeader): { metadata: WriteMetadata; isFixedLayout: boolean; size?: { width: number; height: number } } {
   const texts = (type: number): string[] =>
-    (header.exth.get(type) ?? []).slice(0, MAX_VALUES).map((value) => decodeEntities(decode(value.subarray(0, MAX_VALUE), header.codepage)).trim()).filter((value) => value !== '')
+    (header.exth.get(type) ?? []).slice(0, MAX_VALUES).map((value) => decodeEntities(cut(decode(value.subarray(0, MAX_VALUE), header.codepage), MAX_VALUE - 4)).trim()).filter((value) => value !== '')
   const text = (type: number): string | undefined => texts(type)[0]
 
   const identifiers: WriteIdentifier[] = []
@@ -35,7 +38,7 @@ export function readMetadata(header: KindleHeader): { metadata: WriteMetadata; i
   const size = /^(\d{2,5})\s*x\s*(\d{2,5})$/i.exec(text(126) ?? text(307) ?? '')
   const direction = `${text(527) ?? ''} ${text(525) ?? ''}`
   const metadata: WriteMetadata = {
-    title: (text(503) ?? (decodeEntities(decode(header.title, header.codepage)).trim() || 'Untitled')).slice(0, MAX_TITLE),
+    title: cut(text(503) ?? (decodeEntities(decode(header.title, header.codepage)).trim() || 'Untitled'), MAX_TITLE),
     authors: texts(100).map(personOf),
     language: text(524) ?? LANGUAGES[header.locale & 0x3ff] ?? 'und',
   }
@@ -61,10 +64,12 @@ export function readMetadata(header: KindleHeader): { metadata: WriteMetadata; i
   }
 }
 
-/** "Rowling, J. K." is how a name is sorted, not how it is written. */
+/** "Rowling, J. K." is how a name is sorted, not how it is written. But two names may
+ *  have a comma between them, and a publisher its country: "Jane Doe, John Roe", "A Press, USA". */
 function personOf(name: string): string | WritePerson {
   const [last, first, ...others] = name.split(',').map((part) => part.trim())
   if (!last || !first || others.length > 0 || /[;&]/.test(name) || last.split(' ').length > 3 || /^(?:jr|sr|ii|iii|iv|ph\.?\s?d|m\.?\s?d|inc|ltd|llc|esq)\b/i.test(first)) return name
+  if ((/\s/.test(last) && /\s/.test(first) && !/(?:^|\s)\p{L}\./u.test(first)) || (/^\p{Lu}{2,}$/u.test(first) && /\p{Ll}/u.test(last))) return name
   return { name: `${first} ${last}`, fileAs: name }
 }
 

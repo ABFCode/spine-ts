@@ -45,15 +45,38 @@ export function startOfCharacter(source: string, place: number, codepage: number
   return entity && near + open + entity[0].length > at ? near + open : at
 }
 
-/** Asked for places in rising order, says where the tag starts that a place is in,
- *  or -1 for a place in the text. */
+/** No tag is longer; what seems to be does not end. */
+const MAX_TAG = 10_000
+
+/** Asked for places in rising order, says where the tag or comment starts that a place
+ *  is in, or -1 for a place in the text. */
 export function tagFinder(source: string): (place: number) => number {
-  let [open, close, next] = [-1, -1, source.indexOf('<')]
+  const lastEnd = source.lastIndexOf('>')
+  const lastComment = source.lastIndexOf('-->')
+  const stop = /[>"']/g
+  /** Past the end of what starts at `<`. */
+  const endOf = (open: number): number => {
+    if (source.startsWith('<!--', open)) return lastComment > open ? source.indexOf('-->', open + 4) + 3 : open + 1
+    if (open > lastEnd || !/[a-z/!?]/i.test(source[open + 1] ?? '')) return open + 1
+    stop.lastIndex = open
+    for (let match = stop.exec(source); match && match.index - open < MAX_TAG; match = stop.exec(source)) {
+      if (match[0] === '>') return match.index + 1
+      if (source[match.index - 1] !== '=') continue
+      const close = source.slice(match.index + 1, match.index + MAX_TAG).indexOf(match[0])
+      if (close < 0) break
+      stop.lastIndex = match.index + close + 2
+    }
+    // a quote that does not end: the next `>` does
+    const close = source.slice(open, open + MAX_TAG).indexOf('>')
+    return close < 0 ? open + 1 : open + close + 1
+  }
+  let [open, end, next] = [-1, 0, source.indexOf('<')]
   return (place) => {
-    while (next >= 0 && next <= place) [open, next] = [next, source.indexOf('<', next + 1)]
-    if (open < 0 || open === place) return open
-    if (close < open) close = source.indexOf('>', open)
-    if (close < 0) close = source.length // and no later tag ends either
-    return close >= place && close < source.length ? open : -1
+    while (next >= 0 && next <= place) {
+      open = next
+      end = endOf(open)
+      next = source.indexOf('<', Math.max(end, open + 1))
+    }
+    return open === place || end > place ? open : -1
   }
 }

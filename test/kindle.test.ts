@@ -446,3 +446,142 @@ describe('more of the formats', () => {
     expect(xhtml).toContain('<head><meta charset="utf-8"/><title>A Small Book</title></head><body><p>a</p><p>b</p><a>c</a></body>')
   })
 })
+
+describe('what a second review found', () => {
+  const html = (body: string, head = '<title>t</title>') => `<html><head>${head}</head><body>${body}</body></html>`
+  const BREAK = '<mbp:pagebreak/>'
+  const PARA = 'It was a bright cold day in April, and the clocks were striking thirteen again.'
+  const xhtml = (file: Uint8Array, i = 0): string => {
+    const { content } = kindleToSpec(file).chapters[i]
+    return !Array.isArray(content) && 'xhtml' in content ? content.xhtml : JSON.stringify(content)
+  }
+  const palmText = (text: string, position = 0) => palmFile([bytesOf(be(1, 2), be(0, 2), be(text.length), be(1, 2), be(4096, 2), be(position)), bytesOf(text)], { type: 'TEXtREAd' })
+  /** The first of two pages, which links to where `needle` stands in the second. */
+  const leadTo = (second: string, needle: string, more = 0) => {
+    const first = html(`<p><a href="${linkTo(0)}">go</a></p>`)
+    return pagesFile([first.replace(linkTo(0), linkTo(bytesOf(first).length + bytesOf(second.slice(0, second.indexOf(needle))).length + more)), second])
+  }
+
+  it('takes only tags for tags in plain Palm text', () => {
+    expect(pagesOf(kindleToBook(palmText('One\nWrite to <bob@example.org> or if a<b and b>c\nThree')))).toEqual(['One\n\nWrite to <bob@example.org> or if a<b and b>c\n\nThree'])
+    expect(pagesOf(kindleToBook(palmText('<p align="left">One<br>Two</p><b>x</b>')))).toEqual(['One\nTwo\n\nx'])
+    // where someone stopped reading is no encryption, and a name of nothing no title
+    const file = palmText('One', 70_000)
+    file.fill(0, 0, 32)
+    expect(kindleToBook(file).metadata.title).toBe('Untitled')
+  })
+
+  it('keeps links and paragraphs behind many tags that were never closed', () => {
+    const last = '<p>See <a href="https://example.org/">our site</a> and <b>this</b>.</p>'
+    for (const tag of ['<i>', '<font size="3">']) expect(xhtml(oldBook(html(`${tag}<p>${PARA}</p>`.repeat(2000) + last)))).toContain('<a href="https://example.org/">our site</a>')
+    const many = Array.from({ length: 40 }, (_, i) => `<font color="#0000${10 + i}">`).join('')
+    expect(xhtml(oldBook(html(`${many}${last}`)))).toMatch(/<a href="https:\/\/example.org\/">.*our site/)
+    expect(read(html('<div><p>alpha</p><p>beta</p>'.repeat(300)))[0].split('\n\n')).toHaveLength(600)
+    expect(read(html(`<h2>Title</h2><h2>${`<p>${PARA}</p>`.repeat(120)}<h2>Next</h2><p>two</p>`))[0].split('\n\n').length).toBeGreaterThan(100)
+  })
+
+  it('ends a format once for each time it began', () => {
+    expect(page('<p><b>a<b>b</b>c</b>d</p>')).toContain('<b>abc</b>d')
+    expect(page('<b><p>a<b>b</p></b><p>c</p>')).toContain('<p>c</p>')
+  })
+
+  it('makes a contents list of links by name, and of none that lead out', () => {
+    const text = (at: number) => `<html><head><guide><reference type="toc" title="Contents" filepos=${String(at).padStart(10, '0')} /></guide></head><body><p>Contents</p><p><a href="#c1">One</a></p><p><a href="#c2">Two</a></p><p><a href="https://example.org/">Shop</a></p>${BREAK}<p><a name="c1"></a>one</p>${BREAK}<p><a name="c2"></a>two</p></body></html>`
+    const book = kindleToBook(oldBook(text(text(0).indexOf('<p>Contents'))))
+    expect(book.toc.map(({ label, href }) => [label, book.resolveAnchor(href)?.spineIndex])).toEqual([['One', 1], ['Two', 2]])
+  })
+
+  it('does not write into a comment, or into a value with a `>`', () => {
+    const older = (rest: string, at: string) => {
+      const link = (place: number) => `<p><a filepos=${String(place).padStart(10, '0')}>go</a></p>`
+      return read(link(link(0).length + rest.indexOf(at) + at.length) + rest)[0]
+    }
+    expect(older('<p>one</p><!-- <p>old</p> --><p>two</p><p>three</p>', 'old</p> ')).toBe('go\n\none\n\ntwo\n\nthree')
+    expect(older('<p title="a > b">one</p><p>two</p>', 'a > ')).toBe('go\n\none\n\ntwo')
+    const second = html('<p>one</p><!-- <p>old</p> --><p>two</p><p>three</p>')
+    expect(pagesOf(kindleToBook(leadTo(second, ' --><p>two', 3)))[1]).toBe('one\n\ntwo\n\nthree')
+  })
+
+  it('tells a name like that of a place from the place', () => {
+    const text = (place: number) => `<p><a filepos=${String(place).padStart(10, '0')}>go</a> one</p>${BREAK}<p>two TARGET</p>${BREAK}<p><a name="place${place}"></a>three</p><p><a href="#place${place}">by name</a></p>`
+    let place = 0
+    for (let i = 0; i < 3; i++) place = text(place).indexOf('<p>two')
+    const book = kindleToBook(oldBook(text(place)))
+    const [link, byName] = inlinesOf(book).filter(({ kind }) => kind === 'link')
+    expect(book.resolveAnchor(link.href!)).toMatchObject({ spineIndex: 1 })
+    expect(book.resolveAnchor(byName.href!)).toMatchObject({ spineIndex: 2, blockIndex: 0 })
+  })
+
+  it('finds names with spaces and signs, the one on the same page first, and the last of all', () => {
+    const book = kindleToBook(oldBook(`<p><a href="#Chapter 1">1</a> <a href="#R&amp;D">2</a> <a href="#Ch%C3%A9ri">3</a> <a href="#x">4</a> <a href="#end">5</a></p><p><a name="x"></a>here</p>${BREAK}<p><a name="Chapter 1"></a>a</p><p><a name="R&amp;D"></a>b</p><p><a name="Ch\u00e9ri"></a>c</p><p><a name="x"></a>d</p>${BREAK}<a name="end"></a>`))
+    expect(inlinesOf(book).filter(({ kind }) => kind === 'link').map(({ href }) => { const at = book.resolveAnchor(href!); return [at?.spineIndex, at?.blockIndex] })).toEqual([[1, 0], [1, 1], [1, 2], [0, 1], [1, expect.any(Number)]])
+  })
+
+  it('hands the ids of a blank page to the next', () => {
+    const book = kindleToBook(oldBook(`<p><a href="#x">go</a></p>${BREAK}<p id="x"></p>${BREAK}<p>there</p>`))
+    expect(book.resolveAnchor(inlinesOf(book)[0].href!)).toMatchObject({ spineIndex: 1 })
+  })
+
+  it('keeps the numbers of list items', () => {
+    expect(page('<ol><li value="5">five</li><li value="6">six</li></ol>')).toMatch(/<li value="5">five<\/li>\s*<li value="6">/)
+  })
+
+  it.each([
+    ['two bodies', '<html><head></head><body><p>A</p></body><body><p>B</p></body></html>', 'A\n\nB'],
+    ['a head without a root', '<head><title>T</title></head><body><p>A</p></body>', 'A'],
+    ['words above and no body', 'words above<html><p>A</p></html>', 'words above\n\nA'],
+    ['two heads', '<html><head></head><head><title>x</title></head><body><p>A</p></body></html>', 'A'],
+    ['a script that writes one', html('<p>A</p><script>document.write("<script><p>no</p>")</script><p>B</p>'), 'A\n\nB'],
+    ['a script in the head', html('<p>A</p>', '<script>var a = "<p>"</script><title>t</title>'), 'A'],
+    ['words below', '<html><head></head><body><p>A</p></body></html><p>B</p>', 'A\n\nB'],
+  ])('puts a page right that has %s', (_, source, words) => {
+    const file = pagesFile([source])
+    expect(isWellFormed(xhtml(file), false)).toBe(true)
+    expect(xhtml(file).match(/<(?:head|title|body)>/g)).toEqual(['<head>', '<title>', '<body>'])
+    expect(pagesOf(kindleToBook(file))).toEqual([words])
+  })
+
+  it('leads to ids with signs, and to what is left out', () => {
+    for (const [body, needle] of [['<p>x</p><p id="a&amp;b">target</p>', '<p id'], ['<p>x</p><img id="pic" src="gone.png" alt="x"/><p>after</p>', '<img'], ['<p id="place66">x</p><p>target</p>', '<p>target']]) {
+      const book = kindleToBook(leadTo(html(body), needle))
+      const at = book.resolveAnchor(inlinesOf(book).find(({ kind }) => kind === 'link')!.href!)
+      expect([body, at?.spineIndex, at?.blockIndex]).toEqual([body, 1, 1])
+      expect(at?.id).toBeDefined()
+    }
+  })
+
+  it('finds places behind the first page where pages do not rise', () => {
+    const second = html('<p>second in the text</p>')
+    const [last, first] = [html(`<p>last</p><p><a href="${linkTo(0)}">go</a></p>`), html('<p>first in the book</p>')]
+    // in the text: last, first, second; in the book: first, second, last
+    const at = bytesOf(last).length
+    const book = kindleToBook(pagesFile([last.replace(linkTo(0), linkTo(at)), first, second], { order: [1, 2, 0] }))
+    expect(book.resolveAnchor(inlinesOf(book).find(({ kind }) => kind === 'link')!.href!)).toMatchObject({ spineIndex: 0 })
+  })
+
+  it('leaves names alone that are not one person turned round', () => {
+    const authors = (name: string) => kindleToSpec(oldBook('<p>x</p>', { exth: [[100, name]] })).metadata.authors
+    for (const name of ['John Smith, Jane Doe', 'A University Press, USA', 'Li, Bo; Doe, Jane', 'A Very Long Institute, Paris']) expect(authors(name)).toEqual([name])
+    expect(authors('Tolkien, J. R. R.')).toEqual([{ name: 'J. R. R. Tolkien', fileAs: 'Tolkien, J. R. R.' }])
+    expect(authors('van der Berg, Jan')).toEqual([{ name: 'Jan van der Berg', fileAs: 'van der Berg, Jan' }])
+  })
+
+  it('cuts a long title between characters', () => {
+    const { title } = kindleToSpec(oldBook('<p>x</p>', { exth: [[503, 'a'.repeat(999) + '\u{1F600}b']] })).metadata
+    expect(title).toBe('a'.repeat(999))
+  })
+
+  it('looks for chapters in long books, whatever cut their pages, and in short ones takes the pages', () => {
+    const text = (paragraphs: number) => Array.from({ length: 12 }, (_, i) => `<p>Chapter ${i + 1}</p>${`<p>${PARA}</p>`.repeat(paragraphs)}${i % 2 ? BREAK : ''}`).join('')
+    const chapters = (paragraphs: number) => kindleToBook(oldBook(text(paragraphs))).chapters().map(({ title }) => title)
+    expect(chapters(160)).toEqual(Array.from({ length: 12 }, (_, i) => `Chapter ${i + 1}`))
+    expect(chapters(20)).toEqual(Array.from({ length: 6 }, (_, i) => `Section ${i + 1}`))
+    const styled = pagesFile([html('<p>a</p>'), html('<p>b</p>')], { flows: ['p { margin: 0 } '.repeat(12_000)] })
+    expect(kindleToBook(styled).chapters()).toHaveLength(2)
+  })
+
+  it('has no addresses that run something', () => {
+    const file = pagesFile([html('<form action="javascript:a()"><button formaction=" JavaScript:b()">b</button></form><iframe src="javascript:c()"></iframe>', '<meta http-equiv="refresh" content="0;url=javascript:d()"/>')])
+    expect(xhtml(file)).not.toMatch(/javascript/i)
+  })
+})

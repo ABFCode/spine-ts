@@ -32,8 +32,9 @@ export interface KindleHeader {
 export function readHeader(db: PalmDatabase, base: number): KindleHeader {
   const r = db.record(base)
   if (r.length < 16) throw new SpineError('malformed_container', 'the header record is missing or cut off')
-  if (u16(r, 12) !== 0) throw new SpineError('drm_encrypted', 'the text of this Kindle file is encrypted')
   const isMobi = ascii(r, 16, 20) === 'MOBI'
+  // in plain Palm texts it is a part of the place where someone stopped reading
+  if ((isMobi || db.type === 'BOOKMOBI') && u16(r, 12) !== 0) throw new SpineError('drm_encrypted', 'the text of this Kindle file is encrypted')
   const length = isMobi ? u32(r, 20) : 0
   // Fields past the end of a short header belong to something else.
   const at = (offset: number, missing = NONE) => (offset + 4 <= 16 + length && offset + 4 <= r.length ? u32(r, offset) : missing)

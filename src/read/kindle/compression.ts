@@ -8,13 +8,13 @@ import { ascii, u16, u32, type PalmDatabase } from './palm'
 export class ByteSink {
   private data: Uint8Array
   length = 0
-  constructor(private limit: number, size = 65536) {
+  constructor(private limit: number, size = 65536, private tooLarge = () => new SpineError('invalid_input', `the text is larger than the limit of ${limit} bytes`)) {
     this.data = new Uint8Array(size)
   }
 
   reserve(more: number): void {
     const needed = this.length + more
-    if (needed > this.limit) throw new SpineError('invalid_input', `the text is larger than the limit of ${this.limit} bytes`)
+    if (needed > this.limit) throw this.tooLarge()
     if (needed <= this.data.length) return
     const grown = new Uint8Array(Math.max(needed, this.data.length * 2))
     grown.set(this.data.subarray(0, this.length))
@@ -128,7 +128,7 @@ export class HuffmanReader {
       const phrase = this.phrases[Math.floor((max - code) / 2 ** (32 - length))]
       if (!phrase) return
       if (!phrase.isText) {
-        const text = new ByteSink(this.left, 64)
+        const text = new ByteSink(this.left, 64, () => new SpineError('malformed_container', 'the dictionary of this Kindle file is larger than any book needs'))
         phrase.isText = true // while it is read, so that it cannot hold itself
         const codes = phrase.bytes
         phrase.bytes = codes.subarray(0, 0)

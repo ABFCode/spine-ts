@@ -782,7 +782,10 @@ interface KindleOptions {
   `unsupported_format` and names this subpath. To tell the two apart yourself: the bytes
   60 to 68 of a Kindle file read `BOOKMOBI` (or `TEXtREAd`, in files older than Kindle).
 - Some files have no contents list. The page that shows one serves then, or the
-  headings; without either, [`chapters()`](#chapters) looks for the chapters in the text.
+  headings; without either, a book of 150 KB or more is searched for its chapters by
+  [`chapters()`](#chapters), and the pages of a shorter one are its chapters.
+- Scripts, `on…` attributes, and `javascript:` addresses are left out, but the pages are not
+  made safe beyond that: show them as you show those of any EPUB.
 - The positions in a book hold for one version of Spine, as with text: a later version
   may cut the pages of a file in other places. Keep the EPUB if they must last.
 
