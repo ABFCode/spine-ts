@@ -1,7 +1,7 @@
-aozorabunko_00092	ok	metadata|spine	ch=1	toc=0	spine=18	rt=1/1	2b13a860aa99644f
-aozorabunko_00456	ok	metadata|spine	ch=1	toc=0	spine=173	rt=1/1	d24333ee3df0525a
-aozorabunko_00624	ok	metadata|spine	ch=1	toc=0	spine=28	rt=1/1	79d5a257baab6540
-aozorabunko_00799	ok	metadata|spine	ch=1	toc=0	spine=76	rt=1/1	2e59ba0e0863c597
-aozorabunko_05039	ok	metadata|spine	ch=1	toc=0	spine=56	rt=1/1	8abdf30a47081348
-deathtitian00hofmgoog	ok		ch=2	toc=0	spine=29	rt=2/2	b6078118e9eaeda9
-erwinundelmiree00goetgoog	ok	metadata|spine	ch=1	toc=0	spine=77	rt=1/1	1788bd8e94bf7602
+aozorabunko_00092	ok	metadata|spine	ch=1	toc=0	spine=18	rt=4/4	2b13a860aa99644f
+aozorabunko_00456	ok	metadata|spine	ch=1	toc=0	spine=173	rt=4/4	d24333ee3df0525a
+aozorabunko_00624	ok	metadata|spine	ch=1	toc=0	spine=28	rt=4/4	79d5a257baab6540
+aozorabunko_00799	ok	metadata|spine	ch=1	toc=0	spine=76	rt=4/4	2e59ba0e0863c597
+aozorabunko_05039	ok	metadata|spine	ch=1	toc=0	spine=56	rt=4/4	8abdf30a47081348
+deathtitian00hofmgoog	ok		ch=2	toc=0	spine=29	rt=4/4	b6078118e9eaeda9
+erwinundelmiree00goetgoog	ok	metadata|spine	ch=1	toc=0	spine=77	rt=4/4	a85928f1bd54f325

@@ -68,22 +68,19 @@ const lineOf = (r: BookResult) =>
  *  regression moves. A textSha1-only delta is upstream content drift. */
 const structuralOf = (line: string) => line.slice(0, line.lastIndexOf('\t'))
 
-/** Sampled round-trip: blocksToXhtml∘parse on the first non-empty spine doc.
+/** Sampled round-trip: blocksToXhtml∘parse on the page with the most blocks.
  *  Returns a recordable summary, never throws — writer limitations must not
  *  fail the parser's regression net. */
 function roundtripSample(book: ReturnType<typeof parse>): string {
-  for (let i = 0; i < book.spine.length; i++) {
-    const blocks = book.blocks(i)
-    if (blocks.length === 0) continue
-    try {
-      const xhtml = blocksToXhtml(blocks, { baseHref: book.spine[i].href })
-      const reparsed = parseXhtmlBlocks(xhtml, { baseHref: book.spine[i].href })
-      return `${blocks.length}/${reparsed.length}` // structural drift shows as a count change
-    } catch {
-      return 'throw'
-    }
+  const longest = book.spine.reduce((best, _, i) => (book.blocks(i).length > book.blocks(best).length ? i : best), 0)
+  const blocks = book.spine.length > 0 ? book.blocks(longest) : []
+  if (blocks.length === 0) return '-'
+  try {
+    const baseHref = book.spine[longest].href
+    return `${blocks.length}/${parseXhtmlBlocks(blocksToXhtml(blocks, { baseHref }), { baseHref }).length}` // structural drift shows as a count change
+  } catch {
+    return 'throw'
   }
-  return '-'
 }
 
 function summarizeBook(id: string, bytes: Uint8Array): BookResult {
