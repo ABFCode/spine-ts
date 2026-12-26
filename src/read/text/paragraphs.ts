@@ -10,6 +10,9 @@ import { textToParagraphBlocks } from '../../write/xhtmlWriter'
 
 export type LineBreaks = 'space' | 'preserve'
 
+/** A sentence ends within the line. Many scripts have no capitals to show the next. */
+const SEVERAL = /(?<!^\d{1,3})[.!?…।॥۔؟]["”’)]*\s+["“‘(]?[\p{Lu}\p{Lo}]|[。！？][」』”’）]*[^\s」』”’）。！？…]/u
+
 /** Lines longer than any page is wide. */
 const NO_WRAP = 200
 
@@ -34,8 +37,8 @@ export function hasLineParagraphs(texts: readonly string[]): boolean {
         return
       }
       lengths.push(line.length)
-      if (/[.!?…。！？~♥][\p{Pe}\p{Pf}"'*]*$|[」』”"]$/u.test(line)) ended++
-      if (/[.!?…]["”’)]*\s+["“‘(]?\p{Lu}/u.test(line)) several++
+      if (/[.!?…。！？।॥۔؟~♥][\p{Pe}\p{Pf}"'*]*$|[」』”"]$/u.test(line)) ended++
+      if (SEVERAL.test(line)) several++
     })
   }
   const joined = lengths.length
@@ -61,6 +64,97 @@ function isWrapped(sorted: readonly number[]): boolean {
   })
 }
 
+/** Has this book no empty lines, but an indent where a paragraph begins? */
+export function hasIndents(texts: readonly string[]): boolean {
+  let [lines, blank, indented, afterEnd] = [0, 0, 0, 0]
+  for (const text of texts) {
+    let above = ''
+    for (const line of text.split('\n')) {
+      if (line.trim() === '') blank++
+      else {
+        lines++
+        if (INDENT.test(line)) {
+          indented++
+          if (above === '' || /[.!?…:。！？—-][\p{Pe}\p{Pf}"'*]*$/u.test(above)) afterEnd++
+        }
+      }
+      above = line.trim()
+    }
+  }
+  return lines >= 4 && blank < lines * 0.03 && indented >= 3 && indented < lines * 0.7 && afterEnd >= indented * 0.8
+}
+const INDENT = /^(?: {2,}|\t|\u3000+)\S/
+
+/** An empty line above each indent. */
+export const separateIndents = (text: string): string => text.replace(/\n(?=(?: {2,}|\t|\u3000+)\S)/g, '\n\n')
+
+const ITEM = /^\s*(?:([-*•–—])|(\d{1,3})[.)])\s+\S/
+
+/** How wide the lines are where the text was wrapped, or Infinity where it was not. */
+function wrapWidth(texts: readonly string[]): number {
+  const lengths: number[] = []
+  for (const text of texts) {
+    const lines = text.split('\n')
+    lines.forEach((line, i) => {
+      if (line.trim() !== '' && lines[i + 1]?.trim()) lengths.push(line.trimEnd().length)
+    })
+  }
+  lengths.sort((a, b) => a - b)
+  return lengths.length >= 20 && isWrapped(lengths) ? lengths[Math.floor(lengths.length * 0.9)] : Infinity
+}
+
+/** The items of a list, and what people say after a dash, on lines of their own.
+ *  Where a text is wrapped at `width`, a line that had room for the next word was
+ *  ended on purpose; at one that had none, a dash or number may come by chance. */
+function separateItems(text: string, width: number): string {
+  const lines = text.split('\n')
+  const items = lines.map((line) => ITEM.exec(line))
+  const isBlank = (i: number): boolean => !lines[i] || lines[i].trim() === ''
+  const goesOn = (a: number, b: number): boolean => {
+    const [one, two] = [items[a], items[b]]
+    return !!one && !!two && (one[1] !== undefined ? one[1] === two[1] : Number(two[2]) === Number(one[2]) + 1)
+  }
+  const nextItem = (i: number): number => {
+    let next = i + 1
+    while (next < i + 8 && !isBlank(next) && !items[next]) next++
+    return next
+  }
+  /** "I come on the\\n3. of May", "it rained - it always did\\n- and they left" */
+  const mayBeChance = (i: number, above: string, hasRoom: boolean): boolean =>
+    items[i]![2] !== undefined ? Number(items[i]![2]) !== 1 && (width === Infinity ? above.length >= 25 : !hasRoom) : /\s-\s|[,-]$/.test(above)
+  let last = -1 // the item above in this paragraph
+  let count = 0 // of items up to it
+  return lines.flatMap((line, i) => {
+    if (isBlank(i)) last = -1
+    if (!items[i]) return [line]
+    const isFirst = i === 0 || isBlank(i - 1)
+    const above = isFirst ? '' : lines[i - 1].trimEnd()
+    const word = /^\S+(?:\s+\S+)?/.exec(line.trim())![0] // with the dash or number
+    const hasRoom = above.length + 1 + word.length <= width
+    const next = nextItem(i)
+    let isItem = goesOn(last, i) || goesOn(i, next)
+    if (/[–—]/.test(items[i]![1] ?? '')) {
+      // "the road — long as it was\n— went on"
+      isItem = hasRoom && (isFirst || /[.!?…:;»”’")\]*_]$/.test(above)) && (isItem || width !== Infinity)
+    } else if (isItem && !isFirst && last < 0 && !/[.!?…:;»”’")\]*_\d]$/.test(above) && mayBeChance(i, above, hasRoom)) {
+      isItem = false
+    } else if (isItem && !hasRoom) isItem = (goesOn(last, i) ? count : 0) + 1 + (goesOn(i, next) ? 1 + (goesOn(next, nextItem(next)) ? 1 : 0) : 0) >= 3
+    if (isItem) {
+      count = goesOn(last, i) ? count + 1 : 1
+      last = i
+    }
+    return isItem && !isFirst ? ['', line] : [line]
+  }).join('\n')
+}
+
+const HAS_ITEM = /^[ \t]*(?:[-*•–—]|\d{1,3}[.)])[ \t]/m
+
+/** `separateItems` for the texts of a book. */
+export function withItems(texts: readonly string[]): (text: string) => string {
+  const width = texts.some((text) => HAS_ITEM.test(text)) ? wrapWidth(texts) : 0
+  return (text) => (HAS_ITEM.test(text) ? separateItems(text, width) : text)
+}
+
 /** Blank lines between the lines, so that they stay paragraphs. */
 export const separateLines = (text: string): string => text.replace(/\n/g, '\n\n')
 
@@ -70,7 +164,7 @@ export function textToBlocks(text: string, lineBreaks: LineBreaks): Block[] {
   for (const para of text.split(/\n\s*\n/)) {
     const lines = para
       .split('\n')
-      .map((line) => line.replace(/\s+/g, ' ').trim())
+      .map((line) => line.replace(/[ \t\f\v]+/g, ' ').trim())
       .filter((line) => line !== '')
     if (lines.length === 0) continue
     const inlines: Inline[] = []

@@ -57,6 +57,45 @@ function gluedTitle(text: string): string {
   return title.length >= 5 && more.length === title.length && isName(more) ? `${number} ${title} ${more}` : `${number} ${title}`
 }
 
+/** "Chapter One It was a cold morning…": titles that a converter has run into the text
+ *  below. That they count sets them apart from sentences. */
+function gluedNumbers(lines: readonly Line[]): [Line, string][] {
+  interface Reading { n: number; label: string }
+  const byWord = new Map<string, { line: Line; readings: Reading[] }[]>()
+  for (const line of lines) {
+    const start = line.text.slice(0, 80)
+    const [label, word, first] = /^(\p{Lu}[\p{L}\p{M}]{2,14})\.?\s+([\p{L}\d]{1,12}(?:-\p{L}{3,5})?)/u.exec(start) ?? []
+    if (label === undefined) continue
+    // "Chapter Twenty One day in spring" has two readings
+    const second = /ty$/i.test(first) ? /^\s\p{L}{3,5}(?!\p{L})/u.exec(start.slice(label.length))?.[0] ?? '' : ''
+    const readings = [label, label + second].flatMap((label, i): Reading[] => {
+      const n = i === 0 || second !== '' ? numberOf(label.slice(word.length)) : undefined
+      // "Chapter 5 of the law says"; and not "Note 5" or "Fig. 5"
+      const isTitle = n !== undefined && !/^\s*\p{Ll}/u.test(start.slice(label.length)) && (CHAPTER_WORD.test(`${word} ${n}`) || countedChapter(`${word} ${n}`) !== undefined)
+      return isTitle ? [{ n: n!, label }] : []
+    })
+    if (readings.length === 0) continue
+    const key = word.toLowerCase()
+    byWord.set(key, byWord.get(key) ?? [])
+    byWord.get(key)!.push({ line, readings })
+  }
+  let best: [Line, string][] = []
+  for (const entries of byWord.values()) {
+    const counted: [Line, string][] = []
+    let last = 0
+    entries.forEach(({ line, readings }, i) => {
+      const is = (wanted: number) => readings.find(({ n }) => n === wanted)
+      // the next number, one after a title that is lost, or the next volume
+      const found = is(last + 1) ?? is(last + 2) ?? (entries[i + 1]?.readings.some(({ n }) => n === 2) ? is(1) : undefined)
+      if (!found) return
+      last = found.n
+      counted.push([line, found.label])
+    })
+    if (counted.length >= 4 && counted.length >= entries.length * 0.6 && counted.length > best.length) best = counted
+  }
+  return best
+}
+
 interface Line {
   spineIndex: number
   blockIndex: number
@@ -271,6 +310,7 @@ export function recoverCuts(src: ChapterSource, tocCuts: CutPoint[]): CutPoint[]
   }
 
   if (candidates.length === 0) consider(linked)
+  if (candidates.length === 0) consider(gluedNumbers(lines).map(([line, label]) => cutAt(line, label)))
   if (candidates.length === 0) consider(withoutListing(listedCuts(lines, short).map((line) => cutAt(line)), total))
 
   const best = Math.min(...candidates.map(share))

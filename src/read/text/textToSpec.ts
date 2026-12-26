@@ -8,9 +8,10 @@ import { normalizeInput, type NormalizedPart, type TextInput, type Warn } from '
 import { cutAtHeadings, findHeadings, splitByBlankRuns, type Heading, type Segment } from './split'
 import { refineHeadings } from './refine'
 import { headingsFromChoices, type ChapterChoice } from './chapters'
-import { announcesChapter, BUILTIN_RULES, MD_HEADING_RULE, type HeadingRule } from './rules'
-import { hasLineParagraphs, separateLines, textToBlocks, type LineBreaks } from './paragraphs'
+import { announcesChapter, BUILTIN_RULES, MD_HEADING_RULE, namesPart, type HeadingRule } from './rules'
+import { hasIndents, hasLineParagraphs, separateIndents, separateLines, textToBlocks, withItems, type LineBreaks } from './paragraphs'
 import { stripGutenberg } from './boilerplate'
+import { stripIllegalXml } from '../../write/escape'
 
 export type ChapterMode =
   | 'heuristic'
@@ -33,7 +34,7 @@ export interface TextIngestOptions {
   /** Extra heading rules. They run before the built-ins in 'heuristic' mode
    *  (see BUILTIN_RULES) and before markdown headings, the only other rule, in
    *  'headings' mode. The other modes do not use them. */
-  rules?: HeadingRule[]
+  rules?: readonly HeadingRule[]
   /** Strip Project Gutenberg / common boilerplate. Default false. */
   stripBoilerplate?: boolean
   /** Within a paragraph, single newlines become spaces (default) or stay. */
@@ -72,6 +73,7 @@ export function checkOptions(opts: TextIngestOptions): void {
   const { metadata, blankRunSize, rules, stripBoilerplate, lineBreaks, encoding, decode, onWarning } = opts
   if (metadata != null && typeof metadata !== 'object') invalidInput('metadata must be an object')
   if (metadata?.title != null && typeof metadata.title !== 'string') invalidInput('metadata.title must be a string')
+  if (metadata?.titles != null && !(Array.isArray(metadata.titles) && metadata.titles.every((title) => typeof title?.value === 'string'))) invalidInput('metadata.titles must be a list of { value } with text')
   if (blankRunSize != null) atLeastOne('blankRunSize', blankRunSize)
   if (lineBreaks != null) oneOf('lineBreaks', lineBreaks, ['space', 'preserve'])
   if (stripBoilerplate != null && typeof stripBoilerplate !== 'boolean') invalidInput('stripBoilerplate must be true or false')
@@ -98,11 +100,14 @@ export function checkOptions(opts: TextIngestOptions): void {
  *  '#', ':' and '?' are ordinary characters, and only an extension of a text
  *  file is one ('Mr. Smith' has none). */
 function titleFromPartName(name: string): string {
-  return name
+  const file = name
     .slice(Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\')) + 1)
     .replace(/\.(?:txt|text|md|mdown|markdown|asc)$/i, '')
-    .replace(/[-_\s]+/g, ' ')
     .trim()
+  // a name with spaces of its own has its hyphens for a reason: "Jean-Christophe 1"
+  const words = file.split(/[_\s]+/)
+  const isPart = (word: string) => /\s/.test(file) && !word.startsWith('-') && !word.endsWith('-')
+  return words.flatMap((word) => (isPart(word) ? word : word.split('-'))).filter(Boolean).join(' ')
 }
 
 /** The headings a mode finds; undefined for the modes that do not use any. */
@@ -178,6 +183,28 @@ function fallbackTitle(
   return partTitle || (soleParts ? bookTitle : `Part ${emitted + 1}`)
 }
 
+/** Of the titles in a list, the one of the book itself. */
+const mainTitle = (titles: WriteMetadata['titles']): string | undefined => (titles?.find(({ type }) => type === 'main') ?? titles?.[0])?.value
+
+/** A title page is this much shorter than the chapters. */
+const TITLE_PAGE = 0.1
+/** What may stand above the title of a book, such as who wrote it, as a part of the text below. */
+const BYLINE = 0.2
+
+/** Does the first heading name the book? With others like it ("# Dawn", "# Dusk") it is
+ *  one of the chapters, unless next to nothing stands between it and them. */
+function isBookTitle(segments: readonly Segment[], at: number): boolean {
+  const isTop = (s: Segment) => s.rule === MD_HEADING_RULE.name && (s.level ?? 1) === 1 && !namesPart(s.title)
+  if (!isTop(segments[at])) return false
+  const length = (s: Segment) => s.text.trim().length
+  const below = segments.slice(at + 1).filter((s) => s.title)
+  const siblings = below.filter(isTop).map(length).sort((a, b) => a - b)
+  if (siblings.length > 0) return length(segments[at]) <= siblings[siblings.length >> 1] * TITLE_PAGE
+  // behind other text, but for a line or two, it must have chapters of its own
+  const above = segments.slice(0, at).reduce((sum, s) => sum + length(s), 0)
+  return above <= length(segments[at]) * BYLINE || below.some((s) => (s.level ?? 1) > 1 || announcesChapter(s.title))
+}
+
 /** Turn text into the spec of a book, for `writeEpub`. */
 export function textToSpec(input: TextInput, opts: TextIngestOptions = {}): EpubSpec {
   checkOptions(opts)
@@ -201,14 +228,16 @@ export function textToSpec(input: TextInput, opts: TextIngestOptions = {}): Epub
   // surfacing the writer's invalid_spec later.
   // Title precedence: explicit > authored md '#' H1 (the author's own title
   // outranks a filename) > sole part filename > 'Untitled'.
-  let title = opts.metadata?.title?.trim() ?? ''
+  let title = stripIllegalXml(opts.metadata?.title ?? mainTitle(opts.metadata?.titles) ?? '').trim()
   let consumed: Segment | undefined
   if (!title) {
-    // Only the book's FIRST titled segment is a title candidate, and only
-    // when it's an authored markdown H1 that names the book: a detected
-    // 'Chapter 1' line is a chapter, and so is an authored '# Chapter 1'.
-    const first = partSegments.flatMap((ps) => ps.segments).find((s) => s.title)
-    if (first?.rule === 'md-heading' && (first.level ?? 1) === 1 && !announcesChapter(first.title)) {
+    // Only the book's FIRST titled segment is a title candidate, and only when
+    // it's an authored markdown H1 that names a book: a detected 'Chapter 1' line
+    // is a chapter, and so is an authored '# Chapter 1'.
+    const all = partSegments.flatMap((ps) => ps.segments)
+    const at = all.findIndex((s) => s.title)
+    if (at >= 0 && isBookTitle(all, at)) {
+      const first = all[at]
       consumed = first
       title = first.title
       warn('title_derived', `book title taken from the opening heading: "${title}"`)
@@ -219,7 +248,8 @@ export function textToSpec(input: TextInput, opts: TextIngestOptions = {}): Epub
     // every title decision is observable, the filename path included
     if (title) warn('title_derived', `book title taken from the filename: "${title}"`, cleaned[0].name)
   }
-  if (!title) {
+  const isDefaulted = title === ''
+  if (isDefaulted) {
     title = 'Untitled'
     warn('title_defaulted', "no title supplied or derivable; defaulting to 'Untitled'")
   }
@@ -245,9 +275,11 @@ export function textToSpec(input: TextInput, opts: TextIngestOptions = {}): Epub
     }
   }
 
-  if (lineBreaks === 'space' && hasLineParagraphs((mode === 'none' ? cleaned : partSegments.flatMap(({ segments }) => segments)).map(({ text }) => text))) {
-    for (const { segments } of partSegments) for (const seg of segments) seg.text = separateLines(seg.text)
-    for (const part of cleaned) part.text = separateLines(part.text)
+  if (lineBreaks === 'space') {
+    const texts = (mode === 'none' ? cleaned : partSegments.flatMap(({ segments }) => segments)).map(({ text }) => text)
+    const separate = hasLineParagraphs(texts) ? separateLines : hasIndents(texts) ? separateIndents : withItems(texts)
+    for (const { segments } of partSegments) for (const seg of segments) seg.text = separate(seg.text)
+    for (const part of cleaned) part.text = separate(part.text)
   }
 
   const chapters: ChapterSpec[] = []
@@ -260,11 +292,15 @@ export function textToSpec(input: TextInput, opts: TextIngestOptions = {}): Epub
     for (const { partTitle, segments } of partSegments) {
       for (const seg of segments) {
         const chapterTitle =
-          seg.title || fallbackTitle(seg, segments.length, partTitle, title, chapters.length, cleaned.length === 1)
+          seg.title || fallbackTitle(seg, segments.length, partTitle, isDefaulted && partTitle ? partTitle : title, chapters.length, cleaned.length === 1)
         chapters.push({ title: chapterTitle, content: segmentContent(seg, lineBreaks) })
       }
     }
   }
 
-  return { metadata: { ...opts.metadata, title }, chapters }
+  // the caller may change the result, and use the options again
+  const metadata = Object.fromEntries(Object.entries(opts.metadata ?? {}).map(([name, value]) => [name, Array.isArray(value) ? [...value] : value]))
+  // so that `chapters()` gives these, and does not look for others in a long text
+  const namedMeta = [...(opts.metadata?.namedMeta ?? []).filter(({ name }) => name !== 'spine:chapters'), { name: 'spine:chapters', content: 'settled' }]
+  return { metadata: { ...metadata, title, namedMeta }, chapters }
 }

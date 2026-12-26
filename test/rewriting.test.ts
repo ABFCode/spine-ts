@@ -200,7 +200,7 @@ describe('identity and metadata', () => {
       ['source', ['urn:isbn:1', 'Print']], ['type', ['text']], ['relation', ['r']], ['coverage', ['c']], ['format', ['f']],
     ])
     expect(opf).toContain('<link rel="dcterms:conformsTo" href="https://www.w3.org/TR/epub-a11y-11/"/>')
-    expect(opf).not.toContain('x.test')
+    expect(opf).toContain('<link refines="#source1" rel="alternate" href="https://x.test/"/>')
     expect(messages).toEqual(['metadata link "record" to OEBPS/record.xml is a file inside the book; dropped'])
   })
 

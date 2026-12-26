@@ -36,15 +36,21 @@ export function buildOpf(spec: ResolvedSpec): string {
   // ── metadata ──
   let refineId = 0
   const nextId = (prefix: string) => `${prefix}${++refineId}`
-  const refine = (id: string, property: string, value: string | number | undefined, scheme?: string, language?: string) => {
+  const refine = (id: string, property: string, value: string | number | undefined, scheme?: string, language?: string, ownId?: string) => {
     if (epub2 || value === undefined || value === '') return
     const schemeAttr = (scheme ? ` scheme="${escapeAttr(scheme)}"` : '') + (language ? ` xml:lang="${escapeAttr(language)}"` : '')
     push(
-      `<meta refines="#${id}" property="${escapeAttr(property)}"${schemeAttr}>${escapeText(String(value))}</meta>`,
+      `<meta refines="#${id}" property="${escapeAttr(property)}"${ownId ? ` id="${ownId}"` : ''}${schemeAttr}>${escapeText(String(value))}</meta>`,
     )
   }
   const extraRefinements = (id: string, refinements: Refinement[] | undefined) => {
-    for (const { property, value, scheme, language } of refinements ?? []) refine(id, property, value, scheme, language)
+    for (const { property, value, scheme, language, href, mediaType, refinements: own } of epub2 ? [] : refinements ?? []) {
+      const ownId = own?.length ? nextId('about') : undefined
+      if (href) {
+        push(`<link refines="#${id}" rel="${escapeAttr(property)}" href="${escapeAttr(href)}"${mediaType ? ` media-type="${escapeAttr(mediaType)}"` : ''}${ownId ? ` id="${ownId}"` : ''}/>`)
+      } else refine(id, property, value, scheme, language, ownId)
+      if (ownId && (href || value)) extraRefinements(ownId, own)
+    }
   }
 
   const uidScheme =
@@ -52,13 +58,16 @@ export function buildOpf(spec: ResolvedSpec): string {
       ? ` opf:scheme="${escapeAttr(spec.identifier.scheme)}"`
       : ''
   push(`<dc:identifier id="uid"${uidScheme}>${escapeText(spec.identifier.value)}</dc:identifier>`)
-  refine('uid', 'identifier-type', spec.identifier.scheme)
+  refine('uid', 'identifier-type', spec.identifier.scheme, spec.identifier.authority)
+  // one of the list is the book's own; another may have the same value, as calibre's
+  const same = (m.identifiers ?? []).filter((i) => i.value === spec.identifier.value)
+  const own = same.find((i) => i.scheme === spec.identifier.scheme) ?? same[0]
   for (const ident of m.identifiers ?? []) {
-    if (ident.value === spec.identifier.value) continue
+    if (ident === own || ident.value.trim() === '') continue
     const id = nextId('ident')
     const scheme = epub2 && ident.scheme ? ` opf:scheme="${escapeAttr(ident.scheme)}"` : ''
     push(`<dc:identifier id="${id}"${scheme}>${escapeText(ident.value)}</dc:identifier>`)
-    refine(id, 'identifier-type', ident.scheme)
+    refine(id, 'identifier-type', ident.scheme, ident.authority)
   }
 
   // resolveSpec materialized every dual-layer pair into its refined array
@@ -137,6 +146,7 @@ export function buildOpf(spec: ResolvedSpec): string {
       push(`<meta property="belongs-to-collection" id="${id}">${escapeText(collection.name)}</meta>`)
       refine(id, 'collection-type', collection.type)
       refine(id, 'group-position', collection.position)
+      extraRefinements(id, collection.refinements)
     })
   }
   if (m.series?.alsoCalibre !== false && m.series) {
@@ -148,9 +158,20 @@ export function buildOpf(spec: ResolvedSpec): string {
   }
 
   if (!epub2) {
+    const nameOf = (property: string, value: string) => `${property}\n${value}`
+    const refined = new Map<string, Refinement[][]>()
+    for (const { property, value, refinements } of m.refinedProperties ?? []) {
+      const same = refined.get(nameOf(property, value))
+      if (same) same.push(refinements)
+      else refined.set(nameOf(property, value), [refinements])
+    }
+    for (const same of refined.values()) same.reverse() // taken from the end
     for (const [property, value] of Object.entries(m.properties ?? {})) {
       for (const v of value === undefined ? [] : Array.isArray(value) ? value : [value]) {
-        push(`<meta property="${escapeAttr(property)}">${escapeText(v)}</meta>`)
+        const about = refined.get(nameOf(property, v))?.pop()
+        const id = about?.length ? nextId('property') : ''
+        push(`<meta property="${escapeAttr(property)}"${id && ` id="${id}"`}>${escapeText(v)}</meta>`)
+        if (id) extraRefinements(id, about)
       }
     }
   }
@@ -169,7 +190,9 @@ export function buildOpf(spec: ResolvedSpec): string {
     for (const link of m.links ?? []) {
       const type = link.mediaType ? ` media-type="${escapeAttr(link.mediaType)}"` : ''
       const props = link.properties?.length ? ` properties="${escapeAttr(link.properties.join(' '))}"` : ''
-      push(`<link rel="${escapeAttr(link.rel)}" href="${escapeAttr(link.href)}"${type}${props}/>`)
+      const id = link.refinements?.length ? nextId('link') : ''
+      push(`<link rel="${escapeAttr(link.rel)}" href="${escapeAttr(link.href)}"${type}${props}${id && ` id="${id}"`}/>`)
+      if (id) extraRefinements(id, link.refinements)
     }
     spec.chapters.forEach((ch, i) => extraRefinements(`ch${i + 1}`, ch.refinements))
     spec.resources.forEach((r, i) => extraRefinements(resourceId(r, i), r.refinements))

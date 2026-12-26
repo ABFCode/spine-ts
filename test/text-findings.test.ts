@@ -15,6 +15,10 @@ describe('text import', () => {
     let page = 0
     const text = range(5).map((i) => `CHAPTER ${i}\n\n${range(6).map(() => `${body()} and then\n\n${++page}\n\nthe rest. ${PROSE}`).join('\n\n')}`).join('\n\n')
     expect(found(text)).toEqual(range(5).map((i) => `CHAPTER ${i}`))
+    // also between whole paragraphs
+    let n = 0
+    const between = range(5).map((i) => `CHAPTER ${i}\n\n${range(6).map(() => `${body()}\n\n${++n}`).join('\n\n')}\n\n${body()}`).join('\n\n')
+    expect(found(between)).toEqual(range(5).map((i) => `CHAPTER ${i}`))
     // sections start again in each chapter
     const sections = range(4).map((i) => `CHAPTER ${i}\n\n${range(3).map((k) => `${k}\n\n${body()}`).join('\n\n')}`).join('\n\n')
     expect(found(sections)).toHaveLength(16)
@@ -39,7 +43,7 @@ describe('text import', () => {
   })
 
   it('makes no title of the next heading when the first is left out', () => {
-    const text = '# My Book\n\nfront\n\n# One\n\naaa\n\n# Two\n\nbbb'
+    const text = `# My Book\n\nfront\n\n# One\n\n${body()}\n\n# Two\n\n${body()}`
     const list = findChapters(text)
     list[0].include = false
     for (const choice of [list, list.slice(1)]) {

@@ -35,10 +35,27 @@ opens, every page has the text that a browser shows, and no text is lost by rewr
 - An EPUB whose contents list is of no use, and that has no other sign of its chapters, is
   cut at the lines that a contents page without links lists, where they come again in the
   same order. Of 208 such books in the sweep 34 have their chapters now.
+- In a book without a useful contents list, chapters are also found where a converter ran
+  their titles into the text ("CHAPTER ONE It was a cold morning…"), as in some old Kindle
+  files. The numbers must count. In other languages than English they are digits or Roman
+  numerals ("Kapitel IV").
 - `tokenize` has the option `keepCase`.
+- `KindleOptions.decode`, for the text of older files in encodings that the platform does
+  not know. Without a decoder for such a file there is a `lossy_decoding` warning.
+- What is said about a `<meta property>` or by a refining `<link>` is read, and stays in a
+  rewritten book: who certified the accessibility of a book, or the web page of an author.
+  All 400 Standard Ebooks of the test books lost some of it. See `metadata.refinedProperties`,
+  `refinements` of links and collections, and `href` and `refinements` of a `Refinement`.
+- `authority` of an identifier: the list that its `scheme` is from, such as
+  `onix:codelist5` for `15`.
 
 ### Changed
 
+- `chunks()` with a size cuts a long sentence after a comma, semicolon, colon, or dash, where
+  it took the last space, or in Chinese and Japanese any character. In 300 random books,
+  cuts of 300 characters in the middle of a phrase fell from 27% to under 4%. It also knows the
+  full stops of Hindi, Urdu, Arabic, Amharic, Khmer, and Burmese, and does not take "Mr."
+  or "p. 12" for the end of a sentence. Texts and ids of such chunks change.
 - Titles that only empty lines show count for more than lines in capitals, if there are
   more of them, and they name the stories of a collection whose parts are counted from I
   in each. Marks for bold and italics around a title are left out, but not from Markdown
@@ -48,8 +65,50 @@ opens, every page has the text that a browser shows, and no text is lost by rewr
   classes, and picture sizes stay. A page is still rebuilt from its blocks if it would not
   read exactly the same. Of 298 broken pages in the test books, 296 are put right.
 
+- Text import: `chapters()` of an imported text gives the chapters that the import made or
+  that you chose, and does not look for others in a long one (`chapters: 'none'` gave them
+  all the same). The book holds the mark `<meta name="spine:chapters" content="settled"/>`.
+- Text import: the items of a list, and what is said after a dash, are paragraphs of their
+  own where the text begins a line for them; so are paragraphs shown by an indent only.
+
+- Contents lists, landmarks, and page lists are written without entries that lead to other
+  sites or to the generated contents page; EPUB allows neither. There is a `toc` warning.
+- A book of several package files says so in a `container` warning, with the path it read.
+
 ### Fixed
 
+- Pages rebuilt from blocks for EPUB2 keep the numbers of their lists, where they began
+  again at 1 after a paragraph; a list that starts later has its numbers as text. A figure
+  stays one block. The lines of a `<pre>` in a table cell stay, in EPUB3 too.
+- An identifier with the same value as the book's own but another scheme is kept.
+- `bookToSpec` gives a page at a path that cannot be written another name, which
+  its links follow (all pages are rebuilt from blocks then), instead of
+  `writeEpub` refusing the book, and puts the pages in the main reading order if none is
+  (`linear="no"`). A page that names an old encoding but has only plain letters is marked
+  as UTF-8. The spec shares no arrays with the book.
+- `metadata.coverHref` is empty when the first picture is on another site or missing, and
+  `cover()` never gives a page.
+- A page is found when its name in the archive has accents as separate characters, as macOS
+  writes them, and when the manifest names a place in it (`a.xhtml#start`).
+- A block of a kind that `writeEpub` does not know is written as a paragraph; it was lost.
+  Line breaks inside a text are written as `<br/>`. Blank identifiers count as none.
+- Text import: the first of several `# Dawn`, `# Dusk` headings is a chapter, and no longer
+  the title of the book, unless next to nothing stands between it and them. So is a sole
+  `#` heading that stands below more than a few lines of text. `# Dedication`,
+  `# Contents`, `# Notes`, and the like are never the title.
+- Text import: a contents page with a long summary of "Chapter I" to "Chapter V" is not
+  taken for the chapters of a text that heads them "I" to "V".
+- Text import: web novels with one paragraph per line and an empty line now and then keep
+  their paragraphs in Chinese, Japanese, Arabic, Hindi, and other scripts without capitals,
+  if their sentences end with a mark.
+  Wrapped lines of Chinese and Japanese are joined without a space; those of poems and
+  lists of names are not.
+- Text import, and `{ text }` chapters in `writeEpub`: no-break and other special spaces
+  stay ("Quoi ?", "10 000"). The line ends U+0085, U+2028, and U+2029 end lines.
+- Text import: a `#` comment in indented code is no heading, `# Title #` loses both marks,
+  the line of `=====` below a heading is left out, a title of control characters counts as
+  none, `metadata.titles` serves without a `title`, `Jean-Christophe 1.txt` keeps its hyphen,
+  and the result shares no arrays with your options.
 - The entries of a printed contents page that names each chapter, its page, and what
   happens in it are not taken for the chapters.
 - Single words in angle brackets that a tool turned into elements ("one of the `<top>`, the

@@ -1,4 +1,4 @@
-import { Block, Refinement, Warning } from './book.js';
+import { Block, RefinedProperty, Refinement, Warning } from './book.js';
 export interface WriteMetaValue {
     value: string;
     language?: string;
@@ -34,6 +34,8 @@ export interface WriteTitle {
 export interface WriteIdentifier {
     value: string;
     scheme?: string;
+
+    authority?: string;
 }
 
 export type DublinCoreElement = 'source' | 'type' | 'relation' | 'coverage' | 'format';
@@ -43,11 +45,13 @@ export interface WriteLink {
     href: string;
     mediaType?: string;
     properties?: string[];
+    refinements?: Refinement[];
 }
 export interface WriteCollection {
     name: string;
     type?: string;
     position?: string;
+    refinements?: Refinement[];
 }
 
 export interface WriteMetadata {
@@ -84,6 +88,8 @@ export interface WriteMetadata {
     links?: WriteLink[];
 
     properties?: Record<string, string | string[]>;
+
+    refinedProperties?: RefinedProperty[];
 
     namedMeta?: {
         name: string;

@@ -122,6 +122,8 @@ export class Archive {
   private entryByClean = new Map<string, ZipEntry>()
   /** canonical href path -> entry, for names an href spells differently */
   private entryByCanonical = new Map<string, ZipEntry>()
+  /** the same with composed letters, made when a name is not found */
+  private entryByComposed?: Map<string, ZipEntry>
   /** decompressed bytes of entries read as text; never handed out */
   private textBytes = new Map<ZipEntry, Uint8Array<ArrayBuffer>>()
   private textTotal = 0
@@ -154,7 +156,15 @@ export class Archive {
   // `my%20pic.png` for the entry `my pic.png` (correct), and packagers that
   // store the escaped name itself.
   private entry(p: string): ZipEntry | undefined {
-    return this.entryByClean.get(this.key(p)) ?? this.entryByCanonical.get(canonicalEntryPath(p))
+    return this.entryByClean.get(this.key(p)) ?? this.entryByCanonical.get(canonicalEntryPath(p)) ?? this.composed(p)
+  }
+
+  /** macOS writes `é` as two characters in the names of files, and an href as one. */
+  private composed(p: string): ZipEntry | undefined {
+    const canonical = canonicalEntryPath(p)
+    if (!/[^\0-\x7f]/.test(canonical)) return undefined
+    this.entryByComposed ??= new Map([...this.entryByCanonical].reverse().map(([name, entry]) => [name.normalize('NFC'), entry]))
+    return this.entryByComposed.get(canonical.normalize('NFC'))
   }
 
   private key(p: string): string {

@@ -162,6 +162,15 @@ describe('the older format', () => {
     expect(flattenToc(book.toc).map(({ label, depth, href }) => [label, depth, book.resolveAnchor(href)?.spineIndex])).toEqual([['Part & Whole', 0, 0], ['One', 1, 1]])
   })
 
+  it('names an entry without a name by its heading, and keeps those below one that is left out', () => {
+    const html = '<h1>Part</h1><p>a</p><mbp:pagebreak/><h2>One</h2><p>b</p>'
+    const { record, places } = stringTable(['', 'Below'])
+    const at = html.indexOf('<h2>')
+    const index = indexRecords([[1, 1], [3, 1], [21, 1]], [{ values: { 1: [at], 3: [places[0]] } }, { values: { 1: [99999], 3: [places[0]] } }, { values: { 1: [at], 3: [places[1]], 21: [1] } }], record)
+    const { toc } = kindleToSpec(oldBook(html, { ncx: 2 }, index))
+    expect(toc?.map(({ label }) => label)).toEqual(['One', 'Below'])
+  })
+
   it('without one, takes the page of contents that the guide names', () => {
     const at = (place: number) => String(place).padStart(10, '0')
     const make = (toc: number, one: number, two: number) =>
@@ -175,6 +184,9 @@ describe('the older format', () => {
     const story = (n: number) => `<p>Chapter ${n}</p>${`<p>${'The road went on over the hill and nobody spoke of it. '.repeat(20)}</p>`.repeat(30)}`
     const book = kindleToBook(oldBook([1, 2, 3, 4, 5].map(story).join('')))
     expect(book.chapters().map(({ title }) => title)).toEqual(['Chapter 1', 'Chapter 2', 'Chapter 3', 'Chapter 4', 'Chapter 5'])
+    const warnings: string[] = []
+    kindleToEpub(oldBook([1, 2, 3, 4, 5, 6].map(story).join('')), { onWarning: ({ message }) => warnings.push(message) })
+    expect(warnings).toEqual([])
     // a short one may have no chapters: its pages serve
     expect(kindleToBook(oldBook('<p>a</p><mbp:pagebreak/><p>b</p>')).chapters().map(({ title }) => title)).toEqual(['Section 1', 'Section 2'])
   })
@@ -207,6 +219,18 @@ describe('metadata', () => {
     expect(metadataOf([113, 'B00ABCDEFG'], [104, '9780000000002']).identifiers).toEqual([{ value: 'B00ABCDEFG', scheme: 'ASIN' }, { value: '9780000000002', scheme: 'ISBN' }])
     const { metadata } = kindleToSpec(oldBook('<p>a</p>', { title: 'Der Weg', locale: 0x407 }))
     expect(metadata).toMatchObject({ title: 'Der Weg', language: 'de' })
+  })
+
+  it('writes a language tag, or takes the number of the header', () => {
+    const language = (name: string, locale = 0x407) => kindleToSpec(oldBook('<p>a</p>', { exth: [[524, name]], locale })).metadata.language
+    expect(['en_US', 'zh-Hant-TW', 'English', '?'].map((name) => language(name))).toEqual(['en-US', 'zh-Hant-TW', 'de', 'de'])
+    // Croatian, Serbian, and Bosnian share the lower part of theirs
+    expect([0x1a, 0x41a, 0x81a, 0xc1a, 0x141a].map((locale) => language('?', locale))).toEqual(['hr', 'hr', 'sr', 'sr', 'bs'])
+  })
+
+  it('has no author where the file says "Unknown"', () => {
+    expect(metadataOf([100, 'Unknown']).authors).toEqual([])
+    expect(metadataOf([100, 'Unknown Soldier']).authors).toEqual(['Unknown Soldier'])
   })
 })
 
@@ -362,7 +386,11 @@ describe('what a review found', () => {
     expect(pagesOf(kindleToBook(oldBook(bytesOf('<p>', [0xe0, 0xe8]), { codepage: 1257 })))).toEqual(['ąč'])
     const warnings: string[] = []
     kindleToBook(oldBook('<p>a', { codepage: 4711 }), { onWarning: ({ message }) => warnings.push(message) })
-    expect(warnings).toEqual(['the text is in the unknown code page 4711; read as Windows-1252'])
+    expect(warnings).toEqual([expect.stringContaining('cannot decode the code page 4711')])
+    const decode = (bytes: Uint8Array, encoding: string) => `${encoding}:${bytes.length}`
+    expect(kindleToBook(oldBook('<p>a', { codepage: 4711 }), { decode }).metadata.title).toMatch(/^cp4711:/)
+    expect(() => kindleToSpec(oldBook('<p>a'), { onWarning: 'x' as never })).toThrow('onWarning')
+    expect(() => kindleToSpec(oldBook('<p>a', { codepage: 4711 }), { decode: (() => 5) as never })).toThrow('decode')
   })
 
   it('reads plain Palm text by its lines, with the name of the database', () => {

@@ -1,6 +1,7 @@
 // From a Kindle or Mobipocket file to the spec of a book, which the writer turns
 // into an EPUB. Two formats share the container: the older holds one long HTML
 // text, the newer (KF8) real pages. A file may hold both; the newer is better.
+import { strToU8 } from 'fflate'
 import { decodeEntities } from '../../entities'
 import { invalidInput, SpineError } from '../../errors'
 import type { Warning, WarningCode } from '../../types'
@@ -17,12 +18,15 @@ import { numberIn, readMetadata } from './metadata'
 import { idOf, splitPages } from './pages'
 import { ascii, NONE, PalmDatabase } from './palm'
 import { readResource, type KindleResource } from './resources'
-import { decode, isKnownCodepage, latin1, startOfCharacter, tagFinder } from './text'
+import { canDecode, decode, latin1, startOfCharacter, tagFinder, type Charset } from './text'
 
 export interface KindleOptions {
   /** Limit of the text of the book after decompression, and of its fonts, in bytes.
    *  Default 64 MiB, many times the longest book. */
   maxInflatedBytes?: number
+  /** Decodes the text of older files in other encodings, such as `windows-1251`, where
+   *  the platform does not know them. */
+  decode?: (bytes: Uint8Array, encoding: string) => string
   /** Told what is missing or damaged, and how it was read anyway. */
   onWarning?: (warning: Warning) => void
 }
@@ -63,10 +67,10 @@ class Resources {
 const MAX_LEVELS = 20
 
 /** Entries of the contents list with the entries below them. */
-function nest(index: KindleIndex | undefined, codepage: number, hrefOf: (entry: KindleIndex['entries'][number]) => string | undefined): TocEntrySpec[] {
+function nest(index: KindleIndex | undefined, charset: Charset, headingAt: (path: string) => string, hrefOf: (entry: KindleIndex['entries'][number]) => string | undefined): TocEntrySpec[] {
   const entries = index?.entries ?? []
   const nodes = entries.map((entry): Required<Pick<TocEntrySpec, 'label' | 'href' | 'children'>> => ({
-    label: decodeEntities(decode(index!.string(entry.tags.get(3)?.[0] ?? -1) ?? new Uint8Array(), codepage)).replace(/\s+/g, ' ').trim(),
+    label: decodeEntities(decode(index!.string(entry.tags.get(3)?.[0] ?? -1) ?? new Uint8Array(), charset)).replace(/\s+/g, ' ').trim(),
     href: hrefOf(entry) ?? '',
     children: [],
   }))
@@ -80,7 +84,10 @@ function nest(index: KindleIndex | undefined, codepage: number, hrefOf: (entry: 
     const isDeeper = isBelow && levels[parent] < MAX_LEVELS
     levels[i] = !isBelow ? 1 : isDeeper ? levels[parent] + 1 : levels[parent]
     lists[i] = !isBelow ? top : isDeeper ? nodes[parent].children : lists[parent]
-    if (nodes[i].label !== '' || nodes[i].href !== '') lists[i].push(nodes[i])
+    // one that says nothing is left out, and those below it take its place
+    if (nodes[i].label === '' && nodes[i].href === '') nodes[i].children = lists[i]
+    else lists[i].push(nodes[i])
+    nodes[i].label ||= headingAt(nodes[i].href.split('#')[0])
   })
   return top
 }
@@ -106,6 +113,7 @@ function contentsOf(html: string, resolve: (href: string) => string | undefined)
 const LANDMARKS: Record<string, string> = { text: 'bodymatter', start: 'bodymatter', 'title-page': 'titlepage', acknowledgements: 'acknowledgments' }
 
 const pathOf = (page: number): string => `text/part${String(page + 1).padStart(4, '0')}.xhtml`
+const pageAt = (path: string): number => Number(/part(\d+)/.exec(path)?.[1] ?? 1) - 1
 
 interface Content {
   chapters: ChapterSpec[]
@@ -123,6 +131,8 @@ export function kindleToSpec(bytes: Uint8Array | ArrayBuffer, options?: KindleOp
   if (!ArrayBuffer.isView(data) || data.BYTES_PER_ELEMENT !== 1) invalidInput('a Kindle file is read from its bytes, as a Uint8Array or ArrayBuffer')
   const limit = options?.maxInflatedBytes ?? MAX_BYTES
   if (typeof limit !== 'number' || !(limit >= 1)) invalidInput(`maxInflatedBytes must be a number from 1, got ${String(limit)}`)
+  if (options?.onWarning != null && typeof options.onWarning !== 'function') invalidInput('onWarning must be a function')
+  if (options?.decode != null && typeof options.decode !== 'function') invalidInput('decode must be a function')
   const warn: Warn = (code, message, path = '') => options?.onWarning?.({ code, message, path })
 
   const db = new PalmDatabase(data)
@@ -134,11 +144,12 @@ export function kindleToSpec(bytes: Uint8Array | ArrayBuffer, options?: KindleOp
     if (second.version === 8) header = second
   }
 
+  for (const { charset } of [outer, header]) charset.decode = options?.decode
   const text = readText(db, header, limit)
   if (text.length === 0) throw new SpineError('no_spine', 'this Kindle file has no text')
-  if (!isKnownCodepage(header.codepage)) warn('content', `the text is in the unknown code page ${header.codepage}; read as Windows-1252`)
+  if (!canDecode(header.charset)) warn('lossy_decoding', `this platform cannot decode the code page ${header.codepage} of the text; read as Windows-1252 (see the decode option)`)
   const { metadata, isFixedLayout, size } = readMetadata(header)
-  if (db.type === 'TEXtREAd') metadata.title = decode(db.name, header.codepage).trim() || metadata.title
+  if (db.type === 'TEXtREAd') metadata.title = decode(db.name, header.charset).trim() || metadata.title
   const resources = new Resources(db, outer.firstImage, limit, warn)
   const content = header.version === 8 ? readNewer(db, header, text, resources, metadata.title, isFixedLayout ? size : undefined) : readOlder(db, header, text, resources)
   if (content.chapters.length === 0) throw new SpineError('no_spine', 'this Kindle file has no text')
@@ -148,6 +159,7 @@ export function kindleToSpec(bytes: Uint8Array | ArrayBuffer, options?: KindleOp
   if (content.length > LONG_BOOK && content.toc.length === 0 && content.chapters.every(({ title }, i) => title === `Section ${i + 1}`)) {
     content.toc = [{ label: metadata.title, href: content.chapters[0].href! }]
     for (const chapter of content.chapters) chapter.excludeFromToc = true
+    content.chapters[0].title = metadata.title
   }
 
   const cover = numberIn(header, 201) ?? numberIn(outer, 201)
@@ -199,7 +211,7 @@ function readOlder(db: PalmDatabase, header: KindleHeader, bytes: Uint8Array, re
   for (const [reference] of source.slice(0, 65536).matchAll(/<reference\s[^<>]*>/gi)) {
     const attr = (name: string) => new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i').exec(reference)?.slice(1).find((value) => value !== undefined)
     const place = attr('filepos')
-    if (place && /^\d+$/.test(place)) guide.push({ type: (attr('type') ?? '').toLowerCase(), title: decodeEntities(decode(attr('title') ?? '', header.codepage)), place: Number(place) })
+    if (place && /^\d+$/.test(place)) guide.push({ type: (attr('type') ?? '').toLowerCase(), title: decodeEntities(decode(attr('title') ?? '', header.charset)), place: Number(place) })
   }
 
   // mark the places in the text
@@ -214,7 +226,7 @@ function readOlder(db: PalmDatabase, header: KindleHeader, bytes: Uint8Array, re
     done = at
   }
   pieces.push(source.slice(done))
-  const pages = splitPages(decode(pieces.join(''), header.codepage), (index) => {
+  const pages = splitPages(decode(pieces.join(''), header.charset), (index) => {
     const path = resources.path(index)
     return path && `../${path}` // pages are in a folder of their own
   })
@@ -236,7 +248,8 @@ function readOlder(db: PalmDatabase, header: KindleHeader, bytes: Uint8Array, re
     return place ? pageOf.get(Number(place)) : names[from].has(id) ? from : pageOfName.get(id)
   }
 
-  let toc = nest(ncx, header.codepage, ({ tags }) => hrefOf(tags.get(1)?.[0] ?? 0))
+  const headingAt = (path: string) => pages[pageAt(path)]?.heading || `Section ${pageAt(path) + 1}`
+  let toc = nest(ncx, header.charset, headingAt, ({ tags }) => hrefOf(tags.get(1)?.[0] ?? 0))
   const listed = guide.find(({ type }) => type === 'toc')
   const listPage = listed && pageOf.get(listed.place)
   if (toc.length === 0 && listPage !== undefined) toc = contentsOf(pages[listPage].html, (href) => {
@@ -288,7 +301,7 @@ function readNewer(db: PalmDatabase, header: KindleHeader, bytes: Uint8Array, re
   const hrefOf = (place: ReturnType<Kf8Text['resolve']>): string | undefined => {
     if (!place || !marked[place.page]) return undefined
     const id = marked[place.page].ids.get(place.offset)
-    return pathOf(place.page) + (id ? `#${idOf(decodeEntities(decode(id, header.codepage)))}` : '')
+    return pathOf(place.page) + (id ? `#${idOf(decodeEntities(decode(id, header.charset)))}` : '')
   }
 
   const flows = new Map<number, ResourceSpec>()
@@ -318,7 +331,7 @@ function readNewer(db: PalmDatabase, header: KindleHeader, bytes: Uint8Array, re
       })
 
   const chapters = marked.map(({ source }, i) => {
-    const text = decode(source, header.codepage).replace(LINK, (_, fragment: string, offset: string) => {
+    const text = decode(source, header.charset).replace(LINK, (_, fragment: string, offset: string) => {
       const href = hrefOf(book.resolve(base32(fragment), base32(offset)))
       return href === undefined ? MISSING : escapeAttr(href.replace(/^text\//, ''))
     })
@@ -328,10 +341,11 @@ function readNewer(db: PalmDatabase, header: KindleHeader, bytes: Uint8Array, re
     return { href: pathOf(i), content: blocks ?? { xhtml: page }, heading }
   })
   // stylesheets and drawings may use others, which then wait here as well
-  for (const [spec, flow] of unread) spec.bytes = new TextEncoder().encode(links(decode(flow, header.codepage)))
+  for (const [spec, flow] of unread) spec.bytes = strToU8(links(decode(flow, header.charset)))
 
-  let toc = nest(ncx, header.codepage, (entry) => hrefOf(placeOf(entry)))
-  const guideEntries = (guide?.entries ?? []).map((entry) => ({ type: decode(entry.label, header.codepage).toLowerCase(), place: placeOf(entry), title: decodeEntities(decode(guide!.string(entry.tags.get(1)?.[0] ?? -1) ?? new Uint8Array(), header.codepage)) }))
+  const headingAt = (path: string) => chapters[pageAt(path)]?.heading || `Section ${pageAt(path) + 1}`
+  let toc = nest(ncx, header.charset, headingAt, (entry) => hrefOf(placeOf(entry)))
+  const guideEntries = (guide?.entries ?? []).map((entry) => ({ type: decode(entry.label, header.charset).toLowerCase(), place: placeOf(entry), title: decodeEntities(decode(guide!.string(entry.tags.get(1)?.[0] ?? -1) ?? new Uint8Array(), header.charset)) }))
   const listed = guideEntries.find(({ type }) => type === 'toc')?.place
   if (toc.length === 0 && listed) {
     const { content } = chapters[listed.page]

@@ -65,7 +65,7 @@ interface TextIngestOptions {
 
     blankRunSize?: number;
 
-    rules?: HeadingRule[];
+    rules?: readonly HeadingRule[];
 
     stripBoilerplate?: boolean;
 

@@ -22,9 +22,18 @@ const MAX_TITLE = 1000
 /** Not in the middle of a character. */
 const cut = (text: string, length: number): string => (text.length <= length ? text : text.slice(0, length).replace(/[\ud800-\udbff]$/, ''))
 
+/** Three languages share a number, and differ above it. */
+const languageOf = (locale: number): string =>
+  (locale & 0x3ff) === 26 ? ({ 0: 'hr', 1: 'hr', 4: 'hr', 5: 'bs', 8: 'bs' } as Record<number, string>)[(locale & 0xffff) >> 10] ?? 'sr' : (LANGUAGES[locale & 0x3ff] ?? 'und')
+/** "en_US" is en-US, and "English" no language tag. */
+function languageTag(language: string | undefined): string | undefined {
+  const tag = language?.trim().replace(/[_\s]+/g, '-')
+  return tag && /^[a-z]{2,3}(?:-[a-z\d]{1,8}){0,6}$/i.test(tag) ? tag : undefined
+}
+
 export function readMetadata(header: KindleHeader): { metadata: WriteMetadata; isFixedLayout: boolean; size?: { width: number; height: number } } {
   const texts = (type: number): string[] =>
-    (header.exth.get(type) ?? []).slice(0, MAX_VALUES).map((value) => decodeEntities(cut(decode(value.subarray(0, MAX_VALUE), header.codepage), MAX_VALUE - 4)).trim()).filter((value) => value !== '')
+    (header.exth.get(type) ?? []).slice(0, MAX_VALUES).map((value) => decodeEntities(cut(decode(value.subarray(0, MAX_VALUE), header.charset), MAX_VALUE - 4)).trim()).filter((value) => value !== '')
   const text = (type: number): string | undefined => texts(type)[0]
 
   const identifiers: WriteIdentifier[] = []
@@ -35,12 +44,12 @@ export function readMetadata(header: KindleHeader): { metadata: WriteMetadata; i
   identify(asin, /^B[\dA-Z]{9}$/.test(asin ?? '') ? 'ASIN' : undefined)
   for (const isbn of texts(104)) identify(isbn, 'ISBN')
 
-  const size = /^(\d{2,5})\s*x\s*(\d{2,5})$/i.exec(text(126) ?? text(307) ?? '')
+  const size = /^([1-9]\d{1,4})\s*x\s*([1-9]\d{1,4})$/i.exec(text(126) ?? text(307) ?? '')
   const direction = `${text(527) ?? ''} ${text(525) ?? ''}`
   const metadata: WriteMetadata = {
-    title: cut(text(503) ?? (decodeEntities(decode(header.title, header.codepage)).trim() || 'Untitled'), MAX_TITLE),
-    authors: texts(100).map(personOf),
-    language: text(524) ?? LANGUAGES[header.locale & 0x3ff] ?? 'und',
+    title: cut(text(503) ?? (decodeEntities(decode(header.title, header.charset)).trim() || 'Untitled'), MAX_TITLE),
+    authors: texts(100).filter((name) => name !== 'Unknown').map(personOf), // so calibre says that there is none
+    language: languageTag(text(524)) ?? languageOf(header.locale),
   }
   if (identifiers.length > 0) metadata.identifiers = identifiers
   const set = <K extends keyof WriteMetadata>(name: K, value: WriteMetadata[K] | undefined) => {

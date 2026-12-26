@@ -4,8 +4,9 @@
 // splitting decisions are pinned by tests on the warning stream, not just the
 // output.
 import { SpineError } from '../../errors'
-import { announcesChapter, isGuess, type HeadingRule } from './rules'
+import { announcesChapter, isGuess, MD_HEADING_RULE, type HeadingRule } from './rules'
 import type { Warn } from './input'
+import { stripIllegalXml } from '../../write/escape'
 
 /** A chapter segment produced by splitting one part. */
 export interface Segment {
@@ -39,7 +40,9 @@ export interface Heading {
 /** Titles come from real break lines which may carry tabs/double spaces; the
  *  parser's whitespace contract collapses those, so canonicalize here or the
  *  heading block and TOC label diverge after one round-trip. */
-export const canonicalTitle = (s: string) => s.replace(/\s+/g, ' ').trim()
+export const canonicalTitle = (s: string) => stripIllegalXml(s).replace(/[^\S\u00a0\u202f]+/g, ' ').trim()
+
+const CODE_INDENT = /^(?: {4}|\t)\s*\S/
 
 /** Split one text on the ordered ruleset; see splitPartsByRules. */
 export function splitByRules(text: string, rules: readonly HeadingRule[], warn: Warn, path: string): Segment[] {
@@ -103,8 +106,9 @@ export function findHeadings(
       : rule.match,
   }))
   const weakRules = compiled.filter(({ rule }) => (rule.minMatches ?? 1) > 1 || rule.maxMatches !== undefined)
-  const matchRule = ({ rule, re }: (typeof compiled)[number], line: string, blankAbove: boolean) => {
+  const matchRule = ({ rule, re }: (typeof compiled)[number], line: string, blankAbove: boolean, isIndented = false) => {
     if (rule.requireBlankAbove && !blankAbove) return null
+    if (rule === MD_HEADING_RULE && isIndented) return null // code, in Markdown
     if (re.sticky) re.lastIndex = 0 // stays anchored to the line start; a caller's own may be frozen
     return line.match(re)
   }
@@ -145,22 +149,26 @@ export function findHeadings(
         if (opens) bump(openers, candidate.rule)
       }
     })
-    return { path: part.name, lines, matches }
+    // where all is indented, that says nothing
+    const isMarked = (line: string) => MD_HEADING_RULE.match.test(line)
+    const hasCode = lines.some(isMarked) || lines.filter((line) => CODE_INDENT.test(line)).length < lines.filter((line) => line.trim() !== '').length / 2
+    return { path: part.name, lines, matches, hasCode }
   })
 
   const overused = new Set<HeadingRule>()
   const isOpener = (rule: HeadingRule, opens: boolean) => opens && (openers.get(rule) ?? 0) >= (rule.minMatches ?? 1)
   const claimBreaks = () =>
-    documents.map(({ lines, matches }) => {
+    documents.map(({ lines, matches, hasCode }) => {
       const breaks: (Omit<Heading, 'rule'> & { rule: HeadingRule })[] = []
       eachLine(lines, (trimmed, line, blankAbove, opens) => {
         for (const candidate of compiled) {
           const { rule } = candidate
           const enough = (rule.minMatches ?? 1) <= 1 || (matches.get(rule) ?? 0) >= rule.minMatches!
           if (overused.has(rule) || (!enough && !isOpener(rule, opens))) continue
-          const m = matchRule(candidate, trimmed, blankAbove)
+          const m = matchRule(candidate, trimmed, blankAbove, hasCode && CODE_INDENT.test(lines[line]))
           if (!m) continue
-          const raw = rule.title ? rule.title(trimmed, m) : trimmed
+          const raw: unknown = rule.title ? rule.title(trimmed, m) : trimmed
+          if (typeof raw !== 'string') throw new SpineError('invalid_input', `the title of rule ${rule.name} must be a string, got ${String(raw)}`)
           // A title fn returning '' must not delete the break line's content —
           // fall back to the line itself.
           const title = canonicalTitle(raw) || canonicalTitle(trimmed)
@@ -216,11 +224,13 @@ export function cutAtHeadings(part: { name: string; text: string }, found: reado
   const segments: Segment[] = []
   const leading = lines.slice(0, cuts[0].line).join('\n')
   if (/\S/.test(leading)) segments.push({ title: '', text: leading, leading: true })
+  // a title may be underlined: "====="
+  const below = (end: number) => (/^\s*([=-])\1{2,}\s*$/.test(lines[end] ?? '') && lines[end - 1]?.trim() !== '' ? end + 1 : end)
   cuts.forEach(({ line, end, title, rule, level }, k) => {
     warn('chapter_break', `rule ${rule} at line ${line + 1}: "${title.slice(0, 80)}"`, path)
     // The heading becomes the title (and is re-emitted as a heading block by
     // textToSpec), so the body starts after it.
-    segments.push({ title, text: lines.slice(end, cuts[k + 1]?.line).join('\n'), rule, level })
+    segments.push({ title, text: lines.slice(below(end), cuts[k + 1]?.line).join('\n'), rule, level })
   })
   return segments
 }

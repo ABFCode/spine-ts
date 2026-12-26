@@ -142,6 +142,23 @@ describe('chunks', () => {
     expect(texts('<p>😀😀</p>', { maxChars: 1 })).toEqual(['😀', '😀'])
   })
 
+  it('splits a long sentence after a comma rather than a word, in any script', () => {
+    const cut = (text: string, maxChars: number) => texts(`<p>${text}</p>`, { maxChars })
+    expect(cut('the road went on, over the hill and down', 25)).toEqual(['the road went on,', 'over the hill and down'])
+    expect(cut('he paused; the road went on. She did, then not', 34)).toEqual(['he paused; the road went on.', 'She did, then not'])
+    expect(cut('山路走過了山頭，沒有人說起那裡的事情大家', 14)).toEqual(['山路走過了山頭，', '沒有人說起那裡的事情大家'])
+    expect(cut('वह घर गया। फिर वह वापस आया और', 18)).toEqual(['वह घर गया।', 'फिर वह वापस आया और'])
+    expect(cut('She went home again. There Mr. Smith waited', 32)).toEqual(['She went home again.', 'There Mr. Smith waited'])
+    expect(cut('She read a book in bed. It was J. Verne, p. 12', 30)).toEqual(['She read a book in bed.', 'It was J. Verne, p. 12'])
+    expect(cut('She went home again. It was approx. ten', 32)).toEqual(['She went home again.', 'It was approx. ten'])
+    // these do end one
+    expect(cut('She looked at him and said no. Then she walked away', 38)).toEqual(['She looked at him and said no.', 'Then she walked away'])
+    expect(cut('He said, at last, that it was I. Then the door', 38)).toEqual(['He said, at last, that it was I.', 'Then the door'])
+    expect(cut('She said: “He said, ‘Go, now.’” Then he went on', 36)).toEqual(['She said: “He said, ‘Go, now.’”', 'Then he went on'])
+    // not after one in the first half: the pieces would get too short
+    expect(cut('so, the road went on over the hill', 25)).toEqual(['so, the road went on over', 'the hill'])
+  })
+
   it('never exceeds maxChars, and loses nothing', () => {
     const body = `<h1>T</h1><p>${words(500)}</p><p>short</p><pre>  a\n    b</pre><p>${'x'.repeat(777)}</p>`
     const whole = book(body).chapters()[0].text.replace(/\s+/g, '')

@@ -31,6 +31,8 @@ export interface Metadata {
 
     properties: Record<string, string[]>;
 
+    refinedProperties?: RefinedProperty[];
+
     namedMeta: NamedMeta[];
 }
 export interface NamedMeta {
@@ -43,6 +45,7 @@ export interface MetadataLink {
     href: string;
     mediaType: string;
     properties: string[];
+    refinements?: Refinement[];
 }
 export interface CoverInfo {
     href: string;
@@ -57,6 +60,8 @@ export interface Identifier {
     value: string;
 
     scheme: string;
+
+    authority?: string;
 }
 
 export interface Refinement {
@@ -64,6 +69,17 @@ export interface Refinement {
     value: string;
     language?: string;
     scheme?: string;
+
+    href?: string;
+    mediaType?: string;
+
+    refinements?: Refinement[];
+}
+
+export interface RefinedProperty {
+    property: string;
+    value: string;
+    refinements: Refinement[];
 }
 export interface MetaValue {
     id: string;
@@ -85,6 +101,7 @@ export interface Collection {
     name: string;
     type: string;
     position: string;
+    refinements?: Refinement[];
 }
 export interface ManifestItem {
     id: string;
@@ -280,11 +297,15 @@ declare class Archive {
 
     private entryByCanonical;
 
+    private entryByComposed?;
+
     private textBytes;
     private textTotal;
 
     constructor(bytes: Uint8Array, maxInflatedBytes?: number, maxText?: number);
     private entry;
+
+    private composed;
     private key;
     has(p: string): boolean;
 

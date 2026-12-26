@@ -203,17 +203,30 @@ main value, a list holds every entry with what the book says about it:
 An entry of a list (`MetaValue`) has `value`, `language`, `fileAs` (how to sort it),
 `role` and `otherRoles` (an author who also illustrated), `type` (`subtitle`,
 `publication`), and `displaySeq`. An identifier has a `value` and a `scheme`, such as
-`ISBN` or, in many EPUB3 books, `15`, which is the ONIX code for it. Anything else is in `refinements`:
+`ISBN` or, in many EPUB3 books, `15`, which is the ONIX code for it; `authority` then says
+so (`onix:codelist5`). Anything else is in `refinements`:
 
 ```ts
 creator.refinements
-// [{ property: 'alternate-script', value: '村上春樹', language: 'ja' }]
+// [{ property: 'alternate-script', value: '村上春樹', language: 'ja' },
+//  { property: 'schema:sameAs', value: '', href: 'https://…' }]   a <link>
 ```
 
 The rest: `modified`; `coverHref`; `dublinCore` (source, type, relation, coverage,
 format); `links`; `properties`, every other `<meta property>` of the package by name
 (`rendition:*`, `schema:accessibility*`); and `namedMeta`, the older
 `<meta name content>` entries that calibre and Kindle tools write.
+
+Metadata about one of the `properties` is in `refinedProperties`, which is absent when
+there is none. In accessible books it says who certified them:
+
+```ts
+book.metadata.refinedProperties
+// [{ property: 'dcterms:conformsTo', value: 'EPUB Accessibility 1.1 - WCAG 2.1 Level AA',
+//    refinements: [{ property: 'a11y:certifiedBy', value: 'Ann Certifier' }] }]
+```
+
+When writing, an entry belongs to the one of `properties` with the same name and value.
 
 ## Blocks and inlines
 
@@ -346,7 +359,7 @@ Like a chapter, a chunk has `index`, `text`, `href`, `start`, and `end`; it also
 
 `maxChars` is a true limit in either mode, counted in characters
 (`string.length`), blank lines between blocks included. A paragraph longer than
-that is split after a sentence, else a word; its chunks share one range. Chunks
+that is split after a sentence, else a comma or the like, else a word; its chunks share one range. Chunks
 never span two documents.
 
 Ids are unique across books, so chunks from many books can share one index.
@@ -621,7 +634,8 @@ options of `writeEpub`, and `textToBook` are one-line derivations.
 
 **This is not a Markdown converter.** Of Markdown, only headings (`#` to `###`) mean
 something, and code fences, so that a `#` comment is not a chapter. Emphasis, links,
-lists, and pictures stay in the text as typed: `**bold**` reads as `**bold**`. To turn
+lists, and pictures stay in the text as typed: `**bold**` reads as `**bold**`, and each
+`- item` of a list is a paragraph of its own that begins with a dash. To turn
 Markdown into a book, convert it to HTML with a Markdown library and give each chapter
 to `writeEpub` as `{ xhtml }`.
 
@@ -783,6 +797,8 @@ interface KindleOptions {
   maxInflatedBytes?: number              // limit of the text after decompression, and of the fonts;
                                          // default 64 MiB. Lower it for untrusted uploads: a book
                                          // takes many times its text in memory while it is made
+  decode?: (bytes: Uint8Array, encoding: string) => string // for older files in encodings like
+                                         // `windows-1251`, where the platform has no `TextDecoder`
   onWarning?: (warning: Warning) => void // what is missing or damaged
 }
 ```
@@ -811,7 +827,7 @@ fails if an export is missing from this file).
 | --- | --- |
 | `parse`, `Book`, `ParseOptions`, `FallbackPolicy` | the parser entry and its knobs |
 | `VERSION` | package version — key persisted parses to it |
-| `Metadata`, `MetaValue`, `Refinement`, `Identifier`, `Collection`, `MetadataLink`, `NamedMeta`, `Cover`, `CoverInfo` | metadata model (simple fields + refined arrays) |
+| `Metadata`, `MetaValue`, `Refinement`, `RefinedProperty`, `Identifier`, `Collection`, `MetadataLink`, `NamedMeta`, `Cover`, `CoverInfo` | metadata model (simple fields + refined arrays) |
 | `ManifestItem`, `SpineItem`, `TocItem`, `FlatTocItem`, `AnchorRef` | package structure; `flattenToc(items)` flattens with depth/parent |
 | `Warning`, `WarningCode` | non-fatal issues; typed code union |
 | `Block`, `BlockKind`, `Inline`, `InlineKind`, `Table`, `TableRow`, `TableCell`, `Figure` | the content model |
@@ -838,7 +854,7 @@ fails if an export is missing from this file).
 | `blocksToXhtml`, `XhtmlWriterOptions` | blocks → XHTML document/fragment |
 | `textToParagraphBlocks` | plain text → paragraph blocks (the `{ text }` chapter interpretation) |
 | `relativizeHref` | archive-root href → document-relative href |
-| `Refinement`, `Warning`, `WarningCode` | re-exported from the main entry |
+| `Refinement`, `RefinedProperty`, `Warning`, `WarningCode` | re-exported from the main entry |
 
 ### `@abfcode/spine/text`
 

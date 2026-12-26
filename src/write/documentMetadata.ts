@@ -78,6 +78,11 @@ export function declaredAsUtf8(source: string): string {
   return end === 0 ? text : `${text.slice(0, start)}utf-8${text.slice(end)}`
 }
 
+/** Does the XML declaration name another encoding than Unicode? EPUB forbids that,
+ *  even of a page that has no such letters. A `<meta>` has no say in XHTML. */
+export const namesOldEncoding = (source: string): boolean =>
+  /^\s*<\?xml\s[^>]{0,200}\sencoding\s*=\s*["'](?!utf-(?:8|16)["'])/i.test(source.slice(0, 400))
+
 /** Where the doctype starts and ends. */
 function doctypeRange(source: string): [number, number] | undefined {
   // The declaration belongs at the start of the document. Bound the scan so

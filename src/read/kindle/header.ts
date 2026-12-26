@@ -1,5 +1,6 @@
 // Record 0: how the text is stored, where everything is, and the metadata.
 import { SpineError } from '../../errors'
+import type { Charset } from './text'
 import { ascii, NONE, u16, u32, type PalmDatabase } from './palm'
 
 export interface KindleHeader {
@@ -11,6 +12,7 @@ export interface KindleHeader {
   textRecords: number
   /** 1252 or 65001 (UTF-8) */
   codepage: number
+  charset: Charset
   version: number
   title: Uint8Array
   locale: number
@@ -47,6 +49,7 @@ export function readHeader(db: PalmDatabase, base: number): KindleHeader {
     textLength: u32(r, 4),
     textRecords: u16(r, 8),
     codepage: at(28, 1252),
+    charset: { codepage: at(28, 1252) },
     version,
     title: isMobi ? r.subarray(nameAt, nameAt + Math.min(at(88, 0), 4096)) : r.subarray(0, 0),
     locale: at(92, 0),

@@ -38,6 +38,40 @@ const chapters = (n: number, title: (i: number) => string, length = 15_000) => r
 const p = (text: string) => `<p>${text}</p>`
 
 describe('chapters of a book whose contents list is of no use', () => {
+  describe('titles that have run into the text', () => {
+    const run = (title: (i: number) => string, n = 12) => titles(epub([p('A Novel') + chapters(n, (i) => p(`${title(i)} It was a cold morning, and ${SENTENCE.repeat(3)}`))], START)).slice(1)
+    const words = 'One Two Three Four Five Six Seven Eight Nine Ten Eleven Twelve'.split(' ')
+
+    it.each([
+      ['in words', (i: number) => `CHAPTER ${words[i - 1].toUpperCase()}`],
+      ['in digits', (i: number) => `Chapter ${i}`],
+      ['in numerals', (i: number) => `Kapitel ${['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'][i - 1]}`],
+      ['in another script', (i: number) => `Глава ${i}`],
+    ])('are found, since they count: %s', (_name, title) => expect(run(title)).toEqual(range(12).map(title)))
+
+    it('may have a number of two words, and miss one', () => {
+      const tens = [...words, ...'Thirteen Fourteen Fifteen Sixteen Seventeen Eighteen Nineteen'.split(' '), 'Twenty', 'Twenty One', 'Twenty Two']
+      expect(run((i) => (i === 5 ? 'He slept.' : `Chapter ${tens[i - 1]}`), 22)).toEqual(tens.filter((_, i) => i !== 4).map((n) => `Chapter ${n}`))
+    })
+
+    it('are not confused by the words below them, or a sentence before them', () => {
+      const names = [...words, ...'Thirteen Fourteen Fifteen Sixteen Seventeen Eighteen Nineteen'.split(' '), 'Twenty', 'Twenty-One', 'Twenty-Two']
+      const text = names.map((n) => p(`Chapter ${n} One day in spring ${SENTENCE.repeat(3)}`) + prose(15_000)).join('')
+      expect(titles(epub([p('A Novel') + text], START)).slice(1)).toEqual(names.map((n) => `Chapter ${n}`))
+      expect(titles(epub([p('A Novel') + p(`Chapter 2 of my life began when ${SENTENCE.repeat(3)}`) + chapters(12, (i) => p(`Chapter ${i} The road ${SENTENCE.repeat(3)}`))], START)).slice(1)).toEqual(range(12).map((i) => `Chapter ${i}`))
+      expect(run((i) => `Chapter ${i} of the statute, as the court read it,`)).toEqual([])
+    })
+
+    it('may count again in each volume', () => {
+      const text = [12, 8, 10].map((n) => chapters(n, (i) => p(`Chapter ${i} The road ${SENTENCE.repeat(3)}`), 8000)).join('')
+      expect(titles(epub([p('A Novel') + text], START))).toHaveLength(31)
+    })
+
+    it('are not notes, pictures, or sentences', () => {
+      for (const title of [(i: number) => `Note ${i}`, (i: number) => `Abb. ${i}`, (i: number) => `Der ${i}`, (i: number) => `Chapter ${(i * 7) % 12}`, () => 'Chapter One']) expect(run(title), title(1)).toEqual([])
+    })
+  })
+
   it('cuts at paragraphs that announce a chapter, across files cut by size', () => {
     const all = p('A Novel') + p('Prologue') + prose(9000) + chapters(12, (i) => p(`Chapter ${i}`))
     const middle = all.indexOf('</p>', all.length / 2) + 4

@@ -147,19 +147,36 @@ function extract(block: Block, opts: ResolvedTextOptions): string {
   return joinInlines(inlines, opts, prefix)
 }
 
+/** "Mr. Smith", "J. Verne", "p. 12", "approx. ten": no sentence ends here. */
+const goesOn = (text: string, from: number, at: number): boolean => {
+  if (text[at - 1] !== '.') return false
+  const above = text.slice(Math.max(from, at - 6), at)
+  const next = /^\s+(.)/u.exec(text.slice(at, at + 4))?.[1] ?? ''
+  return (
+    /\p{Ll}/u.test(next) ||
+    /(?:^|[^\p{L}\p{M}])(?:(?!I)\p{Lu}|Mrs?|Ms|Mme|Mlle|Dr|Prof|Rev|Hon|Capt|Col|Gen|Lt|Sgt|St|Sr|Jr|Hr|Fr|cf|vs)\.$/u.test(above) ||
+    (/\d/.test(next) && /(?:^|[^\p{L}\p{M}])(?:nos?|nr|pp?|vol|fig|ch)\.$/iu.test(above))
+  )
+}
+
 /** Where to cut `text[from..]` so the piece is at most `max` long: after the
- *  last sentence, else the last space, in its second half; else mid-word, but
- *  never inside a surrogate pair. */
+ *  last sentence, else the last comma or the like, else the last space, in its
+ *  second half; else mid-word, but never inside a surrogate pair. */
 function cutPoint(text: string, from: number, max: number): number {
   const limit = from + max
   const half = from + Math.ceil(max / 2)
   let space = -1
+  let clause = -1
   for (let i = limit; i > half; i--) {
-    if ('。！？'.includes(text[i - 1])) return i
+    const before = text[i - 1]
+    if ('。！？'.includes(before)) return i
+    if (clause === -1 && '，、；：'.includes(before)) clause = i
     if (!/\s/.test(text[i])) continue
-    if (text[i] === '\n' || /[.!?…]["'”’)\]]?$/.test(text.slice(Math.max(from, i - 2), i))) return i
+    if (text[i] === '\n' || (/[.!?…।؟۔։።။។]["'”’)\]]{0,3}$/.test(text.slice(Math.max(from, i - 4), i)) && !goesOn(text, from, i))) return i
+    if (clause === -1 && /[,;:،؛—–]/.test(before)) clause = i
     if (space === -1) space = i
   }
+  if (clause !== -1) return clause
   if (space !== -1) return space
   const splitsPair = /[\ud800-\udbff]/.test(text[limit - 1]) && /[\udc00-\udfff]/.test(text[limit])
   return !splitsPair ? limit : max > 1 ? limit - 1 : limit + 1

@@ -9,10 +9,10 @@ import { oneOf, renamed } from '../errors'
 import { pageKind } from '../fallback'
 import { parseXhtmlBlocks } from '../xhtml'
 import { isLegacyEncoded } from '../container'
-import { asUtf8, declaredAsUtf8, extractDocumentMetadata, withHtml5Doctype } from './documentMetadata'
+import { asUtf8, declaredAsUtf8, extractDocumentMetadata, namesOldEncoding, withHtml5Doctype } from './documentMetadata'
 import { isWellFormed } from './wellFormed'
 import { repairDocument } from './repair'
-import { isArchivePath, XHTML_TYPE } from './model'
+import { isArchivePath, pathProblem, XHTML_TYPE } from './model'
 import { blockInlines } from '../chunk'
 import type { ManifestItem, MetaValue, Refinement, TocItem, Warning } from '../types'
 import type {
@@ -29,7 +29,7 @@ import type {
 } from './model'
 
 const copyOf = (refinements: Refinement[] | undefined): Refinement[] | undefined =>
-  refinements?.length ? refinements.map((refinement) => ({ ...refinement })) : undefined
+  refinements?.length ? refinements.map((refinement) => (refinement.refinements ? { ...refinement, refinements: copyOf(refinement.refinements) } : { ...refinement })) : undefined
 
 function metaValue(value: MetaValue): WriteMetaValue {
   return {
@@ -37,7 +37,7 @@ function metaValue(value: MetaValue): WriteMetaValue {
     language: value.language || undefined,
     fileAs: value.fileAs || undefined,
     role: value.role || undefined,
-    otherRoles: value.otherRoles,
+    otherRoles: value.otherRoles && [...value.otherRoles],
     type: value.type || undefined,
     displaySeq: value.displaySeq,
     refinements: copyOf(value.refinements),
@@ -131,7 +131,7 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
       name: c.value,
       fileAs: c.fileAs || undefined,
       role: c.role || undefined,
-      otherRoles: c.otherRoles,
+      otherRoles: c.otherRoles && [...c.otherRoles],
       language: c.language || undefined,
       displaySeq: c.displaySeq,
       refinements: copyOf(c.refinements),
@@ -142,7 +142,7 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
   const identifiers: WriteIdentifier[] = [
     ...meta.identifiers.filter((i) => i.value === own),
     ...meta.identifiers.filter((i) => i.value !== own),
-  ].map((i) => ({ value: i.value, scheme: i.scheme || undefined }))
+  ].map((i) => ({ value: i.value, scheme: i.scheme || undefined, authority: i.authority }))
 
   const report = (code: Warning['code'], message: string, path: string) =>
     opts?.onWarning?.({ code, message, path })
@@ -159,14 +159,41 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
     if (packaged.has(href)) report('spine', `${href} is listed twice in the reading order; kept once`, href)
     return !packaged.has(href) && packaged.add(href)
   })
+  // Readers open pages at paths that the writer cannot make.
+  const moved = new Map<string, string>()
+  const names = spine.some(({ href }) => pathProblem(href)) ? new Set(book.entryNames()) : undefined
+  for (const { href } of names ? spine : []) {
+    const problem = pathProblem(href)
+    if (!problem) continue
+    const extension = /\.[a-z\d]{1,5}$/i.exec(href)?.[0] ?? '.xhtml'
+    let name = `page-${moved.size + 1}${extension}`
+    while (packaged.has(name) || names!.has(name)) name = `page-${name}`
+    moved.set(href, name)
+    packaged.delete(href)
+    packaged.add(name)
+    report('spine', `the path of ${href.slice(0, 80)} ${problem}; the page is now ${name}`, href)
+  }
+  if (moved.size > 0) report('content', documents === 'keep' ? 'kept pages still link to where the renamed ones were' : 'the pages are rebuilt from blocks, so that their links lead to the renamed ones', book.rootfilePath)
+  /** Where a link leads now. */
+  const follow = (href: string): string => {
+    const [path] = href.split(/[?#]/u)
+    return (moved.get(path) ?? path) + href.slice(path.length)
+  }
+  const followAll = (entries: TocEntrySpec[]): TocEntrySpec[] =>
+    moved.size === 0 ? entries : entries.map((entry) => ({ ...entry, href: follow(entry.href), children: followAll(entry.children ?? []) }))
 
   // resources: everything in the manifest that is not a content document,
   // the nav/ncx (regenerated), or the OPF itself
   const resources: ResourceSpec[] = []
   const addResource = (path: string, item?: ManifestItem): boolean => {
-    if (!includeResources || !isArchivePath(path)) return false
+    if (!includeResources) return false
     const lower = path.toLowerCase()
     if (lower === 'mimetype' || lower.startsWith('meta-inf/') || lower.endsWith('.opf')) return false
+    const problem = pathProblem(path)
+    if (problem) {
+      if (!moved.has(path) && book.openResource(path)) report('resource', `the path of ${path.slice(0, 80)} ${problem}; left out`, path)
+      return false
+    }
     const bytes = book.openResource(path)
     if (!bytes) return false
     packaged.add(path)
@@ -174,7 +201,7 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
       href: path,
       bytes,
       mediaType: item?.mediaType || undefined,
-      properties: item?.properties.filter((p) => p !== 'cover-image' && p !== 'nav') ?? [],
+      properties: item?.properties.filter((p) => p !== 'cover-image') ?? [],
       fallbackHref: relationshipHref(item?.fallbackId),
       mediaOverlayHref: relationshipHref(item?.mediaOverlayId),
       refinements: copyOf(item?.refinements),
@@ -182,14 +209,13 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
     return true
   }
   let navHref: string | undefined
-  let coverHref: string | undefined
   for (const item of book.manifest.values()) {
     if (!item.href || packaged.has(item.href)) continue
     if (isExternalHref(item.href)) {
       if (!includeResources || !item.mediaType) continue
       packaged.add(item.href)
       const { href, mediaType, properties, refinements } = item
-      resources.push({ href, mediaType, properties, refinements: copyOf(refinements), fallbackHref: relationshipHref(item.fallbackId) })
+      resources.push({ href, mediaType, properties: [...properties], refinements: copyOf(refinements), fallbackHref: relationshipHref(item.fallbackId) })
       continue
     }
     if (item.properties.includes('nav')) {
@@ -200,10 +226,6 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
     const mediaType = (item.mediaType || mediaTypeFromHref(item.href)).toLowerCase()
     if (mediaType !== 'application/x-dtbncx+xml') addResource(item.href, item)
   }
-  if (meta.coverHref && resources.some((r) => r.href === meta.coverHref)) {
-    coverHref = meta.coverHref
-  }
-
   /** Is this file in the rewritten book? Real books reference files their
    *  manifest forgot; those are added rather than lost. */
   const included = (href: string, from: string): boolean => {
@@ -232,16 +254,18 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
   collectTitles(book.toc)
 
   const epub2 = book.packageVersion.startsWith('2')
+  const hasLinear = spine.some(({ linear }) => linear)
+  if (!hasLinear) report('spine', 'no page is part of the main reading order (linear="no"); all are now', book.rootfilePath)
   const chapters = spine.map((item, i): ChapterSpec => {
     const manifestItem = book.manifest.get(item.idRef)
     const common = {
       title: titleByHref.get(item.href) ?? `Section ${i + 1}`,
-      href: item.href,
-      spineProperties: item.properties,
+      href: moved.get(item.href) ?? item.href,
+      spineProperties: [...item.properties],
       fallbackHref: relationshipHref(manifestItem?.fallbackId),
       mediaOverlayHref: relationshipHref(manifestItem?.mediaOverlayId),
       refinements: copyOf(manifestItem?.refinements),
-      linear: item.linear,
+      linear: item.linear || !hasLinear,
       excludeFromToc: true, // the real TOC is supplied explicitly below
     }
     // An image, SVG or foreign page is not a document the Block model could describe.
@@ -253,7 +277,7 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
         ...common,
         mediaType: mediaType || 'application/octet-stream',
         content: { bytes: mediaBytes },
-        manifestProperties: manifestItem?.properties,
+        manifestProperties: manifestItem && [...manifestItem.properties],
       }
     }
 
@@ -281,7 +305,7 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
     // Without its resources a document is better rebuilt than left with links
     // to them, if blocks can hold it.
     const preserveDocument =
-      documents === 'keep' || (documents === 'repair' && sound && (includeResources || uniqueUnmodeled.length > 0))
+      documents === 'keep' ? !moved.has(item.href) : (documents === 'repair' && moved.size === 0 && sound && (includeResources || uniqueUnmodeled.length > 0))
     // An encoding that could not be decoded is still right in the original bytes.
     const updated =
       preserveDocument && isSource && legacy && !epub2 && !original.includes('\ufffd') && documents === 'repair'
@@ -292,7 +316,7 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
     // EPUB allows only Unicode; nothing else about the page changes.
     const recoded =
       raw !== undefined && isSource && documents === 'repair' &&
-      !original.includes('\ufffd') && isLegacyEncoded(raw)
+      !original.includes('\ufffd') && (isLegacyEncoded(raw) || namesOldEncoding(original))
     const blocks =
       raw
         ? []
@@ -304,6 +328,7 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
     const written = new Set([documentMetadata.htmlAttributes.id, documentMetadata.bodyAttributes.id])
     for (const block of blocks) block.anchors = block.anchors?.filter((id) => !written.has(id))
     for (const inline of blockInlines(blocks)) {
+      if (inline.href && moved.size > 0) inline.href = follow(inline.href)
       // a missing image is reported by writeEpub
       if (inline.kind === 'image' && inline.src && !isExternalHref(inline.src)) included(inline.src, item.href)
     }
@@ -339,21 +364,22 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
     }
   })
   // Only now is the set of packaged files complete.
+  const coverHref = resources.find((r) => r.href === meta.coverHref)?.href
   for (const item of [...chapters, ...resources]) {
     const from = item.href ?? ''
     item.fallbackHref = relationship(item.fallbackHref, 'fallback', from)
     item.mediaOverlayHref = relationship(item.mediaOverlayHref, 'media overlay', from)
   }
 
-  const links = meta.links.flatMap(({ rel, href, mediaType, properties }) => {
-    if (rel && isExternalHref(href)) return [{ rel, href, mediaType: mediaType || undefined, properties }]
+  const links = meta.links.flatMap(({ rel, href, mediaType, properties, refinements }) => {
+    if (rel && isExternalHref(href)) return [{ rel, href, mediaType: mediaType || undefined, properties: [...properties], refinements: copyOf(refinements) }]
     report('metadata', `metadata link "${rel}" to ${href} is a file inside the book; dropped`, href)
     return []
   })
   // A contents list with no working entry is invalid, and useless to a reader.
   const works = (entry: TocEntrySpec): boolean =>
     packaged.has(entry.href.split(/[?#]/u)[0]) || (entry.children ?? []).some(works)
-  let toc = tocEntries(book.toc)
+  let toc = followAll(tocEntries(book.toc))
   if (!toc.some(works)) toc = chapters.map((c) => ({ label: c.title, href: c.href ?? '' }))
 
   return {
@@ -385,6 +411,7 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
         name: c.name,
         type: c.type || undefined,
         position: c.position || undefined,
+        refinements: copyOf(c.refinements),
       })),
       dublinCore:
         Object.keys(meta.dublinCore).length > 0
@@ -396,6 +423,7 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
       properties: Object.keys(meta.properties).length > 0
         ? Object.fromEntries(Object.entries(meta.properties).map(([key, list]) => [key, [...list]]))
         : undefined,
+      refinedProperties: meta.refinedProperties?.map((entry) => ({ ...entry, refinements: copyOf(entry.refinements)! })),
     },
     chapters,
     resources,
@@ -404,11 +432,11 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
     toc,
     // Landmarks are kept in the contents page. A landmark for that page itself,
     // as in the guide of Sigil's books, is an error unless it is also in the spine.
-    landmarks: tocEntries(book.landmarks).filter(({ href }) => {
+    landmarks: followAll(tocEntries(book.landmarks)).filter(({ href }) => {
       const path = href.split('#')[0]
       return path !== navHref || packaged.has(path)
     }),
-    pageList: tocEntries(book.pageList),
+    pageList: followAll(tocEntries(book.pageList)),
     navHref,
     packagePrefix: book.packagePrefix || undefined,
     packageLanguage: book.packageLanguage || undefined,

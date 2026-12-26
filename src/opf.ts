@@ -2,12 +2,13 @@
 // refinements/collections. Traverses the lenient in-tree XML model.
 import { parseXmlLenient, attr as xattr, childByLocal, textOf, type XElement } from './minidom'
 import { collapseWhitespace } from './xhtml'
-import { mediaTypeFromHref } from './util'
+import { isExternalHref, mediaTypeFromHref } from './util'
 import type {
   Collection,
   Identifier,
   ManifestItem,
   Metadata,
+  MetadataLink,
   MetaValue,
   Refinement,
   SpineItem,
@@ -65,6 +66,9 @@ export function emptyMetadata(): Metadata {
 }
 
 const attr = xattr
+
+/** Metadata about metadata about metadata … */
+const MAX_CHAIN = 8
 
 // EPUB2 guide types → EPUB3 landmark types, where the names differ.
 const GUIDE_TYPES = new Map([
@@ -136,6 +140,17 @@ export function parseOpf(
   const metaTargets = new Map<string, MetaValue[]>()
   const identifierTargets = new Map<string, Identifier>()
   const collectionTargets = new Map<string, Collection>()
+  const propertyTargets = new Map<string, { property: string; value: string }>()
+  const linkTargets = new Map<string, MetadataLink>()
+  /** By their own ids, for what is said about them in turn. */
+  const chained = new Map<string, { refinement: Refinement; about: string }>()
+  const refine = (target: string, id: string, refinement: Refinement) => {
+    const about = target.replace(/^#/, '')
+    const list = refinements.get(about)
+    if (list) list.push(refinement)
+    else refinements.set(about, [refinement])
+    if (id && !chained.has(id)) chained.set(id, { refinement, about })
+  }
   const track = (id: string, mv: MetaValue) => {
     if (!id) return
     const list = metaTargets.get(id) ?? []
@@ -246,14 +261,19 @@ export function parseOpf(
           }
           break
         case 'link':
-          // a refining link describes one entry by an id that does not survive
           if (attr(el, 'href') && !attr(el, 'refines')) {
-            meta.links.push({
+            const link: MetadataLink = {
               rel: attr(el, 'rel'),
               href: attr(el, 'href'),
               mediaType: attr(el, 'media-type'),
               properties: splitProps(attr(el, 'properties')),
-            })
+            }
+            meta.links.push(link)
+            if (id && !linkTargets.has(id)) linkTargets.set(id, link)
+          } else if (attr(el, 'rel') && isExternalHref(attr(el, 'href'))) {
+            const refinement: Refinement = { property: attr(el, 'rel'), value: '', href: attr(el, 'href') }
+            if (attr(el, 'media-type')) refinement.mediaType = attr(el, 'media-type')
+            refine(attr(el, 'refines'), id, refinement)
           }
           break
         case 'meta': {
@@ -290,21 +310,34 @@ export function parseOpf(
               const refinement: Refinement = { property, value: text }
               if (lang) refinement.language = lang
               if (attr(el, 'scheme')) refinement.scheme = attr(el, 'scheme')
-              const list = refinements.get(refines)
-              if (list) list.push(refinement)
-              else refinements.set(refines, [refinement])
+              refine(refines, idAttr, refinement)
             }
             break
           }
           // any other package-level property (rendition:*, schema:*, ...)
           if (property && text) {
             ;(meta.properties[property] ??= []).push(raw) // may be JSON or prose, as calibre's
+            if (idAttr && !propertyTargets.has(idAttr)) propertyTargets.set(idAttr, { property, value: raw })
           }
           break
         }
       }
     }
   }
+
+  for (const [id, { refinement, about }] of chained) {
+    const own = refinements.get(id)
+    // a file may chain them without end, or in a circle
+    let above: string | undefined = about
+    for (let i = 0; i < MAX_CHAIN && above !== undefined; i++) above = chained.get(above)?.about
+    if (own && above === undefined) refinement.refinements = own
+  }
+  for (const [id, link] of linkTargets) if (refinements.has(id)) link.refinements = refinements.get(id)
+  const refinedProperties = [...propertyTargets].flatMap(([id, entry]) => {
+    const own = refinements.get(id)
+    return own ? [{ ...entry, refinements: own }] : []
+  })
+  if (refinedProperties.length > 0) meta.refinedProperties = refinedProperties
 
   const uniqueId = attr(pkg, 'unique-identifier').trim()
   data.uniqueIdentifier = (uniqueId && identifierTargets.get(uniqueId)?.value) || ''
@@ -389,13 +422,19 @@ function applyRefinements(
       applyMetaProps(targets.filter((mv) => dates.has(mv)), props, ['date-type', 'dcterms:type'])
       applyMetaProps(targets.filter((mv) => !titles.has(mv) && !dates.has(mv)), props, [])
     }
-    const last = (property: string) => props.filter((p) => p.property === property).at(-1)?.value
+    const last = (property: string) => props.filter((p) => p.property === property && !p.href).at(-1)?.value
     const ident = identifierTargets.get(id)
-    if (ident) ident.scheme = last('identifier-type') ?? ident.scheme
+    const kind = props.filter((p) => p.property === 'identifier-type' && !p.href).at(-1)
+    if (ident && kind) {
+      ident.scheme = kind.value
+      if (kind.scheme) ident.authority = kind.scheme
+    }
     const col = collectionTargets.get(id)
     if (col) {
       col.type = last('collection-type') ?? col.type
       col.position = last('group-position') ?? col.position
+      const others = props.filter((p) => p.href || (p.property !== 'collection-type' && p.property !== 'group-position'))
+      if (others.length > 0) col.refinements = others
     }
   }
   // series/seriesIndex come from ONE collection: the first series-typed
@@ -429,7 +468,8 @@ function applyMetaProps(entries: MetaValue[], props: Refinement[], typeNames: st
   let rank = typeNames.length
   for (const refinement of props) {
     const { property, value } = refinement
-    if (property === 'file-as') found.fileAs = value
+    if (refinement.href) refinements.push({ ...refinement })
+    else if (property === 'file-as') found.fileAs = value
     else if (property === 'role') roles.add(value)
     else if (property === 'display-seq') found.displaySeq = atoiSafe(value)
     else if (typeNames.includes(property)) {
@@ -462,7 +502,7 @@ export function resolveCover(manifest: Map<string, ManifestItem>, coverId: strin
   // cover PAGE there, and some an href.
   const named = manifest.get(coverId)
   if (isImage(named)) return named.href
-  const marked = items.find((item) => item.properties.includes('cover-image'))
+  const marked = items.find((item) => item.properties.includes('cover-image') && isImage(item))
   if (marked) return marked.href
   return items.find((item) => coverId !== '' && item.rawHref === coverId && isImage(item))?.href ?? ''
 }

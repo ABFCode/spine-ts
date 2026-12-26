@@ -6,7 +6,7 @@ import { decodeText } from '../container'
 import { checkSpec, checkWriteOptions } from './checkSpec'
 import { extractDocumentMetadata } from './documentMetadata'
 import { mediaTypeFromHref, isExternalHref, posixClean, stableId } from '../util'
-import type { Block, Refinement, Warning, WarningCode } from '../types'
+import type { Block, RefinedProperty, Refinement, Warning, WarningCode } from '../types'
 
 export interface WriteMetaValue {
   value: string
@@ -46,6 +46,8 @@ export interface WriteTitle {
 export interface WriteIdentifier {
   value: string
   scheme?: string
+  /** The list of codes that `scheme` is from, such as `onix:codelist5` for `15`. */
+  authority?: string
 }
 
 /** Dublin Core elements without a field of their own. */
@@ -58,12 +60,14 @@ export interface WriteLink {
   href: string
   mediaType?: string
   properties?: string[]
+  refinements?: Refinement[]
 }
 
 export interface WriteCollection {
   name: string
   type?: string
   position?: string
+  refinements?: Refinement[]
 }
 
 /**
@@ -110,6 +114,8 @@ export interface WriteMetadata {
   links?: WriteLink[]
   /** raw package-level meta properties: rendition:*, schema:*, anything */
   properties?: Record<string, string | string[]>
+  /** Metadata about some of `properties`, found by name and value (EPUB3 only). */
+  refinedProperties?: RefinedProperty[]
   /** `<meta name content>` entries, such as Kindle's `fixed-layout`. */
   namedMeta?: { name: string; content: string }[]
   /** Accessibility metadata, added to `properties` under its schema.org names. */
@@ -540,6 +546,24 @@ export function isArchivePath(href: string): boolean {
   )
 }
 
+const WRITER_ENTRIES = new Set(['mimetype', 'META-INF/container.xml', 'content.opf'])
+
+/** Why the writer cannot give a file this path. */
+export function pathProblem(href: string, allowMetaInf = false): string | undefined {
+  if (isExternalHref(href)) return 'must be inside the archive'
+  if (!isArchivePath(href)) return 'must be a clean archive path'
+  if (!allowMetaInf && openedPath(href).toLowerCase().startsWith('meta-inf/')) return 'cannot use the reserved META-INF directory'
+  if (/(?:^|\/)(?:\.|%2e){1,2}(?:\/|$)/i.test(href)) return 'must be a clean archive path'
+  if (/%25[0-9a-f]{2}/i.test(href)) return 'is escaped twice'
+  if (WRITER_ENTRIES.has(openedPath(href))) return 'is owned by writeEpub'
+  // object keys to the zip library: a number would come before the mimetype
+  if (/^\d+$/.test(href) || href === '__proto__') return 'needs a real file name'
+  // a drive letter of Windows, folders without end, and what a zip can name
+  if (/^[a-z]:/i.test(openedPath(href))) return 'must be inside the archive'
+  if (href.length > MAX_PATH || href.split('/').length > MAX_FOLDERS) return 'is too long'
+  return undefined
+}
+
 export const XHTML_TYPE = 'application/xhtml+xml'
 
 /** Escapes that decode: whole, valid UTF-8 characters. Not the slash, which
@@ -607,7 +631,7 @@ function lostInEpub2(spec: EpubSpec): string[] {
     'titles.type': m.titles?.some((t) => t.type && t.type !== 'main'),
     otherRoles: entries.some((entry) => 'otherRoles' in entry && entry.otherRoles?.length),
     displaySeq: entries.some((entry) => entry.displaySeq),
-    refinements: [...entries, ...items].some((entry) => entry.refinements?.length),
+    refinements: [...entries, ...items, ...(m.refinedProperties ?? [])].some((entry) => entry.refinements?.length),
     mediaOverlayHref: items.some((item) => item.mediaOverlayHref),
     spineProperties: items.some((item) => 'spineProperties' in item && item.spineProperties?.length),
     // a page written as it is keeps its own
@@ -646,21 +670,9 @@ export function resolveSpec(input: EpubSpec, options: WriteOptions = {}): Resolv
   }
 
   const target = spec.target ?? 'epub3+ncx'
-  const writerEntries = new Set(['mimetype', 'META-INF/container.xml', 'content.opf'])
   const validateArchivePath = (href: string, kind: string, allowMetaInf = false) => {
-    if (isExternalHref(href)) invalid(`${kind} path must be inside the archive: ${href}`)
-    if (!isArchivePath(href)) invalid(`${kind} path must be a clean archive path: ${href}`)
-    if (!allowMetaInf && openedPath(href).toLowerCase().startsWith('meta-inf/')) {
-      invalid(`${kind} path cannot use the reserved META-INF directory: ${href}`)
-    }
-    if (/(?:^|\/)(?:\.|%2e){1,2}(?:\/|$)/i.test(href)) invalid(`${kind} path must be a clean archive path: ${href}`)
-    if (/%25[0-9a-f]{2}/i.test(href)) invalid(`${kind} path is escaped twice: ${href}`)
-    if (writerEntries.has(openedPath(href))) invalid(`${kind} path is owned by writeEpub: ${href}`)
-    // object keys to the zip library: a number would come before the mimetype
-    if (/^\d+$/.test(href) || href === '__proto__') invalid(`${kind} path needs a real file name: ${href}`)
-    // a drive letter of Windows, folders without end, and what a zip can name
-    if (/^[a-z]:/i.test(openedPath(href))) invalid(`${kind} path must be inside the archive: ${href}`)
-    if (href.length > MAX_PATH || href.split('/').length > MAX_FOLDERS) invalid(`${kind} path is too long: ${href.slice(0, 80)}…`)
+    const problem = pathProblem(href, allowMetaInf)
+    if (problem) invalid(`${kind} path ${problem}: ${href.length > MAX_PATH ? `${href.slice(0, 80)}…` : href}`)
   }
 
   // chapters: assign hrefs, flatten the tree into spine order
@@ -886,8 +898,9 @@ export function resolveSpec(input: EpubSpec, options: WriteOptions = {}): Resolv
     entries.flatMap((entry) => {
       const children = liveEntries(entry.children ?? [], kind)
       const path = entry.href.split(/[?#]/u)[0]
-      const dead = path !== '' && !isExternalHref(entry.href) && !linkable.has(path)
-      if (dead) warn('toc', `${kind} entry "${entry.label}" points to ${path}, which is not in the book`, path)
+      // the generated contents page is not in the reading order, where entries must lead
+      const dead = isExternalHref(entry.href) || path === navHref ? entry.href !== '' : path !== '' && !linkable.has(path)
+      if (dead) warn('toc', `${kind} entry "${entry.label}" points to ${path}, which is not in the ${path === navHref ? 'reading order' : 'book'}`, path)
       if (!dead && entry.href) return [{ ...entry, children }]
       if (children.length === 0) return []
       return entry.label && kind === 'contents' ? [{ ...entry, href: '', children }] : children
@@ -1009,8 +1022,7 @@ export function resolveSpec(input: EpubSpec, options: WriteOptions = {}): Resolv
   }
 
   const identifier: WriteIdentifier =
-    metadata.identifier ??
-    metadata.identifiers?.[0] ?? {
+    [metadata.identifier, ...(metadata.identifiers ?? [])].find((entry) => entry && entry.value.trim() !== '') ?? {
       // deterministic content-derived identifier — stable across rebuilds
       // and across object key-insertion order (canonicalJson)
       value:
