@@ -277,7 +277,8 @@ internal link `href` values are already archive-relative
 **Unmodeled content (defined behavior)**: MathML, SVG, and audio/video are
 not modeled — their text content (math identifiers/operators, SVG labels,
 media fallback prose) extracts as plain text runs and the structures are
-dropped. Ruby `<rt>`/`<rp>` annotations are dropped by design (base text
+dropped. A picture inside an SVG drawing is an image inline like an `<img>`; the
+`<title>`, `<desc>`, and `aria-label` of the drawing are its `alt`. Ruby `<rt>`/`<rp>` annotations are dropped by design (base text
 survives). Underline/strike styling is dropped. `writing-mode` (vertical
 text) is CSS-layer and unmodeled; `book.pageProgression` is modeled.
 
@@ -555,8 +556,10 @@ A spine item that is not a document (a picture, SVG, or other type) is kept as
 
 The option `documents` says what happens to the pages. With `'repair'`, the default,
 every sound document is kept byte for byte, so the book looks the
-same after a metadata or cover change. Only documents that readers would refuse
-(not well-formed XML) are rebuilt from blocks. Two edits are made to a sound
+same after a metadata or cover change. Documents that readers would refuse
+(not well-formed XML) are put right: tags left open are closed, end tags without a start
+dropped, loose signs escaped, and all else kept. One that would then not read exactly the
+same is rebuilt from blocks. Two edits are made to a sound
 document: an XHTML 1 doctype in an EPUB3 book becomes `<!DOCTYPE html>`, and a
 page in an older encoding becomes UTF-8, as EPUB requires.
 With `includeResources: false`, documents are rebuilt where blocks can hold them,
@@ -664,7 +667,12 @@ deliberately no charset guessing: when bytes do not decode cleanly, a
   - Titles that only the empty lines around them show are found (rule `spacing`) where
     gaps of one width nearly always have a title below them, and not a sentence. They are
     added in a book cut nowhere else, to chapters that have the same look, and in a book
-    of which one chapter still holds a third.
+    of which one chapter still holds a third. They take the place of ALL-CAPS lines and
+    bare numbers where there are more of them, but for those below as wide a gap, and not
+    in a book that those cut well into chapters with many sections; and they name the stories of a collection whose parts are
+    counted from I in each.
+  - The title of up to three lines below a chapter's number belongs to it, if seven in ten
+    numbers of the book have one: `CHAPTER I` and `The Mill` give `CHAPTER I: The Mill`.
   - A chapter needs text: a list of chapters, or the second copy of a heading, is
     not one. ALL-CAPS lines count only in a book without chapter headings.
   - The bias is under-splitting: a marker-less wall stays one chapter, never
@@ -681,16 +689,19 @@ deliberately no charset guessing: when bytes do not decode cleanly, a
 Every decision — each cut (with rule name and line index), consistency
 filtering, fallbacks, boilerplate removal, title defaulting — emits a
 structured warning through `options.onWarning`, so ingestion is fully
-auditable. The break line becomes the chapter title and a real heading
-block (markdown `##` keeps its level); custom rules are supplied via
+auditable. The break line, with the name below its number, becomes the chapter title and
+a real heading block (markdown `##` keeps its level). Marks around a title that show bold
+or italics (`_The Mill_`, `**The Mill**`) are left out, and so is a bar behind it (`Chapter 5 =====`), but not from
+Markdown headings and the lines of your own rules; custom rules are supplied via
 `options.rules` and run ahead of the built-ins (exported as
 `BUILTIN_RULES`). Markdown headings and your own rules are always used; only the
 built-in rules are second-guessed, also when you pass one in `rules`. A line passed
 over stays ordinary text.
 
-On 144 random Gutenberg books in 18 languages, looked at by nobody beforehand, 84% of the
-cuts are entries of the EPUB edition's contents list, and 49% of its entries are found
-(many of the rest are title pages, sections, and license text). Reference works,
+On 300 random Gutenberg books in many languages, looked at by nobody beforehand, 84% of the
+cuts are entries of the EPUB edition's contents list, and 48% of its entries are found; of
+the entries at its top level with 1,500 characters of text or more, 82% (many of the rest
+are title pages, sections, and license text). Reference works,
 magazines, and poetry do worse than novels, so let people check the result when it
 matters.
 

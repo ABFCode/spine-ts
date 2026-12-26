@@ -35,6 +35,8 @@
 //     such fixes, and for 0.20.0 the checks of options and refinements as a
 //     list, brought it to about 141,200. Chapters in some forty more languages
 //     took 14,300, half of it the words themselves: 155,600.
+//     Pictures in drawings and chapters from a contents page without links added
+//     5,800, to 162,800 (47.7KB gzipped, unminified); the limit went to 170,000.
 import { readFileSync } from 'node:fs'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -85,7 +87,7 @@ const bytes = files.reduce((sum, f) => sum + meta.outputs[f].bytes, 0)
 // legitimate parser features (ruby suppression, ReDoS-safe helpers,
 // canonical serialization) grow it, so it's bumped deliberately with headroom
 // rather than tracking every KB. Baseline at the 1.0-hardening work: ~88KB.
-const maxBytes = 160_000
+const maxBytes = 170_000
 if (bytes > maxBytes) {
   throw new Error(
     `parser entry closure is ${bytes} bytes (${files.join(', ')}); limit is ${maxBytes}`,

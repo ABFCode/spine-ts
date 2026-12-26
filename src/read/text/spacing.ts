@@ -32,6 +32,12 @@ const FEW = 0.3
 /** One chapter with this much of the book is several. */
 const HOLE = 0.35
 
+const GUESS = /^(?:allcaps-short|numbered-only)$/
+/** So many titles below gaps, and so many times the guesses, are to be believed. */
+const MANY = 5
+const MORE = 1.1
+const SECTIONS = 3
+
 interface Block {
   line: number
   end: number
@@ -68,7 +74,7 @@ function blocksOf(lines: readonly string[]): Block[] {
   return blocks
 }
 
-const canTitle = (text: string, lines: number): boolean =>
+export const canTitle = (text: string, lines: number): boolean =>
   text !== '' &&
   text.length + 2 * (text.match(WIDE)?.length ?? 0) <= TITLE_LENGTH &&
   !/^\p{Ll}|^[—–―-]|@|[,;，；、]$/u.test(text) &&
@@ -77,12 +83,12 @@ const canTitle = (text: string, lines: number): boolean =>
   // several lines that end a sentence are a stanza or a paragraph
   (lines === 1 || !isSentence(text))
 
-const isCapitals = (text: string): boolean => /\p{Lu}/u.test(text) && !/\p{Ll}/u.test(text)
+export const isCapitals = (text: string): boolean => /\p{Lu}/u.test(text) && !/\p{Ll}/u.test(text)
 /** "The House by the River", where every word of some length has a capital. */
-const isTitleCase = (text: string): boolean => isCapitals(text) || (/\p{Lu}/u.test(text) && !/(?<![\p{L}'’-])(?!(?:from|with|into|upon|over|than|that)(?!\p{L}))\p{Ll}\p{L}{3}/u.test(text) && /\p{L}{4}/u.test(text))
+export const isTitleCase = (text: string): boolean => isCapitals(text) || (/\p{Lu}/u.test(text) && !/(?<![\p{L}'’-])(?!(?:from|with|into|upon|over|than|that)(?!\p{L}))\p{Ll}\p{L}{3}/u.test(text) && /\p{L}{4}/u.test(text))
 
 /** "She never came back.", not "BUDAPEST." or "Kapitel IV." */
-function isSentence(text: string): boolean {
+export function isSentence(text: string): boolean {
   let end = text.length
   while (end > 0 && !/\p{L}/u.test(text[end - 1])) end--
   const tail = text.slice(end)
@@ -134,19 +140,68 @@ function titlesBelow(blocks: readonly Block[], gap: number, headings: readonly H
 }
 
 const LAST_WORDS = /^\P{L}*(?:the end|end|finis|fin|fine|ende|einde|fim|slut|loppu|v[eé]ge|koniec|konec|fino|τ[εέ]λο[σς]|конец|кінець)\P{L}*$/iu
-const NO_CHAPTER =
+export const NO_CHAPTER =
   /^\P{L}*(?:transcriber\P{L}*s? notes?|(?:table of )?contents|index|errata|footnotes?|the end|(?:list of )?illustrations?|page|table des mati[eè]res|inhalt(?:sverzeichnis)?|[ií]ndice|sommaire|tabla de contenidos?|[ií]ndex|inneh[åa]ll|indhold|inhoud|sis[äa]llys(?:luettelo)?|tartalom|spis tre[śs]ci|obsah|περιεχ[όο]μενα|содержание|оглавление)\P{L}*$/iu
 /** What sites and writers of serials put between chapters */
 const FURNITURE =
   /^\P{L}*(?:to be continued|tbc|(?:next|previous|prev|last) (?:chapter|page|part)|previous|next|end of (?:chapter|part|book|volume)|a\s?\/\s?n|t\s?\/\s?n|(?:author|translator|editor)['’]?s?['’]? (?:note|corner)|(?:sorry|thanks|thank you) for|read more|dear\s|yours[\s,]|(?:未完|つづく|続く|待续|待續|계속|下一章|上一章))/iu
-/** "By Jane A. Smith", not "By the River" */
-const BYLINE = /^\P{L}*(?:[Ww]ritten )?(?:[Bb]y|BY)\s\p{Lu}[\p{L}.]*(?:\s\p{Lu}[\p{L}.]*){1,3}$/u
+/** "By Jane A. Smith", not "By the River"; in capitals both look the same */
+export const BYLINE = /^\P{L}*(?:[Ww]ritten )?(?:[Bb]y|BY)\s\p{Lu}[\p{L}.]*(?:\s\p{Lu}[\p{L}.]*){1,3}$/u
 const GUTENBERG_START = /^\*{3} ?START OF /
 const GUTENBERG_END = /^\*{3} ?END OF /
 
-/** The headings, and the titles that share the look of them or fill their holes.
+/** The headings, and the titles that share the look of them or fill their holes; or
+ *  those titles alone, where the headings are guesses.
  *  `hasWords`: the chapters are marked by a word, so a date is only a date. */
 export function withSpacedTitles(headings: readonly Heading[], lines: readonly string[], hasWords: boolean): Heading[] {
+  const all = addSpacedTitles(headings, lines, hasWords)
+  if (headings.length < ENOUGH) return all
+  const areParts = headings.every(({ rule }) => rule === 'roman-numeral') && headings.filter(({ title }) => /^\P{L}*I\P{L}*$/u.test(title)).length >= 2
+  if (!areParts && !headings.every(({ rule }) => GUESS.test(rule))) return all
+  const alone = addSpacedTitles([], lines, false)
+  if (areParts) {
+    // Each story of a collection counts its own parts from I.
+    const inside = alone.filter(({ line }, i) => headings.some((h) => h.line > line && h.line < (alone[i + 1]?.line ?? lines.length)))
+    if (alone.length < MANY || inside.length < 2) return all
+    const isOwn = (h: Heading) => !alone.some(({ line, end }) => h.line >= line && h.line < end)
+    return [...alone, ...headings.filter(isOwn)].sort((a, b) => a.line - b.line)
+  }
+  // Lines in capitals are a guess, and may be anything. The gaps say more if they
+  // have more titles.
+  const isMore = alone.length >= Math.max(MANY, headings.length * MORE, all.length)
+  const named = alone.filter(({ title }) => /\p{L}{2}/u.test(title)).length
+  // many more in a book that the capitals cut well are its sections
+  const isSame = alone.length <= headings.length * SECTIONS || holeOf(headings, lines) > HOLE
+  if (!isMore || !isSame || named < alone.length * SHARE) return all
+  // What stands below as wide a gap may be a part of the book, but for its title page.
+  const gapAbove = (line: number) => {
+    let gap = 0
+    while (gap < WIDEST && line - gap > 0 && lines[line - gap - 1].trim() === '') gap++
+    return gap
+  }
+  const least = Math.min(...alone.map(({ line }) => gapAbove(line)))
+  const parts = headings.filter(
+    (h) => h.line > alone[0].line && gapAbove(h.line) >= least && !NO_CHAPTER.test(h.title) && !BYLINE.test(h.title) && !alone.some(({ line, end }) => h.line >= line && h.line < end),
+  )
+  return [...alone, ...parts].sort((a, b) => a.line - b.line)
+}
+
+/** The share of the text in the longest piece. */
+function holeOf(headings: readonly Heading[], lines: readonly string[]): number {
+  let [total, longest, piece, next] = [0, 0, 0, 0]
+  lines.forEach((line, i) => {
+    if (headings[next]?.line === i) {
+      longest = Math.max(longest, piece)
+      piece = 0
+      next++
+    }
+    piece += line.trim().length
+    total += line.trim().length
+  })
+  return total === 0 ? 0 : Math.max(longest, piece) / total
+}
+
+function addSpacedTitles(headings: readonly Heading[], lines: readonly string[], hasWords: boolean): Heading[] {
   const blocks = blocksOf(lines)
   const total = blocks.reduce((sum, { length }) => sum + length, 0)
   const before = [0]

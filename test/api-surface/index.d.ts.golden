@@ -36,6 +36,8 @@ interface TokenizeOptions {
     xml?: boolean;
 
     cdata?: boolean;
+
+    keepCase?: boolean;
 }
 export declare function tokenize(source: string, sink: TokenSink, opts?: TokenizeOptions): void;
 
