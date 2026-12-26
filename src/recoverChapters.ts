@@ -75,20 +75,18 @@ function gluedNumbers(lines: readonly Line[]): [Line, string][] {
       return isTitle ? [{ n: n!, label }] : []
     })
     if (readings.length === 0) continue
-    const known = byWord.get(word.toLowerCase())
-    if (known) known.push({ line, readings })
-    else byWord.set(word.toLowerCase(), [{ line, readings }])
+    const key = word.toLowerCase()
+    byWord.set(key, byWord.get(key) ?? [])
+    byWord.get(key)!.push({ line, readings })
   }
   let best: [Line, string][] = []
   for (const entries of byWord.values()) {
     const counted: [Line, string][] = []
     let last = 0
     entries.forEach(({ line, readings }, i) => {
-      const follows = (n: number) => entries[i + 1]?.readings.some((next) => next.n === n + 1)
-      const found =
-        readings.find(({ n }) => n === last + 1) ??
-        readings.find(({ n }) => n === last + 2) ?? // the title between is lost
-        readings.find(({ n }) => n === 1 && follows(n)) // the next volume
+      const is = (wanted: number) => readings.find(({ n }) => n === wanted)
+      // the next number, one after a title that is lost, or the next volume
+      const found = is(last + 1) ?? is(last + 2) ?? (entries[i + 1]?.readings.some(({ n }) => n === 2) ? is(1) : undefined)
       if (!found) return
       last = found.n
       counted.push([line, found.label])
