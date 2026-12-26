@@ -151,6 +151,8 @@ describe('chunks', () => {
     expect(cut('She went home again. There Mr. Smith waited', 32)).toEqual(['She went home again.', 'There Mr. Smith waited'])
     expect(cut('She read a book in bed. It was J. Verne, p. 12', 30)).toEqual(['She read a book in bed.', 'It was J. Verne, p. 12'])
     expect(cut('She went home again. It was approx. ten', 32)).toEqual(['She went home again.', 'It was approx. ten'])
+    expect(cut('他站在門口說：「走吧。」然後他們就離開了', 11)).toEqual(['他站在門口說：', '「走吧。」然後他們就離', '開了'])
+    expect(cut('他站在門口說：「走吧。」然後他們就離開了', 13)).toEqual(['他站在門口說：「走吧。」', '然後他們就離開了'])
     // these do end one
     expect(cut('She looked at him and said no. Then she walked away', 38)).toEqual(['She looked at him and said no.', 'Then she walked away'])
     expect(cut('He said, at last, that it was I. Then the door', 38)).toEqual(['He said, at last, that it was I.', 'Then the door'])

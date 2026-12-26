@@ -150,8 +150,12 @@ export function findHeadings(
       }
     })
     // where all is indented, that says nothing
-    const isMarked = (line: string) => MD_HEADING_RULE.match.test(line)
-    const hasCode = lines.some(isMarked) || lines.filter((line) => CODE_INDENT.test(line)).length < lines.filter((line) => line.trim() !== '').length / 2
+    let [hasHeading, hasText] = [false, false]
+    eachLine(lines, (_trimmed, i) => {
+      if (MD_HEADING_RULE.match.test(lines[i])) hasHeading = true
+      else if (!CODE_INDENT.test(lines[i])) hasText = true
+    })
+    const hasCode = (hasHeading && hasText) || lines.filter((line) => CODE_INDENT.test(line)).length < lines.filter((line) => line.trim() !== '').length / 2
     return { path: part.name, lines, matches, hasCode }
   })
 
