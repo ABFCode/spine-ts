@@ -1,7 +1,7 @@
 import { defineConfig } from 'tsup'
 
 export default defineConfig({
-  entry: { index: 'src/index.ts', write: 'src/write/index.ts', text: 'src/read/text/index.ts' },
+  entry: { index: 'src/index.ts', write: 'src/write/index.ts', text: 'src/read/text/index.ts', kindle: 'src/read/kindle/index.ts' },
   format: ['esm'],
   // Runtime JS stays on the proven esbuild path. TypeScript 7 declarations
   // are bundled separately by tsdown; see scripts/copy-dts.mjs.

@@ -60,6 +60,14 @@ if (ingested.chapters().length !== 2) fail('text chapters: ' + ingested.chapters
 if (ingested.chapters()[1].title !== 'Chapter 2') fail('text chapter title')
 if (!ingested.chapters()[1].text.includes('Still ingested.')) fail('text chapter body')
 
+// Kindle files, of the older and the newer format
+const { kindleToBook } = await import('../dist/kindle.js')
+for (const name of ['older.mobi', 'newer.azw3']) {
+  const kindle = kindleToBook(new Uint8Array(readFileSync(new URL(`../test/fixtures-kindle/${name}`, import.meta.url))))
+  if (kindle.metadata.title !== 'The Hill Road') fail(`${name} title`)
+  if (kindle.chapters().length !== 4) fail(`${name} chapters`)
+}
+
 console.log(
   `smoke OK (spine ${VERSION}): "${book.metadata.title}", ${chapters.length} chapters; writer round-trip OK; text ingestion OK`,
 )

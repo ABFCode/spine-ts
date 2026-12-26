@@ -110,15 +110,16 @@ All thrown errors are `SpineError` instances with a stable `code`:
 | `empty_input` | zero-length input |
 | `invalid_zip` | not a zip archive |
 | `missing_container` | no META-INF/container.xml (only thrown when `scanArchive` is off) |
-| `malformed_container` | container.xml unparseable even after sanitization (only thrown when `scanArchive` is off) |
+| `malformed_container` | container.xml unparseable even after sanitization (only thrown when `scanArchive` is off). Kindle: a table that the text needs is missing, or the file repeats itself without end |
 | `no_rootfile` | `rootfilePath` is not in the archive; or container.xml names no OPF, or one that is not there, and `scanArchive` is off |
-| `no_spine` | nothing readable: no reading order and no HTML documents to infer one from. With `inferSpine` off, a package without a reading order gives a book with an empty `spine`; an archive without a package still throws |
-| `drm_encrypted` | spine documents are DRM-encrypted |
+| `no_spine` | nothing readable: no reading order and no HTML documents to infer one from. With `inferSpine` off, a package without a reading order gives a book with an empty `spine`; an archive without a package still throws. Kindle: no text |
+| `drm_encrypted` | spine documents are DRM-encrypted; Kindle files with DRM |
 | `invalid_spec` | writer: the `EpubSpec` is malformed (missing title, no chapters, a value of the wrong kind); the message names the field |
 | `duplicate_href` | writer: two spec entries claim the same archive path |
 | `unresolved_reference` | writer: the `href` of a cover, stylesheet, fallback, or media overlay is not in the spec |
-| `invalid_input` | an argument or option of any other function has a value it cannot use; the message names it |
+| `invalid_input` | an argument or option of any other function has a value it cannot use; the message names it. Kindle: also a text larger than `maxInflatedBytes` |
 | `unsupported_encoding` | text ingestion: `options.encoding` not decodable on this runtime |
+| `unsupported_format` | a file of another kind: `parse` got a Kindle file, or the Kindle functions got something else, such as an EPUB, KFX, or Topaz file; the message says which. Also a compression that is not known |
 
 ```ts
 import { isSpineError } from '@abfcode/spine'
@@ -130,8 +131,8 @@ try { parse(bytes) } catch (e) {
 ### Warnings
 
 A warning is `{ code, message, path }`: `path` is the file it is about, or `''`.
-`book.warnings` holds those of reading; `writeEpub`, `bookToSpec`, and the text
-functions hand theirs to `onWarning`.
+`book.warnings` holds those of reading; `writeEpub`, `bookToSpec`, and the text and
+Kindle functions hand theirs to `onWarning`.
 
 | code | what it is about |
 | --- | --- |
@@ -753,6 +754,52 @@ Ingested books pass epubcheck warning-free and are covered by a dedicated
 two-layer golden corpus (`test/fixtures-text/`). For a complete file-based
 example, see `scripts/text-dir-to-epub.mjs`.
 
+## Kindle files
+
+The older Mobipocket format (`.mobi`, `.prc`, `.azw`) and the newer KF8 (`.azw3`, and
+the better half of a `.mobi` that holds both) are read by their own subpath. As with
+text, everything goes through the spec and the writer, so the `Book` is the same as the
+one the EPUB would give.
+
+```ts
+import { kindleToBook, kindleToEpub, kindleToSpec } from '@abfcode/spine/kindle'
+
+const book = kindleToBook(bytes)   // a Book like any other
+const epub = kindleToEpub(bytes)   // or the EPUB; also takes the options of writeEpub
+
+const spec = kindleToSpec(bytes)   // or change something on the way
+spec.metadata.title = 'Better Title'
+const edited = writeEpub(spec)
+```
+
+What comes over: the text with its structure and emphasis, links and notes, pictures,
+the cover, tables, the contents list with its levels, the metadata, and of the newer
+format also stylesheets and fonts. The older format is one long HTML text of its own
+kind; its pages are cut at its page breaks and written as well-formed XHTML, with the old
+attributes as CSS.
+
+```ts
+interface KindleOptions {
+  maxInflatedBytes?: number              // limit of the text after decompression, and of the fonts;
+                                         // default 64 MiB. Lower it for untrusted uploads: a book
+                                         // takes many times its text in memory while it is made
+  onWarning?: (warning: Warning) => void // what is missing or damaged
+}
+```
+
+- Files with DRM throw `drm_encrypted`. KFX and Topaz, other formats of the same shop,
+  throw `unsupported_format`.
+- `parse()` does not take Kindle files, which keeps the parser small; it throws
+  `unsupported_format` and names this subpath. To tell the two apart yourself: the bytes
+  60 to 68 of a Kindle file read `BOOKMOBI` (or `TEXtREAd`, in files older than Kindle).
+- Some files have no contents list. The page that shows one serves then, or the
+  headings; without either, a book of 150 KB or more is searched for its chapters by
+  [`chapters()`](#chapters), and the pages of a shorter one are its chapters.
+- Scripts, `on…` attributes, and `javascript:` addresses are left out, but the pages are not
+  made safe beyond that: show them as you show those of any EPUB.
+- The positions in a book hold for one version of Spine, as with text: a later version
+  may cut the pages of a file in other places. Keep the EPUB if they must last.
+
 ## Export index
 
 Every public name, by entry point — the freeze-audit inventory (a test
@@ -801,4 +848,12 @@ fails if an export is missing from this file).
 | `TextIngestOptions`, `ChapterMode`, `TextInput`, `TextPart` | ingestion options and inputs |
 | `findChapters`, `FoundChapter`, `ChapterChoice` | the chapter list to preview, edit, and pass back |
 | `HeadingRule`, `BUILTIN_RULES`, `MD_HEADING_RULE` | the chapter-detection ruleset |
+| `Warning`, `WarningCode` | re-exported from the main entry |
+
+### `@abfcode/spine/kindle`
+
+| export | what it is |
+| --- | --- |
+| `kindleToSpec`, `kindleToEpub`, `kindleToBook` | a Kindle or Mobipocket file → spec, EPUB bytes, or `Book` |
+| `KindleOptions` | the limit and the warnings |
 | `Warning`, `WarningCode` | re-exported from the main entry |

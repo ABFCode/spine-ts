@@ -9,13 +9,13 @@ const root = resolve(import.meta.dirname, '..')
 const source = resolve(root, '.dts-build')
 const destination = resolve(root, 'dist')
 const files = readdirSync(source).filter((file) => file.endsWith('.d.ts')).sort()
-const required = ['index.d.ts', 'text.d.ts', 'write.d.ts']
+const required = ['index.d.ts', 'kindle.d.ts', 'text.d.ts', 'write.d.ts']
 
 for (const entry of required) {
   if (!files.includes(entry)) throw new Error(`declaration build did not emit ${entry}`)
 }
-if (files.length !== 5) {
-  throw new Error(`declaration build emitted ${files.length} files, expected 5: ${files.join(', ')}`)
+if (files.length !== 6) {
+  throw new Error(`declaration build emitted ${files.length} files, expected 6: ${files.join(', ')}`)
 }
 
 for (const file of files) copyFileSync(resolve(source, file), resolve(destination, file))

@@ -16,6 +16,13 @@ opens, every page has the text that a browser shows, and no text is lost by rewr
 
 ### Added
 
+- Kindle files: `@abfcode/spine/kindle` reads the older Mobipocket format and the newer
+  KF8 (`.mobi`, `.prc`, `.azw`, `.azw3`) with `kindleToBook`, `kindleToEpub`, and
+  `kindleToSpec`. Text, structure, links, pictures, cover, contents list, and metadata
+  come over, and of KF8 also stylesheets and fonts. Files with DRM throw `drm_encrypted`;
+  KFX is not supported.
+- The error code `unsupported_format`. `parse()` throws it, instead of `invalid_zip`, for
+  a Kindle file, and says where to take it.
 - The name below a chapter's number is part of its title: `CHAPTER I: The Mill`, where
   the title was `CHAPTER I`. A book must have such a name below most of its numbers.
 - German numbers after nineteen (`Zwanzigstes Kapitel`, `Einundzwanzigstes Kapitel`).

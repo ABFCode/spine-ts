@@ -1,0 +1,15 @@
+import { Book, Warning, WarningCode } from './book.js';
+import { EpubSpec, WriteOptions } from './model.js';
+interface KindleOptions {
+
+    maxInflatedBytes?: number;
+
+    onWarning?: (warning: Warning) => void;
+}
+
+export declare function kindleToSpec(bytes: Uint8Array | ArrayBuffer, options?: KindleOptions): EpubSpec;
+
+export declare function kindleToEpub(bytes: Uint8Array | ArrayBuffer, options?: KindleOptions & WriteOptions): Uint8Array<ArrayBuffer>;
+
+export declare function kindleToBook(bytes: Uint8Array | ArrayBuffer, options?: KindleOptions): Book;
+export type { KindleOptions, Warning, WarningCode };
