@@ -18,10 +18,11 @@ may differ from those of an earlier import.
   in each. Marks for bold and italics around a title are left out, but not from Markdown
   headings and the lines of your own rules.
 
-In 300 random books kept aside for scoring, 82% of the main chapters (the top level of the
-contents list, with 1,500 characters or more) are found, up from 77%, and 48% of all entries of the contents list, up from 45%; 84% of the cuts are entries
-of that list, from 85%, as many lists leave out chapters that are found now. Of 59 web
-novels all are cut as before.
+In 300 random books kept aside for scoring, 82% of the main chapters (the top level of
+the contents list, with 1,500 characters or more) are found, up from 77%, and 48% of all
+entries of the contents list, up from 45%; 84% of the cuts are entries of that list, from
+85%, as many lists leave out chapters that are found now. Of 59 web novels all are cut as
+before.
 
 ### Fixed
 
