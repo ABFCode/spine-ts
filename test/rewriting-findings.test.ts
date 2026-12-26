@@ -223,3 +223,30 @@ it('a page says that it is UTF-8, also when no letter needs it', () => {
   const old = `<?xml version="1.0" encoding="iso-8859-1"?>${page('<p>plain</p>')}`
   for (const name of ['iso-8859-1', 'UTF8']) expect(rewrite(source({ files: { 'OEBPS/a.xhtml': old.replace('iso-8859-1', name) } })).book.openTextResource('OEBPS/a.xhtml')).toBe(old.replace('iso-8859-1', 'UTF-8'))
 })
+
+describe('what no test had noticed', () => {
+  it('reads the direction of the package, old wrappers, and the lines of a description', () => {
+    const { metadata: read, packageDir } = parse(source({ metadata: '<x-metadata><dc:source>S</dc:source></x-metadata><dc:description>one\n  two</dc:description><dc:rights>a\nb</dc:rights><dc:publisher>P\n  Q</dc:publisher>' }).slice())
+    expect([read.dublinCore.source[0].value, read.description, read.rights, read.publisher, packageDir]).toEqual(['S', 'one\n  two', 'a\nb', 'P Q', ''])
+    const auto = (dir: string) => parse(makeZip({ 'META-INF/container.xml': CONTAINER_XML, 'OEBPS/content.opf': `<package xmlns="http://www.idpf.org/2007/opf" version="3.0" dir="${dir}"><metadata/><manifest><item id="a" href="a.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="a"/></spine></package>`, 'OEBPS/a.xhtml': page('<p>a</p>') })).packageDir
+    expect(['auto', 'RTL', 'up'].map(auto)).toEqual(['auto', 'rtl', ''])
+  })
+
+  it('keeps every role of a subject or publisher', () => {
+    const metadata = '<dc:publisher id="p">P</dc:publisher><meta refines="#p" property="role">pbl</meta><meta refines="#p" property="role">dst</meta>'
+    expect(rewrite(source({ metadata })).book.metadata.publishers[0]).toMatchObject({ role: 'pbl', otherRoles: ['dst'] })
+  })
+
+  it('does not say of a rebuilt page that it needs what blocks cannot hold', () => {
+    const files = { 'OEBPS/a.xhtml': page('<p>a</p>') }
+    const bytes = source({ pages: {}, manifest: '<item id="a" href="a.xhtml" media-type="application/xhtml+xml" properties="remote-resources scripted"/>', spine: '<itemref idref="a"/>', files })
+    expect(bookToSpec(parse(bytes), { documents: 'rebuild' }).chapters[0].manifestProperties).toEqual([])
+    expect(bookToSpec(parse(bytes)).chapters[0].manifestProperties).toEqual(['remote-resources', 'scripted'])
+  })
+
+  it('keeps the entries below one that says nothing', () => {
+    const book = parse(source({ nav: '<li><a href="a.xhtml">A</a></li>' }))
+    book.toc.push({ id: 'x', label: '', href: '', children: [{ id: 'y', label: 'Below', href: 'OEBPS/a.xhtml', children: [] }] })
+    expect(bookToSpec(book).toc!.map(({ label }) => label)).toEqual(['A', 'Below'])
+  })
+})

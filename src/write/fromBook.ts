@@ -201,7 +201,7 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
       href: path,
       bytes,
       mediaType: item?.mediaType || undefined,
-      properties: item?.properties.filter((p) => p !== 'cover-image' && p !== 'nav') ?? [],
+      properties: item?.properties.filter((p) => p !== 'cover-image') ?? [],
       fallbackHref: relationshipHref(item?.fallbackId),
       mediaOverlayHref: relationshipHref(item?.mediaOverlayId),
       refinements: copyOf(item?.refinements),

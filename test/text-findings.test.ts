@@ -15,6 +15,10 @@ describe('text import', () => {
     let page = 0
     const text = range(5).map((i) => `CHAPTER ${i}\n\n${range(6).map(() => `${body()} and then\n\n${++page}\n\nthe rest. ${PROSE}`).join('\n\n')}`).join('\n\n')
     expect(found(text)).toEqual(range(5).map((i) => `CHAPTER ${i}`))
+    // also between whole paragraphs
+    let n = 0
+    const between = range(5).map((i) => `CHAPTER ${i}\n\n${range(6).map(() => `${body()}\n\n${++n}`).join('\n\n')}\n\n${body()}`).join('\n\n')
+    expect(found(between)).toEqual(range(5).map((i) => `CHAPTER ${i}`))
     // sections start again in each chapter
     const sections = range(4).map((i) => `CHAPTER ${i}\n\n${range(3).map((k) => `${k}\n\n${body()}`).join('\n\n')}`).join('\n\n')
     expect(found(sections)).toHaveLength(16)
