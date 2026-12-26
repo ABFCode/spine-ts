@@ -35,6 +35,9 @@ opens, every page has the text that a browser shows, and no text is lost by rewr
 - An EPUB whose contents list is of no use, and that has no other sign of its chapters, is
   cut at the lines that a contents page without links lists, where they come again in the
   same order. Of 208 such books in the sweep 34 have their chapters now.
+- In a book without a useful contents list, chapters are also found where a converter ran
+  their titles into the text ("CHAPTER ONE It was a cold morning…"), as in some old Kindle
+  files. The numbers must count, in any language that Spine knows chapters in.
 - `tokenize` has the option `keepCase`.
 - `KindleOptions.decode`, for the text of older files in encodings that the platform does
   not know. Without a decoder for such a file there is a `lossy_decoding` warning.

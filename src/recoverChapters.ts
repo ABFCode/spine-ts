@@ -57,6 +57,37 @@ function gluedTitle(text: string): string {
   return title.length >= 5 && more.length === title.length && isName(more) ? `${number} ${title} ${more}` : `${number} ${title}`
 }
 
+/** "Chapter One It was a cold morning…": titles that a converter has run into the text
+ *  below. That they count sets them apart from sentences. */
+function gluedNumbers(lines: readonly Line[]): [Line, string][] {
+  const byWord = new Map<string, { line: Line; label: string; n: number }[]>()
+  for (const line of lines) {
+    const [, label, word, first, second = ''] = /^((\p{Lu}[\p{L}\p{M}]{2,14})\.?\s+([\p{L}\d]{1,12}(?:-\p{L}{3,5})?)(?:\s([Oo]ne|[Tt]wo|[Tt]hree|[Ff]our|[Ff]ive|[Ss]ix|[Ss]even|[Ee]ight|[Nn]ine|ONE|TWO|THREE|FOUR|FIVE|SIX|SEVEN|EIGHT|NINE)(?=\s))?)/u.exec(line.text.slice(0, 60)) ?? []
+    if (label === undefined) continue
+    // "Twenty One", but "Chapter 5 One morning"
+    const both = second !== '' && /^\p{L}+ty$/iu.test(first)
+    const n = numberOf(both ? `${first} ${second}` : first)
+    // not "Note 5" or "Fig. 5"
+    if (n === undefined || !(CHAPTER_WORD.test(`${word} ${n}`) || countedChapter(`${word} ${n}`))) continue
+    const key = word.toLowerCase()
+    const entry = { line, label: both || second === '' ? label : label.slice(0, -second.length).trimEnd(), n }
+    const known = byWord.get(key)
+    if (known) known.push(entry)
+    else byWord.set(key, [entry])
+  }
+  let best: { line: Line; label: string; n: number }[] = []
+  for (const entries of byWord.values()) {
+    // the next number, or one after a title that is lost
+    const counted: typeof entries = []
+    for (const entry of entries) {
+      const last = counted.at(-1)?.n ?? 0
+      if (entry.n > last && entry.n <= last + 2) counted.push(entry)
+    }
+    if (counted.length >= 4 && counted.length >= entries.length * 0.6 && counted.length > best.length) best = counted
+  }
+  return best.map(({ line, label }) => [line, label])
+}
+
 interface Line {
   spineIndex: number
   blockIndex: number
@@ -271,6 +302,7 @@ export function recoverCuts(src: ChapterSource, tocCuts: CutPoint[]): CutPoint[]
   }
 
   if (candidates.length === 0) consider(linked)
+  if (candidates.length === 0) consider(gluedNumbers(lines).map(([line, label]) => cutAt(line, label)))
   if (candidates.length === 0) consider(withoutListing(listedCuts(lines, short).map((line) => cutAt(line)), total))
 
   const best = Math.min(...candidates.map(share))
