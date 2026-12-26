@@ -17,7 +17,7 @@ const FULL_LINE = 50
 /** What people who post serials write above a chapter */
 const NOTE = /^\P{L}*(?:(?:a\s?\/\s?n|t\s?\/\s?n|tl|tbc|(?:author|translator|editor)['’]?s?['’]? (?:note|corner))(?!\p{L})|to be continued|(?:next|previous) chapter|(?:thanks|thank you|sorry) for (?:reading|the|your|being))/iu
 /** Name and who said it */
-const SOURCE = /^(?:_.*_|[^\p{Ll}]*\p{Lu}[^\p{Ll}]*)$/u
+const isSource = (row: string): boolean => isCapitals(row) || (row.length > 2 && row.startsWith('_') && row.endsWith('_'))
 
 const NUMBERED = /^(?:roman-numeral|numbered-only|chapter-word|chapter-other|part-word|cjk-chapter|cjk-volume)$/
 /** "I.", "7", "CHAPTER IV", "Erstes Kapitel", "第三章" */
@@ -81,7 +81,7 @@ function nameBelow(h: Heading, next: Heading | undefined, lines: readonly string
   if (name.endsWith(':') || NO_CHAPTER.test(name) || NOTE.test(name) || (!isCapitals(name) && BYLINE.test(name))) return undefined
   // Lines that end early are verses, or a saying and who said it.
   const rows = lines.slice(line, end).map((row) => row.trim())
-  if (rows.some((row) => /^[—–-]/.test(row)) || (rows.length > 1 && !isCapitals(name) && SOURCE.test(rows[rows.length - 1]))) return undefined
+  if (rows.some((row) => /^[—–-]/.test(row)) || (rows.length > 1 && !isCapitals(name) && isSource(rows[rows.length - 1]))) return undefined
   if (!isApart && !isTitleCase(name) && rows.slice(0, -1).some((row) => row.length < FULL_LINE)) return undefined
   // Between paragraphs, what ends like a sentence is one.
   const isDoubtful = !isApart && isSentence(name)
@@ -96,6 +96,15 @@ function nameBelow(h: Heading, next: Heading | undefined, lines: readonly string
 export const PAGE = /^(?:pages?|pag\.?|seite|p[aá]g(?:ina)?s?\.?|sid(?:a|an|e|or)?\.?|bladz(?:ijde)?\.?|blz\.?|sivu)$/i
 
 const keyOf = (text: string): string => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+
+/** "The Mill       12" or "The Mill....12" */
+function hasPageColumn(row: string): boolean {
+  const line = row.trim()
+  const from = line.length - (/\d{1,4}$/.exec(line)?.[0].length ?? line.length)
+  let gap = from
+  while (gap > 0 && /[\s.…]/.test(line[gap - 1])) gap--
+  return gap > 0 && /\s\s|[.…][.…]/.test(line.slice(gap, from))
+}
 
 /** Chapters of a printed contents page: the name below each number ends with a page.
  *  "The Year 1812" does so as well; but pages stand in a column of their own, or the
@@ -126,7 +135,7 @@ export function pagedEntries(headings: readonly Heading[], lines: readonly strin
     if (page === '' && !isNumber) return // it may stand between the entries
     if (page === '' || Number(page) < (run.at(-1)?.page ?? 0)) finish()
     if (page === '') return
-    const isColumn = title !== '' && lines.slice(isNumber ? h.end : h.line, found!.end).some((line) => /(?:\s{2,}|[.…]{2,}\s*)\d{1,4}\s*$/.test(line.trimStart()))
+    const isColumn = title !== '' && lines.slice(isNumber ? h.end : h.line, found!.end).some(hasPageColumn)
     run.push({ h, page: Number(page), isSure: isColumn || (title !== '' && isKnown(title)) })
   })
   finish()
