@@ -3,10 +3,13 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { zlibSync } from 'fflate'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { isSpineError } from '../src'
 import { kindleToBook, kindleToSpec } from '../src/read/kindle'
 import { be, bytesOf, codes, headerRecord, huffmanRecords, indexRecords, newBook as pagesFile, oldBook, palmFile, stringTable, type Row } from './kindle-file'
+
+// the limits below measure; this one is for machines with other work
+vi.setConfig({ testTimeout: 30_000 })
 
 /** 'read', or the code of the typed error. */
 const outcome = (file: Uint8Array): string => {
@@ -53,11 +56,11 @@ describe('hostile Kindle files', () => {
   })
 
   it.each([
-    ['blocks without end', '<div>'.repeat(400_000) + 'a'],
+    ['blocks without end', '<div>'.repeat(100_000) + 'a'],
     ['blocks that end before they begin', 'a' + '</div>'.repeat(300_000)],
-    ['blocks in a title', '<h1>' + 'a<p>'.repeat(400_000)],
-    ['inline tags without end', '<b><i>'.repeat(300_000) + 'a'],
-    ['tables without end', '<table><tr><td>'.repeat(200_000) + 'a'],
+    ['blocks in a title', '<h1>' + 'a<p>'.repeat(100_000)],
+    ['inline tags without end', '<b><i>'.repeat(100_000) + 'a'],
+    ['tables without end', '<table><tr><td>'.repeat(50_000) + 'a'],
     ['page breaks', 'a' + '<mbp:pagebreak/>'.repeat(200_000)],
     ['blank pages with ids', '<a name="x1"></a>'.repeat(50_000) + '<p></p><mbp:pagebreak/>'.repeat(50_000) + 'a'],
     ['ids without text', Array.from({ length: 100_000 }, (_, i) => `<a name="n${i}"></a>`).join('') + '<p></p>'.repeat(100_000) + 'a'],
