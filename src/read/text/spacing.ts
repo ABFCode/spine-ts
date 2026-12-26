@@ -85,7 +85,7 @@ export const canTitle = (text: string, lines: number): boolean =>
 
 const isCapitals = (text: string): boolean => /\p{Lu}/u.test(text) && !/\p{Ll}/u.test(text)
 /** "The House by the River", where every word of some length has a capital. */
-const isTitleCase = (text: string): boolean => isCapitals(text) || (/\p{Lu}/u.test(text) && !/(?<![\p{L}'’-])(?!(?:from|with|into|upon|over|than|that)(?!\p{L}))\p{Ll}\p{L}{3}/u.test(text) && /\p{L}{4}/u.test(text))
+export const isTitleCase = (text: string): boolean => isCapitals(text) || (/\p{Lu}/u.test(text) && !/(?<![\p{L}'’-])(?!(?:from|with|into|upon|over|than|that)(?!\p{L}))\p{Ll}\p{L}{3}/u.test(text) && /\p{L}{4}/u.test(text))
 
 /** "She never came back.", not "BUDAPEST." or "Kapitel IV." */
 export function isSentence(text: string): boolean {
@@ -140,13 +140,13 @@ function titlesBelow(blocks: readonly Block[], gap: number, headings: readonly H
 }
 
 const LAST_WORDS = /^\P{L}*(?:the end|end|finis|fin|fine|ende|einde|fim|slut|loppu|v[eé]ge|koniec|konec|fino|τ[εέ]λο[σς]|конец|кінець)\P{L}*$/iu
-const NO_CHAPTER =
+export const NO_CHAPTER =
   /^\P{L}*(?:transcriber\P{L}*s? notes?|(?:table of )?contents|index|errata|footnotes?|the end|(?:list of )?illustrations?|page|table des mati[eè]res|inhalt(?:sverzeichnis)?|[ií]ndice|sommaire|tabla de contenidos?|[ií]ndex|inneh[åa]ll|indhold|inhoud|sis[äa]llys(?:luettelo)?|tartalom|spis tre[śs]ci|obsah|περιεχ[όο]μενα|содержание|оглавление)\P{L}*$/iu
 /** What sites and writers of serials put between chapters */
-const FURNITURE =
+export const FURNITURE =
   /^\P{L}*(?:to be continued|tbc|(?:next|previous|prev|last) (?:chapter|page|part)|previous|next|end of (?:chapter|part|book|volume)|a\s?\/\s?n|t\s?\/\s?n|(?:author|translator|editor)['’]?s?['’]? (?:note|corner)|(?:sorry|thanks|thank you) for|read more|dear\s|yours[\s,]|(?:未完|つづく|続く|待续|待續|계속|下一章|上一章))/iu
 /** "By Jane A. Smith", not "By the River" */
-const BYLINE = /^\P{L}*(?:[Ww]ritten )?(?:[Bb]y|BY)\s\p{Lu}[\p{L}.]*(?:\s\p{Lu}[\p{L}.]*){1,3}$/u
+export const BYLINE = /^\P{L}*(?:[Ww]ritten )?(?:[Bb]y|BY)\s\p{Lu}[\p{L}.]*(?:\s\p{Lu}[\p{L}.]*){1,3}$/u
 const GUTENBERG_START = /^\*{3} ?START OF /
 const GUTENBERG_END = /^\*{3} ?END OF /
 
@@ -172,7 +172,18 @@ export function withSpacedTitles(headings: readonly Heading[], lines: readonly s
   const named = alone.filter(({ title }) => /\p{L}{2}/u.test(title)).length
   // many more in a book that the capitals cut well are its sections
   const isSame = alone.length <= headings.length * SECTIONS || holeOf(headings, lines) > HOLE
-  return isMore && isSame && named >= alone.length * SHARE ? alone : all
+  if (!isMore || !isSame || named < alone.length * SHARE) return all
+  // What stands below as wide a gap may be a part of the book, but for its title page.
+  const gapAbove = (line: number) => {
+    let gap = 0
+    while (gap < WIDEST && line - gap > 0 && lines[line - gap - 1].trim() === '') gap++
+    return gap
+  }
+  const least = Math.min(...alone.map(({ line }) => gapAbove(line)))
+  const parts = headings.filter(
+    (h) => h.line > alone[0].line && gapAbove(h.line) >= least && !NO_CHAPTER.test(h.title) && !BYLINE.test(h.title) && !alone.some(({ line, end }) => h.line >= line && h.line < end),
+  )
+  return [...alone, ...parts].sort((a, b) => a.line - b.line)
 }
 
 /** The share of the text in the longest piece. */

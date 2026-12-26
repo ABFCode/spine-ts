@@ -1,7 +1,7 @@
 // Numbered chapters and the names below their numbers; and titles that only the
 // empty lines show, in books where lines in capitals or numerals say something else.
 import { describe, expect, it } from 'vitest'
-import { findChapters, textToBook } from '../src/read/text'
+import { findChapters, textToBook, textToSpec } from '../src/read/text'
 
 const PROSE = `${'The road went on over the hill, and nobody spoke of what had happened there. '.repeat(12)}\n\n${'They walked until it was dark. '.repeat(20)}`
 const NAMES = ['The Mill', 'A Letter', 'Two Roads', 'The Bridge', 'Home Again', 'The Last Boat']
@@ -65,5 +65,69 @@ describe('titles between empty lines', () => {
 
   it('have no marks for bold and italics', () => {
     expect(titles(page(...NAMES.flatMap((name): [number, string][] => [[4, `=${name}=`], [2, PROSE]])))).toEqual(NAMES)
+  })
+})
+
+describe('what a review found', () => {
+  const six = (name: (i: number) => string, gap = 1) => chapters((i) => `CHAPTER ${ROMAN[i]}`, name, gap)
+
+  it('keeps chapters whose names end in a number', () => {
+    for (const name of [(i: number) => `Day ${i + 1}`, (i: number) => `The Campaign of ${1861 + i}`, (i: number) => ['The Mill', 'Room 12', 'Apollo 13', 'Catch 22', 'The Bridge', 'Home'][i]]) {
+      expect(titles(six(name))).toEqual(NAMES.map((_, i) => `CHAPTER ${ROMAN[i]}: ${name(i)}`))
+    }
+  })
+
+  it('leaves the first sentence in the text, also where two empty lines are usual', () => {
+    const first = ['Lin Fan opened his eyes.', 'The bell rang three times.', 'It was raining again.', 'Three days passed.', 'He was dead. That was certain.', 'Morning.']
+    const text = first.flatMap((line, i) => [`Chapter ${i + 1}`, line, PROSE.replace(/\n+/g, '\n\n\n')]).join('\n\n\n')
+    expect(titles(text)).toEqual(first.map((_, i) => `Chapter ${i + 1}`))
+  })
+
+  it('keeps the parts in capitals above the titles that the gaps show', () => {
+    const tales = [...NAMES, 'Winter', 'The Ford', 'An Ending']
+    const parts = ['FAIRY TALES', 'ANIMAL TALES', 'MERRY TALES']
+    const text = page([0, 'A Book of Tales'], ...parts.flatMap((part, p): [number, string][] => [[4, part], ...tales.slice(p * 3, p * 3 + 3).flatMap((tale): [number, string][] => [[2, tale], [1, `${PROSE}\n\n${PROSE}`]])]))
+    expect(titles(text)).toEqual(expect.arrayContaining([...tales, 'ANIMAL TALES', 'MERRY TALES']))
+    for (const { text: own } of textToBook(text).chapters()) expect(own).not.toMatch(/dark\.\n\n[A-Z ]+$/)
+  })
+
+  it('knows a number of several words, and one with a name behind it', () => {
+    const numbers = ['Eighteen', 'Nineteen', 'Twenty', 'Twenty-One', 'Twenty-Two', 'Twenty-Three']
+    expect(titles(chapters((i) => `Chapter ${numbers[i]}`, (i) => NAMES[i]))).toEqual(NAMES.map((name, i) => `Chapter ${numbers[i]}: ${name}`))
+    expect(titles(chapters((i) => `Chapter ${i + 1} Home`, (i) => NAMES[i]))[0]).toBe('Chapter 1 Home')
+  })
+
+  it('decides once for all files of a book', () => {
+    const part = (from: number, to: number) => page(...NAMES.slice(from, to).flatMap((name, k): [number, string][] => [[3, `CHAPTER ${ROMAN[from + k]}`], [1, name], [1, PROSE]]))
+    const files = [[0, 2], [2, 4], [4, 6]].map(([from, to], i) => ({ name: `${i}.txt`, text: part(from, to) }))
+    expect(findChapters(files).filter(({ include }) => include).map(({ title }) => title)).toEqual(NAMES.map((name, i) => `CHAPTER ${ROMAN[i]}: ${name}`))
+  })
+
+  it('takes marks off whole, or not at all', () => {
+    const marked = (mark: (name: string) => string) => titles(page(...NAMES.flatMap((name): [number, string][] => [[4, mark(name)], [2, PROSE]])))
+    for (const mark of [(n: string) => `**${n}**`, (n: string) => `__${n}__`, (n: string) => `=== ${n} ===`, (n: string) => `${n} =====`]) expect(marked(mark)).toEqual(NAMES)
+    expect(marked((n) => `_${n}_ and _After_`)[0]).toBe('_The Mill_ and _After_')
+  })
+
+  it.each([
+    ['a note', (i: number) => `A/N: thanks for ${i} reviews, enjoy`],
+    ['who wrote it', (i: number) => `By ${['Jane', 'Ann', 'Bo', 'Cy', 'Dee', 'Eve'][i]} A. Smith`],
+    ['a saying', (i: number) => `A wise man once said nothing at all ${'abcdef'[i]}\n--Old Proverb`],
+    ['verses', (i: number) => `The sun went down upon the hill ${'abcdef'[i]}\nAnd all the world was very still`],
+    ['a formula', (i: number) => `T = 0.${i}625 + 1.2 x 3.5 = 12.09`],
+    ['a picture', (i: number) => `[Illustration: The mill ${i}]`],
+  ])('takes no name from %s', (_, name) => {
+    expect(titles(six(name))).toEqual(ROMAN.map((n) => `CHAPTER ${n}`))
+  })
+
+  it('leaves titles alone that the author marked', () => {
+    expect(titles(NAMES.map((name, i) => `# *${i + 1}*\n\n${name}\n\n${PROSE}`).join('\n\n'))[0]).toBe('*1*')
+  })
+
+  it('gives the same book from the list as without it', () => {
+    const text = six((i) => NAMES[i])
+    const list = findChapters(text)
+    expect(list[0]).toMatchObject({ title: 'CHAPTER I: The Mill', lines: 3 })
+    expect(textToSpec(text, { chapters: list })).toEqual(textToSpec(text))
   })
 })

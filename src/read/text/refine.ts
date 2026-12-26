@@ -7,7 +7,7 @@ import type { Warn } from './input'
 import { countedChapter, countedLines, isFrontOrBack } from '../../otherLanguages'
 import { announcesChapter } from './rules'
 import { serialHeadings } from './serial'
-import { pagedEntries, unmarked, withNames } from './names'
+import { pagedEntries, withNames } from './names'
 import { withSpacedTitles } from './spacing'
 import { canonicalTitle, type Heading } from './split'
 
@@ -355,7 +355,7 @@ export function refineHeadings(
   if (parts.length === 1 && chosen[0].filter((h) => h.authored).length < CONVENTION) {
     chosen = [withSpacedTitles(chosen[0], texts[0], chosen[0].filter((h) => announcesChapter(h.title)).length >= CONVENTION)]
   }
-  chosen = withFrontAndBack(chosen, texts).map((headings, i) => withNames(headings, texts[i]).map((h) => (h.authored ? h : { ...h, title: unmarked(h.title) })))
+  chosen = withNames(withFrontAndBack(chosen, texts), texts)
   return chosen.map((headings, i) => {
     const taken = new Set(headings.flatMap((h) => Array.from({ length: h.end - h.line }, (_, k) => h.line + k)))
     const skipped = all[i].filter((h) => !taken.has(h.line)).map((h) => ({ ...h, skipped: true }))
@@ -383,13 +383,12 @@ function choose(
     const isStyle = goesOn.length > headings.filter((h) => /^(?:chapter|part)-word$/.test(h.rule)).length / 2
     const sentences = new Set(isStyle ? [] : goesOn)
     for (const h of closingLines(headings)) sentences.add(h)
-    for (const h of pagedEntries(headings, texts[i])) sentences.add(h)
     return headings.filter((h) => h.authored || (!inProse(h, texts[i]) && !sentences.has(h)))
   })
   // a list of chapters does not show how the text itself marks them
   const chapterHeadings = plausible.reduce((count, headings, i) => {
     const strong = headings.filter((h) => h.authored || /^(?:chapter-word|cjk-chapter|cjk-volume|act-scene)$/.test(h.rule))
-    const lists = [repeatedLists(strong, texts[i]), withoutText(strong, texts[i])]
+    const lists = [repeatedLists, withoutText, pagedEntries].map((check) => check(strong, texts[i]))
     return count + strong.filter((h) => h.authored || !lists.some((list) => list.has(h))).length
   }, 0)
 
@@ -414,7 +413,7 @@ function choose(
       return (!useNumerals || names(h)) && chapterHeadings < CONVENTION && !SIGNATURE.test(h.title) && !NEVER_A_CHAPTER.test(words(h.title).join(' '))
     })
     if (chapterHeadings >= CONVENTION && arePages(kept)) kept = kept.filter((h) => h.rule !== 'numbered-only')
-    for (const check of [repeatedLists, withoutText]) {
+    for (const check of [repeatedLists, withoutText, pagedEntries]) {
       const drop = check(kept, lines)
       kept = kept.filter((h) => !drop.has(h))
     }

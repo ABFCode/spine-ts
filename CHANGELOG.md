@@ -15,17 +15,18 @@ may differ from those of an earlier import.
 
 - Titles that only empty lines show count for more than lines in capitals, if there are
   more of them, and they name the stories of a collection whose parts are counted from I
-  in each. Marks for bold and italics around a title are left out.
+  in each. Marks for bold and italics around a title are left out, but not from Markdown
+  headings.
 
-In 300 random books kept aside for scoring, 82% of the main chapters are found, up from
-77%, and 48% of all entries of the contents list, up from 45%; 84% of the cuts are entries
+In 300 random books kept aside for scoring, 82% of the main chapters (the top level of the
+contents list, with 1,500 characters or more) are found, up from 77%, and 48% of all entries of the contents list, up from 45%; 84% of the cuts are entries
 of that list, from 85%, as many lists leave out chapters that are found now. Of 59 web
 novels all are cut as before.
 
 ### Fixed
 
-- The entries of a printed contents page with a line on each chapter are not taken for
-  the chapters.
+- The entries of a printed contents page that names each chapter, its page, and what
+  happens in it are not taken for the chapters.
 
 ## 0.21.0 - 2026-12-25
 
