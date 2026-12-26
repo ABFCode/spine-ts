@@ -1,9 +1,19 @@
 # Changelog
 
-## Unreleased
+## 0.22.0 - 2026-12-26
 
-Text import names the chapters it finds, and finds more. Titles and positions of a text
-may differ from those of an earlier import.
+Spine reads Kindle files. Text import names the chapters it finds, and finds more; chunks
+are cut at better places; and a rewritten book keeps more of what it had.
+
+The API only gains members, but results change. Parse stored books again, or keep what you
+stored with the `VERSION` it came from:
+
+- Texts and ids of chunks with a size.
+- Titles and positions of the chapters of an imported text.
+- Block positions in EPUB pages that have a picture inside a drawing, as many covers do.
+- The error for a Kindle file given to `parse()`: `unsupported_format`, not `invalid_zip`.
+
+Text import takes about a third longer than in 0.21.0, some 40 ms for a book.
 
 In 300 random books kept aside for scoring, 82% of the main chapters (the top level of
 the contents list, with 1,500 characters or more) are found, up from 77%, and 48% of all
@@ -65,13 +75,11 @@ opens, every page has the text that a browser shows, and no text is lost by rewr
   open, drops end tags without a start, and escapes what has to be, so formulas, drawings,
   classes, and picture sizes stay. A page is still rebuilt from its blocks if it would not
   read exactly the same. Of 298 broken pages in the test books, 296 are put right.
-
 - Text import: `chapters()` of an imported text gives the chapters that the import made or
   that you chose, and does not look for others in a long one (`chapters: 'none'` gave them
   all the same). The book holds the mark `<meta name="spine:chapters" content="settled"/>`.
 - Text import: the items of a list, and what is said after a dash, are paragraphs of their
   own where the text begins a line for them; so are paragraphs shown by an indent only.
-
 - Contents lists, landmarks, and page lists are written without entries that lead to other
   sites or to the generated contents page; EPUB allows neither. There is a `toc` warning.
 - A book of several package files says so in a `container` warning, with the path it read.

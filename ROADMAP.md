@@ -218,10 +218,19 @@ preview ergonomics continue after this release.
       random books kept aside.
 - [x] Chapters in some forty more languages, believed only in a book that counts them.
 
+## Milestone 17 — Kindle files (0.22.0) — DONE
+
+- [x] Mobipocket and KF8 files read as the same `Book` as an EPUB, compared with calibre's
+      reading of 230 real files.
+- [x] 4,100 EPUBs that no test had used read and rewritten: no crash, no lost text.
+- [x] More chapters found and named in text, scored on random books kept aside.
+- [x] Bug hunts on the newest code, by the [plan after 0.21.0](docs/PLAN-2027-H1.md), until
+      a review found only small faults.
+
 ## Next (unscheduled, demand-driven)
 
-- [ ] The five pieces of the [plan after 0.21.0](docs/PLAN-2027-H1.md): a sweep over
-      fresh EPUBs, Kindle files, bug hunts, missed titles, and weak tests.
+- [ ] Go through the small mutations that no test notices, the last piece of the
+      [plan after 0.21.0](docs/PLAN-2027-H1.md).
 - [ ] 1.0, once apps have used 0.20.0 for a while without needing a break.
 - [ ] Execute the [post-0.12 product quality, performance, and 1.0 evidence
       plan](docs/PLAN-post-0.12.md): performance tracking, release verification,
