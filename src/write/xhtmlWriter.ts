@@ -203,21 +203,12 @@ function blockAttrPairs(block: Block, ctx: Ctx): [string, string | undefined][] 
   ]
 }
 
-/** The lines of a `<pre>` in a cell are one text, with its spaces. */
+/** Lines whose spaces count are kept by a `<pre>`. */
 function serializeCellText(inlines: Inline[], ctx: Ctx): string {
-  let out = ''
-  inlines.forEach((inline, i) => {
-    const isPre = isPreText(inline.text)
-    // the parser starts a new line before and after it by itself
-    const [above, below] = [inlines[i - 1]?.text, inlines[i + 1]?.text]
-    const isImplied = inline.text === '\n' && (isPreText(above) || isPreText(below))
-    if (isPre) out += `<pre>${serializeInline(inline, true, ctx)}</pre>`
-    else if (!isImplied) out += serializeInline(inline, false, ctx)
-  })
-  return out
+  const text = inlines.map(({ kind, text }) => (kind === 'image' ? '' : text)).join('')
+  const isPre = text.includes('\n') && / {2}|\t|\n /.test(text) && inlines.every(({ kind }) => kind !== 'image')
+  return isPre ? `<pre>${serializeInlines(inlines, true, ctx)}</pre>` : serializeInlines(inlines, false, ctx)
 }
-/** Lines whose spaces count, which only a `<pre>` keeps. */
-const isPreText = (text: string | undefined): boolean => text !== undefined && text.includes('\n') && / {2}|\t|\n /.test(text)
 
 function serializeCell(cell: TableCell, ctx: Ctx, leadingAnchors = ''): string {
   const tag = cell.header ? 'th' : 'td'

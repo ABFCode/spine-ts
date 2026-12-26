@@ -45,7 +45,7 @@ describe('pages rebuilt from blocks', () => {
     expect(blocksToText(rebuilt(body('<ol start="5"><li>five</li></ol>')))).toBe('5. five')
   })
 
-  it.each(['<pre>1. e4 e5\n2. Nf3   Nc6</pre>', 'a<pre>x\ny</pre>b', '<pre>x\ny</pre><pre>z\n w</pre>', 'one<br/>two', '<b>a</b><pre>x\n\ny</pre>', '<pre><b>bo\nld</b> <a href="#a">li\nnk</a></pre>'])('keep the lines of a table cell: %s', (cell) => {
+  it.each(['<pre>1. e4 e5\n2. Nf3   Nc6</pre>', 'a<pre>x\ny</pre>b', '<pre>x\ny</pre><pre>z\n w</pre>', 'one<br/>two', '<pre>  so<a href="#a">[1]</a> it\n   goes</pre>', 'a<pre>x\n   y</pre>b', '<b>a</b><pre>x\n\ny</pre>', '<pre><b>bo\nld</b> <a href="#a">li\nnk</a></pre>'])('keep the lines of a table cell: %s', (cell) => {
     const bytes = body(`<table><tr><td>${cell}</td><td>next</td></tr></table>`)
     expect(blocksToText(rebuilt(bytes))).toBe(textOf(bytes))
   })
