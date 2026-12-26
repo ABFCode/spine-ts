@@ -4,6 +4,8 @@ interface KindleOptions {
 
     maxInflatedBytes?: number;
 
+    decode?: (bytes: Uint8Array, encoding: string) => string;
+
     onWarning?: (warning: Warning) => void;
 }
 
