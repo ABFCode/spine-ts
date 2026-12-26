@@ -84,6 +84,15 @@ function wordsOf(name: string, inside: string, closed: ReadonlySet<string>): str
   return /^\p{Lu}/u.test(name) && !isClosed && !rest.includes('/') ? inside : undefined
 }
 
+/** "one of the <top>, the queen" as an XML tool leaves it: `<top>, the queen</top></p>`.
+ *  An element that is real begins with its text, and ends where that does. */
+function isLostWord(name: string, source: string, after: number, closed: ReadonlySet<string>): boolean {
+  if (!/^\p{Ll}[\p{L}'’-]*$/u.test(name) || !closed.has(name) || /^[\p{L}\p{N}<]/u.test(source.slice(after, after + 2))) return false
+  const rest = source.slice(after, after + 10_000) // no paragraph is longer
+  const end = rest.indexOf(`</${name}>`)
+  return end !== -1 && /^\s*<\//.test(rest.slice(end + name.length + 3, end + name.length + 60))
+}
+
 /** "<S Rank>", "<Time Stop>": begins like an element of HTML, goes on in words. */
 function isPhrase(name: string, inside: string, closed: ReadonlySet<string>): boolean {
   if (!/^\p{Lu}/u.test(name) || (name.length > 1 && closed.has(name))) return false // `</Div>`, spelled the same
@@ -124,7 +133,7 @@ export function escapeWords(source: string): string {
       }
     } else if (inGraphic === 0) {
       const inside = insideOf(source, at)
-      const words = inside && wordsOf(name, inside, closed)
+      const words = inside && (wordsOf(name, inside, closed) ?? (inside === name && isLostWord(name, source, at + name.length + 2, closed) ? name : undefined))
       if (words) {
         out += `${source.slice(copied, at)}&lt;${words}&gt;`
         copied = next = at + inside.length + 2

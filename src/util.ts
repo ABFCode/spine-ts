@@ -95,7 +95,8 @@ export function resolvePath(base: string, href: string): string {
   if (href === '') return ''
   if (isExternalHref(href)) return href
   const hashIdx = href.indexOf('#')
-  const ref = decodeHrefPath(hashIdx === -1 ? href : href.slice(0, hashIdx))
+  // a backslash is a slash in a URL, and in the paths that Windows tools write
+  const ref = decodeHrefPath((hashIdx === -1 ? href : href.slice(0, hashIdx)).replace(/\\/g, '/'))
   const frag = hashIdx === -1 ? '' : href.slice(hashIdx)
   // As in a URL, `/` is the root of the book and `..` cannot climb above it.
   return posixClean(ref.startsWith('/') ? ref : `/${base}/${ref}`).slice(1) + frag

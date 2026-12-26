@@ -22,6 +22,8 @@ export interface TokenizeOptions {
   xml?: boolean
   /** Read CDATA sections as text, as XHTML does. Always on in XML mode. */
   cdata?: boolean
+  /** Give the names of tags as written, as always in XML mode. */
+  keepCase?: boolean
 }
 
 // Content of these elements is raw text: no tags, no character references.
@@ -52,6 +54,7 @@ function isLetter(c: number): boolean {
 
 export function tokenize(source: string, sink: TokenSink, opts?: TokenizeOptions): void {
   const xml = opts?.xml === true
+  const keepCase = xml || opts?.keepCase === true
   // Input preprocessing: normalize CRLF / lone CR to LF.
   if (source.includes('\r')) source = source.replace(/\r\n?/g, '\n')
   const n = source.length
@@ -95,7 +98,7 @@ export function tokenize(source: string, sink: TokenSink, opts?: TokenizeOptions
       j++
     }
     const raw = fixNul(source.slice(from, j))
-    return [xml ? raw : raw.toLowerCase(), j]
+    return [keepCase ? raw : raw.toLowerCase(), j]
   }
 
   function readEndTag(from: number): number {
@@ -158,7 +161,7 @@ export function tokenize(source: string, sink: TokenSink, opts?: TokenizeOptions
         nameEnd++
       }
       let attrName = fixNul(source.slice(j, nameEnd))
-      if (!xml) attrName = attrName.toLowerCase()
+      if (!keepCase) attrName = attrName.toLowerCase()
       j = nameEnd
       while (j < n && isWs(source.charCodeAt(j))) j++
 
@@ -197,15 +200,16 @@ export function tokenize(source: string, sink: TokenSink, opts?: TokenizeOptions
 
     sink.startTag(name, attrs, selfClosing)
 
-    if (!xml && !selfClosing && (RAWTEXT.has(name) || RCDATA.has(name))) {
-      return readRawContent(j, name, RCDATA.has(name))
+    const kind = name.toLowerCase()
+    if (!xml && !selfClosing && (RAWTEXT.has(kind) || RCDATA.has(kind))) {
+      return readRawContent(j, name, RCDATA.has(kind))
     }
     return j
   }
 
   function readRawContent(from: number, name: string, decode: boolean): number {
     // scan for </name followed by whitespace, '/', or '>'
-    const endTag = RAW_END.get(name)!
+    const endTag = RAW_END.get(name.toLowerCase())!
     endTag.lastIndex = from
     for (let m = endTag.exec(source); m; m = endTag.exec(source)) {
       const at = m.index

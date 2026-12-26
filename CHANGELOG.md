@@ -1,5 +1,33 @@
 # Changelog
 
+## Unreleased
+
+Found by reading and rewriting 4,100 more EPUBs, none of them used in a test before: each
+opens, every page has the text that a browser shows, and no text is lost by rewriting.
+
+### Added
+
+- Pictures inside a drawing (`<svg><image xlink:href="…"/></svg>`), as most cover pages and
+  many illustrations are made, are pictures like an `<img>`: in the blocks, in the text
+  as their description or `[image]`, and as the cover of a book that names none. The
+  `<title>` and `<desc>` of the drawing are the description. Pages that had no blocks
+  have one now, so positions stored for such books may shift.
+- `tokenize` has the option `keepCase`.
+
+### Changed
+
+- `bookToSpec` puts a broken page right instead of rebuilding it: it closes what was left
+  open, drops end tags without a start, and escapes what has to be, so formulas, drawings,
+  classes, and picture sizes stay. A page is still rebuilt from its blocks if it would not
+  read exactly the same. Of 298 broken pages in the test books, 296 are put right.
+
+### Fixed
+
+- Single words in angle brackets that a tool turned into elements ("one of the `<top>`, the
+  queen") are part of the text, as phrases already were.
+- Links and package paths written with backslashes lead to their files. Such books could
+  be read only in part, and not rewritten.
+
 ## 0.21.0 - 2026-12-25
 
 Text import finds many more chapters. Nothing in the API changes, but the same text can

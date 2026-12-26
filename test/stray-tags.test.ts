@@ -16,11 +16,16 @@ describe('words in angle brackets', () => {
     ['<p>x <dungeon capture:="" a="" saint=""></dungeon> y</p>', 'x <dungeon capture: a saint> y'],
     ['<p>x <Dungeon Capture=""/> y</p>', 'x <Dungeon Capture> y'],
     ['<p>2 <b>bold <Top Player></b> z</p>', '2 bold <Top Player> z'],
+    // what an XML tool makes of one word: an element up to the end of the paragraph
+    ['<p>one of the <top>, the queen</top></p>', 'one of the <top>, the queen'],
+    ['<p><em>remove the <poison> inside</poison></em></p>', 'remove the <poison> inside'],
+    ['<p>known in the <river>.</river></p>', 'known in the <river>.'],
   ])('keeps %s', (html, text) => expect(read(html)).toBe(text))
 
   it('keeps elements it does not know as elements', () => {
     for (const html of [
       '<p>a<pagebreak/>b</p>', '<p>a<pagebreak number="5"/>b</p>', '<p><lettrine>T</lettrine>he</p>', '<p><Drop>T</Drop>he</p>',
+      '<p><smallcaps>All of it</smallcaps></p>', '<p>a <note> b</note> c</p>', '<p>a <foo><i>b</i></foo></p>',
       '<p>a<mbp:pagebreak/>b</p>', '<p><st1:place w:st="on">Rome</st1:place></p>', '<p><o:p></o:p>x</p>', '<p><my-widget hidden="">x</my-widget></p>',
       '<p>x<svg><g><path d="M0"/></g></svg></p>', '<p><math><mi>x</mi><mfenced open="" close=""><mn>1</mn></mfenced></math></p>', '<p><video controls="">x</video></p>', '<p><img alt="" src=""/>x</p>',
     ]) expect([html, escapeWords(html)]).toEqual([html, html])

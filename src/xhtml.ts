@@ -470,6 +470,50 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
     addInline(inline)
   }
 
+  const addImage = (src: string, alt: string): Inline => {
+    ensureBlock()
+    const img: Inline = { kind: 'image', src: resolveRef(src), alt: collapseWhitespace(alt) }
+    const link = topLink()
+    if (link && link.href !== '') img.href = link.href
+    addInline(img)
+    return img
+  }
+
+  // A drawing often only frames a picture. Its title and description are the
+  // picture's; in a drawing without one they are text like the rest.
+  let drawing: { depth: number; label: string; words: string[]; inWords: boolean; picture?: Inline } | undefined
+  const describe = (): string => collapseWhitespace(drawing!.label || drawing!.words.map((words) => words.trim()).filter(Boolean).join('. '))
+  const releaseWords = () => {
+    if (!drawing || drawing.picture || drawing.words.length === 0) return
+    for (const words of drawing.words.splice(0)) {
+      if (words.trim() === '') continue
+      ensureBlock()
+      addInlineText(words, preDepth > 0)
+    }
+  }
+  const startInDrawing = (tag: string, attrs: Record<string, string>) => {
+    if (tag === 'svg') {
+      if (drawing) drawing.depth++
+      else drawing = { depth: 1, label: attrs['aria-label'] ?? '', words: [], inWords: false }
+    } else if (drawing && (tag === 'title' || tag === 'desc')) {
+      drawing.inWords = true
+      drawing.words.push('')
+    } else if (drawing && tag === 'image') {
+      const src = attrs['href'] ?? attrs['xlink:href'] ?? ''
+      if (src.trim() === '' || src.startsWith('#')) return
+      const img = addImage(src, attrs['aria-label'] ?? '')
+      drawing.picture ??= img
+    }
+  }
+  const endInDrawing = (tag: string) => {
+    if (!drawing) return
+    if (tag === 'title' || tag === 'desc') drawing.inWords = false
+    if (tag !== 'svg' || --drawing.depth > 0) return
+    if (drawing.picture) drawing.picture.alt ||= describe()
+    else releaseWords()
+    drawing = undefined
+  }
+
   const onStart = (tag: string, attrs: Record<string, string>) => {
     if (tag === 'html') typeNames = epubTypeNames(attrs)
     if (tag === 'head' && !inBody) inHead = true
@@ -484,6 +528,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
       return
     }
     if (skipDepth > 0 || inHead) return
+    startInDrawing(tag, attrs)
     updateRuby(tag, true)
     // Before the ids: an id on this element names what follows, not the block
     // that was still open.
@@ -544,16 +589,9 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
         ensureBlock()
         addInline({ kind: 'text', text: '\n' })
         break
-      case 'img': {
-        ensureBlock()
-        const img: Inline = { kind: 'image', src: resolveRef(attrs['src'] ?? ''), alt: collapseWhitespace(attrs['alt'] ?? '') }
-        const imgLink = topLink()
-        if (imgLink && imgLink.href !== '') {
-          img.href = imgLink.href
-        }
-        addInline(img)
+      case 'img':
+        addImage(attrs['src'] ?? '', attrs['alt'] ?? '')
         break
-      }
       case 'a':
         linkStack.push({
           href: attrs['href'] ? resolveRef(attrs['href']) : '',
@@ -680,6 +718,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
         break
       }
     }
+    endInDrawing(tag)
     updateRuby(tag, false)
     const topEt = epubTypeStack[epubTypeStack.length - 1]
     if (topEt && topEt.tag === tag) {
@@ -781,6 +820,11 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
 
   const onText = (raw: string) => {
     if (skipDepth > 0 || inHead || rubyAnnotation) return
+    if (drawing?.inWords) {
+      drawing.words[drawing.words.length - 1] += raw
+      return
+    }
+    if (drawing && raw.trim() !== '') releaseWords()
     if (preDepth === 0 && collapseWhitespace(raw) === '') {
       // Whitespace-only: meaningful only as a separator between inline runs
       // in an already-open inline context (`<em>a</em> <em>b</em>`). It never

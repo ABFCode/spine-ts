@@ -11,6 +11,7 @@ import { parseXhtmlBlocks } from '../xhtml'
 import { isLegacyEncoded } from '../container'
 import { asUtf8, declaredAsUtf8, extractDocumentMetadata, withHtml5Doctype } from './documentMetadata'
 import { isWellFormed } from './wellFormed'
+import { repairDocument } from './repair'
 import { isArchivePath, XHTML_TYPE } from './model'
 import { blockInlines } from '../chunk'
 import type { ManifestItem, MetaValue, Refinement, TocItem, Warning } from '../types'
@@ -78,8 +79,9 @@ export interface BookToSpecOptions {
    * wrapper, picture size, or inline style, so a rebuilt page may look different.
    *
    * - 'repair' (default): keep each sound page as it is, so the book looks the
-   *   same, and rebuild only broken ones from blocks. An XHTML 1 doctype in an
-   *   EPUB3 book and an old encoding are updated.
+   *   same. In a broken one put right what is wrong, such as tags left open, and
+   *   keep the rest; only if it would then not read the same, rebuild it from
+   *   blocks. An XHTML 1 doctype in an EPUB3 book and an old encoding are updated.
    * - 'rebuild': make every page from blocks, to edit `chapter.content` or to
    *   change the EPUB version.
    * - 'keep': every page as it is, broken ones too.
@@ -255,7 +257,11 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
       }
     }
 
-    const document = book.openTextResource(item.href)
+    const original = book.openTextResource(item.href)
+    // In EPUB2 an XHTML 1 doctype also defines `&nbsp;` and the like.
+    const isSource = original !== undefined && isWellFormed(original, epub2 && extractDocumentMetadata(original).legacyXhtml)
+    const repaired = documents === 'repair' && original !== undefined && !isSource ? repairDocument(original, item.href, epub2) : undefined
+    const document = repaired ?? original
     const documentMetadata = extractDocumentMetadata(document ?? '', item.href)
     const unmodeledProperties = new Set(['mathml', 'scripted', 'svg', 'switch'])
     // the generated nav document is the only one that may claim `nav`
@@ -269,25 +275,24 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
     const declared = Object.entries({ svg: 'svg', math: 'mathml' })
       .filter(([tag]) => documentMetadata.unmodeledFeatures.includes(tag))
       .map(([, property]) => property)
-    // An XHTML 1 doctype is at home in EPUB2, where it also defines `&nbsp;`
-    // and the like, but invalid in EPUB3.
+    // An XHTML 1 doctype is at home in EPUB2, but invalid in EPUB3.
     const legacy = documentMetadata.legacyXhtml
-    const sound = document !== undefined && isWellFormed(document, legacy && epub2)
+    const sound = isSource || repaired !== undefined
     // Without its resources a document is better rebuilt than left with links
     // to them, if blocks can hold it.
     const preserveDocument =
       documents === 'keep' || (documents === 'repair' && sound && (includeResources || uniqueUnmodeled.length > 0))
     // An encoding that could not be decoded is still right in the original bytes.
     const updated =
-      preserveDocument && sound && legacy && !epub2 && !document.includes('\ufffd') && documents === 'repair'
+      preserveDocument && isSource && legacy && !epub2 && !original.includes('\ufffd') && documents === 'repair'
     if (!preserveDocument && uniqueUnmodeled.length > 0) {
       report('content', `rebuilding the page drops what blocks cannot hold: ${uniqueUnmodeled.join(', ')}`, item.href)
     }
     const raw = preserveDocument ? book.openResource(item.href) : undefined
     // EPUB allows only Unicode; nothing else about the page changes.
     const recoded =
-      raw !== undefined && sound && documents === 'repair' &&
-      !document.includes('\ufffd') && isLegacyEncoded(raw)
+      raw !== undefined && isSource && documents === 'repair' &&
+      !original.includes('\ufffd') && isLegacyEncoded(raw)
     const blocks =
       raw
         ? []
@@ -316,7 +321,7 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
       ...common,
       // states that an extension such as .xml is deliberate
       mediaType: /\.x?html?$/i.test(item.href) ? undefined : XHTML_TYPE,
-      content: updated ? { xhtml: withHtml5Doctype(document) } : recoded ? { xhtml: declaredAsUtf8(document) } : raw ? { bytes: raw } : blocks,
+      content: raw && repaired !== undefined ? { xhtml: repaired } : updated ? { xhtml: withHtml5Doctype(original) } : recoded ? { xhtml: declaredAsUtf8(original) } : raw ? { bytes: raw } : blocks,
       language: documentMetadata.language,
       dir: documentMetadata.dir,
       epubPrefix: documentMetadata.epubPrefix,

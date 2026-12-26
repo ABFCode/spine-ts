@@ -487,7 +487,7 @@ describe('readable but sloppy books', () => {
     const files = { 'OEBPS/c1.xhtml': cover }
     expect(rewrite(source({ version: '2.0', files })).files['OEBPS/c1.xhtml']).toBe(cover)
     const broken = { 'OEBPS/c1.xhtml': cover.replace('</div>', '') }
-    expect(rewrite(source({ version: '2.0', files: broken })).files['OEBPS/c1.xhtml']).not.toContain('<svg')
+    expect(rewrite(source({ version: '2.0', files: broken })).files['OEBPS/c1.xhtml']).toContain('<div><svg xmlns="http://www.w3.org/2000/svg"><image/></svg></div>')
   })
 
   it('stays strict about specs written by hand', () => {

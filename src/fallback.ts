@@ -98,7 +98,7 @@ export function fallbackSpineFromManifest(manifest: Map<string, ManifestItem>): 
   return items.map((item) => ({ idRef: item.id, href: item.href, linear: true, properties: [] }))
 }
 
-/** Streaming scan for the first <title>, first heading, and first <img src>. */
+/** Streaming scan for the first <title>, first heading, and first picture. */
 export function scanXhtmlForFallbacks(source: string): { title: string; heading: string; img: string } {
   let title = ''
   let heading = ''
@@ -115,8 +115,9 @@ export function scanXhtmlForFallbacks(source: string): { title: string; heading:
         titleBuf = ''
       } else if (isHeading(tag) && heading === '') {
         headingDepth++
-      } else if (tag === 'img' && img === '') {
-        img = (attrs['src'] ?? '').trim()
+      } else if ((tag === 'img' || tag === 'image') && img === '') {
+        // covers are often framed in a drawing
+        img = (attrs[tag === 'img' ? 'src' : 'xlink:href'] ?? attrs['href'] ?? '').trim()
       }
     },
     onEnd(tag) {

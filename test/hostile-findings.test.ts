@@ -91,7 +91,9 @@ describe('small files that ask for much', () => {
     const links = range(40_000).map((i) => `<link rel="stylesheet" href="https://x.test/${i}.css"/>`).join('')
     within(5000, () => writeEpub(bookToSpec(book({ files: { 'OEBPS/a.xhtml': page('<p>x<br></p>', links) } }), { documents: 'rebuild' })))
     const style = book({ files: { 'OEBPS/a.xhtml': page('<p>x<br></p>', '<style><script>alert(1)</script></style>') } })
-    expect(parse(writeEpub(bookToSpec(style))).openTextResource('OEBPS/a.xhtml')).toContain('<style>&lt;script>alert(1)&lt;/script></style>')
+    for (const documents of ['repair', 'rebuild'] as const) {
+      expect(parse(writeEpub(bookToSpec(style, { documents }))).openTextResource('OEBPS/a.xhtml')).toMatch(/<style>&lt;script(?:>|&gt;)alert\(1\)&lt;\/script(?:>|&gt;)<\/style>/)
+    }
   }, 20_000)
 
   it('finds serial chapters among many shapes in linear time', () => {
