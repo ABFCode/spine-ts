@@ -1,7 +1,6 @@
 // Pages from the HTML of the older format, which is one long text with tags of
 // its own, tags that nest wrongly, and page breaks anywhere. What comes out is
 // well-formed, keeps the structure, and has the old attributes as CSS.
-import { decodeEntities } from '../../entities'
 import { SpineError } from '../../errors'
 import { walkHtml } from '../../tokenizer'
 import { isExternalHref } from '../../util'
@@ -13,10 +12,14 @@ export interface Page {
   length: number
   /** The places in the text that links lead to on this page. */
   targets: number[]
+  /** The other ids on it. */
+  names: string[]
   /** The first heading. */
   heading: string
 }
 
+/** Blocks of HTML that this format does not have; some tools write them anyway. */
+const OTHER_BLOCKS = new Set('article aside details dialog dir fieldset figcaption figure footer form header hgroup legend main menu nav optgroup option section summary'.split(' '))
 const BLOCKS = new Set('address blockquote center dd div dl dt h1 h2 h3 h4 h5 h6 li ol p pre table caption tbody td tfoot th thead tr ul'.split(' '))
 /** Inline elements, and what they are now. */
 const INLINES: Record<string, string> = {
@@ -45,13 +48,19 @@ const maxLength = (source: string): number => source.length * 20 + 1_000_000
 const MAX_HEADING = 1000
 const FONT_SIZES = ['x-small', 'small', 'medium', 'large', 'x-large', 'xx-large', 'xx-large']
 
+/** Declarations to which others can be added. */
+export const withoutEnd = (style: string): string => {
+  const css = style.trim()
+  return css.endsWith(';') ? css.slice(0, -1) : css
+}
+
 function cssLength(value: string | undefined): string | undefined {
-  const [, number, unit = 'px'] = /^\s*(-?(?:\d+\.?\d*|\.\d+))\s*(em|ex|pt|px|cm|mm|in)?\s*$/i.exec(value ?? '') ?? []
+  const [, number, unit = 'px'] = /^(-?(?:\d+(?:\.\d*)?|\.\d+))\s?(em|ex|pt|px|cm|mm|in)?$/i.exec((value ?? '').slice(0, 100).trim()) ?? []
   return number === undefined || Number(number) === 0 ? undefined : `${Number(number)}${unit.toLowerCase()}`
 }
 
 function styleOf(tag: string, attrs: Record<string, string>): string {
-  const css = attrs.style ? [attrs.style.replace(/;?\s*$/, '')] : []
+  const css = attrs.style ? [withoutEnd(attrs.style)] : []
   const align = tag === 'center' ? 'center' : (attrs.align ?? '').toLowerCase()
   if (/^(?:left|right|center|justify)$/.test(align) && tag !== 'table' && !(tag in INLINES)) css.push(`text-align: ${align}`)
   if (tag === 'p' || tag === 'div' || tag === 'blockquote' || isHeading(tag)) {
@@ -70,7 +79,7 @@ function styleOf(tag: string, attrs: Record<string, string>): string {
 }
 
 /** Leads out of the book, and not to a file of whoever made it. */
-export const isWebHref = (href: string): boolean => isExternalHref(href) && !/^(?:file|kindle|mbp|res|about):/i.test(href)
+export const isWebHref = (href: string): boolean => isExternalHref(href) && !/^(?:file|kindle|mbp|res|about|javascript|vbscript):/i.test(href)
 
 const nameOf = (attrs: Record<string, string>): string | undefined => [attrs.id, attrs.name].find((id) => id && /^[^\s"<>&]+$/.test(id))
 
@@ -271,7 +280,7 @@ class PageWriter {
   }
 
   text(text: string): void {
-    const isBlank = text.trim() === ''
+    const isBlank = !/[^ \t\n\f\r]/.test(text) // a non-breaking space keeps a line open
     if (isBlank && !this.hasInline) return // between blocks
     this.beginInline()
     this.add(escapeText(text))
@@ -324,7 +333,7 @@ class PageWriter {
       const next = this.ids.filter((id) => PLACE.test(id))
       this.ids = this.ids.filter((id) => !PLACE.test(id))
       this.placeIds()
-      this.pages.push({ html: this.html, length: this.length, targets: placesIn(this.given), heading: this.heading })
+      this.pages.push({ html: this.html, length: this.length, targets: placesIn(this.given), names: this.given.filter((id) => !PLACE.test(id)), heading: this.heading })
       this.ids = next
       this.given = []
       this.taken = new Set()
@@ -356,6 +365,7 @@ export function splitPages(source: string, imageOf: (index: number) => string | 
   let skipping = 0
   walkHtml(source, {
     onStart(tag, attrs) {
+      if (OTHER_BLOCKS.has(tag)) tag = 'div'
       if (SKIPPED.has(tag)) skipping++
       else if (tag === 'body') skipping = 0 // whatever was left open above it
       if (skipping > 0) return
@@ -367,18 +377,19 @@ export function splitPages(source: string, imageOf: (index: number) => string | 
         const index = Number(attrs.recindex ?? attrs.hirecindex ?? attrs.lowrecindex ?? NaN)
         const src = Number.isNaN(index) ? undefined : imageOf(index)
         if (src !== undefined) writer.picture(src, attrs)
-        else if (attrs.alt) writer.text(attrs.alt)
+        else if (attrs.alt) writer.text(` ${attrs.alt} `)
       } else if (BLOCKS.has(tag)) writer.startBlock(tag, attrs)
       else if (Object.hasOwn(INLINES, tag)) writer.startInline(tag, attrs)
     },
     onEnd(tag) {
+      if (OTHER_BLOCKS.has(tag)) tag = 'div'
       if (SKIPPED.has(tag)) skipping = Math.max(0, skipping - 1)
       else if (skipping > 0) return
       else if (BLOCKS.has(tag)) writer.endBlock(tag)
       else if (Object.hasOwn(INLINES, tag)) writer.endInline(tag)
     },
     onText(raw) {
-      if (skipping === 0) writer.text(decodeEntities(raw))
+      if (skipping === 0) writer.text(raw)
     },
   })
   return writer.finish()

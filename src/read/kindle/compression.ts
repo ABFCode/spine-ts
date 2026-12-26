@@ -159,6 +159,9 @@ function textOf(record: Uint8Array, trailing: number): Uint8Array {
   return record.subarray(0, end)
 }
 
+/** A text record holds 4096 bytes before compression, and a character more. */
+const MAX_RECORD = 16384
+
 /** All text of a book, in one piece. */
 export function readText(db: PalmDatabase, header: KindleHeader, limit: number): Uint8Array {
   const out = new ByteSink(limit)
@@ -170,6 +173,10 @@ export function readText(db: PalmDatabase, header: KindleHeader, limit: number):
     const reader = new HuffmanReader(records)
     unpack = (record) => reader.unpack(record, out)
   } else if (compression !== 1) throw new SpineError('unsupported_format', `the text of this Kindle file is compressed in an unknown way (${compression})`)
-  for (let i = 1; i <= header.textRecords && base + i < db.count; i++) unpack(textOf(db.record(base + i), header.trailing))
+  for (let i = 1; i <= header.textRecords && base + i < db.count; i++) {
+    const before = out.length
+    unpack(textOf(db.record(base + i), header.trailing))
+    if (compression === 17480 && out.length - before > MAX_RECORD) throw new SpineError('malformed_container', 'the text of this Kindle file is larger than its records can hold')
+  }
   return out.bytes()
 }

@@ -13,9 +13,15 @@ const LANGUAGES: Record<number, string> = Object.fromEntries(
     .map((entry) => entry.split(' ')),
 )
 
+/** No book has longer descriptions, or more authors or subjects. */
+const MAX_VALUE = 100_000
+const MAX_VALUES = 1000
+/** The title is on every page. */
+const MAX_TITLE = 1000
+
 export function readMetadata(header: KindleHeader): { metadata: WriteMetadata; isFixedLayout: boolean; size?: { width: number; height: number } } {
   const texts = (type: number): string[] =>
-    (header.exth.get(type) ?? []).map((value) => decodeEntities(decode(value, header.codepage)).trim()).filter((value) => value !== '')
+    (header.exth.get(type) ?? []).slice(0, MAX_VALUES).map((value) => decodeEntities(decode(value.subarray(0, MAX_VALUE), header.codepage)).trim()).filter((value) => value !== '')
   const text = (type: number): string | undefined => texts(type)[0]
 
   const identifiers: WriteIdentifier[] = []
@@ -29,7 +35,7 @@ export function readMetadata(header: KindleHeader): { metadata: WriteMetadata; i
   const size = /^(\d{2,5})\s*x\s*(\d{2,5})$/i.exec(text(126) ?? text(307) ?? '')
   const direction = `${text(527) ?? ''} ${text(525) ?? ''}`
   const metadata: WriteMetadata = {
-    title: text(503) ?? (decodeEntities(decode(header.title, header.codepage)).trim() || 'Untitled'),
+    title: (text(503) ?? (decodeEntities(decode(header.title, header.codepage)).trim() || 'Untitled')).slice(0, MAX_TITLE),
     authors: texts(100).map(personOf),
     language: text(524) ?? LANGUAGES[header.locale & 0x3ff] ?? 'und',
   }
@@ -39,7 +45,7 @@ export function readMetadata(header: KindleHeader): { metadata: WriteMetadata; i
   }
   set('publisher', text(101))
   set('description', text(103))
-  set('subjects', [...new Set(texts(105).flatMap((subject) => subject.split(/\s*;\s*/)).filter(Boolean))])
+  set('subjects', [...new Set(texts(105).flatMap((subject) => subject.split(';')).map((subject) => subject.trim()).filter(Boolean))])
   // calibre writes "2010-02-23 00:00:00-03:00"
   const date = text(106)?.replace(/^(\d{4}-\d\d-\d\d) (?=\d\d:)/, '$1T')
   set('date', date?.startsWith('0101-') ? undefined : date) // and the year 101 for none
@@ -57,8 +63,8 @@ export function readMetadata(header: KindleHeader): { metadata: WriteMetadata; i
 
 /** "Rowling, J. K." is how a name is sorted, not how it is written. */
 function personOf(name: string): string | WritePerson {
-  const [, last, first] = /^([^,;&]+),\s+([^,;&]+)$/.exec(name) ?? []
-  if (!last || last.split(' ').length > 3 || /^(?:jr|sr|ii|iii|iv|ph\.?\s?d|m\.?\s?d|inc|ltd|llc|esq)\b/i.test(first)) return name
+  const [last, first, ...others] = name.split(',').map((part) => part.trim())
+  if (!last || !first || others.length > 0 || /[;&]/.test(name) || last.split(' ').length > 3 || /^(?:jr|sr|ii|iii|iv|ph\.?\s?d|m\.?\s?d|inc|ltd|llc|esq)\b/i.test(first)) return name
   return { name: `${first} ${last}`, fileAs: name }
 }
 

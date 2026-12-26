@@ -20,6 +20,8 @@ const TYPES: readonly (readonly [start: string, mediaType: string, extension: st
 ]
 /** A font of Asian letters may be this large, and no larger. */
 const MAX_FONT = 64 * 1024 * 1024
+/** Compression cannot do better. */
+const MAX_RATIO = 1032
 
 export function sniff(bytes: Uint8Array): KindleResource | undefined {
   const start = ascii(bytes, 0, 4)
@@ -31,20 +33,22 @@ export function sniff(bytes: Uint8Array): KindleResource | undefined {
 /** Fonts are packed, and their start is mixed with a key. */
 function readFont(r: Uint8Array, limit: number): Uint8Array | undefined {
   const [size, flags, start, keyLength, keyStart] = [u32(r, 4), u32(r, 8), u32(r, 12), u32(r, 16), u32(r, 20)]
-  if (size > limit || start >= r.length) return undefined
+  if (size > limit || start >= r.length || r.length - start > limit) return undefined
   const data = r.slice(start)
   if ((flags & 2) !== 0 && keyLength > 0 && keyStart + keyLength <= r.length) {
     for (let i = 0; i < Math.min(1040, data.length); i++) data[i] ^= r[keyStart + (i % keyLength)]
   }
   if ((flags & 1) === 0) return data
+  if (size > data.length * MAX_RATIO) return undefined
   try {
-    return unzlibSync(data, { out: new Uint8Array(size) })
+    const font = unzlibSync(data, { out: new Uint8Array(size) })
+    return font.length < size ? font.slice() : font
   } catch {
     return undefined
   }
 }
 
-/** Resource `index`, counted from 1 as in the text. A font over `limit` bytes is left out. */
+/** Resource `index`, counted from 1 as in the text. A font of more than `limit` bytes is left out. */
 export function readResource(db: PalmDatabase, first: number, index: number, limit: number): KindleResource | undefined {
   if (first >= NONE || index < 1) return undefined
   const r = db.record(first + index - 1)

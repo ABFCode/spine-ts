@@ -18,7 +18,8 @@ const bytesOf = (s: string): Uint8Array => {
 }
 
 /** Names of the code pages that are not one of the two usual ones. */
-const LABELS: Record<number, string> = { 932: 'shift_jis', 936: 'gbk', 949: 'euc-kr', 950: 'big5', 1250: 'windows-1250', 1251: 'windows-1251', 1253: 'windows-1253', 1254: 'windows-1254', 1255: 'windows-1255', 1256: 'windows-1256' }
+const LABELS: Record<number, string> = { 932: 'shift_jis', 936: 'gbk', 949: 'euc-kr', 950: 'big5', 1250: 'windows-1250', 1251: 'windows-1251', 1253: 'windows-1253', 1254: 'windows-1254', 1255: 'windows-1255', 1256: 'windows-1256', 1257: 'windows-1257', 1258: 'windows-1258', 874: 'windows-874', 10000: 'macintosh', 10007: 'x-mac-cyrillic', 20866: 'koi8-r', 21866: 'koi8-u', 28592: 'iso-8859-2', 28595: 'iso-8859-5', 28597: 'iso-8859-7', 51932: 'euc-jp' }
+export const isKnownCodepage = (codepage: number): boolean => codepage === 1252 || codepage === 65001 || codepage === 28591 || codepage in LABELS
 
 export function decode(text: Uint8Array | string, codepage: number): string {
   if (codepage === 65001) return stripIllegalXml(decodeUtf8(typeof text === 'string' ? bytesOf(text) : text))
@@ -32,6 +33,16 @@ export function decode(text: Uint8Array | string, codepage: number): string {
   }
   const s = typeof text === 'string' ? text : latin1(text)
   return stripIllegalXml(s.replace(/[\x80-\x9f]/g, (c) => CP1252[c.charCodeAt(0) - 0x80]))
+}
+
+/** The start of the character or entity that a place in the text is in. */
+export function startOfCharacter(source: string, place: number, codepage: number): number {
+  let at = place
+  for (let i = 0; i < 3 && codepage === 65001 && (source.charCodeAt(at) & 0xc0) === 0x80; i++) at--
+  const near = Math.max(0, at - 11)
+  const open = source.slice(near, at).lastIndexOf('&')
+  const entity = open < 0 ? null : /^&#?\w{1,10};/.exec(source.slice(near + open, near + open + 13))
+  return entity && near + open + entity[0].length > at ? near + open : at
 }
 
 /** Asked for places in rising order, says where the tag starts that a place is in,

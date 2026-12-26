@@ -2,10 +2,11 @@
 // refused with a typed error, in time and memory that its size justifies.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { zlibSync } from 'fflate'
 import { describe, expect, it } from 'vitest'
 import { isSpineError } from '../src'
-import { kindleToBook } from '../src/read/kindle'
-import { be, bytesOf, codes, headerRecord, huffmanRecords, indexRecords, oldBook, palmFile, stringTable, type Row } from './kindle-file'
+import { kindleToBook, kindleToSpec } from '../src/read/kindle'
+import { be, bytesOf, codes, headerRecord, huffmanRecords, indexRecords, newBook as pagesFile, oldBook, palmFile, stringTable, type Row } from './kindle-file'
 
 /** 'read', or the code of the typed error. */
 const outcome = (file: Uint8Array): string => {
@@ -73,6 +74,41 @@ describe('hostile Kindle files', () => {
     ['paragraph', '<font class="CLASS">' + '<p>a'.repeat(50_000)],
   ])('with a large attribute that every %s repeats', (_, html) => {
     expect(quickly(oldBook(html.replace('CLASS', 'x'.repeat(100_000))))).toBe('malformed_container')
+  })
+
+  it('with a small text record that unpacks to a large one', () => {
+    const file = oldBook([bytesOf(codes(0, 0))], { compression: 17480, huff: [2, 2] }, huffmanRecords([{ text: 'a'.repeat(30_000) }]))
+    expect(quickly(file)).toBe('malformed_container')
+  })
+
+  it.each([
+    ['a length', (n: number) => oldBook(`<p height="${'1'.repeat(n)}x">x</p>`)],
+    ['a length and spaces', (n: number) => oldBook(`<p height="1${' '.repeat(n)}x">x</p>`)],
+    ['a style', (n: number) => oldBook(`<p align="left" style="a${' '.repeat(n)}b">x</p>`)],
+    ['a style of the newer format', (n: number) => pagesFile([`<html><body><p align="left" style="a${' '.repeat(n)}b">x</p></body></html>`])],
+    ['a subject', (n: number) => oldBook('<p>a</p>', { exth: [[105, `a${' '.repeat(n)}b`]] })],
+    ['a name', (n: number) => oldBook('<p>a</p>', { exth: [[100, `a,${' '.repeat(n)}b,c`]] })],
+  ])('with an endless %s', (_, file) => {
+    expect(quickly(file(1_000_000))).toBe('read')
+  })
+
+  it('with a long title or id that everything repeats', () => {
+    const pages = Array.from({ length: 3000 }, () => '<html><body>a</body></html>')
+    expect(quickly(pagesFile(pages, { fields: { exth: [[503, 'T'.repeat(200_000)]] } }))).toBe('read')
+    const spec = kindleToSpec(pagesFile([`<html><body><p>a</p><p id="${'i'.repeat(4000)}">b</p><a href="kindle:pos:fid:0000:off:000000000M">c</a></body></html>`]))
+    expect(JSON.stringify(spec.chapters)).toMatch(/href=\\"part0001.xhtml#place\d+\\"/)
+  })
+
+  it('with fonts that claim to be large', () => {
+    const packed = zlibSync(bytesOf([0, 1, 0, 0], new Uint8Array(20)))
+    const fonts = (size: number) => Array.from({ length: 30 }, () => bytesOf('FONT', be(size), be(1), be(24), be(0), be(24), packed))
+    const css = fonts(0).map((_, i) => `@font-face{src:url(kindle:embed:${(i + 1).toString(32).toUpperCase().padStart(4, '0')})}`).join('')
+    const held = (size: number) => {
+      const { resources = [] } = kindleToSpec(pagesFile(['<html><head><link rel="stylesheet" href="kindle:flow:0001"/></head><body>a</body></html>'], { flows: [css], others: fonts(size) }))
+      return resources.reduce((sum, { bytes }) => sum + (bytes?.buffer.byteLength ?? 0), 0)
+    }
+    expect(held(64 * 1024 * 1024)).toBeLessThan(10_000)
+    expect(held(1000)).toBeLessThan(10_000) // each keeps its own bytes and no more
   })
 
   it('with a contents list of great depth, or whose entries share a long label', () => {

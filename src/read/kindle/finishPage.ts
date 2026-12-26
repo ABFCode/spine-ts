@@ -2,7 +2,7 @@
 // This writes one again, tag by tag, as an EPUB page has to be.
 import { tokenize } from '../../tokenizer'
 import { escapeAttr, escapeText, XML_ATTRIBUTE } from '../../write/escape'
-import { isWebHref } from './pages'
+import { isWebHref, withoutEnd } from './pages'
 
 /** What a link to a flow or picture that is not there becomes. */
 export const MISSING = '../missing'
@@ -47,12 +47,14 @@ function modernize(tag: string, attrs: Record<string, string>): void {
   if (tag === 'body') for (const name of ['link', 'vlink', 'alink', 'text', 'bgcolor', 'background']) delete attrs[name]
   if (tag === 'meta') delete attrs.scheme
   if (attrs.value !== undefined && !/^(?:li|input|button|option|param|data|meter|progress)$/.test(tag)) delete attrs.value
-  if (css.length > 0) attrs.style = [attrs.style?.replace(/;?\s*$/, ''), ...css].filter(Boolean).join('; ')
+  if (css.length > 0) attrs.style = [withoutEnd(attrs.style ?? ''), ...css].filter(Boolean).join('; ')
 }
 
 export function finishPage(source: string, title: string, size?: { width: number; height: number }): string {
   let out = ''
   let isInside = false // of the root: what stands above it is written anew
+  let above = '' // but for words, which a damaged file may have there
+  let scripts = 0 // which no Kindle runs
   let hasHead = false
   let hasCharset = false
   let hasViewport = false
@@ -94,14 +96,15 @@ export function finishPage(source: string, title: string, size?: { width: number
           out += '<head>'
           return endHead()
         }
-        if (OFFICE.test(tag) || (tag === 'body' && !isClosed && bodies++ > 0)) return
+        if (tag === 'script' && !isClosed) scripts++
+        if (tag === 'script' || scripts > 0 || OFFICE.test(tag) || (tag === 'body' && !isClosed && bodies++ > 0)) return
         if (tag === 'body' && !hasHead) {
           out += '<head>'
           endHead()
         }
 
         for (const key of Object.keys(attrs)) {
-          if (key === 'aid' || /^data-amzn|u0003a/i.test(key) || (attrs[key] === MISSING && tag !== 'img')) delete attrs[key]
+          if (key === 'aid' || /^data-amzn|u0003a|^on[a-z]+$/i.test(key) || (attrs[key] === MISSING && tag !== 'img')) delete attrs[key]
         }
         if (attrs.id !== undefined) {
           attrs.id = idOf(attrs.id)
@@ -119,7 +122,7 @@ export function finishPage(source: string, title: string, size?: { width: number
         if (tag === 'a' && attrs.href !== undefined && !isAlive(attrs.href)) delete attrs.href
         else if (tag === 'link' && !/^(?:\.\.\/styles\/style\d+\.css$|https?:)/i.test(attrs.href ?? '')) return
         else if (tag === 'img' && !isPicture(attrs.src)) {
-          out += escapeText(attrs.alt ?? '')
+          out += escapeText(` ${attrs.alt ?? ''} `)
           return
         } else if (tag === 'image' && !isPicture(attrs['xlink:href'] ?? attrs.href)) {
           if (!isClosed) droppedDrawings++
@@ -135,10 +138,12 @@ export function finishPage(source: string, title: string, size?: { width: number
           if (attrs.name?.toLowerCase() === 'viewport') hasViewport = true
         }
         write(name, attrs, isClosed || EMPTY.has(tag))
+        if (tag === 'body' && above.trim() !== '') out += `<p>${escapeText(above.trim())}</p>`
       },
       endTag(name) {
         const tag = name.toLowerCase()
-        if (EMPTY.has(tag) || OFFICE.test(tag) || (tag === 'body' && --bodies > 0)) return
+        if (tag === 'script') scripts = Math.max(0, scripts - 1)
+        if (tag === 'script' || scripts > 0 || EMPTY.has(tag) || OFFICE.test(tag) || (tag === 'body' && --bodies > 0)) return
         if (tag === 'title' && documentTitle !== undefined) {
           ownTitle ||= documentTitle
           documentTitle = undefined
@@ -148,7 +153,9 @@ export function finishPage(source: string, title: string, size?: { width: number
       },
       text(text) {
         if (documentTitle !== undefined) documentTitle += text
+        else if (scripts > 0) return
         else if (isInside) out += escapeText(text)
+        else above += text
       },
     },
     { xml: true },

@@ -2,12 +2,13 @@
 // by calibre from one EPUB written for these tests; the rest is built in kindle-file.ts.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { zlibSync } from 'fflate'
 import { describe, expect, it } from 'vitest'
 import { blocksToText, flattenToc, isSpineError, parse, type Book } from '../src'
 import { kindleToBook, kindleToEpub, kindleToSpec } from '../src/read/kindle'
 import { isWellFormed } from '../src/write/wellFormed'
 import { assertChapterPartition } from './checkers'
-import { be, bytesOf, codes, headerRecord, huffmanRecords, indexRecords, oldBook, palmFile, stringTable } from './kindle-file'
+import { be, bytesOf, codes, headerRecord, huffmanRecords, indexRecords, linkTo, newBook as pagesFile, oldBook, palmFile, stringTable } from './kindle-file'
 
 const fixture = (name: string) => new Uint8Array(readFileSync(join(__dirname, 'fixtures-kindle', name)))
 const FILES = ['older.mobi', 'both.mobi', 'newer.azw3']
@@ -262,7 +263,7 @@ describe('the newer format', () => {
   it('writes a page as EPUB wants it', () => {
     const xhtml = xhtmlOf(newBook(['<p aid="01" align="center" id="a b">x&nbsp;y &amp; z</p><p id="a_b">c</p><p epub:type="z3998:letter bodymatter">d</p><st1:place>e</st1:place><img src="kindle:embed:0009" alt="a tree"/><br clear="all"/>']))
     expect(isWellFormed(xhtml, false)).toBe(true)
-    expect(xhtml).toContain('<p id="a_b" style="text-align: center">x\u00a0y &amp; z</p><p>c</p><p epub:type="bodymatter">d</p>ea tree<br style="clear: both"/>')
+    expect(xhtml).toContain('<p id="a_b" style="text-align: center">x\u00a0y &amp; z</p><p>c</p><p epub:type="bodymatter">d</p>e a tree <br style="clear: both"/>')
     expect(xhtml).toContain('<title>A Small Book</title>')
     expect(xhtml).toContain('<link rel="stylesheet" href="../styles/style1.css"/>')
   })
@@ -293,5 +294,155 @@ describe('files that cannot be read', () => {
 
   it('reads the older book of a file whose newer one is not where it says', () => {
     expect(read('<p>a</p>', { exth: [[121, be(1)]] })).toEqual(['a'])
+  })
+})
+
+describe('what a review found', () => {
+  const html = (body: string) => `<html><head><title>x</title></head><body>${body}</body></html>`
+  const xhtmlOf = (file: Uint8Array, i = 0) => (kindleToSpec(file).chapters[i].content as { xhtml: string }).xhtml
+
+  it('decodes an entity once', () => {
+    const text = '<p>Write &amp;lt;b&amp;gt; and &amp;nbsp; &amp;amp; so on</p>'
+    expect(read(text)).toEqual(['Write &lt;b&gt; and &nbsp; &amp; so on'])
+    expect(pagesOf(kindleToBook(pagesFile([html(text)])))).toEqual(['Write &lt;b&gt; and &nbsp; &amp; so on'])
+  })
+
+  it('unpacks codes longer than a byte', () => {
+    const phrases = Array.from({ length: 300 }, (_, i) => ({ text: i === 0 ? '<p>' : `word${i} ` }))
+    const file = oldBook(bytesOf(codes(0, 127, 128, 299, 1)), { compression: 17480, huff: [2, 2] }, huffmanRecords(phrases))
+    expect(pagesOf(kindleToBook(file))).toEqual(['word127 word128 word299 word1'])
+  })
+
+  it('keeps the words of a page without its root, or before it', () => {
+    for (const page of ['<body><p>All the words.</p></body>', '<p>All the words.</p>', 'All the words.']) expect(pagesOf(kindleToBook(pagesFile([page])))).toEqual(['All the words.'])
+    expect(pagesOf(kindleToBook(pagesFile([`the end of it</p>${html('<p>b</p>')}`])))).toEqual(['the end of it\n\nb'])
+  })
+
+  it('keeps a line that holds only a space that does not break', () => {
+    expect(page('<p>a</p><p>&nbsp;</p><p>b</p>')).toContain('<p>\u00a0</p>')
+  })
+
+  it('reads blocks that the older format does not have as blocks', () => {
+    expect(read('<section>one</section><section>two</section><figure>three<figcaption>four</figcaption></figure>')).toEqual(['one\n\ntwo\n\nthree\n\nfour'])
+  })
+
+  it('does not cut a character or an entity for a link to a place inside', () => {
+    const older = (text: string, at: string, more: number) => {
+      const link = (place: number) => `<p><a filepos=${String(place).padStart(10, '0')}>go</a></p>${text}`
+      return read(link(bytesOf(link(0).slice(0, link(0).indexOf(at))).length + more))
+    }
+    expect(older('<p>caf\u00e9 and more</p>', '\u00e9', 1)).toEqual(['go\n\ncaf\u00e9 and more'])
+    expect(older('<p>AT&amp;T</p>', '&amp;T', 3)).toEqual(['go\n\nAT&T'])
+    const [before, after] = ['<p>caf', '\u00e9 and more</p>']
+    const start = '<html><head><title>x</title></head><body>'.length + `<p><a href="${linkTo(0)}">go</a></p>${before}`.length
+    const book = kindleToBook(pagesFile([html(`<p><a href="${linkTo(start + 1)}">go</a></p>${before}${after}`)]))
+    expect(pagesOf(book)).toEqual(['go\n\ncaf\u00e9 and more'])
+    expect(book.resolveAnchor(inlinesOf(book)[0].href!)).toMatchObject({ blockIndex: 1 })
+  })
+
+  it('leads a link by name to its page, and leaves words alone that look like one', () => {
+    const book = kindleToBook(oldBook('<p><a href="#ch2">go</a> write href="#place5" here</p><mbp:pagebreak/><p><a name="ch2"></a>There</p>'))
+    expect(book.resolveAnchor(inlinesOf(book)[0].href!)).toMatchObject({ spineIndex: 1 })
+    expect(pagesOf(book)[0]).toBe('go write href="#place5" here')
+  })
+
+  it('finds places in pages that do not rise', () => {
+    const [first, second] = [html('<p>first in the text</p>'), html(`<p><a href="${linkTo(0)}">go</a></p>`)]
+    const book = kindleToBook(pagesFile([first, second], { order: [1, 0] }))
+    expect(book.resolveAnchor(inlinesOf(book)[0].href!)).toMatchObject({ spineIndex: 1 })
+  })
+
+  it('keeps the words for a missing picture apart', () => {
+    expect(read('<p>a<img src="pic.jpg" alt="a tree"/>b</p>')).toEqual(['a a tree b'])
+    expect(pagesOf(kindleToBook(pagesFile([html('<p>a<img src="pic.jpg" alt="a tree"/>b</p>')])))).toEqual(['a a tree b'])
+  })
+
+  it('reads other code pages, and says so of an unknown one', () => {
+    expect(pagesOf(kindleToBook(oldBook(bytesOf('<p>', [0xcf, 0xf0, 0xe8]), { codepage: 1251 })))).toEqual(['При'])
+    expect(pagesOf(kindleToBook(oldBook(bytesOf('<p>', [0xe0, 0xe8]), { codepage: 1257 })))).toEqual(['ąč'])
+    const warnings: string[] = []
+    kindleToBook(oldBook('<p>a', { codepage: 4711 }), { onWarning: ({ message }) => warnings.push(message) })
+    expect(warnings).toEqual(['the text is in the unknown code page 4711; read as Windows-1252'])
+  })
+
+  it('reads plain Palm text by its lines, with the name of the database', () => {
+    const file = palmFile([bytesOf(be(1, 2), be(0, 2), be(20), be(1, 2), be(4096, 2), be(0)), bytesOf('One & only.\nTwo <b.')], { type: 'TEXtREAd' })
+    const book = kindleToBook(file)
+    expect([pagesOf(book), book.metadata.title]).toEqual([['One & only.\n\nTwo <b.'], 'small_book'])
+  })
+
+  it('has no scripts', () => {
+    const xhtml = xhtmlOf(pagesFile([html('<script src="cs.js"></script><script>a < b</script><p onclick="x()"><a href="javascript:x()">a</a></p>')]))
+    expect(xhtml).toContain('<body><p><a>a</a></p></body>')
+  })
+
+  it('takes no options for options that are null', () => {
+    expect(kindleToSpec(oldBook('<p>a'), null as never).chapters).toHaveLength(1)
+  })
+})
+
+describe('more of the formats', () => {
+  const html = (body: string, head = '') => `<html><head>${head}</head><body>${body}</body></html>`
+
+  it('fonts that are packed and scrambled', () => {
+    const font = bytesOf('OTTO', Array.from({ length: 2000 }, (_, i) => i % 7))
+    const packed = zlibSync(font)
+    const key = [9, 8, 7, 6]
+    const record = bytesOf('FONT', be(font.length), be(3), be(28), be(4), be(24), key, packed.map((byte, i) => (i < 1040 ? byte ^ key[i % 4] : byte)))
+    const book = kindleToBook(pagesFile([html('<p>a</p>', '<link rel="stylesheet" href="kindle:flow:0001?mime=text/css"/>')], { flows: ['@font-face{src:url(kindle:embed:0001)}'], others: [record] }))
+    expect(book.openResource('fonts/00001.otf')).toEqual(font)
+  })
+
+  it('drawings in a part of the text, with their pictures', () => {
+    const drawing = '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"><image xlink:href="kindle:embed:0001?mime=image/gif"/></svg>'
+    const book = kindleToBook(pagesFile([html('<p><img src="kindle:flow:0001?mime=image/svg+xml" alt="a map"/></p>')], { flows: [drawing], others: [bytesOf('GIF89a', new Uint8Array(20))] }))
+    expect(inlinesOf(book)[0]).toMatchObject({ src: 'images/drawing1.svg', alt: 'a map' })
+    expect(book.openTextResource('images/drawing1.svg')).toContain('xlink:href="../images/00001.gif"')
+  })
+
+  it('fixed pages with their size, read from right to left', () => {
+    const file = pagesFile([html('<p>a</p>')], { fields: { exth: [[122, 'true'], [307, '800x1200'], [527, 'rtl'], [105, 'Maps; Hills;Maps'], [109, 'Free'], [104, '9780000000002']] } })
+    const book = kindleToBook(file)
+    expect(book.pageProgression).toBe('rtl')
+    expect(book.metadata.properties['rendition:layout']).toEqual(['pre-paginated'])
+    expect(book.openTextResource(book.spine[0].href)).toContain('<meta name="viewport" content="width=800, height=1200"/>')
+    expect(book.metadata.subjects.map(({ value }) => value)).toEqual(['Maps', 'Hills'])
+    expect(book.metadata.rights).toBe('Free')
+  })
+
+  it('the places that the guide names, and the contents page among them', () => {
+    const pages = [html('<p>Cover</p>'), html(`<p><a href="${linkTo(0)}">Front</a></p><p><a href="PLACE">Text</a></p>`), html('<h1>One</h1><p>b</p>')]
+    const start = (i: number) => pages.slice(0, i).join('').length - 'PLACE'.length * (i > 1 ? 1 : 0) + (i > 1 ? linkTo(0).length : 0)
+    pages[1] = pages[1].replace('PLACE', linkTo(start(2)))
+    const { record, places } = stringTable(['Contents', 'Begin'])
+    const guide = indexRecords([[1, 1], [6, 2]], [{ label: 'toc', values: { 1: [places[0]], 6: [0, pages[0].length] } }, { label: 'text', values: { 1: [places[1]], 6: [0, start(2)] } }], record)
+    const file = pagesFile(pages, { others: guide, fields: { firstImage: undefined } })
+    // the header has no field for the guide in the builder: it stands at 260
+    const header = ((file[78] << 24) | (file[79] << 16) | (file[80] << 8) | file[81]) >>> 0
+    file.set(be(7), header + 260)
+    const book = kindleToBook(file)
+    expect(book.toc.map(({ label, href }) => [label, book.resolveAnchor(href)?.spineIndex])).toEqual([['Front', 0], ['Text', 2]])
+    expect(book.landmarks.map(({ label, href }) => [label, book.resolveAnchor(href)?.spineIndex])).toEqual([['Begin', 2]])
+  })
+
+  it('the newer half of a file that holds both, with the cover of the older, unless it is encrypted', () => {
+    const [older, newer] = [(encryption: number) => [headerRecord({ exth: [[121, be(2)], [201, be(0)]], firstImage: 9 }), bytesOf('<p>old</p>'), headerRecord({ version: 8, encryption })], bytesOf('<html><body><p>new</p></body></html>')]
+    const file = (encryption: number) => palmFile([...older(encryption), newer, ...Array.from({ length: 5 }, () => new Uint8Array(4)), bytesOf('GIF89a', new Uint8Array(9))])
+    const book = kindleToBook(file(0))
+    expect([pagesOf(book), book.cover()?.href]).toEqual([['new'], 'images/00001.gif'])
+    expect(codeOf(() => kindleToBook(file(2)))).toBe('drm_encrypted')
+  })
+
+  it('tables, lists, and headings of the older one', () => {
+    expect(page('<table><tr><td colspan="2" rowspan=3>a</td></tr></table>')).toContain('<td colspan="2" rowspan="3">a</td>')
+    expect(page('<ol start="4"><li>a</li></ol>')).toContain('<ol start="4">')
+    const file = oldBook('<html><head><title>no</title><guide></guide></head><body><h2>One<br/>Two</h2><p>a</p><mbp:pagebreak/><h2>Three</h2></body></html>')
+    expect(kindleToSpec(file).chapters.map(({ title }) => title)).toEqual(['One Two', 'Three'])
+  })
+
+  it('pages that repeat what a page has once, or miss what it needs', () => {
+    const { content } = kindleToSpec(pagesFile([html('<p>a</p><body><p>b</p></body><a href="old.html">c</a>', '<meta charset="x"/><meta http-equiv="Content-Type" content="text/html"/><meta http-equiv="Content-Style-Type" content="text/css"/><link rel="stylesheet" href="old.css"/>')])).chapters[0]
+    const { xhtml } = content as { xhtml: string }
+    expect(xhtml).toContain('<head><meta charset="utf-8"/><title>A Small Book</title></head><body><p>a</p><p>b</p><a>c</a></body>')
   })
 })

@@ -110,16 +110,16 @@ All thrown errors are `SpineError` instances with a stable `code`:
 | `empty_input` | zero-length input |
 | `invalid_zip` | not a zip archive |
 | `missing_container` | no META-INF/container.xml (only thrown when `scanArchive` is off) |
-| `malformed_container` | container.xml unparseable even after sanitization (only thrown when `scanArchive` is off) |
+| `malformed_container` | container.xml unparseable even after sanitization (only thrown when `scanArchive` is off). Kindle: a table that the text needs is missing, or the file repeats itself without end |
 | `no_rootfile` | `rootfilePath` is not in the archive; or container.xml names no OPF, or one that is not there, and `scanArchive` is off |
-| `no_spine` | nothing readable: no reading order and no HTML documents to infer one from. With `inferSpine` off, a package without a reading order gives a book with an empty `spine`; an archive without a package still throws |
-| `drm_encrypted` | spine documents are DRM-encrypted |
+| `no_spine` | nothing readable: no reading order and no HTML documents to infer one from. With `inferSpine` off, a package without a reading order gives a book with an empty `spine`; an archive without a package still throws. Kindle: no text |
+| `drm_encrypted` | spine documents are DRM-encrypted; Kindle files with DRM |
 | `invalid_spec` | writer: the `EpubSpec` is malformed (missing title, no chapters, a value of the wrong kind); the message names the field |
 | `duplicate_href` | writer: two spec entries claim the same archive path |
 | `unresolved_reference` | writer: the `href` of a cover, stylesheet, fallback, or media overlay is not in the spec |
-| `invalid_input` | an argument or option of any other function has a value it cannot use; the message names it |
+| `invalid_input` | an argument or option of any other function has a value it cannot use; the message names it. Kindle: also a text larger than `maxInflatedBytes` |
 | `unsupported_encoding` | text ingestion: `options.encoding` not decodable on this runtime |
-| `unsupported_format` | a file of another kind: `parse` got a Kindle file, or the Kindle functions got an EPUB, KFX, or Topaz file; the message says which |
+| `unsupported_format` | a file of another kind: `parse` got a Kindle file, or the Kindle functions got something else, such as an EPUB, KFX, or Topaz file; the message says which. Also a compression that is not known |
 
 ```ts
 import { isSpineError } from '@abfcode/spine'
@@ -769,7 +769,9 @@ attributes as CSS.
 
 ```ts
 interface KindleOptions {
-  maxInflatedBytes?: number              // limit of the text after decompression, default 256 MiB
+  maxInflatedBytes?: number              // limit of the text after decompression, and of the fonts;
+                                         // default 64 MiB. Lower it for untrusted uploads: a book
+                                         // takes many times its text in memory while it is made
   onWarning?: (warning: Warning) => void // what is missing or damaged
 }
 ```
@@ -778,7 +780,7 @@ interface KindleOptions {
   throw `unsupported_format`.
 - `parse()` does not take Kindle files, which keeps the parser small; it throws
   `unsupported_format` and names this subpath. To tell the two apart yourself: the bytes
-  60 to 68 of a Kindle file read `BOOKMOBI`.
+  60 to 68 of a Kindle file read `BOOKMOBI` (or `TEXtREAd`, in files older than Kindle).
 - Some files have no contents list. The page that shows one serves then, or the
   headings; without either, [`chapters()`](#chapters) looks for the chapters in the text.
 - The positions in a book hold for one version of Spine, as with text: a later version

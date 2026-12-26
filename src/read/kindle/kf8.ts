@@ -75,6 +75,8 @@ export function readKf8(db: PalmDatabase, header: KindleHeader, bytes: Uint8Arra
     starts.push(0)
   }
 
+  // Pages follow each other in the text, but in a damaged file.
+  const order = starts.map((_, i) => i).sort((a, b) => starts[a] - starts[b])
   return {
     pages,
     flows,
@@ -82,12 +84,13 @@ export function readKf8(db: PalmDatabase, header: KindleHeader, bytes: Uint8Arra
       const found = fragments[fragment]
       if (!found || !Number.isFinite(found.insert)) return undefined
       const place = found.insert + offset
-      let [page, end] = [0, starts.length]
-      while (end - page > 1) {
-        const middle = (page + end) >> 1
-        if (starts[middle] <= place) page = middle
+      let [from, end] = [0, order.length]
+      while (end - from > 1) {
+        const middle = (from + end) >> 1
+        if (starts[order[middle]] <= place) from = middle
         else end = middle
       }
+      const page = order[from]
       return { page, offset: Math.max(0, place - starts[page]) }
     },
   }

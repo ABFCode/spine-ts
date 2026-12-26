@@ -137,10 +137,13 @@ export function stringTable(texts: string[]): { record: Uint8Array; places: numb
   return { record: Uint8Array.from(data), places }
 }
 
-/** A Huffman table in which every code is a byte, and stands for that phrase. */
+/** A Huffman table with codes of 8 bits for the first 128 phrases, and of 16 for the rest. */
 export function huffmanRecords(phrases: { text: string | number[]; isCodes?: boolean }[]): Uint8Array[] {
-  // the highest code comes first in the dictionary: 255 is phrase 0
-  const huff = bytesOf('HUFF', be(24), be(24), be(24 + 1024), new Uint8Array(8), Array.from({ length: 256 }, () => be((255 << 8) | 0x80 | 8)).flat(), new Uint8Array(256))
+  // By the first byte: 128 to 255 are codes themselves, the highest is phrase 0; below
+  // them stand the long ones, which the reader finds by trying lengths from 9 on.
+  const short = Array.from({ length: 256 }, (_, byte) => be(byte >= 128 ? (255 << 8) | 0x80 | 8 : 9)).flat()
+  const limits = Array.from({ length: 32 }, (_, i) => (i + 1 === 16 ? [...be(0), ...be(0x807f)] : [...be(2 ** i), ...be(2 ** (i + 1) - 1)])).flat()
+  const huff = bytesOf('HUFF', be(24), be(24), be(24 + 1024), new Uint8Array(8), short, limits)
   const offsets: number[] = []
   const data: number[] = []
   for (const { text, isCodes } of phrases) {
@@ -148,7 +151,24 @@ export function huffmanRecords(phrases: { text: string | number[]; isCodes?: boo
     const bytes = bytesOf(text)
     data.push(...be(bytes.length | (isCodes ? 0 : 0x8000), 2), ...bytes)
   }
-  return [huff, bytesOf('CDIC', be(16), be(phrases.length), be(8), offsets.flatMap((offset) => be(offset, 2)), data)]
+  return [huff, bytesOf('CDIC', be(16), be(phrases.length), be(10), offsets.flatMap((offset) => be(offset, 2)), data)]
 }
 /** The text that gives these phrases, by their number. */
-export const codes = (...numbers: number[]): number[] => numbers.map((n) => 255 - n)
+export const codes = (...numbers: number[]): number[] => numbers.flatMap((n) => (n < 128 ? [255 - n] : be(0x807f - n, 2)))
+
+/** A newer book of pages that need no pieces, with stylesheets and drawings, then other records. */
+export function newBook(pages: string[], options: { flows?: string[]; others?: Uint8Array[]; fields?: HeaderFields; order?: number[] } = {}): Uint8Array {
+  let at = 0
+  const starts = pages.map((page) => (at += bytesOf(page).length) - bytesOf(page).length)
+  const rows = (options.order ?? pages.map((_, i) => i)).map((i) => ({ label: `SKEL${i}`, values: { 1: [0], 6: [starts[i], bytesOf(pages[i]).length] } }))
+  const parts: [number, number][] = [[0, at]]
+  for (const flow of options.flows ?? []) parts.push([at, (at += bytesOf(flow).length)])
+  const skeletons = indexRecords([[1, 1], [6, 2]], rows)
+  // one piece, of nothing, at the start of the text: links count from there
+  const fragments = indexRecords([[6, 2]], [{ label: '0000000000', values: { 6: [0, 0] } }])
+  const fdst = bytesOf('FDST', be(12), be(parts.length), parts.flatMap(([from, to]) => [...be(from), ...be(to)]))
+  const header = headerRecord({ version: 8, skeletons: 2, fragments: 4, flows: 6, firstImage: 7, ...options.fields })
+  return palmFile([header, bytesOf(pages.join('') + (options.flows ?? []).join('')), ...skeletons, ...fragments, fdst, ...(options.others ?? [])])
+}
+/** A link to a place in the text of `newBook`. */
+export const linkTo = (place: number): string => `kindle:pos:fid:0000:off:${place.toString(32).toUpperCase().padStart(10, '0')}`
