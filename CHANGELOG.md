@@ -12,6 +12,9 @@ opens, every page has the text that a browser shows, and no text is lost by rewr
   as their description or `[image]`, and as the cover of a book that names none. The
   `<title>` and `<desc>` of the drawing are the description. Pages that had no blocks
   have one now, so positions stored for such books may shift.
+- An EPUB whose contents list is of no use, and that has no other sign of its chapters, is
+  cut at the lines that a contents page without links lists, where they come again in the
+  same order. Of 178 such books in the sweep 27 have their chapters now.
 - `tokenize` has the option `keepCase`.
 
 ### Changed

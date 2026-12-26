@@ -214,4 +214,23 @@ describe('chapters of a book whose contents list is of no use', () => {
     epub([range(100_000).map(() => '<h1>A</h1>').join('')], START).chapters()
     expect(performance.now() - start).toBeLessThan(6000)
   }, 30_000)
+
+  describe('from a contents page without links', () => {
+    const names = ['The Mill', 'A Letter', 'Two Roads', 'The Bridge', 'Home Again', 'After the Rain', 'The Last Boat']
+    const list = `<h1>A Book</h1><p>Ann Walker</p><p>What is in it:</p><p>${names.map((name, i) => `${name}. . . . ${i * 7 + 3}`).join('<br/>')}</p>`
+    const body = names.map((name) => p(`${name}.`) + prose(16_000)).join('')
+
+    it('cuts at the lines that it lists, in front of the text or behind it', () => {
+      expect(titles(epub([list + body], START)).slice(1)).toEqual(names.map((name) => `${name}.`))
+      expect(titles(epub([`<h1>A Book</h1>${prose(300)}${body}${list}`], START)).slice(1)).toEqual(names.map((name) => `${name}.`))
+      assertChapterPartition(epub([list + body], START))
+    })
+
+    it('does not take the turns of a play, or lines that come in another order', () => {
+      const turns = range(400).map((i) => p(['ANN.', 'BO.', 'CY.', 'DEE.', 'EVE.'][i % 5]) + p(SENTENCE.repeat(4))).join('')
+      expect(titles(epub([turns], START))).toHaveLength(1)
+      const mixed = [3, 0, 6, 1, 5, 2, 4].map((i) => p(`${names[i]}.`) + prose(16_000)).join('')
+      expect(titles(epub([list + mixed], START))).toHaveLength(1)
+    })
+  })
 })

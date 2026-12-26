@@ -271,6 +271,7 @@ export function recoverCuts(src: ChapterSource, tocCuts: CutPoint[]): CutPoint[]
   }
 
   if (candidates.length === 0) consider(linked)
+  if (candidates.length === 0) consider(withoutListing(listedCuts(lines, short).map((line) => cutAt(line)), total))
 
   const best = Math.min(...candidates.map(share))
   const found = candidates.find((cuts) => share(cuts) <= best * 1.5)
@@ -294,6 +295,84 @@ export function recoverCuts(src: ChapterSource, tocCuts: CutPoint[]): CutPoint[]
   const taken = new Set(found.map(place))
   const kept = tocCuts.filter((cut) => !names.has(normalize(cut.label)) && !taken.has(place(cut)))
   return [...cuts, ...kept].sort((a, b) => a.spineIndex - b.spineIndex || a.blockIndex - b.blockIndex)
+}
+
+/** A row of a contents page: which one it is, and the lines it may stand for. */
+interface Entry {
+  row: number
+  lines: Line[]
+}
+/** The longest sequence that goes forward in the book, with at most one line of each
+ *  row; and how many rows it spans. */
+function rising(entries: readonly Entry[]): { found: Line[]; span: number } {
+  interface Step { row: number; line: Line; before?: Step }
+  const ends: Step[] = [] // of the best sequence of each length
+  for (const { row, lines } of entries) {
+    for (let i = lines.length - 1; i >= 0; i--) {
+      let [from, to] = [0, ends.length]
+      while (from < to) {
+        const middle = (from + to) >> 1
+        if (ends[middle].line.offset < lines[i].offset) from = middle + 1
+        else to = middle
+      }
+      ends[from] = { row, line: lines[i], before: ends[from - 1] }
+    }
+  }
+  const found: Line[] = []
+  let first = 0
+  for (let step = ends.at(-1); step; step = step.before) {
+    found.push(step.line)
+    first = step.row
+  }
+  return { found: found.reverse(), span: (ends.at(-1)?.row ?? 0) - first + 1 }
+}
+
+/** The lines that a contents page without links lists: they come again, in the same
+ *  order, as lines of their own. */
+function listedCuts(lines: readonly Line[], short: readonly Line[]): Line[] {
+  // "Chapter One . . . . 12", "Notes[1]"
+  const nameOf = (text: string) => normalize(text.replace(/\[\d+\]/g, '').replace(/[\s.…]{2,}\d{1,4}\s*$/, ''))
+  const places = new Map<string, Line[]>()
+  for (const line of short) {
+    const name = nameOf(line.text)
+    const known = places.get(name)
+    if (known) known.push(line)
+    else places.set(name, [line])
+  }
+  let best: Line[] = []
+  /** Of the list that is being read; and where it began and ended. */
+  let entries: Entry[] = []
+  let [row, start, end] = [0, 0, 0]
+  const finish = () => {
+    // before the chapters, or behind them
+    for (const isInFront of [true, false]) {
+      const { found, span } = rising(entries.map(({ row, lines }) => ({ row, lines: lines.filter(({ offset }) => (isInFront ? offset > end : offset < start)) })))
+      if (found.length >= 5 && found.length >= span * 0.7 && found.length > best.length) best = found
+    }
+    entries = []
+  }
+  let gap = 0
+  for (const { text, offset } of lines) {
+    for (const words of text.split('\n')) {
+      const name = words.length <= MAX_TITLE ? nameOf(words) : words
+      if (name.trim() === '') continue
+      row++
+      // a name that comes often is one of a play, or stands at the top of each page
+      const all = /\p{L}/u.test(name) ? places.get(name) : undefined
+      const known = all && all.length <= 4 ? all.filter((line) => line.offset !== offset) : []
+      if (known.length > 0 && known.length <= 3) {
+        if (entries.length === 0) start = offset
+        entries.push({ row, lines: known })
+        end = offset
+        gap = 0
+      } else if (entries.length > 0) {
+        gap += words.length
+        if (gap > EMPTY) finish()
+      }
+    }
+  }
+  finish()
+  return best
 }
 
 function tocLabels(src: ChapterSource): string[] {
