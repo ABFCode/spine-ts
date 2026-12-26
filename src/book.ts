@@ -7,7 +7,7 @@ import { blockToText, chunkBook } from './chunk'
 import { iterChaptersOf, blocksInRangeOf, spineIndexByHref } from './chapters'
 import { collapseWhitespace, parseXhtmlBlocks } from './xhtml'
 import { findUnknownEntities } from './entities'
-import {
+import { isExternalHref,
   posixClean,
   posixDir,
   resolvePath,
@@ -374,7 +374,8 @@ export class Book {
       })
     }
     if (!this.metadata.coverHref && img) {
-      this.metadata.coverHref = resolvePath(posixDir(this.spine[0].href), img)
+      const path = resolvePath(posixDir(this.spine[0].href), img)
+      if (!isExternalHref(path) && this.archive.has(path)) this.metadata.coverHref = path
     }
   }
 }
@@ -466,6 +467,8 @@ export function parse(input: Uint8Array | ArrayBuffer, options?: ParseOptions): 
       rootfilePath = sel.path || rootfiles.find((p) => archive.has(p)) || rootfiles[0]
       opf = sel.opf
       for (const w of sel.warnings) warn('opf', w, rootfilePath)
+      const others = [...new Set(rootfiles)].filter((p) => p !== rootfilePath)
+      if (others.length > 0) warn('container', `the file holds several versions of the book; read ${rootfilePath}, not ${others.slice(0, 5).join(', ')} (see rootfilePath)`, rootfilePath)
     } else {
       rootfilePath = rootfiles[0]
     }
@@ -474,7 +477,7 @@ export function parse(input: Uint8Array | ArrayBuffer, options?: ParseOptions): 
   if (rootfilePath && !opf) {
     const text = archive.text(rootfilePath)
     opf = text === undefined ? null : parseOpf(text, (c, m) => warn(c, m, rootfilePath))
-    if (text !== undefined && !opf) warn('opf', 'malformed opf', rootfilePath)
+    if (!opf) warn('opf', text === undefined ? 'the package file cannot be read, or is over the size limit' : 'malformed opf', rootfilePath)
   }
 
   // No rootfile at all: scan-archive fallback.
@@ -519,7 +522,11 @@ export function parse(input: Uint8Array | ArrayBuffer, options?: ParseOptions): 
   book.packageDir = opf.packageDir
   book.pageProgression = opf.pageProgression
 
-  for (const item of book.manifest.values()) item.href = resolvePath(book.basePath, item.rawHref)
+  for (const item of book.manifest.values()) {
+    item.href = resolvePath(book.basePath, item.rawHref)
+    // a file is named without a place in it, but `#` may be part of a name
+    if (item.href.includes('#') && !isExternalHref(item.href) && !archive.has(item.href)) item.href = item.href.slice(0, item.href.indexOf('#'))
+  }
   for (const s of book.spine) {
     if (!s.href && s.idRef) s.href = book.manifest.get(s.idRef)?.href ?? ''
   }

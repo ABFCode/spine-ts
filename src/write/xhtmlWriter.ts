@@ -141,7 +141,7 @@ function serializeInline(inline: Inline, inPre: boolean, ctx: Ctx): string {
   }
   const text = inline.text ?? ''
   if (!inPre && text === '\n') return '<br/>'
-  let out = styleWrap(inline, escapeText(text))
+  let out = styleWrap(inline, inPre ? escapeText(text) : escapeText(text).replace(/\n/g, '<br/>'))
   if (inline.kind === 'link') {
     out = `<a${attrs([
       ['href', ctx.rel(inline.href ?? '')],
@@ -179,6 +179,21 @@ function blockAttrPairs(block: Block, ctx: Ctx): [string, string | undefined][] 
   ]
 }
 
+/** The lines of a `<pre>` in a cell are one text, with its spaces. */
+function serializeCellText(inlines: Inline[], ctx: Ctx): string {
+  let out = ''
+  inlines.forEach((inline, i) => {
+    const isPre = inline.kind === 'text' && /[^\n]\n|\n[^\n]| {2}/.test(inline.text ?? '')
+    // the parser starts a new line before and after it by itself
+    const [above, below] = [inlines[i - 1]?.text, inlines[i + 1]?.text]
+    const isImplied = inline.text === '\n' && (isPreText(above) || isPreText(below))
+    if (isPre) out += `<pre>${serializeInline(inline, true, ctx)}</pre>`
+    else if (!isImplied) out += serializeInline(inline, false, ctx)
+  })
+  return out
+}
+const isPreText = (text: string | undefined): boolean => text !== undefined && /[^\n]\n|\n[^\n]| {2}/.test(text)
+
 function serializeCell(cell: TableCell, ctx: Ctx, leadingAnchors = ''): string {
   const tag = cell.header ? 'th' : 'td'
   let inner = leadingAnchors
@@ -192,7 +207,7 @@ function serializeCell(cell: TableCell, ctx: Ctx, leadingAnchors = ''): string {
     }
     // the parser starts a new line after a table by itself
     const implied = afterTable && before && !before.text?.endsWith('\n') && part[0].text === '\n'
-    inner += serializeInlines(implied ? part.slice(1) : part, false, ctx)
+    inner += serializeCellText(implied ? part.slice(1) : part, ctx)
     before = part.at(-1)
     afterTable = false
   }
@@ -241,7 +256,7 @@ function serializeFigure(
   const caption =
     figure.caption.length > 0
       ? ctx.epub2
-        ? `<p class="figcaption">${serializeInlines(figure.caption, false, ctx)}</p>`
+        ? `${images ? '<br/>' : ''}<span class="figcaption">${serializeInlines(figure.caption, false, ctx)}</span>` // one block, as it was
         : `<figcaption>${serializeInlines(figure.caption, false, ctx)}</figcaption>`
       : ''
   if (ctx.epub2) return `<div${attrs(pairs)}>${extra}${images}${caption}</div>`
@@ -253,6 +268,7 @@ function serializeBlock(block: Block, ctx: Ctx): string {
   const { extra } = anchorParts(block.anchors)
   switch (block.kind) {
     case 'paragraph':
+    default: // a kind of a later version reads like a paragraph
     case 'blockquote': // wrapped in <blockquote> by serializeBlocks grouping
       return `<p${attrs(pairs)}>${extra}${serializeInlines(block.inlines, false, ctx)}</p>`
     case 'heading': {
@@ -286,16 +302,36 @@ function runEnd(blocks: Block[], from: number): number {
   return to
 }
 
+/** EPUB2 cannot start a list at 5, so what stands between the items 4 and 5 is
+ *  written as part of 4, where it mostly was in the source. */
+function listEnd(blocks: Block[], from: number): number {
+  const counts: (number | undefined)[] = []
+  let to = from
+  for (;;) {
+    for (; to < blocks.length && blocks[to].kind === 'list_item'; to++) {
+      const { ordered, listIndex } = blocks[to]
+      counts.length = depth(blocks[to])
+      counts[depth(blocks[to])] = ordered ? listIndex : undefined
+    }
+    let next = to
+    while (next < blocks.length && blocks[next].kind !== 'list_item' && blocks[next].kind !== 'heading') next++
+    const count = blocks[next]?.kind === 'list_item' && blocks[next].ordered ? counts[depth(blocks[next])] : undefined
+    if (count === undefined || blocks[next].listIndex !== count + 1) return to
+    to = next
+  }
+}
+
 // capped: a hostile book chooses its own nesting depth
-const depth = (block: Block): number => Math.min(64, Math.max(1, block.level ?? 1))
+const depth = (block: Block): number => Math.min(64, Math.max(1, Math.trunc(Number(block.level ?? 1)) || 1))
 
 /** Consecutive list items as lists, nested by `level`. */
 function serializeLists(items: Block[], ctx: Ctx): string {
   const sep = ctx.pretty ? '\n' : ''
   let i = 0
+  const isItem = (at: number): boolean => items[at]?.kind === 'list_item'
   const listsAt = (level: number): string => {
     let out = ''
-    while (i < items.length && depth(items[i]) >= level) {
+    while (isItem(i) && depth(items[i]) >= level) {
       const first = items[i]
       const ordered = first.ordered === true
       const tag = ordered ? 'ol' : 'ul'
@@ -304,11 +340,12 @@ function serializeLists(items: Block[], ctx: Ctx): string {
         out += `<${tag}><li>${listsAt(level + 1)}</li></${tag}>`
         continue
       }
+      const isWritten = ctx.epub2 && ordered && (first.listIndex ?? 1) !== 1 // the number, as text
       const start = ordered && !ctx.epub2 && (first.listIndex ?? 1) !== 1 ? ` start="${Number(first.listIndex)}"` : ''
       const rows: string[] = []
       let previous: Block | undefined
       while (
-        i < items.length &&
+        isItem(i) &&
         depth(items[i]) === level &&
         (items[i].ordered === true) === ordered &&
         // without numbers the items are one list
@@ -317,10 +354,16 @@ function serializeLists(items: Block[], ctx: Ctx): string {
         const item = items[i++]
         previous = item
         const { extra } = anchorParts(item.anchors)
-        const nested = i < items.length && depth(items[i]) > level ? sep + listsAt(level + 1) : ''
-        rows.push(`<li${attrs(blockAttrPairs(item, ctx))}>${extra}${serializeInlines(item.inlines, false, ctx)}${nested}</li>`)
+        let nested = ''
+        while (i < items.length && (!isItem(i) || depth(items[i]) > level)) {
+          const from = i
+          while (i < items.length && !isItem(i)) i++
+          nested += sep + (i > from ? serializeBlocksCtx(items.slice(from, i), ctx) : listsAt(level + 1))
+        }
+        rows.push(`<li${attrs(blockAttrPairs(item, ctx))}>${extra}${isWritten ? `${Number(item.listIndex)}. ` : ''}${serializeInlines(item.inlines, false, ctx)}${nested}</li>`)
       }
-      out += `${out ? sep : ''}<${tag}${start}>${sep}${rows.join(sep)}${sep}</${tag}>`
+      const open = isWritten ? 'ul style="list-style-type:none"' : `${tag}${start}`
+      out += `${out ? sep : ''}<${open}>${sep}${rows.join(sep)}${sep}</${isWritten ? 'ul' : tag}>`
     }
     return out
   }
@@ -346,7 +389,7 @@ function serializeBlocksCtx(blocks: Block[], ctx: Ctx): string {
   for (let i = 0; i < blocks.length; ) {
     const { kind } = blocks[i]
     const grouped = kind === 'list_item' ? serializeLists : kind === 'blockquote' ? serializeQuotes : undefined
-    const end = grouped ? runEnd(blocks, i) : i + 1
+    const end = kind === 'list_item' && ctx.epub2 ? listEnd(blocks, i) : grouped ? runEnd(blocks, i) : i + 1
     out.push(grouped ? grouped(blocks.slice(i, end), ctx) : serializeBlock(blocks[i], ctx))
     i = end
   }

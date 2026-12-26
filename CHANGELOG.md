@@ -38,6 +38,12 @@ opens, every page has the text that a browser shows, and no text is lost by rewr
 - `tokenize` has the option `keepCase`.
 - `KindleOptions.decode`, for the text of older files in encodings that the platform does
   not know. Without a decoder for such a file there is a `lossy_decoding` warning.
+- What is said about a `<meta property>` or by a refining `<link>` is read, and stays in a
+  rewritten book: who certified the accessibility of a book, or the web page of an author.
+  All 400 Standard Ebooks of the test books lost some of it. See `metadata.refinedProperties`,
+  `refinements` of links and collections, and `href` and `refinements` of a `Refinement`.
+- `authority` of an identifier: the list that its `scheme` is from, such as
+  `onix:codelist5` for `15`.
 
 ### Changed
 
@@ -56,8 +62,26 @@ opens, every page has the text that a browser shows, and no text is lost by rewr
 - Text import: the items of a list, and what is said after a dash, are paragraphs of their
   own where the text begins a line for them; so are paragraphs shown by an indent only.
 
+- Contents lists, landmarks, and page lists are written without entries that lead to other
+  sites or to the generated contents page; EPUB allows neither. There is a `toc` warning.
+- A book of several package files says so in a `container` warning, with the path it read.
+
 ### Fixed
 
+- Pages rebuilt from blocks for EPUB2 keep the numbers of their lists, where they began
+  again at 1 after a paragraph; a list that starts later has its numbers as text. A figure
+  stays one block. The lines of a `<pre>` in a table cell stay, in EPUB3 too.
+- An identifier with the same value as the book's own but another scheme is kept.
+- `bookToSpec` gives a page at a path that cannot be written another name, instead of
+  `writeEpub` refusing the book, and puts the pages in the main reading order if none is
+  (`linear="no"`). A page that names an old encoding but has only plain letters is marked
+  as UTF-8. The spec shares no arrays with the book.
+- `metadata.coverHref` is empty when the first picture is on another site or missing, and
+  `cover()` never gives a page.
+- A page is found when its name in the archive has accents as separate characters, as macOS
+  writes them, and when the manifest names a place in it (`a.xhtml#start`).
+- A block of a kind that `writeEpub` does not know is written as a paragraph; it was lost.
+  Line breaks inside a text are written as such. Blank identifiers count as none.
 - Text import: the first of several `# Dawn`, `# Dusk` headings is a chapter, and no longer
   the title of the book, unless next to nothing stands between it and them. `# Dedication`,
   `# Contents`, `# Notes`, and the like are never the title.

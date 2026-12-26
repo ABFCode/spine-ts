@@ -3,7 +3,7 @@
 export { writeEpub } from './writeEpub'
 // the write surface is typed with Warning/WarningCode (WriteOptions.onWarning)
 // — consumers of this subpath alone must be able to name them
-export type { Refinement, Warning, WarningCode } from '../types'
+export type { RefinedProperty, Refinement, Warning, WarningCode } from '../types'
 export { blocksToXhtml, relativizeHref, textToParagraphBlocks } from './xhtmlWriter'
 export type { XhtmlWriterOptions } from './xhtmlWriter'
 export { bookToSpec } from './fromBook'

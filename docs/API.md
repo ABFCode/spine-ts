@@ -203,17 +203,30 @@ main value, a list holds every entry with what the book says about it:
 An entry of a list (`MetaValue`) has `value`, `language`, `fileAs` (how to sort it),
 `role` and `otherRoles` (an author who also illustrated), `type` (`subtitle`,
 `publication`), and `displaySeq`. An identifier has a `value` and a `scheme`, such as
-`ISBN` or, in many EPUB3 books, `15`, which is the ONIX code for it. Anything else is in `refinements`:
+`ISBN` or, in many EPUB3 books, `15`, which is the ONIX code for it; `authority` then says
+so (`onix:codelist5`). Anything else is in `refinements`:
 
 ```ts
 creator.refinements
-// [{ property: 'alternate-script', value: '村上春樹', language: 'ja' }]
+// [{ property: 'alternate-script', value: '村上春樹', language: 'ja' },
+//  { property: 'schema:sameAs', value: '', href: 'https://…' }]   a <link>
 ```
 
 The rest: `modified`; `coverHref`; `dublinCore` (source, type, relation, coverage,
 format); `links`; `properties`, every other `<meta property>` of the package by name
 (`rendition:*`, `schema:accessibility*`); and `namedMeta`, the older
 `<meta name content>` entries that calibre and Kindle tools write.
+
+Metadata about one of the `properties` is in `refinedProperties`, which is absent when
+there is none. In accessible books it says who certified them:
+
+```ts
+book.metadata.refinedProperties
+// [{ property: 'dcterms:conformsTo', value: 'EPUB Accessibility 1.1 - WCAG 2.1 Level AA',
+//    refinements: [{ property: 'a11y:certifiedBy', value: 'Ann Certifier' }] }]
+```
+
+When writing, an entry belongs to the one of `properties` with the same name and value.
 
 ## Blocks and inlines
 
@@ -814,7 +827,7 @@ fails if an export is missing from this file).
 | --- | --- |
 | `parse`, `Book`, `ParseOptions`, `FallbackPolicy` | the parser entry and its knobs |
 | `VERSION` | package version — key persisted parses to it |
-| `Metadata`, `MetaValue`, `Refinement`, `Identifier`, `Collection`, `MetadataLink`, `NamedMeta`, `Cover`, `CoverInfo` | metadata model (simple fields + refined arrays) |
+| `Metadata`, `MetaValue`, `Refinement`, `RefinedProperty`, `Identifier`, `Collection`, `MetadataLink`, `NamedMeta`, `Cover`, `CoverInfo` | metadata model (simple fields + refined arrays) |
 | `ManifestItem`, `SpineItem`, `TocItem`, `FlatTocItem`, `AnchorRef` | package structure; `flattenToc(items)` flattens with depth/parent |
 | `Warning`, `WarningCode` | non-fatal issues; typed code union |
 | `Block`, `BlockKind`, `Inline`, `InlineKind`, `Table`, `TableRow`, `TableCell`, `Figure` | the content model |
@@ -841,7 +854,7 @@ fails if an export is missing from this file).
 | `blocksToXhtml`, `XhtmlWriterOptions` | blocks → XHTML document/fragment |
 | `textToParagraphBlocks` | plain text → paragraph blocks (the `{ text }` chapter interpretation) |
 | `relativizeHref` | archive-root href → document-relative href |
-| `Refinement`, `Warning`, `WarningCode` | re-exported from the main entry |
+| `Refinement`, `RefinedProperty`, `Warning`, `WarningCode` | re-exported from the main entry |
 
 ### `@abfcode/spine/text`
 

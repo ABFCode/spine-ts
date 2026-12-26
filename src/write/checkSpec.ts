@@ -49,12 +49,14 @@ function entries(value: unknown, at: string, depth = 1): void {
   })
 }
 
-function refinements(value: unknown, at: string): void {
+function refinements(value: unknown, at: string, depth = 0): void {
+  if (depth > 20) fail(at, 'refinements at most 20 levels deep')
   list(value, at).forEach((entry, i) => {
     const here = `${at}[${i}]`
     const shape = object(entry, here)
     for (const name of ['property', 'value']) if (typeof shape[name] !== 'string') fail(`${here}.${name}`, 'a string')
-    strings(shape, here, ['language', 'scheme'])
+    strings(shape, here, ['language', 'scheme', 'href', 'mediaType'])
+    refinements(shape.refinements, `${here}.refinements`, depth + 1)
   })
 }
 
@@ -180,8 +182,15 @@ export function checkSpec(input: EpubSpec): EpubSpec {
       for (const key of keys) if (typeof shape[key] !== 'string') fail(`metadata.${name}[${i}].${key}`, 'a string')
       strings(shape, `metadata.${name}[${i}]`, ['mediaType'])
       texts(shape.properties, `metadata.${name}[${i}].properties`)
+      refinements(shape.refinements, `metadata.${name}[${i}].refinements`)
     })
   }
+  list(metadata.refinedProperties, 'metadata.refinedProperties').forEach((entry, i) => {
+    const here = `metadata.refinedProperties[${i}]`
+    const shape = object(entry, here)
+    for (const key of ['property', 'value']) if (typeof shape[key] !== 'string') fail(`${here}.${key}`, 'a string')
+    refinements(shape.refinements, `${here}.refinements`)
+  })
   if (metadata.properties != null) {
     for (const [name, value] of Object.entries(object(metadata.properties, 'metadata.properties'))) {
       if (value != null && typeof value !== 'string' && !(Array.isArray(value) && value.every((item) => typeof item === 'string'))) {

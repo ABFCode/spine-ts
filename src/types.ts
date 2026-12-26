@@ -39,6 +39,8 @@ export interface Metadata {
    * Includes rendition:* (fixed-layout) and schema:accessibility* metadata.
    */
   properties: Record<string, string[]>
+  /** Those of `properties` with metadata of their own. Absent when there are none. */
+  refinedProperties?: RefinedProperty[]
   /** The older `<meta name="..." content="...">` entries, in order: what calibre
    *  and Kindle tools record. The cover and series have fields of their own. */
   namedMeta: NamedMeta[]
@@ -55,6 +57,7 @@ export interface MetadataLink {
   href: string
   mediaType: string
   properties: string[]
+  refinements?: Refinement[]
 }
 
 export interface CoverInfo {
@@ -73,6 +76,8 @@ export interface Identifier {
   /** What kind it is, such as `ISBN` or `UUID`, if the book says. EPUB3 books often
    *  use a code of the ONIX list 5 instead: `15` is an ISBN-13. */
   scheme: string
+  /** The list of codes that `scheme` is from, such as `onix:codelist5`. */
+  authority?: string
 }
 
 /** EPUB3 metadata about another entry: `<meta refines property>`. */
@@ -81,6 +86,19 @@ export interface Refinement {
   value: string
   language?: string
   scheme?: string
+  /** Of a `<link refines rel href>`: `property` is its `rel`, and `value` is empty. */
+  href?: string
+  mediaType?: string
+  /** What is said about this one, such as the credential of a certifier. */
+  refinements?: Refinement[]
+}
+
+/** One of the `properties` that other metadata is about, such as who certified the
+ *  `dcterms:conformsTo` of an accessible book. */
+export interface RefinedProperty {
+  property: string
+  value: string
+  refinements: Refinement[]
 }
 
 export interface MetaValue {
@@ -105,6 +123,7 @@ export interface Collection {
   name: string
   type: string
   position: string
+  refinements?: Refinement[]
 }
 
 export interface ManifestItem {
