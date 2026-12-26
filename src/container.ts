@@ -135,7 +135,9 @@ export class Archive {
     // old Windows tools write `OEBPS\\ch1.xhtml`
     const names = new Set(entries.map(({ name }) => name))
     for (const entry of entries) {
-      const name = entry.name.includes('\\') ? entry.name.replace(/\\/g, '/') : entry.name
+      if (!entry.name.includes('\\')) continue
+      this.entryByClean.set(this.key(entry.name), entry) // `a%5Cb.xhtml` names it so
+      const name = entry.name.replace(/\\/g, '/')
       if (!names.has(name)) entry.name = name
     }
     for (const entry of entries) {

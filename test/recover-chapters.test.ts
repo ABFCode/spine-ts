@@ -242,6 +242,22 @@ describe('chapters of a book whose contents list is of no use', () => {
       expect(titles(epub([`<p>${writers.join('<br/>')}</p>${writers.map((who) => prose(18_000) + p(who)).join('')}`], START))).toHaveLength(1)
     })
 
+    it('may list its own pictures, and stands beside a list of others', () => {
+      const all = [names[0], 'List of Illustrations', ...names.slice(1)]
+      const text = all.map((name) => p(name) + prose(14_000)).join('')
+      expect(titles(epub([`${p('Contents')}<p>${all.join('<br/>')}</p>${text}`], START)).slice(1)).toEqual(all)
+      // the longer list of pictures does not count, also where its captions are lines of their own
+      const plates = range(21).map((i) => `A View of the Hill ${'abcdefghijklmnopqrstu'[i]}`)
+      const shown = names.map((name, i) => p(name) + plates.slice(i * 3, i * 3 + 3).map((plate) => prose(6_000) + p(plate)).join('')).join('')
+      expect(titles(epub([`<h1>A Book</h1><p>${names.join('<br/>')}</p>${p('LIST OF ILLUSTRATIONS')}<p>${plates.join('<br/>')}</p>${shown}`], START)).slice(1)).toEqual(names)
+    })
+
+    it('needs most of its lines to come again, and none of them often', () => {
+      const half = names.flatMap((name) => [name, `What happens there, ${name.toLowerCase()}`])
+      const text = names.map((name) => p(name) + prose(16_000)).join('')
+      expect(titles(epub([`<p>${half.join('<br/>')}</p>${text}`], START))).toHaveLength(1)
+    })
+
     it('takes each line once, with the marks of notes left out', () => {
       const listed = names.map((name, i) => (i === 2 ? `${name}[1]` : name))
       const text = names.map((name) => p(name) + prose(8_000) + (name === 'Two Roads' ? p('A Letter') : '') + prose(8_000)).join('')

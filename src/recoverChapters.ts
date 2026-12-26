@@ -370,13 +370,15 @@ function listedCuts(lines: readonly Line[], short: readonly Line[]): Line[] {
       const name = words.length <= MAX_TITLE ? nameOf(words) : words
       if (name.trim() === '') continue
       row++
-      if (NO_CONTENTS.test(words)) {
-        finish()
-        isOther = true
-        continue
-      }
       const all = /\p{L}/u.test(name) ? places.get(name) : undefined
       const known = all && all.length <= 4 ? all.filter((line) => line.offset !== offset) : []
+      // the head of another list, unless this one lists it and it comes again
+      if (NO_CONTENTS.test(words) && (entries.length === 0 || known.length === 0)) {
+        finish()
+        isOther = true
+        gap = 0
+        continue
+      }
       if (all && all.length > 4 && entries.length > 0) many++
       if (known.length > 0 && known.length <= 3 && !isOther) {
         if (entries.length === 0) start = offset

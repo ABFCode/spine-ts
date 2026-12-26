@@ -1,6 +1,6 @@
 // A broken page, written again tag by tag so that it is XML. It keeps the formulas,
-// drawings, classes, and scripts that blocks cannot hold, closes what was left open as
-// HTML does, drops end tags without a start, and escapes what has to be. What it does
+// drawings, classes, and scripts that blocks cannot hold, closes what was left open much
+// as HTML does, drops end tags without a start, and escapes what has to be. What it does
 // not understand it leaves to be rebuilt from blocks.
 import { resolveSubset } from '../doctype'
 import { escapeWords } from '../strayTags'
@@ -35,14 +35,15 @@ const SIBLINGS = new Map<string, { ends: readonly string[]; within: readonly str
 }))
 /** Around the `<p>` that is open. */
 const P_WALLS = SIBLINGS.get('p')!.within
-/** Text of HTML inside a drawing or formula. */
-const HTML_INSIDE = new Set(['foreignobject', 'annotation-xml', 'desc', 'title'])
+/** What holds HTML inside a drawing or formula. */
+const holdsHtml = (tag: string, attrs: Record<string, string>): boolean =>
+  tag === 'foreignobject' || tag === 'desc' || tag === 'title' || (tag === 'annotation-xml' && /^(?:text\/html|application\/xhtml\+xml)$/i.test(attrs.encoding ?? ''))
 /** Where one of these starts, HTML takes a drawing or formula for ended. */
 const NOT_DRAWN = new Set(
   'b big blockquote body br center code dd div dl dt em embed h1 h2 h3 h4 h5 h6 head hr i img li listing menu nobr ol p pre ruby s small span strong strike sub sup table tt u ul var'.split(' '),
 )
-/** These go on after the element around them ends, as in `<b><i>a</b>b</i>`. */
-const FORMATS = new Set('a b big code del em font i ins kbd s small span strike strong sub sup tt u'.split(' '))
+/** In HTML these go on after the element around them ends, as in `<b><i>a</b>b</i>`. */
+const FORMATS = new Set('a b big code em font i nobr s small strike strong tt u'.split(' '))
 /** An end tag in a cell does not reach outside of it. */
 const CELLS = new Set(['td', 'th', 'caption'])
 const TABLE_PARTS = new Set(['table', 'tbody', 'thead', 'tfoot', 'tr', 'td', 'th', 'caption', 'colgroup'])
@@ -51,6 +52,7 @@ const BLOCKS = new Set(
   'address article aside blockquote center details dir div dl fieldset figcaption figure footer form h1 h2 h3 h4 h5 h6 header hr main menu nav ol pre section table ul'.split(' '),
 )
 const RAW = new Set(['script', 'style'])
+const PLAIN = new Set(['script', 'style', 'title', 'textarea'])
 const XHTML = 'http://www.w3.org/1999/xhtml'
 const DRAWN: Record<string, string> = { svg: 'http://www.w3.org/2000/svg', math: 'http://www.w3.org/1998/Math/MathML' }
 const NAMESPACES: Record<string, string> = { epub: 'http://www.idpf.org/2007/ops', xlink: 'http://www.w3.org/1999/xlink' }
@@ -66,6 +68,14 @@ interface Open {
   attrs: string
   /** Is what it holds a drawing or formula, whose names have capital letters? */
   isForeign: boolean
+  /** HTML of its own: what is around it neither ends in it nor by it. */
+  isIsland: boolean
+}
+
+/** What is not in CDATA sections. */
+function outsideOfSections(text: string): string {
+  const [first, ...sections] = text.split('<![CDATA[')
+  return first + sections.map((section) => (section.includes(']]>') ? section.slice(section.indexOf(']]>') + 3) : '')).join('')
 }
 
 /** The page as XML, or undefined for one that this cannot put right. `isHtml`: blocks
@@ -103,7 +113,7 @@ export function write(source: string, isEpub2: boolean, isHtml: boolean): string
     for (const { name, tag, attrs } of cut.splice(0)) {
       const kept = attrs.replace(/ id="[^"]*"/, '')
       add(`<${name}${kept}>`)
-      open.push({ name, tag, attrs: kept, isForeign: false })
+      open.push({ name, tag, attrs: kept, isForeign: false, isIsland: false })
     }
   }
   const endHead = () => {
@@ -113,10 +123,10 @@ export function write(source: string, isEpub2: boolean, isHtml: boolean): string
     part = 'neck'
   }
   /** The innermost of these that is open, -1 if one of `walls` is in between. */
-  const find = (tags: readonly string[], isWall: (tag: string) => boolean): number => {
+  const find = (tags: readonly string[], isWall: (tag: string) => boolean, isFree = false): number => {
     for (let i = open.length - 1; i >= 0; i--) {
       if (tags.includes(open[i].tag)) return i
-      if (isWall(open[i].tag)) return -1
+      if (isWall(open[i].tag) || (!isFree && (open[i].isForeign || open[i].isIsland))) return -1
     }
     return -1
   }
@@ -169,7 +179,7 @@ export function write(source: string, isEpub2: boolean, isHtml: boolean): string
         const root = tag === 'svg' || tag === 'math' ? tag : undefined
         const keepsCase = isForeign || root !== undefined || tag.includes(':')
         if (root || !keepsCase) name = tag
-        const parent = open.at(-1)?.tag
+        const isInIsland = open.at(-1)?.isIsland === true && open.at(-1)!.tag !== 'template'
 
         const siblings = isForeign ? undefined : SIBLINGS.get(tag)
         if (siblings) {
@@ -183,13 +193,13 @@ export function write(source: string, isEpub2: boolean, isHtml: boolean): string
         if (cut.length > 0 && !isForeign && (tag === 'img' || root)) goOn()
         let written = attributes(attrs, keepsCase)
         // HTML knows by the name what XML has to be told
-        const space = root ? DRAWN[root] : isForeign || !parent || !HTML_INSIDE.has(parent) ? undefined : XHTML
+        const space = root ? DRAWN[root] : isInIsland ? XHTML : undefined
         if (space && !/ xmlns="/.test(written)) written = ` xmlns="${space}"${written}`
         if (!isForeign && VOID_ELEMENTS.has(tag)) add(`<${name}${written}/>`)
         else if (isClosed) add(isForeign || root ? `<${name}${written}/>` : `<${name}${written}></${name}>`)
         else {
           add(`<${name}${written}>`)
-          open.push({ name, tag, attrs: written, isForeign: root !== undefined || (isForeign && !HTML_INSIDE.has(tag)) })
+          open.push({ name, tag, attrs: written, isForeign: root !== undefined || (isForeign && !holdsHtml(tag, attrs)), isIsland: tag === 'template' || (isForeign && holdsHtml(tag, attrs)) })
           if (open.length > MAX_DEPTH) isPossible = false
         }
       },
@@ -198,7 +208,8 @@ export function write(source: string, isEpub2: boolean, isHtml: boolean): string
         const tag = name.toLowerCase()
         if (tag === 'head') return endHead()
         if (tag === 'body' || tag === 'html') return // what follows belongs to the page as well
-        const at = find([tag], (wall) => CELLS.has(wall) && !TABLE_PARTS.has(tag))
+        const isDrawn = isInForeign() || Object.hasOwn(DRAWN, tag) || tag === 'template' || holdsHtml(tag, { encoding: 'text/html' })
+        const at = find([tag], (wall) => CELLS.has(wall) && !TABLE_PARTS.has(tag), isDrawn)
         if (at >= 0) closeAt(at)
         else {
           const last = cut.map((format) => format.tag).lastIndexOf(tag)
@@ -207,10 +218,12 @@ export function write(source: string, isEpub2: boolean, isHtml: boolean): string
       },
       text(text) {
         if (!isPossible) return
-        if (cut.length > 0 && text.trim() !== '') goOn()
         const parent = open[open.length - 1]
+        const isBlank = text.trim() === ''
+        if (cut.length > 0 && !isBlank && !isInForeign() && !(parent && PLAIN.has(parent.tag))) goOn()
+        if (parent?.tag === 'colgroup' && !isBlank) isPossible = false // is not shown
         // HTML reads a script as it is, XHTML its entities: a loose sign tells which it is
-        if (parent && RAW.has(parent.tag)) add(escapeText(/<(?!!\[CDATA\[|!--)|&(?!#?\w+;)/.test(text.replace(/<!\[CDATA\[[^\]]*\]\]>/g, '')) ? text : cssOf(text)))
+        if (parent && RAW.has(parent.tag)) add(escapeText(/<(?!!--)|&(?!#?\w+;)/.test(outsideOfSections(text)) ? text : cssOf(text)))
         else if (part === 'body' || open.length > 0 || text.trim() === '') add(part === 'none' || part === 'html' ? '' : escapeText(text))
         else isPossible = false
       },

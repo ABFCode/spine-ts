@@ -2,6 +2,7 @@
 // (deriveTocFromHeadings, fillMissingMetadata) live as methods on Book.
 import { Archive } from './container'
 import { parseOpf, type OpfData } from './opf'
+import { UNDRAWN } from './strayTags'
 import { walkHtml } from './tokenizer'
 import { collapseWhitespace } from './xhtml'
 import { canonicalEntryPath, mediaTypeFromHref, stableId } from './util'
@@ -120,10 +121,10 @@ export function scanXhtmlForFallbacks(source: string): { title: string; heading:
         // covers are often framed in a drawing
         const src = (tag === 'img' ? attrs['src'] : hidden > 0 ? '' : (attrs['href'] ?? attrs['xlink:href'])) ?? ''
         img = tag === 'image' && /^(?:#|data:)/i.test(src.trim()) ? '' : src.trim()
-      } else if (tag === 'defs' || tag === 'symbol' || tag === 'pattern') hidden++
+      } else if (UNDRAWN.has(tag)) hidden++
     },
     onEnd(tag) {
-      if (tag === 'defs' || tag === 'symbol' || tag === 'pattern') hidden = Math.max(0, hidden - 1)
+      if (UNDRAWN.has(tag)) hidden = Math.max(0, hidden - 1)
       if (tag === 'title' && inTitle) {
         inTitle = false
         if (title === '') title = collapseWhitespace(titleBuf)

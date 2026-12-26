@@ -13,6 +13,9 @@ const ELEMENTS = new Set(
     'bgsound isindex keygen layer listing multicol nextid spacer').split(' '),
 )
 
+/** What stands in these shows only where a drawing uses it. */
+export const UNDRAWN: ReadonlySet<string> = new Set(['defs', 'symbol', 'pattern', 'mask', 'marker', 'clippath'])
+
 /** Words in brackets are a phrase, not a page. */
 const MAX_WORDS = 1000
 
@@ -85,10 +88,14 @@ function wordsOf(name: string, inside: string, closed: ReadonlySet<string>): str
 }
 
 /** "one of the <top>, the queen" as an XML tool leaves it: `<top>, the queen</top></p>`.
- *  The space or mark behind the word shows it: a real element begins with its text.
+ *  A space or mark behind the word is what shows it: few elements begin so, but for the
+ *  line breaks and page numbers of some.
  *  `ends`: where the next end tag of each name is. */
-function isLostWord(name: string, source: string, after: number, ends: Map<string, number>): boolean {
-  if (!/^\p{Ll}[\p{L}'’]*$/u.test(name) || !/^(?:\s+[^\s<]|[,.;:!?…)\]*`”’"'])/.test(source.slice(after, after + 40))) return false
+function isLostWord(name: string, source: string, after: number, closed: ReadonlySet<string>, ends: Map<string, number>): boolean {
+  if (!closed.has(name) || !/^\p{Ll}[\p{L}'’]*$/u.test(name)) return false
+  const lead = source.slice(Math.max(0, after - name.length - 22), after - name.length - 2).trimEnd()
+  const isInSentence = lead !== '' && !lead.endsWith('>')
+  if (!/^ [^\s<\d]/.test(source.slice(after, after + 2)) && !(isInSentence && /[,.;:!?…)\]*`”’"']/.test(source[after] ?? ''))) return false
   let end = ends.get(name) ?? -2
   if (end !== -1 && end < after) ends.set(name, (end = source.indexOf(`</${name}>`, after)))
   if (end < 0 || end - after > 10_000) return false // no paragraph is longer
@@ -136,7 +143,7 @@ export function escapeWords(source: string): string {
       }
     } else if (inGraphic === 0) {
       const inside = insideOf(source, at)
-      const words = inside && (wordsOf(name, inside, closed) ?? (inside === name && isLostWord(name, source, at + name.length + 2, ends) ? name : undefined))
+      const words = inside && (wordsOf(name, inside, closed) ?? (inside === name && isLostWord(name, source, at + name.length + 2, closed, ends) ? name : undefined))
       if (words) {
         out += `${source.slice(copied, at)}&lt;${words}&gt;`
         copied = next = at + inside.length + 2

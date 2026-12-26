@@ -20,6 +20,7 @@ describe('words in angle brackets', () => {
     ['<p>one of the <top>, the queen</top></p>', 'one of the <top>, the queen'],
     ['<p><em>remove the <poison> inside</poison></em></p>', 'remove the <poison> inside'],
     ['<p>known in the <river>.</river></p>', 'known in the <river>.'],
+    ['<p>the <top>, a</top></p><p>the <top>, b</top></p>', 'the <top>, a\n\nthe <top>, b'],
   ])('keeps %s', (html, text) => expect(read(html)).toBe(text))
 
   it('keeps elements it does not know as elements', () => {
@@ -34,7 +35,8 @@ describe('words in angle brackets', () => {
   it('keeps an element that begins with a mark, or holds nothing', () => {
     for (const html of [
       '<blockquote><p>a</p><attribution>— Shakespeare</attribution></blockquote>', '<p><line>“Tyger Tyger,</line></p>', '<p>See <pagenum>[12]</pagenum></p>', '<p>He said <sc>“No.”</sc></p>',
-      '<table><tr><td><money>$5</money></td></tr></table>', '<div><my-widget> </my-widget></div>', '<div><poem>\n  <line>a</line></poem></div>', '<p><note> a </note></p>', '<p>a <top>, b</p>',
+      '<table><tr><td><money>$5</money></td></tr></table>', '<div><my-widget> </my-widget></div>', '<div><poem>\n  <line>a</line></poem></div>', '<p><note> a </note></p>', '<p>a <top>, b</p>', '<p><pagenum> 12</pagenum></p>', '<div><poem>\n  Roses are red</poem></div>', '<p><sc>, the queen</sc></p>',
+      `<p>one of the <top>, the queen ${'x '.repeat(6000)}x</top></p>`,
     ]) expect([html, escapeWords(html)]).toEqual([html, html])
   })
 

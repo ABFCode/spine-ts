@@ -131,6 +131,47 @@ describe('what a review of the repair found', () => {
   })
 })
 
+describe('what a second review of the repair found', () => {
+  const SVG = 'http://www.w3.org/2000/svg'
+
+  it.each([
+    ['marks that HTML ends with the paragraph', '<p>x<sup>2</p><p>next</p>', '<p>x<sup>2</sup></p><p>next</p>'],
+    ['a span left open', '<p><span class="sc">One</p><p>text</p>', '<p><span class="sc">One</span></p><p>text</p>'],
+    ['a format before a stylesheet', '<p><b>a</p><style>p{}</style><p>b</b></p>', '<p><b>a</b></p><style>p{}</style><p><b>b</b></p>'],
+    ['text of a drawing in a paragraph', '<p>a<br><svg><foreignObject><p>q</p></foreignObject></svg> z</p>', `<p>a<br/><svg xmlns="${SVG}"><foreignObject><p xmlns="http://www.w3.org/1999/xhtml">q</p></foreignObject></svg> z</p>`],
+    ['a formula with another inside', '<p>a<br><math><semantics><mi>x</mi><annotation-xml encoding="MathML-Content"><ci>x</ci></annotation-xml></semantics></math></p>', '<p>a<br/><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation-xml encoding="MathML-Content"><ci>x</ci></annotation-xml></semantics></math></p>'],
+    ['definitions', '<dl><dt>a<dd>b<dt>c<dd>d</dl>', '<dl><dt>a</dt><dd>b</dd><dt>c</dt><dd>d</dd></dl>'],
+    ['choices', '<p><select><option>a<option>b</select></p>', '<p><select><option>a</option><option>b</option></select></p>'],
+    ['a template', '<p>x<br><template><p>t</p></template></p>', '<p>x<br/><template><p>t</p></template></p>'],
+  ])('%s', (_, before, after) => expect(bodyOf(page(before))).toBe(after))
+
+  it('leaves a page to be rebuilt that hides words in a column group', () => {
+    expect(repairDocument(page('<table><colgroup>hidden words<col width="5"></colgroup><tr><td>a<br></td></tr></table>'), 'a.xhtml', false)).toBeUndefined()
+    expect(repairDocument(page('<table><colgroup><p>words</p></colgroup><tr><td>a<br></td></tr></table>'), 'a.xhtml', false)).toBeUndefined()
+  })
+
+  it('knows a CDATA section with brackets', () => {
+    const css = ' a[href] { color: red } b:before { content: "<" } '
+    expect(repairDocument(page('<p>a<br></p>', `<title>T</title><style><![CDATA[${css}]]></style>`), 'a.xhtml', false)).toContain('<style> a[href] { color: red } b:before { content: "&lt;" } </style>')
+  })
+
+  it('keeps a page as it is where that is asked for, broken or not', () => {
+    const source = page('<p>a<br></p>')
+    expect(parse(writeEpub(bookToSpec(book({ 'OEBPS/text/a.xhtml': source }), { documents: 'keep' }))).openTextResource('OEBPS/text/a.xhtml')).toBe(source)
+  })
+
+  it('takes linear time', () => {
+    const name = (i: number) => `q${[...String(i)].map((d) => 'abcdefghij'[Number(d)]).join('')}`
+    const range = (n: number) => Array.from({ length: n }, (_, i) => i)
+    const start = performance.now()
+    parseXhtmlBlocks(page(range(40_000).map((i) => `<${name(i)}> x`).join('')))
+    parseXhtmlBlocks(page(`<svg>${'<title>t</title>'.repeat(30_000)}${'<image href="a.png"/>'.repeat(30_000)}</svg>`))
+    parseXhtmlBlocks(page(`<svg>${'<image href="a.png"><title>t</title></image>'.repeat(30_000)}</svg>`))
+    repairDocument(page(`<p>a<br></p><script>${'<![CDATA['.repeat(40_000)}</script>`), 'a.xhtml', false)
+    expect(performance.now() - start).toBeLessThan(10_000)
+  }, 20_000)
+})
+
 describe('a picture in a drawing', () => {
   const inlines = (body: string): Inline[] => parseXhtmlBlocks(page(body), { baseHref: 'OEBPS/text/a.xhtml' }).flatMap((block) => [...(block.inlines ?? []), ...(block.figure?.images ?? [])])
   const svg = (inner: string, attrs = '') => `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"${attrs}>${inner}</svg>`
@@ -145,7 +186,7 @@ describe('a picture in a drawing', () => {
   it('has the title and description of the drawing as its text', () => {
     expect(inlines(svg('<title>Map</title><desc>of the hills</desc><image href="p.png"/>'))).toMatchObject([{ alt: 'Map. of the hills' }])
     expect(inlines(svg('<image href="p.png"><title>Map</title></image><image href="q.png"/>'))).toMatchObject([{ alt: 'Map' }, { alt: '' }])
-    expect(inlines(svg('<title>x</title><image href="p.png"/>', ' aria-label="A map"'))).toMatchObject([{ alt: 'A map' }])
+    expect(inlines(svg('<title>x</title><image href="p.png"/>', ' aria-label="A map"'))).toMatchObject([{ alt: 'A map. x' }])
   })
 
   it('leaves the words of other drawings where they are', () => {
@@ -156,6 +197,14 @@ describe('a picture in a drawing', () => {
   it('each has its own words, and those of the drawing are for the first', () => {
     expect(inlines(svg('<image href="a.png"><title>A</title></image><image href="b.png"><title>B</title></image>'))).toMatchObject([{ alt: 'A' }, { alt: 'B' }])
     expect(inlines(svg(`<title>Both</title>${svg('<image href="a.png"/>')}<image href="b.png"/>`))).toMatchObject([{ alt: 'Both' }, { alt: '' }])
+  })
+
+  it('loses no word of a drawing', () => {
+    expect(inlines(svg('<title>Whole</title><image href="a.png"><title>Own</title></image>'))).toMatchObject([{ alt: 'Whole. Own' }])
+    expect(inlines(svg('<title>Fig. 1</title><image href="a.png" aria-label="A"/><text>label</text>'))).toMatchObject([{ alt: 'Fig. 1. A' }, { text: 'label' }])
+    expect(inlines(svg('<image href="a.png"><title>The cover</title>'))).toMatchObject([{ alt: 'The cover' }])
+    expect(inlines(svg('<image href="a.png" xlink:href="b.png"/>'))).toMatchObject([{ src: 'OEBPS/text/a.png' }])
+    for (const hidden of ['symbol', 'pattern', 'mask', 'marker', 'clipPath']) expect(inlines(svg(`<${hidden}><image href="a.png"/></${hidden}><image href="b.png"/>`))).toMatchObject([{ src: 'OEBPS/text/b.png' }])
   })
 
   it('does not count where the drawing only keeps it', () => {
@@ -173,8 +222,9 @@ describe('a picture in a drawing', () => {
     const cover = (body: string) => book({ 'OEBPS/text/a.xhtml': page(body) }).cover()?.href
     expect(cover(svg('<image xlink:href="../images/p.png"/>'))).toBe('OEBPS/images/p.png')
     expect(cover(svg('<image href="../images/p.png" xlink:href="../images/q.png"/>'))).toBe('OEBPS/images/p.png')
-    for (const other of ['<image href="#none"/>', '<image href="data:image/png;base64,AAAA"/>', '<defs><image href="../images/q.png"/></defs>']) {
+    for (const other of ['<image href="#none"/>', '<image href="data:image/png;base64,AAAA"/>', '<defs><image href="../images/q.png"/></defs>', '<mask><image href="../images/q.png"/></mask>']) {
       expect(cover(`${svg(other)}<img src="../images/p.png"/>`)).toBe('OEBPS/images/p.png')
+      expect(cover(`${svg(other)}${svg('<image href="../images/p.png"/>')}`)).toBe('OEBPS/images/p.png')
     }
   })
 })
@@ -185,6 +235,11 @@ describe('paths with backslashes', () => {
     expect(windows.warnings).toEqual([])
     expect(windows.blocks(0)[0].inlines).toMatchObject([{ text: 'a' }, { src: 'OEBPS/images/p.png' }])
     expect(parse(writeEpub(bookToSpec(windows))).spine[0].href).toBe('OEBPS/text/a.xhtml')
+  })
+
+  it('lead to a file whose name has one, where it is encoded', () => {
+    const files = { mimetype: 'application/epub+zip', 'META-INF/container.xml': CONTAINER_XML, 'OEBPS/content.opf': `<package xmlns="http://www.idpf.org/2007/opf" version="3.0"><metadata/><manifest><item id="a" href="a%5Cb.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="a"/></spine></package>`, 'OEBPS/a\\b.xhtml': page('<p>words</p>') }
+    expect(blocksToText(parse(makeZip(files)).blocks(0))).toBe('words')
   })
 
   it('lead to files whose own names have some', () => {

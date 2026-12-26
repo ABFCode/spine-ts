@@ -276,7 +276,8 @@ internal link `href` values are already archive-relative
 **Unmodeled content (defined behavior)**: MathML, SVG, and audio/video are
 not modeled — their text content (math identifiers/operators, SVG labels,
 media fallback prose) extracts as plain text runs and the structures are
-dropped. Ruby `<rt>`/`<rp>` annotations are dropped by design (base text
+dropped. A picture inside an SVG drawing is an image inline like an `<img>`; the
+`<title>`, `<desc>`, and `aria-label` of the drawing are its `alt`. Ruby `<rt>`/`<rp>` annotations are dropped by design (base text
 survives). Underline/strike styling is dropped. `writing-mode` (vertical
 text) is CSS-layer and unmodeled; `book.pageProgression` is modeled.
 
@@ -554,8 +555,10 @@ A spine item that is not a document (a picture, SVG, or other type) is kept as
 
 The option `documents` says what happens to the pages. With `'repair'`, the default,
 every sound document is kept byte for byte, so the book looks the
-same after a metadata or cover change. Only documents that readers would refuse
-(not well-formed XML) are rebuilt from blocks. Two edits are made to a sound
+same after a metadata or cover change. Documents that readers would refuse
+(not well-formed XML) are put right: tags left open are closed, end tags without a start
+dropped, loose signs escaped, and all else kept. One that would then not read exactly the
+same is rebuilt from blocks. Two edits are made to a sound
 document: an XHTML 1 doctype in an EPUB3 book becomes `<!DOCTYPE html>`, and a
 page in an older encoding becomes UTF-8, as EPUB requires.
 With `includeResources: false`, documents are rebuilt where blocks can hold them,

@@ -10,7 +10,7 @@ opens, every page has the text that a browser shows, and no text is lost by rewr
 - Pictures inside a drawing (`<svg><image xlink:href="…"/></svg>`), as most cover pages and
   many illustrations are made, are pictures like an `<img>`: in the blocks, in the text
   as their description or `[image]`, and as the cover of a book that names none. The
-  `<title>` and `<desc>` of the drawing are the description; in a drawing without a picture
+  `<title>`, `<desc>`, and `aria-label` of the drawing are the description; in a drawing without a picture
   they are text as before. Pages that had no blocks
   have one now, so positions stored for such books may shift.
 - An EPUB whose contents list is of no use, and that has no other sign of its chapters, is

@@ -1,7 +1,7 @@
 // Block extraction: a state machine over start/text/end events, driven by
 // the in-tree streaming tokenizer.
 import { resolveSubset } from './doctype'
-import { escapeWords, mayBeWords } from './strayTags'
+import { escapeWords, mayBeWords, UNDRAWN } from './strayTags'
 import { walkHtml } from './tokenizer'
 import { epubTypeNames, epubTypeOf, posixDir, resolvePath, trimTrailing } from './util'
 import { STYLE_FLAGS } from './types'
@@ -67,9 +67,6 @@ const FIGURE_BREAKOUT_TAGS = new Set(['pre', 'blockquote', 'table'])
 const MAX_TABLE_DEPTH = 100
 
 /** Elements whose text is not shown. */
-/** What stands in these shows only where a drawing uses it. */
-const UNDRAWN = new Set(['defs', 'symbol', 'pattern', 'mask', 'marker', 'clippath'])
-
 const HIDDEN_TAGS = new Set(['script', 'style', 'noscript', 'iframe', 'epub:case'])
 
 function atoiSafe(v: string): number {
@@ -484,25 +481,28 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
 
   // A drawing often only frames a picture. Its title and description are the
   // picture's; in a drawing without one they are text like the rest.
-  interface Words {
-    text: string
-    /** Of this picture, not of the drawing. */
-    picture?: Inline
-  }
-  let drawing: { depth: number; label: string; words: Words[]; inWords: boolean; hidden: number; first?: Inline; picture?: Inline } | undefined
-  const describe = (picture?: Inline): string =>
-    collapseWhitespace(drawing!.words.filter((words) => words.picture === picture).map(({ text }) => text.trim()).filter(Boolean).join('. '))
-  const releaseWords = () => {
-    if (!drawing || drawing.first || drawing.words.length === 0) return
-    for (const { text } of drawing.words.splice(0)) {
-      if (text.trim() === '') continue
+  let drawing: { depth: number; label: string; words: string[]; inWords: boolean; hidden: number; first?: Inline } | undefined
+  /** The picture whose element is open, and the words in it. */
+  let picture: { image: Inline; words: string[] } | undefined
+  const joined = (...words: string[]): string => [...new Set(words.map((word) => collapseWhitespace(word)).filter(Boolean))].join('. ')
+  const release = (words: string[]) => {
+    for (const word of words.splice(0)) {
+      if (word.trim() === '') continue
       ensureBlock()
-      addInlineText(text, preDepth > 0)
+      addInlineText(word, preDepth > 0)
     }
   }
+  const endPicture = () => {
+    if (!picture) return
+    picture.image.alt = joined(picture.image.alt ?? '', ...picture.words)
+    picture = undefined
+  }
   const endDrawing = () => {
-    if (drawing?.first) drawing.first.alt ||= drawing.label ? collapseWhitespace(drawing.label) : describe()
-    else releaseWords()
+    if (!drawing) return
+    endPicture()
+    const { first, label, words } = drawing
+    if (first) first.alt = joined(label, ...words, first.alt ?? '')
+    else release(words)
     drawing = undefined
   }
   const startInDrawing = (tag: string, attrs: Record<string, string>) => {
@@ -512,27 +512,37 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
     } else if (!drawing) return
     else if (tag === 'title' || tag === 'desc') {
       drawing.inWords = true
-      drawing.words.push({ text: '', picture: drawing.picture })
+      ;(picture ?? drawing).words.push('')
     } else if (UNDRAWN.has(tag)) drawing.hidden++
     else if (BLOCK_TAGS.has(tag)) {
       drawing.inWords = false // left open
-      releaseWords()
+      if (!drawing.first) release(drawing.words)
     } else if (tag === 'image' && drawing.hidden === 0) {
+      endPicture()
       const src = attrs['href'] ?? attrs['xlink:href'] ?? ''
       if (src.trim() === '' || src.startsWith('#')) return
-      drawing.picture = addImage(src, attrs['aria-label'] ?? '')
-      drawing.first ??= drawing.picture
+      picture = { image: addImage(src, attrs['aria-label'] ?? ''), words: [] }
+      drawing.first ??= picture.image
     }
   }
   const endInDrawing = (tag: string) => {
     if (!drawing) return
     if (tag === 'title' || tag === 'desc') drawing.inWords = false
-    if (tag === 'image' && drawing.picture) {
-      drawing.picture.alt ||= describe(drawing.picture)
-      drawing.picture = undefined
+    else if (tag === 'image') endPicture()
+    else if (UNDRAWN.has(tag) && drawing.hidden > 0) drawing.hidden--
+    else if (tag === 'svg' && --drawing.depth === 0) endDrawing()
+  }
+
+  // `<p>x<sup>2</p>`: unlike bold, these end with the block that they began in.
+  const raised: { tag: string; sub: number; sup: number }[] = []
+  const endRaised = (tag: string) => {
+    for (let at = raised.length - 1; at >= Math.max(0, raised.length - 50); at--) {
+      if (raised[at].tag !== tag) continue
+      styleDepth.sub = Math.min(styleDepth.sub, raised[at].sub)
+      styleDepth.sup = Math.min(styleDepth.sup, raised[at].sup)
+      raised.length = at
+      return
     }
-    if (UNDRAWN.has(tag) && drawing.hidden > 0) drawing.hidden--
-    if (tag === 'svg' && --drawing.depth === 0) endDrawing()
   }
 
   const onStart = (tag: string, attrs: Record<string, string>) => {
@@ -550,6 +560,10 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
     }
     if (skipDepth > 0 || inHead) return
     startInDrawing(tag, attrs)
+    if (BLOCK_TAGS.has(tag)) {
+      if (tag === 'p' && raised.at(-1)?.tag === 'p') endRaised('p')
+      raised.push({ tag, sub: styleDepth.sub, sup: styleDepth.sup })
+    }
     updateRuby(tag, true)
     // Before the ids: an id on this element names what follows, not the block
     // that was still open.
@@ -740,6 +754,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
       }
     }
     endInDrawing(tag)
+    if (BLOCK_TAGS.has(tag)) endRaised(tag)
     updateRuby(tag, false)
     const topEt = epubTypeStack[epubTypeStack.length - 1]
     if (topEt && topEt.tag === tag) {
@@ -842,10 +857,11 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
   const onText = (raw: string) => {
     if (skipDepth > 0 || inHead || rubyAnnotation) return
     if (drawing?.inWords) {
-      drawing.words[drawing.words.length - 1].text += raw
+      const { words } = picture ?? drawing
+      words[words.length - 1] = (words[words.length - 1] ?? '') + raw
       return
     }
-    if (drawing && raw.trim() !== '') releaseWords()
+    if (drawing && !drawing.first && raw.trim() !== '') release(drawing.words)
     if (preDepth === 0 && collapseWhitespace(raw) === '') {
       // Whitespace-only: meaningful only as a separator between inline runs
       // in an already-open inline context (`<em>a</em> <em>b</em>`). It never
