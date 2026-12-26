@@ -359,7 +359,7 @@ Like a chapter, a chunk has `index`, `text`, `href`, `start`, and `end`; it also
 
 `maxChars` is a true limit in either mode, counted in characters
 (`string.length`), blank lines between blocks included. A paragraph longer than
-that is split after a sentence, else a word; its chunks share one range. Chunks
+that is split after a sentence, else a comma or the like, else a word; its chunks share one range. Chunks
 never span two documents.
 
 Ids are unique across books, so chunks from many books can share one index.
