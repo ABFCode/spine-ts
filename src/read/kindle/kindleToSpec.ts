@@ -31,7 +31,7 @@ const MAX_BYTES = 64 * 1024 * 1024
 /** Bytes of a book in which the reader looks for chapters. */
 const LONG_BOOK = 150_000
 /** Not `<bob@example.org>`, or the signs of a formula. */
-const HAS_TAGS = /<\/?(?:html|body|p|div|br|hr|h[1-6]|b|i|u|em|strong|font|center|a|img|ul|ol|li|table|blockquote)(?:\s+[a-z]+\s*=[^<>]*)?\s*\/?>/i
+const HAS_TAGS = /<\/?(?:html|body|p|div|br|hr|h[1-6]|b|i|u|em|strong|font|center|a|img|ul|ol|li|table|blockquote)(?:\s+[a-z]+\s*=[^<>]*|\s*\/?)>/i
 
 type Warn = (code: WarningCode, message: string, path?: string) => void
 
