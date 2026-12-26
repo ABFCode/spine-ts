@@ -24,6 +24,9 @@
     "writer",
     "converter",
     "txt",
+    "kindle",
+    "mobi",
+    "azw3",
     "webnovel",
     "toc",
     "ncx",
@@ -47,6 +50,10 @@
     "./text": {
       "types": "./dist/text.d.ts",
       "default": "./dist/text.js"
+    },
+    "./kindle": {
+      "types": "./dist/kindle.d.ts",
+      "default": "./dist/kindle.js"
     },
     "./package.json": "./package.json"
   },

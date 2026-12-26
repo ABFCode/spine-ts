@@ -48,7 +48,7 @@ export declare function isExternalHref(href: string): boolean;
 
 export declare function resolvePath(base: string, href: string): string;
 export declare function mediaTypeFromHref(href: string): string;
-type SpineErrorCode = 'empty_input' | 'invalid_zip' | 'missing_container' | 'malformed_container' | 'no_rootfile' | 'no_spine' | 'drm_encrypted' | 'invalid_spec' | 'duplicate_href' | 'unresolved_reference' | 'invalid_input' | 'unsupported_encoding';
+type SpineErrorCode = 'empty_input' | 'invalid_zip' | 'missing_container' | 'malformed_container' | 'no_rootfile' | 'no_spine' | 'drm_encrypted' | 'invalid_spec' | 'duplicate_href' | 'unresolved_reference' | 'invalid_input' | 'unsupported_encoding' | 'unsupported_format';
 export declare class SpineError extends Error {
     readonly code: SpineErrorCode;
     constructor(code: SpineErrorCode, message: string, options?: {

@@ -1,6 +1,6 @@
 // What a Kindle file says about its book.
 import { decodeEntities } from '../../entities'
-import type { WriteIdentifier, WriteMetadata } from '../../write/model'
+import type { WriteIdentifier, WriteMetadata, WritePerson } from '../../write/model'
 import type { KindleHeader } from './header'
 import { u32 } from './palm'
 import { decode } from './text'
@@ -30,7 +30,7 @@ export function readMetadata(header: KindleHeader): { metadata: WriteMetadata; i
   const direction = `${text(527) ?? ''} ${text(525) ?? ''}`
   const metadata: WriteMetadata = {
     title: text(503) ?? (decodeEntities(decode(header.title, header.codepage)).trim() || 'Untitled'),
-    authors: texts(100),
+    authors: texts(100).map(personOf),
     language: text(524) ?? LANGUAGES[header.locale & 0x3ff] ?? 'und',
   }
   if (identifiers.length > 0) metadata.identifiers = identifiers
@@ -41,8 +41,10 @@ export function readMetadata(header: KindleHeader): { metadata: WriteMetadata; i
   set('description', text(103))
   set('subjects', [...new Set(texts(105).flatMap((subject) => subject.split(/\s*;\s*/)).filter(Boolean))])
   // calibre writes "2010-02-23 00:00:00-03:00"
-  set('date', text(106)?.replace(/^(\d{4}-\d\d-\d\d) (?=\d\d:)/, '$1T'))
-  set('contributors', texts(108))
+  const date = text(106)?.replace(/^(\d{4}-\d\d-\d\d) (?=\d\d:)/, '$1T')
+  set('date', date?.startsWith('0101-') ? undefined : date) // and the year 101 for none
+  // calibre names itself as the maker of the file
+  set('contributors', texts(108).map((name) => (/^calibre \(/.test(name) ? { name, role: 'bkp' } : name)))
   set('rights', text(109))
   set('dublinCore', texts(112).length > 0 ? { source: texts(112) } : undefined)
   set('pageProgression', /\brtl\b|-rl\b/.test(direction) ? 'rtl' : undefined)
@@ -51,6 +53,13 @@ export function readMetadata(header: KindleHeader): { metadata: WriteMetadata; i
     isFixedLayout: text(122) === 'true',
     ...(size ? { size: { width: Number(size[1]), height: Number(size[2]) } } : {}),
   }
+}
+
+/** "Rowling, J. K." is how a name is sorted, not how it is written. */
+function personOf(name: string): string | WritePerson {
+  const [, last, first] = /^([^,;&]+),\s+([^,;&]+)$/.exec(name) ?? []
+  if (!last || last.split(' ').length > 3 || /^(?:jr|sr|ii|iii|iv|ph\.?\s?d|m\.?\s?d|inc|ltd|llc|esq)\b/i.test(first)) return name
+  return { name: `${first} ${last}`, fileAs: name }
 }
 
 /** A field that holds a number. */

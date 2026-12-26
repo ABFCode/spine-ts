@@ -33,3 +33,16 @@ export function decode(text: Uint8Array | string, codepage: number): string {
   const s = typeof text === 'string' ? text : latin1(text)
   return stripIllegalXml(s.replace(/[\x80-\x9f]/g, (c) => CP1252[c.charCodeAt(0) - 0x80]))
 }
+
+/** Asked for places in rising order, says where the tag starts that a place is in,
+ *  or -1 for a place in the text. */
+export function tagFinder(source: string): (place: number) => number {
+  let [open, close, next] = [-1, -1, source.indexOf('<')]
+  return (place) => {
+    while (next >= 0 && next <= place) [open, next] = [next, source.indexOf('<', next + 1)]
+    if (open < 0 || open === place) return open
+    if (close < open) close = source.indexOf('>', open)
+    if (close < 0) close = source.length // and no later tag ends either
+    return close >= place && close < source.length ? open : -1
+  }
+}

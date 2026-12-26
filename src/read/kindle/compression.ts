@@ -6,9 +6,11 @@ import { ascii, u16, u32, type PalmDatabase } from './palm'
 
 /** Bytes that grow, up to a limit. */
 export class ByteSink {
-  private data = new Uint8Array(65536)
+  private data: Uint8Array
   length = 0
-  constructor(private limit: number) {}
+  constructor(private limit: number, size = 65536) {
+    this.data = new Uint8Array(size)
+  }
 
   reserve(more: number): void {
     const needed = this.length + more
@@ -68,6 +70,8 @@ interface Phrase {
 
 /** Phrases may be made of phrases; none of a real book goes this deep. */
 const MAX_DEPTH = 32
+/** All phrases of a dictionary that are made of others, in bytes; real ones have a few MB. */
+const MAX_PHRASES = 64 * 1024 * 1024
 
 export class HuffmanReader {
   /** By the first 8 bits: length, whether that decides it, and the highest code. */
@@ -76,7 +80,9 @@ export class HuffmanReader {
   private max: number[] = [0]
   private phrases: Phrase[] = []
 
-  constructor(records: readonly Uint8Array[], private limit: number) {
+  private left = MAX_PHRASES
+
+  constructor(records: readonly Uint8Array[]) {
     const [huff, ...dictionaries] = records
     if (!huff || ascii(huff, 0, 4) !== 'HUFF') throw new SpineError('malformed_container', 'the Huffman table of this Kindle file is missing')
     const [table, limits] = [u32(huff, 8), u32(huff, 12)]
@@ -122,12 +128,13 @@ export class HuffmanReader {
       const phrase = this.phrases[Math.floor((max - code) / 2 ** (32 - length))]
       if (!phrase) return
       if (!phrase.isText) {
-        const text = new ByteSink(this.limit)
+        const text = new ByteSink(this.left, 64)
         phrase.isText = true // while it is read, so that it cannot hold itself
         const codes = phrase.bytes
         phrase.bytes = codes.subarray(0, 0)
         this.unpack(codes, text, depth + 1)
         phrase.bytes = text.bytes()
+        this.left -= text.length
       }
       out.append(phrase.bytes)
     }
@@ -160,7 +167,7 @@ export function readText(db: PalmDatabase, header: KindleHeader, limit: number):
   if (compression === 2) unpack = (record) => unpackPalmDoc(record, out)
   else if (compression === 17480) {
     const records = Array.from({ length: Math.min(huffCount, db.count) }, (_, i) => db.record(base + huffRecord + i))
-    const reader = new HuffmanReader(records, limit)
+    const reader = new HuffmanReader(records)
     unpack = (record) => reader.unpack(record, out)
   } else if (compression !== 1) throw new SpineError('unsupported_format', `the text of this Kindle file is compressed in an unknown way (${compression})`)
   for (let i = 1; i <= header.textRecords && base + i < db.count; i++) unpack(textOf(db.record(base + i), header.trailing))

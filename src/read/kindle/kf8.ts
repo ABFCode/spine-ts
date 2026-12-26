@@ -1,6 +1,7 @@
 // The newer format (KF8, in AZW3 files): real XHTML pages and stylesheets, cut
 // into skeletons and the fragments that go into them. Links name a fragment and
 // a place in it; pictures, fonts, and stylesheets have numbers.
+import { SpineError } from '../../errors'
 import type { KindleHeader } from './header'
 import { readIndex, type KindleIndex } from './indx'
 import { ascii, NONE, u32, type PalmDatabase } from './palm'
@@ -33,8 +34,10 @@ function readFlows(db: PalmDatabase, header: KindleHeader, text: Uint8Array): Ui
   const table = header.flows >= NONE ? new Uint8Array(0) : db.record(header.base + header.flows)
   if (ascii(table, 0, 4) !== 'FDST') return [text]
   const flows: Uint8Array[] = []
-  for (let i = 0; i < Math.min(u32(table, 8), (table.length - 12) >> 3); i++) {
-    flows.push(text.subarray(u32(table, 12 + i * 8), u32(table, 16 + i * 8)))
+  for (let i = 0, last = 0; i < Math.min(u32(table, 8), (table.length - 12) >> 3); i++) {
+    const from = Math.max(last, u32(table, 12 + i * 8)) // each after the one before it
+    last = Math.max(from, u32(table, 16 + i * 8))
+    flows.push(text.subarray(from, last))
   }
   return flows.length > 0 ? flows : [text]
 }
@@ -50,22 +53,21 @@ export function readKf8(db: PalmDatabase, header: KindleHeader, bytes: Uint8Arra
   /** Where each page starts in the text, whose places are those of the finished pages. */
   const starts: number[] = []
   let next = 0
+  let total = 0
   for (const skeleton of skeletons) {
     const [count, start, length] = [first(skeleton, 1), first(skeleton, 6), first(skeleton, 6, 1)]
     let from = start + length
-    // pieces in order, joined once: a page may have thousands of fragments
     const source = text.slice(start, from)
     const pieces: { at: number; text: string }[] = []
-    let isSimple = true
     for (let i = 0; i < count && next < fragments.length; i++, next++) {
       const { insert, length } = fragments[next]
-      const place = insert - start
-      const piece = text.slice(from, from + length)
-      if (pieces.length > 0 && place !== pieces[pieces.length - 1].at + pieces[pieces.length - 1].text.length) isSimple = false
-      pieces.push({ at: place, text: piece })
+      pieces.push({ at: Number.isNaN(insert) ? Infinity : insert - start, text: text.slice(from, from + length) })
       from += length
     }
-    pages.push({ source: insertPieces(source, pieces, isSimple) })
+    // together the pages are the text, each part of it once
+    total += from - start
+    if (total > text.length * 2 + 65536) throw new SpineError('malformed_container', 'the pages of this Kindle file overlap')
+    pages.push({ source: insertPieces(source, pieces) })
     starts.push(start)
   }
   if (pages.length === 0) {
@@ -80,24 +82,32 @@ export function readKf8(db: PalmDatabase, header: KindleHeader, bytes: Uint8Arra
       const found = fragments[fragment]
       if (!found || !Number.isFinite(found.insert)) return undefined
       const place = found.insert + offset
-      let page = starts.length - 1
-      while (page > 0 && starts[page] > place) page--
-      return { page, offset: place - starts[page] }
+      let [page, end] = [0, starts.length]
+      while (end - page > 1) {
+        const middle = (page + end) >> 1
+        if (starts[middle] <= place) page = middle
+        else end = middle
+      }
+      return { page, offset: Math.max(0, place - starts[page]) }
     },
   }
 }
 
-/** Each piece goes in at a place of the page as it is with those before it. */
-function insertPieces(source: string, pieces: readonly { at: number; text: string }[], isSimple: boolean): string {
-  if (pieces.length === 0) return source
-  if (isSimple) {
-    const at = Math.max(0, Math.min(source.length, pieces[0].at))
-    return source.slice(0, at) + pieces.map(({ text }) => text).join('') + source.slice(at)
-  }
-  let page = source
+/** Each piece goes in at a place of the page as it is with those before it. Usually
+ *  that is after them all, so the page is put together from start to end. */
+function insertPieces(source: string, pieces: readonly { at: number; text: string }[]): string {
+  let page = ''
+  let used = 0 // of the source
+  let insides = 100 // each of these copies the page, and real pages have none
   for (const { at, text } of pieces) {
-    const place = Math.max(0, Math.min(page.length, at))
-    page = page.slice(0, place) + text + page.slice(place)
+    if (at < page.length && insides-- > 0) {
+      const place = Math.max(0, at)
+      page = page.slice(0, place) + text + page.slice(place)
+      continue
+    }
+    const from = used
+    used = Math.min(source.length, used + Math.max(0, at - page.length))
+    page += source.slice(from, used) + text
   }
-  return page
+  return page + source.slice(used)
 }

@@ -2,6 +2,7 @@
 // its own, tags that nest wrongly, and page breaks anywhere. What comes out is
 // well-formed, keeps the structure, and has the old attributes as CSS.
 import { decodeEntities } from '../../entities'
+import { SpineError } from '../../errors'
 import { walkHtml } from '../../tokenizer'
 import { isExternalHref } from '../../util'
 import { escapeAttr, escapeText } from '../../write/escape'
@@ -37,6 +38,11 @@ const isHeading = (tag: string): boolean => /^h[1-6]$/.test(tag)
 
 /** Nothing real nests deeper; what does is written without its tags. */
 const MAX_DEPTH = 100
+/** A page repeats what is open around it, so tags can make a text grow; a real one
+ *  at most doubles. */
+const maxLength = (source: string): number => source.length * 20 + 1_000_000
+/** No title is longer. */
+const MAX_HEADING = 1000
 const FONT_SIZES = ['x-small', 'small', 'medium', 'large', 'x-large', 'xx-large', 'xx-large']
 
 function cssLength(value: string | undefined): string | undefined {
@@ -68,6 +74,10 @@ export const isWebHref = (href: string): boolean => isExternalHref(href) && !/^(
 
 const nameOf = (attrs: Record<string, string>): string | undefined => [attrs.id, attrs.name].find((id) => id && /^[^\s"<>&]+$/.test(id))
 
+/** An id for a place in the text. */
+const PLACE = /^place(\d+)$/
+const placesIn = (ids: readonly string[]): number[] => ids.flatMap((id) => PLACE.exec(id)?.[1] ?? []).map(Number)
+
 interface Block {
   tag: string
   /** Left out where it cannot stand; its end tag is then left out as well. */
@@ -87,7 +97,6 @@ class PageWriter {
   private html = ''
   private length = 0
   private hasPicture = false
-  private targets: number[] = []
   private heading = ''
   private headingText = ''
   private blocks: Block[] = []
@@ -98,8 +107,21 @@ class PageWriter {
   private hasInline = false
   /** Ids for whatever comes next. */
   private ids: string[] = []
+  /** Ids that are on this page. */
+  private given: string[] = []
+  /** Blocks that were left out below the deepest that is kept. */
+  private tooDeep = 0
   /** An id counts once on a page. */
   private taken = new Set<string>()
+
+  /** `left`: how many characters may still be written. */
+  constructor(private left: number) {}
+
+  private add(html: string): void {
+    this.html += html
+    this.left -= html.length
+    if (this.left < 0) throw new SpineError('malformed_container', 'the tags of this Kindle file repeat without end')
+  }
 
   private get block(): string {
     for (let i = this.blocks.length - 1; i >= 0; i--) if (this.blocks[i].isWritten) return this.blocks[i].tag
@@ -113,19 +135,27 @@ class PageWriter {
   }
 
   private closeInlines(keep = 0): void {
-    for (; this.written > keep; this.written--) this.html += `</${INLINES[this.inlines[this.written - 1].tag]}>`
+    for (; this.written > keep; this.written--) this.add(`</${INLINES[this.inlines[this.written - 1].tag]}>`)
+  }
+
+  private placeIds(): void {
+    for (const id of this.ids.splice(0)) {
+      this.add(`<a id="${escapeAttr(id)}"></a>`)
+      this.given.push(id)
+    }
   }
 
   /** Get ready for text or a picture. */
   private beginInline(): void {
     for (let child = CHILD[this.block]; child; child = CHILD[this.block]) this.write(child, {})
-    for (const id of this.ids.splice(0)) this.html += `<a id="${escapeAttr(id)}"></a>`
-    for (; this.written < this.inlines.length; this.written++) this.html += this.inlines[this.written].start
+    this.placeIds()
+    for (; this.written < this.inlines.length; this.written++) this.add(this.inlines[this.written].start)
     this.hasInline = true
   }
 
   private write(tag: string, attrs: Record<string, string>): void {
-    const id = this.unused(nameOf(attrs)) ?? this.ids.shift()
+    const id = this.unused(nameOf(attrs)) ?? this.ids.pop()
+    if (id !== undefined) this.given.push(id)
     const style = styleOf(tag, attrs)
     let start = ''
     if (attrs.class) start += ` class="${escapeAttr(attrs.class)}"`
@@ -133,9 +163,9 @@ class PageWriter {
     if (tag === 'td' || tag === 'th') {
       for (const name of ['colspan', 'rowspan']) if (/^[1-9]\d{0,2}$/.test(attrs[name] ?? '')) start += ` ${name}="${attrs[name]}"`
     }
-    this.html += `<${tag === 'center' ? 'div' : tag}${id === undefined ? '' : ` id="${escapeAttr(id)}"`}${start}`
-    if (tag === 'ol' && /^\d{1,6}$/.test(attrs.start ?? '')) this.html += ` start="${attrs.start}"`
-    this.html += '>'
+    this.add(`<${tag === 'center' ? 'div' : tag}${id === undefined ? '' : ` id="${escapeAttr(id)}"`}${start}`)
+    if (tag === 'ol' && /^\d{1,6}$/.test(attrs.start ?? '')) this.add(` start="${attrs.start}"`)
+    this.add('>')
     this.blocks.push({ tag, isWritten: true, start })
     this.hasInline = false
   }
@@ -147,7 +177,7 @@ class PageWriter {
     while (this.blocks.length > count) {
       const { tag, isWritten } = this.blocks.pop()!
       if (!isWritten) continue
-      this.html += `</${tag === 'center' ? 'div' : tag}>\n`
+      this.add(`</${tag === 'center' ? 'div' : tag}>\n`)
       this.hasInline = false
       if (isHeading(tag)) {
         this.heading ||= this.headingText.replace(/\s+/g, ' ').trim()
@@ -168,8 +198,12 @@ class PageWriter {
   }
 
   startBlock(tag: string, attrs: Record<string, string>): void {
+    if (this.blocks.length >= MAX_DEPTH) {
+      this.tooDeep++
+      return
+    }
     const inHeading = this.blocks.findIndex((block) => block.isWritten && isHeading(block.tag))
-    if (this.blocks.length >= MAX_DEPTH || (inHeading >= 0 && !isHeading(tag))) {
+    if (inHeading >= 0 && !isHeading(tag)) {
       // the lines of a title may be paragraphs of their own
       if (this.headingText.trim() !== '') this.lineBreak()
       this.blocks.push({ tag, isWritten: false, start: '' })
@@ -198,6 +232,10 @@ class PageWriter {
   }
 
   endBlock(tag: string): void {
+    if (this.tooDeep > 0) {
+      this.tooDeep--
+      return
+    }
     const isOfTable = tag in PARENTS || tag === 'table'
     const at = this.indexOf([tag], isOfTable ? undefined : WALLS)
     if (at >= 0) this.closeBlocks(at)
@@ -236,15 +274,19 @@ class PageWriter {
     const isBlank = text.trim() === ''
     if (isBlank && !this.hasInline) return // between blocks
     this.beginInline()
-    this.html += escapeText(text)
+    this.add(escapeText(text))
     this.length += text.trim().length
-    if (this.blocks.some((block) => block.isWritten && isHeading(block.tag))) this.headingText += text
+    if (this.blocks.some((block) => block.isWritten && isHeading(block.tag))) this.titleText(text)
+  }
+
+  private titleText(text: string): void {
+    if (this.headingText.length < MAX_HEADING) this.headingText += text.slice(0, MAX_HEADING)
   }
 
   lineBreak(): void {
     this.beginInline()
-    this.html += '<br/>'
-    if (this.headingText !== '') this.headingText += ' '
+    this.add('<br/>')
+    if (this.headingText !== '') this.titleText(' ')
   }
 
   rule(): void {
@@ -253,19 +295,18 @@ class PageWriter {
     const at = this.indexOf(['p'], WALLS)
     if (at >= 0) this.closeBlocks(at)
     for (let child = CHILD[this.block]; child; child = CHILD[this.block]) this.write(child, {})
-    this.html += '<hr/>\n'
+    this.add('<hr/>\n')
   }
 
   picture(src: string, attrs: Record<string, string>): void {
     this.beginInline()
-    this.html += `<img src="${escapeAttr(src)}" alt="${escapeAttr(attrs.alt ?? '')}"`
-    for (const name of ['width', 'height']) if (/^\d{1,5}$/.test(attrs[name] ?? '')) this.html += ` ${name}="${attrs[name]}"`
-    this.html += '/>'
+    this.add(`<img src="${escapeAttr(src)}" alt="${escapeAttr(attrs.alt ?? '')}"`)
+    for (const name of ['width', 'height']) if (/^\d{1,5}$/.test(attrs[name] ?? '')) this.add(` ${name}="${attrs[name]}"`)
+    this.add('/>')
     this.hasPicture = true
   }
 
   target(place: number): void {
-    this.targets.push(place)
     this.ids.push(`place${place}`)
   }
 
@@ -273,20 +314,24 @@ class PageWriter {
   breakPage(): void {
     const open = this.blocks.filter(({ tag }) => tag !== 'p' && !isHeading(tag))
     const inlines = this.inlines
-    // a target just above a break means the page below
-    const next = this.ids.filter((id) => /^place\d+$/.test(id)).map((id) => Number(id.slice(5)))
-    const own = this.ids.filter((id) => !/^place\d+$/.test(id))
-    const isEmpty = this.length === 0 && !this.hasPicture
     this.closeBlocks(0)
     this.closeInlines()
-    for (const id of own) this.html += `<a id="${escapeAttr(id)}"></a>`
-    if (!isEmpty) this.pages.push({ html: this.html, length: this.length, targets: this.targets.filter((place) => !next.includes(place)), heading: this.heading })
-    this.targets = isEmpty ? this.targets : next
-    this.ids = this.targets.map((place) => `place${place}`)
-    ;[this.html, this.length, this.hasPicture, this.heading, this.headingText, this.hasInline] = ['', 0, false, '', '', false]
-    this.taken = new Set()
+    if (this.length === 0 && !this.hasPicture) {
+      // a page without content is left out, and its ids go on to the next
+      for (const id of this.given.splice(0)) this.ids.push(id)
+    } else {
+      // a target just above a break means the page below
+      const next = this.ids.filter((id) => PLACE.test(id))
+      this.ids = this.ids.filter((id) => !PLACE.test(id))
+      this.placeIds()
+      this.pages.push({ html: this.html, length: this.length, targets: placesIn(this.given), heading: this.heading })
+      this.ids = next
+      this.given = []
+      this.taken = new Set()
+    }
+    ;[this.html, this.length, this.hasPicture, this.heading, this.headingText, this.hasInline, this.tooDeep] = ['', 0, false, '', '', false, 0]
     for (const block of open) {
-      if (block.isWritten) this.html += `<${block.tag === 'center' ? 'div' : block.tag}${block.start}>`
+      if (block.isWritten) this.add(`<${block.tag === 'center' ? 'div' : block.tag}${block.start}>`)
       this.blocks.push(block)
     }
     this.inlines = inlines.filter(({ depth }) => depth <= this.blocks.length)
@@ -296,9 +341,10 @@ class PageWriter {
   finish(): Page[] {
     this.breakPage()
     const last = this.pages[this.pages.length - 1]
+    const rest = this.ids.filter((id) => PLACE.test(id))
     if (last) {
-      last.html += this.targets.map((place) => `<a id="place${place}"></a>`).join('')
-      last.targets.push(...this.targets)
+      last.html += rest.map((id) => `<a id="${id}"></a>`).join('')
+      last.targets = last.targets.concat(placesIn(rest))
     }
     return this.pages
   }
@@ -306,7 +352,7 @@ class PageWriter {
 
 /** `imageOf` gives the path of a picture by its number, if there is one. */
 export function splitPages(source: string, imageOf: (index: number) => string | undefined): Page[] {
-  const writer = new PageWriter()
+  const writer = new PageWriter(maxLength(source))
   let skipping = 0
   walkHtml(source, {
     onStart(tag, attrs) {

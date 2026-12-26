@@ -4,7 +4,8 @@
 [![CI](https://github.com/ABFCode/spine-ts/actions/workflows/ci.yml/badge.svg)](https://github.com/ABFCode/spine-ts/actions/workflows/ci.yml)
 [![license](https://img.shields.io/npm/l/%40abfcode%2Fspine)](LICENSE)
 
-A fast EPUB toolkit: parse, write, normalize, and ingest ebooks anywhere.
+A fast EPUB toolkit: parse, write, and normalize ebooks anywhere, and turn plain
+text and Kindle files into them.
 One `parse()` call turns EPUB bytes into structured content blocks, real
 chapters, a normalized TOC, metadata, text chunks, and resolved anchors —
 built for readers, RAG pipelines, TTS, and search indexing, and built to
@@ -107,6 +108,21 @@ fix it, and pass it back. Handles legacy encodings
 poetry; output passes epubcheck warning-free. It is not a Markdown converter:
 beyond headings, Markdown stays in the text as typed. Full options in
 [the API reference](docs/API.md#text-ingestion).
+
+### Kindle files (.mobi, .azw3 → EPUB)
+
+```ts
+import { kindleToBook, kindleToEpub } from '@abfcode/spine/kindle'
+
+const book = kindleToBook(azw3Bytes) // the same Book that parse() gives
+const epub = kindleToEpub(azw3Bytes)
+```
+
+Both formats of Kindle files without DRM: the older Mobipocket one and the newer KF8,
+with text, structure, links, pictures, cover, contents list, metadata, and for KF8
+stylesheets and fonts. Checked on 230 real files against calibre: every word it finds is
+there. KFX is not supported. See
+[the API reference](docs/API.md#kindle-files).
 
 ### Chapters (RAG / TTS / export)
 

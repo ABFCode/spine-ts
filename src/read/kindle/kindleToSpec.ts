@@ -6,19 +6,19 @@ import { invalidInput, SpineError } from '../../errors'
 import type { Warning, WarningCode } from '../../types'
 import { escapeAttr } from '../../write/escape'
 import type { ChapterSpec, EpubSpec, ResourceSpec, TocEntrySpec } from '../../write/model'
-import { withHtml5Doctype } from '../../write/documentMetadata'
 import { isWellFormed } from '../../write/wellFormed'
 import { parseXhtmlBlocks } from '../../xhtml'
 import { MAX_INFLATED_BYTES } from '../../zip'
 import { readText } from './compression'
+import { finishPage, idOf, MISSING } from './finishPage'
 import { readHeader, type KindleHeader } from './header'
 import { readIndex, type KindleIndex } from './indx'
 import { base32, LINK, readKf8, type Kf8Text } from './kf8'
 import { numberIn, readMetadata } from './metadata'
-import { isWebHref, splitPages } from './pages'
-import { NONE, PalmDatabase } from './palm'
+import { splitPages } from './pages'
+import { ascii, NONE, PalmDatabase } from './palm'
 import { readResource, type KindleResource } from './resources'
-import { decode, latin1 } from './text'
+import { decode, latin1, tagFinder } from './text'
 
 export interface KindleOptions {
   /** Limit of the text of the book after decompression, in bytes. Default 256 MiB. */
@@ -33,24 +33,29 @@ type Warn = (code: WarningCode, message: string, path?: string) => void
 class Resources {
   readonly specs = new Map<number, ResourceSpec>()
   private missing = new Set<number>()
-  constructor(private db: PalmDatabase, private first: number, private warn: Warn) {}
+  /** `left`: how many bytes the fonts may still take. */
+  constructor(private db: PalmDatabase, private first: number, private left: number, private warn: Warn) {}
 
   path(index: number): string | undefined {
     const known = this.specs.get(index)
     if (known) return known.href
     if (this.missing.has(index)) return undefined
-    const found: KindleResource | undefined = Number.isInteger(index) ? readResource(this.db, this.first, index) : undefined
+    const found: KindleResource | undefined = Number.isInteger(index) ? readResource(this.db, this.first, index, this.left) : undefined
     if (!found) {
       this.missing.add(index)
       this.warn('resource', `picture or font ${index} is missing or damaged`)
       return undefined
     }
     const { bytes, mediaType, extension } = found
+    if (mediaType.startsWith('font/')) this.left -= bytes.length
     const href = `${mediaType.startsWith('font/') ? 'fonts' : 'images'}/${String(index).padStart(5, '0')}.${extension}`
     this.specs.set(index, { href, bytes, mediaType })
     return href
   }
 }
+
+/** Real lists have up to five levels. What is deeper goes on the last one. */
+const MAX_LEVELS = 20
 
 /** Entries of the contents list with the entries below them. */
 function nest(index: KindleIndex | undefined, codepage: number, hrefOf: (entry: KindleIndex['entries'][number]) => string | undefined): TocEntrySpec[] {
@@ -61,11 +66,16 @@ function nest(index: KindleIndex | undefined, codepage: number, hrefOf: (entry: 
     children: [],
   }))
   const top: TocEntrySpec[] = []
+  const lists: TocEntrySpec[][] = [] // that each entry is in
+  const levels: number[] = []
   entries.forEach((entry, i) => {
     // an entry names the one above it, which comes earlier
     const parent = entry.tags.get(21)?.[0]
-    const siblings = parent !== undefined && parent < i ? nodes[parent].children : top
-    if (nodes[i].label !== '' || nodes[i].href !== '') siblings.push(nodes[i])
+    const isBelow = parent !== undefined && parent < i
+    const isDeeper = isBelow && levels[parent] < MAX_LEVELS
+    levels[i] = !isBelow ? 1 : isDeeper ? levels[parent] + 1 : levels[parent]
+    lists[i] = !isBelow ? top : isDeeper ? nodes[parent].children : lists[parent]
+    if (nodes[i].label !== '' || nodes[i].href !== '') lists[i].push(nodes[i])
   })
   return top
 }
@@ -111,7 +121,7 @@ export function kindleToSpec(bytes: Uint8Array | ArrayBuffer, options: KindleOpt
   const outer = readHeader(db, 0)
   let header = outer
   const boundary = numberIn(outer, 121)
-  if (outer.version !== 8 && boundary !== undefined && boundary < db.count) {
+  if (outer.version !== 8 && boundary !== undefined && ascii(db.record(boundary), 16, 20) === 'MOBI') {
     const second = readHeader(db, boundary)
     if (second.version === 8) header = second
   }
@@ -119,9 +129,16 @@ export function kindleToSpec(bytes: Uint8Array | ArrayBuffer, options: KindleOpt
   const text = readText(db, header, limit)
   if (text.length === 0) throw new SpineError('no_spine', 'this Kindle file has no text')
   const { metadata, isFixedLayout, size } = readMetadata(header)
-  const resources = new Resources(db, outer.firstImage, warn)
+  const resources = new Resources(db, outer.firstImage, limit, warn)
   const content = header.version === 8 ? readNewer(db, header, text, resources, metadata.title, isFixedLayout ? size : undefined) : readOlder(db, header, text, resources)
   if (content.chapters.length === 0) throw new SpineError('no_spine', 'this Kindle file has no text')
+
+  // Long books without a list and without headings were cut by size, often within a
+  // chapter. With one entry the reader looks for the chapters in the text.
+  if (text.length > 150_000 && content.toc.length === 0 && content.chapters.every(({ title }, i) => title === `Section ${i + 1}`)) {
+    content.toc = [{ label: metadata.title, href: content.chapters[0].href! }]
+    for (const chapter of content.chapters) chapter.excludeFromToc = true
+  }
 
   const cover = numberIn(header, 201) ?? numberIn(outer, 201)
   const coverHref = cover !== undefined && cover < NONE ? resources.path(cover + 1) : undefined
@@ -167,22 +184,29 @@ function readOlder(db: PalmDatabase, header: KindleHeader, bytes: Uint8Array, re
   for (const { tags } of ncx?.entries ?? []) places.add(tags.get(1)?.[0] ?? 0)
 
   const guide: { type: string; title: string; place: number }[] = []
-  for (const [reference] of source.slice(0, 65536).matchAll(/<reference\s[^>]*>/gi)) {
+  for (const [reference] of source.slice(0, 65536).matchAll(/<reference\s[^<>]*>/gi)) {
     const attr = (name: string) => new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i').exec(reference)?.slice(1).find((value) => value !== undefined)
     const place = attr('filepos')
     if (place && /^\d+$/.test(place)) guide.push({ type: (attr('type') ?? '').toLowerCase(), title: decodeEntities(decode(attr('title') ?? '', header.codepage)), place: Number(place) })
   }
 
-  // mark the places in the text, last first so that the others stay where they are
+  // mark the places in the text
   const pieces: string[] = []
-  let end = source.length
-  for (const place of [...places].filter((place) => place < source.length).sort((a, b) => b - a)) {
-    const at = beforeTag(source, place, header.codepage)
-    pieces.push(source.slice(Math.min(at, end), end), `<a data-place="${place}"></a>`)
-    end = Math.min(at, end)
+  let done = 0
+  const tagAt = tagFinder(source)
+  for (const place of [...places].filter((place) => place < source.length).sort((a, b) => a - b)) {
+    // a place in a tag, or in a character of several bytes, belongs before it
+    let at = tagAt(place)
+    if (at < 0) {
+      at = place
+      for (let i = 0; i < 3 && header.codepage === 65001 && (source.charCodeAt(at) & 0xc0) === 0x80; i++) at--
+    }
+    at = Math.max(at, done)
+    pieces.push(source.slice(done, at), `<a data-place="${place}"></a>`)
+    done = at
   }
-  pieces.push(source.slice(0, end))
-  const pages = splitPages(decode(pieces.reverse().join(''), header.codepage), (index) => {
+  pieces.push(source.slice(done))
+  const pages = splitPages(decode(pieces.join(''), header.codepage), (index) => {
     const path = resources.path(index)
     return path && `../${path}` // pages are in a folder of their own
   })
@@ -219,15 +243,6 @@ function readOlder(db: PalmDatabase, header: KindleHeader, bytes: Uint8Array, re
   }
 }
 
-/** A place in a tag or in a character of several bytes belongs before it. */
-function beforeTag(source: string, place: number, codepage: number): number {
-  const open = source.lastIndexOf('<', place - 1)
-  if (open >= 0 && source.indexOf('>', open) >= place) return open
-  let at = place
-  while (codepage === 65001 && at > 0 && (source.charCodeAt(at) & 0xc0) === 0x80) at--
-  return at
-}
-
 // ── the newer format ─────────────────────────────────────────────────────────
 
 const FLOW = /kindle:flow:([0-9A-V]{1,8})(\?mime=[\w/+.-]+)?/g
@@ -251,10 +266,11 @@ function readNewer(db: PalmDatabase, header: KindleHeader, bytes: Uint8Array, re
   const hrefOf = (place: ReturnType<Kf8Text['resolve']>): string | undefined => {
     if (!place || !marked[place.page]) return undefined
     const id = marked[place.page].ids.get(place.offset)
-    return pathOf(place.page) + (id ? `#${decode(id, header.codepage)}` : '')
+    return pathOf(place.page) + (id ? `#${idOf(decode(id, header.codepage))}` : '')
   }
 
   const flows = new Map<number, ResourceSpec>()
+  const unread: [spec: ResourceSpec, flow: string][] = []
   const flowPath = (index: number): string | undefined => {
     const known = flows.get(index)
     if (known) return known.href
@@ -263,28 +279,34 @@ function readNewer(db: PalmDatabase, header: KindleHeader, bytes: Uint8Array, re
     const isDrawing = /^\s*(?:<\?xml[^>]*>\s*)?(?:<!DOCTYPE[^>]*>\s*)?<svg[\s>]/i.test(flow)
     const href = isDrawing ? `images/drawing${index}.svg` : `styles/style${index}.css`
     const spec: ResourceSpec = { href, mediaType: isDrawing ? 'image/svg+xml' : 'text/css', bytes: new Uint8Array() }
-    flows.set(index, spec) // before its own links are followed: they may lead back
-    spec.bytes = new TextEncoder().encode(links(decode(flow, header.codepage)))
+    flows.set(index, spec)
+    unread.push([spec, flow])
     return href
   }
   /** Files are one folder deep, as the pages are. */
   const links = (text: string): string =>
     text
-      .replace(FLOW, (_, index: string) => `../${flowPath(base32(index)) ?? 'missing'}`)
-      .replace(EMBED, (_, index: string) => `../${resources.path(base32(index)) ?? 'missing'}`)
+      .replace(FLOW, (_, index: string) => {
+        const path = flowPath(base32(index))
+        return path ? `../${path}` : MISSING
+      })
+      .replace(EMBED, (_, index: string) => {
+        const path = resources.path(base32(index))
+        return path ? `../${path}` : MISSING
+      })
 
   const chapters = marked.map(({ source }, i) => {
-    const text = decode(source, header.codepage)
-      .replace(LINK, (_, fragment: string, offset: string) => {
-        const href = hrefOf(book.resolve(base32(fragment), base32(offset)))
-        return href === undefined ? '#' : escapeAttr(href.replace(/^text\//, ''))
-      })
-      .replace(/\s(?:aid|data-Amzn[\w-]*)="[^"]*"/gi, '')
+    const text = decode(source, header.codepage).replace(LINK, (_, fragment: string, offset: string) => {
+      const href = hrefOf(book.resolve(base32(fragment), base32(offset)))
+      return href === undefined ? MISSING : escapeAttr(href.replace(/^text\//, ''))
+    })
     const page = finishPage(links(text), title, size)
     const blocks = isWellFormed(page, false) ? undefined : parseXhtmlBlocks(page, { baseHref: pathOf(i), blockAttributes: true })
     const heading = /<h[1-3][\s>]/i.test(page) ? headingOf(page) : ''
     return { href: pathOf(i), content: blocks ?? { xhtml: page }, heading }
   })
+  // stylesheets and drawings may use others, which then wait here as well
+  for (const [spec, flow] of unread) spec.bytes = new TextEncoder().encode(links(decode(flow, header.codepage)))
 
   let toc = nest(ncx, header.codepage, (entry) => hrefOf(placeOf(entry)))
   const guideEntries = (guide?.entries ?? []).map((entry) => ({ type: decode(entry.label, header.codepage).toLowerCase(), place: placeOf(entry), title: decodeEntities(decode(guide!.string(entry.tags.get(1)?.[0] ?? -1) ?? new Uint8Array(), header.codepage)) }))
@@ -310,34 +332,52 @@ const headingOf = (page: string): string => {
   return (heading?.inlines ?? []).map(({ text }) => text ?? '').join('').replace(/\s+/g, ' ').trim()
 }
 
+const OWN_ID = /\sid\s*=\s*(?:"([^"<>]+)"|'([^'<>]+)')/i
+
 /** Give each place an id, and say which: '' where it is the start of the page. */
 function markPlaces(source: string, places: ReadonlySet<number>): { source: string; ids: Map<number, string> } {
   const ids = new Map<number, string>()
   if (places.size === 0) return { source, ids }
-  const body = /<body\b[^>]*>/i.exec(source)
+  const body = /<body\b[^<>]*>/i.exec(source)
   // up to the first text or picture, a place is the start of the page
-  const start = /(?:\s|<(?!img|svg|image)[^>]*>)*/iy
-  start.lastIndex = body ? body.index + body[0].length : 0
-  start.exec(source)
-  const content = start.lastIndex
+  const space = /\s*(?:<(?!img|svg|image)[^<>]*>)?/iy
+  let content = body ? body.index + body[0].length : 0
+  for (let next = -1; next !== content; ) {
+    next = space.lastIndex = content
+    space.exec(source)
+    content = space.lastIndex
+  }
 
+  // an id counts where it is first
+  const firsts = new Map<string, number>()
+  for (const { 1: name, 2: value, index } of source.matchAll(/<([a-z][\w:-]*)([^<>]*)/gi)) {
+    const id = name && OWN_ID.exec(value)
+    if (id && !firsts.has(id[1] ?? id[2])) firsts.set(id[1] ?? id[2], index)
+  }
+  const tagAt = tagFinder(source)
   const pieces: string[] = []
   let done = 0
   let last: { tag: number; id: string } | undefined
   for (const place of [...places].sort((a, b) => a - b)) {
     const from = Math.min(place, source.length)
     // the tag it is in, or the one after a space
-    const open = source.lastIndexOf('<', from)
-    const tag = open >= 0 && (open === from || source.indexOf('>', open) >= from) ? open : from + /^\s*/.exec(source.slice(from, from + 200))![0].length
+    const open = tagAt(from)
+    const tag = open >= 0 ? open : from + /^\s*/.exec(source.slice(from, from + 200))![0].length
     if (tag <= content) {
       ids.set(place, '')
       continue
     }
     if (last?.tag !== tag) {
       const name = /^<([a-z][\w:-]*)([^>]*)/i.exec(source.slice(tag, tag + 4096))
-      const own = name && /\sid\s*=\s*(?:"([^"<>]+)"|'([^'<>]+)')/i.exec(name[2])
-      last = { tag, id: own ? (own[1] ?? own[2]) : `place${tag}` }
-      if (!own) {
+      const own = name && OWN_ID.exec(name[2])
+      const id = own?.[1] ?? own?.[2]
+      last = { tag, id: id !== undefined && firsts.get(id) === tag ? id : `place${tag}` }
+      if (own && last.id !== id) {
+        // the same id was on another element before
+        const at = tag + 1 + name[1].length + own.index
+        pieces.push(source.slice(done, at), ` id="${last.id}"`)
+        done = at + own[0].length
+      } else if (!own) {
         const at = Math.max(done, name ? tag + 1 + name[1].length : tag)
         pieces.push(source.slice(done, at), name ? ` id="${last.id}"` : `<a id="${last.id}"></a>`)
         done = at
@@ -346,25 +386,4 @@ function markPlaces(source: string, places: ReadonlySet<number>): { source: stri
     ids.set(place, last.id)
   }
   return { source: pieces.join('') + source.slice(done), ids }
-}
-
-/** What an EPUB page needs and these pages may lack. */
-function finishPage(source: string, title: string, size?: { width: number; height: number }): string {
-  let page = withHtml5Doctype(source)
-  // the files a book was made from are gone, and links to them lead nowhere
-  page = page.replace(/(<a\b[^>]*?)\shref="([^"]*)"/gi, (link, start: string, href: string) => (href.startsWith('#') || /^part\d+\.xhtml(?:#|$)/.test(href) || isWebHref(href) ? link : start))
-  page = page.replace(/<link\b[^>]*>(?:\s*<\/link>)?/gi, (link) => (/\shref="(?:\.\.\/styles\/style\d+\.css|https?:)/i.test(link) ? link : ''))
-  page = page.replace(/<image\b[^>]*\sxlink:href="(?!\.\.\/images\/|https?:|data:)[^"]*"[^>]*(?:\/>|>\s*<\/image>)/gi, '')
-  // HTML5 knows few of these, and one spelling of the usual one
-  page = page.replace(/<meta\b[^>]*\shttp-equiv="([^"]*)"[^>]*>/gi, (meta, name: string) =>
-    /^content-type$/i.test(name) ? '<meta charset="utf-8"/>' : /^(?:default-style|refresh|x-ua-compatible|content-security-policy)$/i.test(name) ? meta : '')
-  page = page.replace(/<img\b[^>]*\ssrc="(?!\.\.\/images\/|https?:|data:)[^"]*"[^>]*>/gi, (image) => /\salt="([^"]*)"/i.exec(image)?.[1] ?? '')
-  page = page.replace(/&([A-Za-z][A-Za-z0-9]*);/g, (entity, name: string) => (/^(?:amp|lt|gt|quot|apos)$/.test(name) ? entity : decodeEntities(entity)))
-  page = page.replace(/<html\b([^>]*)>/i, (tag, attrs: string) => {
-    const xmlns = /\sxmlns\s*=/.test(attrs) ? '' : ' xmlns="http://www.w3.org/1999/xhtml"'
-    const epub = /\sepub:[\w-]+\s*=/.test(page) && !/\sxmlns:epub\s*=/.test(attrs) ? ' xmlns:epub="http://www.idpf.org/2007/ops"' : ''
-    return xmlns || epub ? `<html${xmlns}${epub}${attrs}>` : tag
-  })
-  const head = (/<title[\s>]/i.test(page) ? '' : `<title>${escapeAttr(title)}</title>`) + (size && !/<meta\b[^>]*\bviewport\b/i.test(page) ? `<meta name="viewport" content="width=${size.width}, height=${size.height}"/>` : '')
-  return head === '' ? page : page.replace(/<head\b[^>]*>/i, (tag) => (tag.endsWith('/>') ? `<head>${head}</head>` : tag + head))
 }

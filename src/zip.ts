@@ -69,6 +69,9 @@ const LOCAL_SIG = 0x04034b50
 export function readCentralDirectory(data: Uint8Array): ZipEntry[] {
   const n = data.length
   const MIN_EOCD = 22
+  if (n > 68 && String.fromCharCode(...data.subarray(60, 68)) === 'BOOKMOBI') {
+    throw new SpineError('unsupported_format', 'this is a Kindle file; read it with kindleToBook of @abfcode/spine/kindle')
+  }
   if (n < MIN_EOCD) throw new SpineError('invalid_zip', 'invalid zip: input too small')
 
   // EOCD sits within the last 64KB+22 bytes (trailing comment allowed)

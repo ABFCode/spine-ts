@@ -37,9 +37,12 @@ const bitsIn = (mask: number): number => {
   return count
 }
 
-/** Far above any real book, whose largest index has an entry for each page. */
+/** Far above any real book: the largest index has an entry for each piece of the text. */
 const MAX_ENTRIES = 500_000
+const MAX_FIELDS = 64
 const MAX_NUMBERS = 4096
+/** All texts that entries refer to, in bytes: many may share the place of a long one. */
+const MAX_STRINGS = 16 * 1024 * 1024
 
 export function readIndex(db: PalmDatabase, at: number): KindleIndex | undefined {
   if (at >= NONE) return undefined
@@ -49,7 +52,7 @@ export function readIndex(db: PalmDatabase, at: number): KindleIndex | undefined
   if (ascii(head, tagx, tagx + 4) !== 'TAGX') return undefined
   const fields: Field[] = []
   const controlBytes = Math.max(1, u32(head, tagx + 8))
-  for (let i = tagx + 12; i + 4 <= Math.min(tagx + u32(head, tagx + 4), head.length); i += 4) {
+  for (let i = tagx + 12; i + 4 <= Math.min(tagx + u32(head, tagx + 4), head.length) && fields.length < MAX_FIELDS; i += 4) {
     fields.push({ tag: head[i], size: head[i + 1], mask: head[i + 2], isEnd: head[i + 3] === 1 })
   }
 
@@ -61,19 +64,25 @@ export function readIndex(db: PalmDatabase, at: number): KindleIndex | undefined
     const list = u32(r, 20)
     if (ascii(r, 0, 4) !== 'INDX' || ascii(r, list, list + 4) !== 'IDXT') continue
     const count = Math.min(u32(r, 24), (r.length - list - 4) >> 1)
-    for (let i = 0; i < count; i++) {
+    let last = 0 // entries follow each other
+    for (let i = 0; i < count && entries.length < MAX_ENTRIES; i++) {
       const start = u16(r, list + 4 + i * 2)
       const end = i + 1 < count ? u16(r, list + 6 + i * 2) : list
-      if (start < end && end <= r.length) entries.push(readEntry(r.subarray(start, end), fields, controlBytes))
+      if (start < last || start >= end || end > r.length) continue
+      entries.push(readEntry(r.subarray(start, end), fields, controlBytes))
+      last = end
     }
   }
+  let left = MAX_STRINGS
   return {
     entries,
     string(place) {
       const r = db.record(at + records + 1 + Math.floor(place / 0x10000))
       if (strings !== NONE && Math.floor(place / 0x10000) >= strings) return undefined
       const [length, from] = readNumber(r, place % 0x10000)
-      return from + length <= r.length ? r.subarray(from, from + length) : undefined
+      if (from + length > r.length || length > left) return undefined
+      left -= length
+      return r.subarray(from, from + length)
     },
   }
 }

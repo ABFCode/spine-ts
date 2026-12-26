@@ -1,0 +1,147 @@
+// Kindle files made to do harm, and real ones with bytes changed: each is read, or
+// refused with a typed error, in time and memory that its size justifies.
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { isSpineError } from '../src'
+import { kindleToBook } from '../src/read/kindle'
+import { be, bytesOf, codes, headerRecord, huffmanRecords, indexRecords, oldBook, palmFile, stringTable, type Row } from './kindle-file'
+
+/** 'read', or the code of the typed error. */
+const outcome = (file: Uint8Array): string => {
+  try {
+    const book = kindleToBook(file)
+    book.chapters()
+    return 'read'
+  } catch (e) {
+    if (isSpineError(e)) return e.code
+    throw e
+  }
+}
+/** Far above what these take, and far below what they took when they did harm. */
+const quickly = (file: Uint8Array): string => {
+  const start = performance.now()
+  const result = outcome(file)
+  const took = performance.now() - start
+  expect(took).toBeLessThan(10_000)
+  return result
+}
+
+const newBook = (text: string, skeletons: Row[], fragments: Row[], flows: [number, number][] = [[0, text.length]]) => {
+  const [s, f] = [indexRecords([[1, 1], [6, 2]], skeletons), indexRecords([[6, 2]], fragments)]
+  const fdst = bytesOf('FDST', be(12), be(flows.length), flows.flatMap(([from, to]) => [...be(from), ...be(to)]))
+  return palmFile([headerRecord({ version: 8, skeletons: 2, fragments: 2 + s.length, flows: 2 + s.length + f.length }), bytesOf(text), ...s, ...f, fdst])
+}
+const row = (label: string, ...lengths: number[]): Row => ({ label, values: { 6: lengths } })
+
+describe('hostile Kindle files', () => {
+  it('with records that overlap', () => {
+    const count = 30_000
+    const start = 78 + (count + 1) * 8 + 2
+    const text = bytesOf('<p>a</p>', new Uint8Array(1_000_000).fill(0x80))
+    const records = [headerRecord({ textRecords: count, compression: 2 }), text, ...Array.from({ length: count - 1 }, () => new Uint8Array())]
+    const offsets = records.map((_, i) => (i === 0 ? start : i % 2 ? start + records[0].length : start + records[0].length + text.length))
+    expect(quickly(palmFile(records, { offsets }))).toBe('read')
+  })
+
+  it('with a dictionary that refers to itself, or doubles at each step', () => {
+    const itself = huffmanRecords([{ text: codes(0, 0, 1), isCodes: true }, { text: 'a' }])
+    expect(quickly(oldBook(bytesOf(codes(0, 1)), { compression: 17480, huff: [2, 2] }, itself))).toBe('read')
+    const doubling = huffmanRecords([{ text: 'abcdefgh' }, ...Array.from({ length: 31 }, (_, i) => ({ text: codes(i, i), isCodes: true }))])
+    expect(quickly(oldBook(bytesOf(codes(31)), { compression: 17480, huff: [2, 2] }, doubling))).toBe('invalid_input')
+  })
+
+  it.each([
+    ['blocks without end', '<div>'.repeat(400_000) + 'a'],
+    ['blocks that end before they begin', 'a' + '</div>'.repeat(300_000)],
+    ['blocks in a title', '<h1>' + 'a<p>'.repeat(400_000)],
+    ['inline tags without end', '<b><i>'.repeat(300_000) + 'a'],
+    ['tables without end', '<table><tr><td>'.repeat(200_000) + 'a'],
+    ['page breaks', 'a' + '<mbp:pagebreak/>'.repeat(200_000)],
+    ['blank pages with ids', '<a name="x1"></a>'.repeat(50_000) + '<p></p><mbp:pagebreak/>'.repeat(50_000) + 'a'],
+    ['ids without text', Array.from({ length: 100_000 }, (_, i) => `<a name="n${i}"></a>`).join('') + '<p></p>'.repeat(100_000) + 'a'],
+    ['tags that do not end', 'a' + '<a <img <reference '.repeat(100_000)],
+    ['links to every place', Array.from({ length: 60_000 }, (_, i) => `<a filepos=${i * 20}>a`).join('')],
+    ['links into a text without tags', 'word '.repeat(400_000) + Array.from({ length: 50_000 }, (_, i) => `<a filepos=${i * 30}>`).join('') + 'a'],
+    ['spaces', '<p>a' + ' '.repeat(3_000_000) + '<p>b'],
+  ])('with %s', (_, html) => {
+    expect(quickly(oldBook(html))).toBe('read')
+  })
+
+  it.each([
+    ['page', '<div class="CLASS">' + 'a<mbp:pagebreak/>'.repeat(20_000)],
+    ['paragraph', '<font class="CLASS">' + '<p>a'.repeat(50_000)],
+  ])('with a large attribute that every %s repeats', (_, html) => {
+    expect(quickly(oldBook(html.replace('CLASS', 'x'.repeat(100_000))))).toBe('malformed_container')
+  })
+
+  it('with a contents list of great depth, or whose entries share a long label', () => {
+    const { record, places } = stringTable(['a', 'b'.repeat(60_000)])
+    const chain = Array.from({ length: 5000 }, (_, i): Row => ({ values: i === 0 ? { 1: [0], 3: [places[0]] } : { 1: [0], 3: [places[0]], 21: [i - 1] } }))
+    const tags: [number, number][] = [[1, 1], [3, 1], [21, 1]]
+    expect(quickly(oldBook('<p>a</p>', { ncx: 2 }, indexRecords(tags, chain, record)))).toBe('read')
+    const same = Array.from({ length: 6000 }, (): Row => ({ values: { 1: [0], 3: [places[1]] } }))
+    expect(quickly(oldBook('<p>a</p>', { ncx: 2 }, indexRecords(tags, same, record)))).toBe('read')
+  })
+
+  it('with pages that are each the whole text', () => {
+    const text = '<p>text</p>'.repeat(100_000)
+    const pages = Array.from({ length: 3000 }, (_, i) => ({ label: `S${i}`, values: { 1: [0], 6: [0, text.length] } }))
+    expect(quickly(newBook(text, pages, []))).toBe('malformed_container')
+  })
+
+  it('with pieces that all go inside the page', () => {
+    const [frame, count] = ['<html><body>' + '<p>text</p>'.repeat(50_000) + '</body></html>', 4000]
+    const pieces = Array.from({ length: count }, () => row('20', 0, 1))
+    expect(quickly(newBook(frame + 'a'.repeat(count), [{ label: 'S', values: { 1: [count], 6: [0, frame.length] } }], pieces))).toBe('read')
+  })
+
+  it('with parts of the text that overlap, and stylesheets that lead from one to the next', () => {
+    const text = '<html><head><link href="kindle:flow:0001?mime=text/css"/></head><body>a</body></html>'
+    const imports = Array.from({ length: 5000 }, (_, i) => `@import url(kindle:flow:${(i + 2).toString(32).toUpperCase().padStart(4, '0')});`)
+    let at = text.length
+    const flows: [number, number][] = [[0, at], ...imports.map((css): [number, number] => [at, (at += css.length)])]
+    expect(quickly(newBook(text + imports.join(''), [{ label: 'S', values: { 1: [0], 6: [0, text.length] } }], [], flows))).toBe('read')
+    const large = text + ' '.repeat(1_000_000)
+    expect(quickly(newBook(large, [{ label: 'S', values: { 1: [0], 6: [0, text.length] } }], [], Array.from({ length: 5000 }, () => [0, large.length])))).toBe('read')
+  })
+
+  it.each([
+    ['tags that do not end', '<body <a <img <link <meta '.repeat(50_000)],
+    ['attributes', `<p ${Array.from({ length: 100_000 }, (_, i) => `a${i}="b"`).join(' ')}>a</p>`],
+    ['blocks without end', '<div>'.repeat(200_000) + 'a'],
+    ['spaces', ' '.repeat(3_000_000) + 'a'],
+    ['links', '<a href="kindle:pos:fid:0000:off:000000000A">a</a>'.repeat(40_000)],
+  ])('with a page of %s', (_, body) => {
+    const frame = '<html><head></head><body></body></html>'
+    expect(['read', 'malformed_container']).toContain(quickly(newBook(frame + body, [{ label: 'S', values: { 1: [1], 6: [0, frame.length] } }], [row('25', 0, body.length)])))
+  })
+})
+
+describe('damaged Kindle files', () => {
+  // the same numbers each time
+  let seed = 20261226
+  const random = (below: number): number => {
+    seed = (Math.imul(seed, 1103515245) + 12345) >>> 0
+    return Math.floor((seed / 0x100000000) * below)
+  }
+  it.each(['older.mobi', 'both.mobi', 'newer.azw3'])('%s with bytes changed, cut off, or moved', (name) => {
+    const file = new Uint8Array(readFileSync(join(__dirname, 'fixtures-kindle', name)))
+    const headerAt = file[78] * 2 ** 24 + file[79] * 65536 + file[80] * 256 + file[81]
+    const outcomes: Record<string, number> = {}
+    for (let round = 0; round < 250; round++) {
+      let damaged = file.slice()
+      const kind = round % 5
+      if (kind === 0) damaged = damaged.slice(0, random(file.length))
+      else if (kind === 1) damaged.copyWithin(random(file.length), random(file.length), random(file.length))
+      else {
+        // most of what steers the reader is in the first records
+        const [from, length] = kind === 2 ? [0, 700] : kind === 3 ? [headerAt, 300] : [0, file.length]
+        for (let i = 0; i < 1 + random(8); i++) damaged[from + random(length)] = [0, 0xff, 0x80, random(256)][random(4)]
+      }
+      const result = outcome(damaged)
+      outcomes[result] = (outcomes[result] ?? 0) + 1
+    }
+    expect(outcomes.read).toBeGreaterThan(50)
+  })
+})

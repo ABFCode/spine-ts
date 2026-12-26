@@ -30,7 +30,9 @@ export class PalmDatabase {
     this.type = ascii(data, 60, 68)
     const count = u16(data, 76)
     if (data.length < 78 + count * 8 || count === 0 || (this.type !== 'BOOKMOBI' && this.type !== 'TEXtREAd')) unsupported('not a Kindle or Mobipocket file')
-    for (let i = 0; i < count; i++) this.offsets.push(u32(data, 78 + i * 8))
+    // In a damaged file the offsets may run backwards or past the end. Kept in order,
+    // no part of the file is in two records, so none is read more than once.
+    for (let i = 0, last = 0; i < count; i++) this.offsets.push((last = Math.max(last, Math.min(u32(data, 78 + i * 8), data.length))))
   }
 
   get count(): number {
@@ -41,8 +43,6 @@ export class PalmDatabase {
   record(index: number): Uint8Array {
     const from = this.offsets[index]
     if (from === undefined) return this.data.subarray(0, 0)
-    const to = this.offsets[index + 1] ?? this.data.length
-    // the offsets of a damaged file may run backwards or past the end
-    return this.data.subarray(from, Math.max(from, Math.min(to, this.data.length)))
+    return this.data.subarray(from, this.offsets[index + 1] ?? this.data.length)
   }
 }

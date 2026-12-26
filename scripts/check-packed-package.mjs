@@ -26,6 +26,7 @@ try {
     `import { indexAt, parse, type Book, type Chunk, type ParseOptions } from '@abfcode/spine'
 import { writeEpub, type EpubSpec, type WriteOptions } from '@abfcode/spine/write'
 import { textToBook, type TextIngestOptions, type WarningCode } from '@abfcode/spine/text'
+import { kindleToSpec, type KindleOptions } from '@abfcode/spine/kindle'
 
 const config: ParseOptions = { maxInflatedBytes: 1024, fallbacks: { generateToc: false } }
 const spec: EpubSpec = { metadata: { title: 'Packed types' }, chapters: [{ title: 'One', content: [{ kind: 'paragraph', inlines: [{ kind: 'text', text: 'Body' }] }] }] }
@@ -35,7 +36,9 @@ const parsed: Book = parse(bytes, config)
 const ingest: TextIngestOptions = { metadata: { title: 'Text types' } }
 const fromText: Book = textToBook('Chapter 1\\n\\nBody', ingest)
 const warning: WarningCode | undefined = fromText.warnings[0]?.code
-void [parsed, warning]
+const kindle: KindleOptions = { maxInflatedBytes: 1024 }
+const read: (bytes: Uint8Array) => EpubSpec = (bytes) => kindleToSpec(bytes, kindle)
+void [parsed, warning, read]
 `,
   )
   writeFileSync(
@@ -49,9 +52,11 @@ void [parsed, warning]
     `import { parse } from '@abfcode/spine'
 import { writeEpub } from '@abfcode/spine/write'
 import { textToBook } from '@abfcode/spine/text'
+import { kindleToBook } from '@abfcode/spine/kindle'
 const bytes = writeEpub({ metadata: { title: 'Packed runtime' }, chapters: [{ title: 'One', content: [{ kind: 'paragraph', inlines: [{ kind: 'text', text: 'Body' }] }] }] })
 if (parse(bytes).metadata.title !== 'Packed runtime') throw new Error('packed writer/parser round-trip failed')
 if (textToBook('Chapter 1\\n\\nBody').chapters().length !== 1) throw new Error('packed text ingestion failed')
+try { kindleToBook(bytes); throw new Error('packed kindle reader took an EPUB') } catch (e) { if (e.code !== 'unsupported_format') throw e }
 `,
   )
   run(process.execPath, [resolve(temp, 'runtime.mjs')], temp)

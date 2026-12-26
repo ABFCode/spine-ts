@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Kindle files: `@abfcode/spine/kindle` reads the older Mobipocket format and the newer
+  KF8 (`.mobi`, `.prc`, `.azw`, `.azw3`) with `kindleToBook`, `kindleToEpub`, and
+  `kindleToSpec`. Text, structure, links, pictures, cover, contents list, and metadata
+  come over, and of KF8 also stylesheets and fonts. Files with DRM throw `drm_encrypted`;
+  KFX is not supported.
+- The error code `unsupported_format`. `parse()` throws it, instead of `invalid_zip`, for
+  a Kindle file, and says where to take it.
+
 ## 0.21.0 - 2026-12-25
 
 Text import finds many more chapters. Nothing in the API changes, but the same text can
