@@ -45,7 +45,11 @@ function nameBelow(h: Heading, next: Heading | undefined, lines: readonly string
   if (name.length > NAME_LENGTH || !/\p{L}/u.test(name) || /^\[.*\]$/.test(name)) return undefined
   // Between paragraphs, what ends like a sentence is one.
   const isTitle = isApart ? canTitle(name, 1) : canTitle(name, end - line) && !isSentence(name)
-  return isTitle ? { end: last, name } : undefined
+  if (!isTitle) return undefined
+  // what has no text under it is the text
+  let length = 0
+  for (let i = last; i < (next?.line ?? lines.length) && length <= name.length; i++) length += lines[i].trim().length
+  return length > name.length ? { end: last, name } : undefined
 }
 
 /** Chapters of a printed contents page: the name below each number ends with a page. */

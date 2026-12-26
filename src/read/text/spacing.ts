@@ -35,7 +35,7 @@ const HOLE = 0.35
 const GUESS = /^(?:allcaps-short|numbered-only)$/
 /** So many titles below gaps, and so many times the guesses, are to be believed. */
 const MANY = 5
-const MORE = 1.5
+const MORE = 1.1
 
 interface Block {
   line: number
@@ -154,10 +154,19 @@ const GUTENBERG_END = /^\*{3} ?END OF /
  *  `hasWords`: the chapters are marked by a word, so a date is only a date. */
 export function withSpacedTitles(headings: readonly Heading[], lines: readonly string[], hasWords: boolean): Heading[] {
   const all = addSpacedTitles(headings, lines, hasWords)
-  if (headings.length < ENOUGH || !headings.every(({ rule }) => GUESS.test(rule))) return all
-  // Lines in capitals are a guess, and may be anything. The gaps say more if they
-  // have many more titles.
+  if (headings.length < ENOUGH) return all
+  const areParts = headings.every(({ rule }) => rule === 'roman-numeral') && headings.filter(({ title }) => /^\P{L}*I\P{L}*$/u.test(title)).length >= 2
+  if (!areParts && !headings.every(({ rule }) => GUESS.test(rule))) return all
   const alone = addSpacedTitles([], lines, false)
+  if (areParts) {
+    // Each story of a collection counts its own parts from I.
+    const inside = alone.filter(({ line }, i) => headings.some((h) => h.line > line && h.line < (alone[i + 1]?.line ?? lines.length)))
+    if (alone.length < MANY || inside.length < 2) return all
+    const isOwn = (h: Heading) => !alone.some(({ line, end }) => h.line >= line && h.line < end)
+    return [...alone, ...headings.filter(isOwn)].sort((a, b) => a.line - b.line)
+  }
+  // Lines in capitals are a guess, and may be anything. The gaps say more if they
+  // have more titles.
   return alone.length >= Math.max(MANY, headings.length * MORE, all.length) ? alone : all
 }
 
