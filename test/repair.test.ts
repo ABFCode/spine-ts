@@ -43,7 +43,7 @@ describe('repairing a page', () => {
   it('keeps formulas, drawings, and scripts, with the letters of their names', () => {
     const kept = '<math xmlns="http://www.w3.org/1998/Math/MathML"><mi>x</mi></math><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><linearGradient id="g"/><path d="M0 0"/></svg>'
     expect(bodyOf(page(`<p>a<br>${kept}</p>`))).toBe(`<p>a<br/>${kept}</p>`)
-    expect(repairDocument(page('<p>a<br></p>', '<title>T</title><style>/*<![CDATA[*/ a > b {} /*]]>*/</style>'), 'a.xhtml', false)).toContain('<style>/**/ a &gt; b {} /**/</style>')
+    expect(repairDocument(page('<p>a<br></p>', '<title>T</title><style>/*<![CDATA[*/ a > b {} /*]]>*/</style>'), 'a.xhtml', false)).toContain('<style>/**/ a > b {} /**/</style>')
   })
 
   it('leaves alone what it cannot put right, for the page to be rebuilt', () => {

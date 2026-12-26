@@ -7,7 +7,7 @@
 // their own separator spaces, so inlines are concatenated with NO
 // whitespace between elements — `(<i>sic</i>)` stays fused because the
 // model says so, not because of markup spacing.
-import { encodeHref, escapeText, escapeAttr, attrs, stripIllegalXml } from './escape'
+import { encodeHref, escapeText, escapeAttr, escapeCss, attrs } from './escape'
 import { cellParts } from '../chunk'
 import { isExternalHref } from '../util'
 import { SpineError } from '../errors'
@@ -423,10 +423,6 @@ function serializeBlocksCtx(blocks: Block[], ctx: Ctx): string {
   }
   return out.join(ctx.pretty ? '\n' : '')
 }
-
-/** CSS inside XHTML: `>` stays, for the sake of `a > b`. */
-const escapeCss = (css: string): string =>
-  stripIllegalXml(css).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\]\]>/g, ']]&gt;')
 
 /** `<meta>` as HTML5 allows it: XHTML 1 had more, all without effect. */
 function html5Meta(meta: DocumentMetaSpec): DocumentMetaSpec[] {

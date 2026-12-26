@@ -31,6 +31,20 @@ const rewrite = (bytes: Uint8Array) => {
   return { output, book: parse(output), warnings }
 }
 
+describe('a media type that is none', () => {
+  it('is known by the name of the file', () => {
+    const book = parse(epub({
+      metadata: '<dc:title>T</dc:title><meta name="cover" content="c"/>',
+      manifest: '<item id="p" href="p.html" media-type="html"/><item id="c" href="c.png" media-type="cover"/><item id="x" href="x.bin" media-type="data"/><item id="y" href="y.png" media-type=""/>',
+      spine: '<itemref idref="p"/>',
+      files: { 'OEBPS/p.html': page('<p>One.</p>'), 'OEBPS/c.png': PNG, 'OEBPS/x.bin': 'x', 'OEBPS/y.png': PNG },
+    }))
+    expect([...book.manifest.values()].map((item) => item.mediaType)).toEqual(['text/html', 'image/png', 'data', ''])
+    expect(book.metadata.coverHref).toBe('OEBPS/c.png')
+    expect(parse(writeEpub(bookToSpec(book))).cover()?.bytes).toEqual(PNG)
+  })
+})
+
 describe('pages that are not documents', () => {
   const comic = epub({
     metadata: ' ',

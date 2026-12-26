@@ -7,7 +7,7 @@ import { escapeWords } from '../strayTags'
 import { tokenize, VOID_ELEMENTS } from '../tokenizer'
 import { parseXhtmlBlocks } from '../xhtml'
 import { cssOf, extractDocumentMetadata, type DocumentMetadata } from './documentMetadata'
-import { escapeAttr, escapeText, stripIllegalXml } from './escape'
+import { escapeAttr, escapeCss, escapeText, stripIllegalXml } from './escape'
 import { isWellFormed } from './wellFormed'
 
 /** Of these, one that starts ends the one before it, unless it is in a list or table
@@ -223,7 +223,7 @@ export function write(source: string, isEpub2: boolean, isHtml: boolean): string
         if (cut.length > 0 && !isBlank && !isInForeign() && !(parent && PLAIN.has(parent.tag))) goOn()
         if (parent?.tag === 'colgroup' && !isBlank) isPossible = false // is not shown
         // HTML reads a script as it is, XHTML its entities: a loose sign tells which it is
-        if (parent && RAW.has(parent.tag)) add(escapeText(/<(?!!--)|&(?!#?\w+;)/.test(outsideOfSections(text)) ? text : cssOf(text)))
+        if (parent && RAW.has(parent.tag)) add(escapeCss(/<(?!!--)|&(?!#?\w+;)/.test(outsideOfSections(text)) ? text : cssOf(text)))
         else if (part === 'body' || open.length > 0 || text.trim() === '') add(part === 'none' || part === 'html' ? '' : escapeText(text))
         else isPossible = false
       },
