@@ -39,7 +39,7 @@ describe('text import', () => {
   })
 
   it('makes no title of the next heading when the first is left out', () => {
-    const text = '# My Book\n\nfront\n\n# One\n\naaa\n\n# Two\n\nbbb'
+    const text = `# My Book\n\nfront\n\n# One\n\n${body()}\n\n# Two\n\n${body()}`
     const list = findChapters(text)
     list[0].include = false
     for (const choice of [list, list.slice(1)]) {

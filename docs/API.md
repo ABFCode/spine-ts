@@ -621,7 +621,8 @@ options of `writeEpub`, and `textToBook` are one-line derivations.
 
 **This is not a Markdown converter.** Of Markdown, only headings (`#` to `###`) mean
 something, and code fences, so that a `#` comment is not a chapter. Emphasis, links,
-lists, and pictures stay in the text as typed: `**bold**` reads as `**bold**`. To turn
+lists, and pictures stay in the text as typed: `**bold**` reads as `**bold**`, and `- item`
+is a paragraph of its own that begins with a dash. To turn
 Markdown into a book, convert it to HTML with a Markdown library and give each chapter
 to `writeEpub` as `{ xhtml }`.
 
@@ -783,6 +784,8 @@ interface KindleOptions {
   maxInflatedBytes?: number              // limit of the text after decompression, and of the fonts;
                                          // default 64 MiB. Lower it for untrusted uploads: a book
                                          // takes many times its text in memory while it is made
+  decode?: (bytes: Uint8Array, encoding: string) => string // for older files in encodings like
+                                         // `windows-1251`, where the platform has no `TextDecoder`
   onWarning?: (warning: Warning) => void // what is missing or damaged
 }
 ```

@@ -40,10 +40,22 @@ export const MD_HEADING_RULE: HeadingRule = Object.freeze({
   name: 'md-heading',
   // a letter or digit somewhere: '# # #' is a manuscript scene break
   match: /^#{1,3}\s(?=.*[\p{L}\p{N}])/u,
-  title: (line: string) => line.replace(/^#{1,3}\s+/, ''),
+  // `# Title #` may be closed as well
+  title: (line: string) => {
+    const title = line.replace(/^#{1,3}\s+/, '').trimEnd()
+    const open = title.replace(/#+$/, '')
+    return open !== title && /\s$/.test(open) ? open.trimEnd() : title
+  },
   // '## X' keeps its h2-ness instead of flattening to h1
   level: (line: string) => (line.match(/^#+/)?.[0].length ?? 1),
 })
+
+/** Parts of a book that no book is named after. */
+const MATTER =
+  /^\P{L}*(?:dedication|(?:table of )?contents|copyright|acknowledge?ments?|(?:end)?notes?|footnotes|appendix|glossary|bibliography|index|epigraph|about the authors?|(?:author|translator)['’]s note|inhalt(?:sverzeichnis)?|widmung|danksagung|anhang|anmerkungen|table des mati[eè]res|sommaire|remerciements|d[ée]dicace|[ií]ndice|dedicatoria|agradecimientos|目录|目次|目錄)\P{L}*$/iu
+
+/** Is this what a chapter or another part of a book is called, and not the book? */
+export const namesPart = (title: string): boolean => announcesChapter(title) || FRONT_BACK.test(title) || MATTER.test(title)
 
 /** Does an authored heading announce a chapter, rather than name the book?
  *  ('Introduction' does; 'Introduction to Algorithms' names one.) */

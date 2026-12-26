@@ -36,6 +36,8 @@ opens, every page has the text that a browser shows, and no text is lost by rewr
   cut at the lines that a contents page without links lists, where they come again in the
   same order. Of 208 such books in the sweep 34 have their chapters now.
 - `tokenize` has the option `keepCase`.
+- `KindleOptions.decode`, for the text of older files in encodings that the platform does
+  not know. Without a decoder for such a file there is a `lossy_decoding` warning.
 
 ### Changed
 
@@ -48,8 +50,26 @@ opens, every page has the text that a browser shows, and no text is lost by rewr
   classes, and picture sizes stay. A page is still rebuilt from its blocks if it would not
   read exactly the same. Of 298 broken pages in the test books, 296 are put right.
 
+- Text import: `chapters()` of an imported text gives the chapters that the import made or
+  that you chose, and does not look for others in a long one (`chapters: 'none'` gave them
+  all the same). The book holds the mark `<meta name="spine:chapters" content="settled"/>`.
+- Text import: the items of a list, and what is said after a dash, are paragraphs of their
+  own where the text begins a line for them; so are paragraphs shown by an indent only.
+
 ### Fixed
 
+- Text import: the first of several `# Dawn`, `# Dusk` headings is a chapter, and no longer
+  the title of the book, unless next to nothing stands between it and them. `# Dedication`,
+  `# Contents`, `# Notes`, and the like are never the title.
+- Text import: web novels with one paragraph per line and an empty line now and then keep
+  their paragraphs in Chinese, Japanese, Arabic, and other scripts without capitals.
+  Wrapped lines of Chinese and Japanese are joined without a space.
+- Text import, and `{ text }` chapters in `writeEpub`: no-break and other special spaces
+  stay ("Quoi ?", "10 000"). The line ends U+0085, U+2028, and U+2029 end lines.
+- Text import: a `#` comment in indented code is no heading, `# Title #` loses both marks,
+  the line of `=====` below a heading is left out, a title of control characters counts as
+  none, `metadata.titles` serves without a `title`, `Jean-Christophe.txt` keeps its hyphen,
+  and the result shares no arrays with your options.
 - The entries of a printed contents page that names each chapter, its page, and what
   happens in it are not taken for the chapters.
 - Single words in angle brackets that a tool turned into elements ("one of the `<top>`, the

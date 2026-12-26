@@ -47,14 +47,18 @@ export interface XhtmlWriterOptions {
   inlineStyles?: InlineStyleSpec[]
 }
 
-/** Plain text → paragraph blocks: blank-line separated, whitespace collapsed.
+/** Chinese and Japanese have no spaces where a line is broken. */
+const BROKEN_CJK = /([\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\u3000-\u303f\uff01-\uff60])[ \t]*\n[ \t\u3000]*(?=[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\u3000-\u303f\uff01-\uff60])/gu
+
+/** Plain text → paragraph blocks: blank-line separated, whitespace collapsed, but for
+ *  the spaces that a language needs as they are: "10 000", "Quoi ?".
  *  The canonical `{ text }` chapter-content interpretation — used by
  *  writeEpub's chapter builder and by text ingestion (@abfcode/spine/text),
  *  so both spokes agree on what a text chapter means. */
 export function textToParagraphBlocks(text: string): Block[] {
   return text
     .split(/\r?\n\s*\r?\n/)
-    .map((para) => para.replace(/\s+/g, ' ').trim())
+    .map((para) => para.replace(/\r\n?/g, '\n').replace(BROKEN_CJK, '$1').replace(/[ \t\n\f\v]+/g, ' ').trim())
     .filter((para) => para !== '')
     .map((para) => ({ kind: 'paragraph' as const, inlines: [{ kind: 'text' as const, text: para }], anchors: [] }))
 }

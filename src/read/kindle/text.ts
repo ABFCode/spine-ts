@@ -1,6 +1,7 @@
 // From the bytes of a Kindle file to characters. Places in the text are counted
 // in bytes, so the text is first worked on with one character for each byte.
 import { decodeUtf8 } from '../../container'
+import { invalidInput } from '../../errors'
 import { stripIllegalXml } from '../../write/escape'
 
 const CP1252 = '€\x81‚ƒ„…†‡ˆ‰Š‹Œ\x8dŽ\x8f\x90‘’“”•–—˜™š›œ\x9džŸ'
@@ -19,9 +20,31 @@ const bytesOf = (s: string): Uint8Array => {
 
 /** Names of the code pages that are not one of the two usual ones. */
 const LABELS: Record<number, string> = { 932: 'shift_jis', 936: 'gbk', 949: 'euc-kr', 950: 'big5', 1250: 'windows-1250', 1251: 'windows-1251', 1253: 'windows-1253', 1254: 'windows-1254', 1255: 'windows-1255', 1256: 'windows-1256', 1257: 'windows-1257', 1258: 'windows-1258', 874: 'windows-874', 10000: 'macintosh', 10007: 'x-mac-cyrillic', 20866: 'koi8-r', 21866: 'koi8-u', 28592: 'iso-8859-2', 28595: 'iso-8859-5', 28597: 'iso-8859-7', 51932: 'euc-jp' }
-export const isKnownCodepage = (codepage: number): boolean => codepage === 1252 || codepage === 65001 || codepage === 28591 || codepage in LABELS
 
-export function decode(text: Uint8Array | string, codepage: number): string {
+/** How the text of a file is encoded: the number of its code page, and the caller's
+ *  decoder for one that the platform does not know. */
+export interface Charset {
+  codepage: number
+  decode?: (bytes: Uint8Array, encoding: string) => string
+}
+
+/** Can the letters be read, or only those of English? */
+export function canDecode({ codepage, decode }: Charset): boolean {
+  if (codepage === 1252 || codepage === 65001 || codepage === 28591 || decode) return true
+  const label = LABELS[codepage]
+  if (!label || typeof TextDecoder !== 'function') return false
+  try {
+    return new TextDecoder(label) !== undefined
+  } catch {
+    return false
+  }
+}
+
+export function decode(text: Uint8Array | string, { codepage, decode: custom }: Charset): string {
+  if (custom && codepage !== 1252 && codepage !== 65001 && codepage !== 28591) {
+    const decoded: unknown = custom(typeof text === 'string' ? bytesOf(text) : text, LABELS[codepage] ?? `cp${codepage}`)
+    return typeof decoded === 'string' ? stripIllegalXml(decoded) : invalidInput('decode must return a string')
+  }
   if (codepage === 65001) return stripIllegalXml(decodeUtf8(typeof text === 'string' ? bytesOf(text) : text))
   const label = LABELS[codepage]
   if (label && typeof TextDecoder === 'function') {

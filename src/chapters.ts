@@ -33,6 +33,8 @@ export interface ChapterSource {
   resolveAnchor(href: string): AnchorRef | undefined
   /** Roughly how large a spine document is, known without reading it. */
   size?(spineIndex: number): number
+  /** The contents list was made with the text in view: chapters are not looked for again. */
+  isSettled?: boolean
   /** Told when the contents list is of no use. */
   warn?(message: string): void
 }
@@ -158,7 +160,7 @@ function tocCutPoints(src: ChapterSource, maxDepth: number): CutPoint[] {
 /** The contents list's cut points, or the book's own if the list is of no use. */
 function chapterCuts(src: ChapterSource, maxDepth: number): CutPoint[] {
   const cuts = tocCutPoints(src, Infinity)
-  const recovered = maxDepth > 0 ? recoverCuts(src, cuts) : undefined
+  const recovered = maxDepth > 0 && !src.isSettled ? recoverCuts(src, cuts) : undefined
   if (recovered) return recovered.filter((cut) => cut.depth < maxDepth)
   return maxDepth === Infinity ? cuts : tocCutPoints(src, maxDepth)
 }

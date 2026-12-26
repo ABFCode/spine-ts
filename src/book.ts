@@ -260,6 +260,7 @@ export class Book {
         blocks: (i) => this.blocks(i),
         resolveAnchor: (href) => this.resolveAnchor(href),
         size: (i) => this.archive.compressedSize(this.spine[i].href),
+        isSettled: this.metadata.namedMeta.some(({ name, content }) => name === 'spine:chapters' && content === 'settled'),
         warn: (message) => {
           if (!this.warnings.some((w) => w.message === message)) this.warn('toc', message)
         },
