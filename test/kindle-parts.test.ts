@@ -61,7 +61,7 @@ describe('Huffman codes', () => {
     }
     return { records, pack }
   }
-  const lengths = [2, 3, 3, 4, 5, 6, 7, 8, 8, 9, 10, 10, 11, 12, 13, 14, 15, 16, 17, 18]
+  const lengths = [2, 3, 3, 4, 5, 6, 7, 8, 8, 9, 10, 10, 11, 12, 13, 14, 15, 16, 17, 18, 24, 27, 29, 30]
   const phrases = lengths.map((length, i) => ({ length, text: `${String.fromCharCode(97 + i)}${'-'.repeat(i % 3)}` }))
   const { records, pack } = tableOf(phrases)
   const unpack = (record: Uint8Array) => {
@@ -173,8 +173,8 @@ describe('an index', () => {
 
   it('may have more than one byte of marks', () => {
     const fields = [[1, 1, 1, 0], END, [2, 1, 1, 0], END]
-    const [entry] = readIndex(database(headOf(fields, 1, 0, 2), recordOf([row('a', [1, 1], number(300), number(400))])), 0)!.entries
-    expect([entry.tags.get(1), entry.tags.get(2)]).toEqual([[300], [400]])
+    const entries = readIndex(database(headOf(fields, 1, 0, 2), recordOf([row('a', [1, 1], number(300), number(400)), row('b', [0, 1], number(500)), row('c', [1, 0], number(600))])), 0)!.entries
+    expect(entries.map(({ tags }) => [tags.get(1), tags.get(2)])).toEqual([[[300], [400]], [undefined, [500]], [[600], undefined]])
   })
 
   it('has texts in records behind the rows, found by their place', () => {

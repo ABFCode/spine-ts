@@ -162,6 +162,27 @@ describe('paragraphs', () => {
     expect(paragraphs(speakers)).toHaveLength(40)
   })
 
+  it('are the full lines of a list in a wrapped book, if there are three', () => {
+    const full = (start: string) => `${start} ${'road and hill '.repeat(9)}`.slice(0, 70).trimEnd().padEnd(70, 'x')
+    const story = range(30).map(() => [full('The'), full('went'), 'to the end.'].join('\n')).join('\n\n')
+    const list = (n: number) => range(n).map((i) => full(`${i}.`)).join('\n')
+    expect(paragraphs(`${story}\n\n${list(3)}`)).toHaveLength(33)
+    // two may be dates that the wrapping put first
+    expect(paragraphs(`${story}\n\n${full('We')}\n${full('3.')}\n${full('4.')}`)).toHaveLength(31)
+  })
+
+  it('do not begin at indents that mean something else', () => {
+    // a line that goes on below, verses, and a text that has empty lines
+    expect(paragraphs(range(9).map((i) => `term ${i} is explained by\n    what is said of it`).join('\n'))).toHaveLength(1)
+    expect(paragraphs(range(9).map(() => '    A road went over\n    the hill and down.').join('\n'))).toHaveLength(1)
+    expect(paragraphs(range(9).map((i) => `Day ${i} was cold.\n  The road went on.\nIt ended.`).join('\n\n'))).toHaveLength(9)
+  })
+
+  it('are lines that no page is wide enough for', () => {
+    const line = 'the road went on over the hill '.repeat(8).trim()
+    expect(paragraphs(range(6).map(() => line).join('\n'))).toHaveLength(6)
+  })
+
   it('end at the line ends of other systems', () => {
     expect(paragraphs('One.\u0085\u0085Two.\u2029\u2029Three.\u2028\u2028Four.')).toEqual(['One.', 'Two.', 'Three.', 'Four.'])
   })
