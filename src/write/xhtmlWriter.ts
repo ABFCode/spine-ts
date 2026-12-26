@@ -58,16 +58,17 @@ const columns = (line: string): number => {
 }
 
 /** Chinese and Japanese have no spaces where a line was wrapped. The lines of a poem or
- *  a list of names are too short for that, or end with a mark, and stay apart. */
+ *  a list of names stay apart: they are short, with no sentence that ends within one, or
+ *  all end with a mark. */
 function joinCjk(para: string): string {
-  const lines = para.split('\n').map((line) => line.trim())
+  const lines = para.trim().split('\n').map((line) => line.trim())
   const widths = lines.map(columns)
   const full = widths.reduce((most, width) => Math.max(most, width), 0)
+  const isProse = (full >= 36 || (full >= 20 && /[。！？][^\s」』”’）。！？…]/u.test(para))) && !lines.every((line) => /[。！？…」』”’）]$/u.test(line))
   return lines.flatMap((line, i) => {
     if (i === 0) return [line]
     const above = lines[i - 1]
-    const isWrapped = widths[i - 1] >= full * 0.8 && (full >= 36 || (full >= 20 && !/\p{P}$/u.test(above)))
-    return [isWrapped && ENDS_CJK.test(above.slice(-2)) && STARTS_CJK.test(line) ? '' : ' ', line]
+    return [isProse && widths[i - 1] >= full * 0.8 && ENDS_CJK.test(above.slice(-2)) && STARTS_CJK.test(line) ? '' : ' ', line]
   }).join('')
 }
 
@@ -212,7 +213,7 @@ function serializeCellText(inlines: Inline[], ctx: Ctx): string {
   })
   const isPre = runs.map((run) => {
     const text = isBreak(run[0]) ? '' : run.map(({ text }) => text).join('')
-    return text.includes('\n') && / {2}|\t|\n /.test(text)
+    return (text.includes('\n') || runs.length > 1) && / {2}|\t|\n /.test(text)
   })
   return runs.map((run, i) => {
     if (isPre[i]) return `<pre>${serializeInlines(run, true, ctx)}</pre>`

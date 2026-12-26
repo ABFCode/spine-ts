@@ -169,7 +169,8 @@ function cutPoint(text: string, from: number, max: number): number {
   let clause = -1
   for (let i = limit; i > half; i--) {
     const before = text[i - 1]
-    if ('。！？'.includes(before)) return i
+    // "「走吧。」" is not cut before its last mark
+    if ('。！？」』”’）'.includes(before) && /[。！？][」』”’）]{0,3}$/.test(text.slice(Math.max(from, i - 4), i)) && !'。！？」』”’）'.includes(text[i])) return i
     if (clause === -1 && '，、；：'.includes(before)) clause = i
     if (!/\s/.test(text[i])) continue
     if (text[i] === '\n' || (/[.!?…।؟۔։።။។]["'”’)\]]{0,3}$/.test(text.slice(Math.max(from, i - 4), i)) && !goesOn(text, from, i))) return i

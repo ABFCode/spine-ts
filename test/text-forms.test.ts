@@ -80,6 +80,9 @@ describe('headings in Markdown', () => {
   it('are headings also where the whole text is indented', () => {
     const text = `# Setup\n\n${body()}\n\n# Use\n\n${body()}`
     expect(titles(text.replace(/^(?=.)/gm, '    '))).toEqual(titles(text))
+    // but for the first line, or an example between fences
+    expect(titles(text.replace(/^(?=.)/gm, '    ').trimStart())).toEqual(titles(text))
+    expect(titles(`\`\`\`\n# a comment\n\`\`\`\n\n${text.replace(/^(?=.)/gm, '    ')}`).slice(-1)).toEqual(['Use'])
   })
 
   it('keep the fence of code below them', () => {
@@ -145,10 +148,21 @@ describe('paragraphs', () => {
 
   it('join lines of Chinese that were wrapped narrow, or by their width on the screen', () => {
     const han = '山路走過山頭沒有人說起那裡發生過什麼事情大家都不說話只是走著路天黑了下來'
-    expect(paragraphs(range(5).map((i) => han.slice(i, i + 12)).join('\n'))[0]).not.toContain(' ')
+    const prose = '山路走過山頭。沒有人說起那裡發生過什麼事情，大家都不說話，只是走著路。天黑了下來。'
+    expect(paragraphs(prose.match(/.{1,12}/gu)!.join('\n'))).toEqual([prose])
+    expect(paragraphs(range(5).map((i) => prose.slice(i, i + 12)).join('\n'))[0]).not.toContain(' ')
     expect(paragraphs([han.slice(0, 20), `他說 ${'hello and good day to '.slice(0, 22)}你好你好你好`, han.slice(3, 23), han.slice(5, 25)].join('\n'))[0]).toMatch(/你好山路|你好\p{sc=Han}{20}/u)
     // a passage that is narrower than the rest of the book
     expect(paragraphs(`${han}\n${han}\n\n${han.slice(0, 20)}\n　${han.slice(20, 38)}`)[1]).toBe(han.slice(0, 38))
+  })
+
+  it('keep lists of names, and poems, in Chinese and Japanese apart', () => {
+    for (const lines of [
+      ['山田太郎は主人公の友人', '鈴木花子は主人公の母親'],
+      ['山田太郎　主人公の友人', '鈴木花子　主人公の母親', '佐藤次郎　隣の家の主人'],
+      ['はるのやまべにはなさきて', 'なつのかわらにほたるとび', 'あきのそらにはつきたかく'],
+      ['山路走過山頭沒有人說起那裡發生過什麼，天黑了下來。', '河邊的老房子又黑又空再也沒有人回來，夜晚很漫長。'],
+    ]) expect(paragraphs(lines.join('\n'))).toEqual([lines.join(' ')])
   })
 
   it('are joined fast, however long they are', () => {
@@ -174,7 +188,11 @@ describe('paragraphs', () => {
     for (const marks of [['-', '-', '-'], ['*', '*', '*'], ['1.', '2.', '3.']]) {
       expect(paragraphs(['We need the following things for it', ...marks.map((mark) => `${mark} two cups of flour, sifted well`)].join('\n'))).toHaveLength(4)
     }
+    expect(paragraphs('To buy - today\n- bread\n- milk')).toHaveLength(3)
+    expect(paragraphs('We need the following - all of it today\n- bread\n- milk\n- salt')).toHaveLength(4)
+    expect(paragraphs('======== After the end ========\n1) I wrote this in the spring.\n2) There will be more.')).toHaveLength(3)
     // a dash or a number that begins a line by chance
+    expect(paragraphs('Lieber Hans, ich komme am Morgen des Tages am\n1. Mai an und fahre erst am\n2. Mai wieder ab.')).toHaveLength(1)
     expect(paragraphs('Lieber Hans,\nich komme am Morgen des Tages am\n3. Mai an und fahre erst am\n4. Mai wieder ab.')).toHaveLength(1)
     expect(paragraphs('It rained - it always rained here\n- and they said little. He waited\n- not long - and then he left them')).toHaveLength(1)
     expect(paragraphs('the road, long as it was,\n- and it was long\n- went on')).toHaveLength(1)

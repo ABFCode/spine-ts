@@ -119,9 +119,14 @@ function separateItems(text: string, width: number): string {
     while (next < i + 8 && !isBlank(next) && !items[next]) next++
     return next
   }
-  /** "I come on the\\n3. of May", "it rained - it always did\\n- and they left" */
-  const mayBeChance = (i: number, above: string, hasRoom: boolean): boolean =>
-    items[i]![2] !== undefined ? Number(items[i]![2]) !== 1 && (width === Infinity ? above.length >= 25 : !hasRoom) : /\s-\s|[,-]$/.test(above)
+  /** "I come on the\\n3. of May", "it rained - it always did\\n- and they left": but not
+   *  three times in a row, from 1 if they are numbers. */
+  const mayBeChance = (i: number, above: string, hasRoom: boolean): boolean => {
+    const number = items[i]![2]
+    const next = nextItem(i)
+    if ((number === undefined || Number(number) === 1) && goesOn(i, next) && goesOn(next, nextItem(next))) return false
+    return (width === Infinity ? above.length >= 25 : !hasRoom || number === undefined) && (number !== undefined ? /[\p{L}\p{M}\d,]$/u : /\s-\s|[,-]$/).test(above)
+  }
   let last = -1 // the item above in this paragraph
   let count = 0 // of items up to it
   return lines.flatMap((line, i) => {

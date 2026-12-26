@@ -60,7 +60,7 @@ function gluedTitle(text: string): string {
 /** "Chapter One It was a cold morning…": titles that a converter has run into the text
  *  below. That they count sets them apart from sentences. */
 function gluedNumbers(lines: readonly Line[]): [Line, string][] {
-  interface Reading { n: number; label: string }
+  interface Reading { n: number; label: string; isSure: boolean }
   const byWord = new Map<string, { line: Line; readings: Reading[] }[]>()
   for (const line of lines) {
     const start = line.text.slice(0, 80)
@@ -70,9 +70,9 @@ function gluedNumbers(lines: readonly Line[]): [Line, string][] {
     const second = /ty$/i.test(first) ? /^\s\p{L}{3,5}(?!\p{L})/u.exec(start.slice(label.length))?.[0] ?? '' : ''
     const readings = [label, label + second].flatMap((label, i): Reading[] => {
       const n = i === 0 || second !== '' ? numberOf(label.slice(word.length)) : undefined
-      // "Chapter 5 of the law says"; and not "Note 5" or "Fig. 5"
-      const isTitle = n !== undefined && !/^\s*\p{Ll}/u.test(start.slice(label.length)) && (CHAPTER_WORD.test(`${word} ${n}`) || countedChapter(`${word} ${n}`) !== undefined)
-      return isTitle ? [{ n: n!, label }] : []
+      // not "Note 5" or "Fig. 5"
+      const isTitle = n !== undefined && (CHAPTER_WORD.test(`${word} ${n}`) || countedChapter(`${word} ${n}`) !== undefined)
+      return isTitle ? [{ n: n!, label, isSure: !/^\s*\p{Ll}/u.test(start.slice(label.length)) }] : []
     })
     if (readings.length === 0) continue
     const key = word.toLowerCase()
@@ -80,7 +80,12 @@ function gluedNumbers(lines: readonly Line[]): [Line, string][] {
     byWord.get(key)!.push({ line, readings })
   }
   let best: [Line, string][] = []
-  for (const entries of byWord.values()) {
+  for (const all of byWord.values()) {
+    const has = (i: number, wanted: number) => all[i]?.readings.some(({ n, isSure }) => isSure && n === wanted)
+    // "Chapter 5 of the law says" is a sentence, but not where 5 is missing between 4 and 6
+    const entries = all
+      .map(({ line, readings }, i) => ({ line, readings: readings.filter(({ n, isSure }) => isSure || ((n === 1 || has(i - 1, n - 1)) && has(i + 1, n + 1))) }))
+      .filter(({ readings }) => readings.length > 0)
     const counted: [Line, string][] = []
     let last = 0
     entries.forEach(({ line, readings }, i) => {

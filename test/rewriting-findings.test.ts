@@ -55,6 +55,11 @@ describe('pages rebuilt from blocks', () => {
     expect(book.openTextResource('OEBPS/a.xhtml')).toContain('<td>some words<pre>a\n   b</pre>')
   })
 
+  it('keep the indent after a `<br/>` in the `<pre>` of a cell', () => {
+    const bytes = body('<table><tr><td><pre>a<br/>   b</pre></td></tr></table>')
+    expect(rebuilt(bytes)).toEqual(parse(bytes).blocks(0))
+  })
+
   it('keep a figure of EPUB2 as one block', () => {
     const bytes = source({ version: '2.0', pages: { 'a.xhtml': '<p>before</p><figure><img src="i.png" alt="A map"/><figcaption>Figure 1</figcaption></figure><p>after</p>' }, manifest: '<item id="i" href="i.png" media-type="image/png"/>', files: { 'OEBPS/i.png': PNG } })
     expect(rebuilt(bytes).map((block) => blockToText(block))).toEqual(['before', 'A map\nFigure 1', 'after'])

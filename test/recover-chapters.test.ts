@@ -62,6 +62,15 @@ describe('chapters of a book whose contents list is of no use', () => {
       expect(run((i) => `Chapter ${i} of the statute, as the court read it,`)).toEqual([])
     })
 
+    it('may go on with a small letter where their number is the one that is missing', () => {
+      const from = (text: (i: number) => string) => titles(epub([p('A Novel') + chapters(14, (i) => p(`${text(i)} ${SENTENCE.repeat(3)}`), 8000)], START)).slice(1)
+      const all = range(14).map((i) => `Chapter ${i}`)
+      expect(from((i) => `Chapter ${i} ${i === 6 ? 'it was' : 'The road'}`)).toEqual(all)
+      expect(from((i) => `Chapter ${i} ${i % 3 === 1 && i < 14 ? 'de Vries' : 'The road'}`)).toEqual(all)
+      // a sentence about a chapter that is there
+      expect(from((i) => `Chapter ${i} The road ${i === 4 ? `</p>${p(`Chapter 5 of the law says ${SENTENCE}`)}<p>` : ''}`)).toEqual(all)
+    })
+
     it('may count again in each volume', () => {
       const text = [12, 8, 10].map((n) => chapters(n, (i) => p(`Chapter ${i} The road ${SENTENCE.repeat(3)}`), 8000)).join('')
       expect(titles(epub([p('A Novel') + text], START))).toHaveLength(31)
