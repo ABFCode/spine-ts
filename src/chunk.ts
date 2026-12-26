@@ -147,6 +147,12 @@ function extract(block: Block, opts: ResolvedTextOptions): string {
   return joinInlines(inlines, opts, prefix)
 }
 
+/** "Mr. Smith", "J. Verne", "p. 12", "approx. ten": no sentence ends here. */
+const goesOn = (text: string, from: number, at: number): boolean =>
+  text[at - 1] === '.' &&
+  (/^\s+\p{Ll}/u.test(text.slice(at, at + 4)) ||
+    /(?:^|[^\p{L}\p{M}])(?:\p{L}|Mrs?|Ms|Mme|Mlle|Dr|Prof|Rev|Hon|Capt|Col|Gen|Lt|Sgt|St|Sr|Jr|Hr|Fr|No|Nr|Nos|vol|pp|cf|vs)\.$/iu.test(text.slice(Math.max(from, at - 6), at)))
+
 /** Where to cut `text[from..]` so the piece is at most `max` long: after the
  *  last sentence, else the last comma or the like, else the last space, in its
  *  second half; else mid-word, but never inside a surrogate pair. */
@@ -160,7 +166,7 @@ function cutPoint(text: string, from: number, max: number): number {
     if ('。！？'.includes(before)) return i
     if (clause === -1 && '，、；：'.includes(before)) clause = i
     if (!/\s/.test(text[i])) continue
-    if (text[i] === '\n' || /[.!?…।؟۔։።။។]["'”’)\]]?$/.test(text.slice(Math.max(from, i - 2), i))) return i
+    if (text[i] === '\n' || (/[.!?…।؟۔։።။។]["'”’)\]]?$/.test(text.slice(Math.max(from, i - 2), i)) && !goesOn(text, from, i))) return i
     if (clause === -1 && /[,;:،؛—–]/.test(before)) clause = i
     if (space === -1) space = i
   }

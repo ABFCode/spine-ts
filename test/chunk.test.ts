@@ -148,6 +148,9 @@ describe('chunks', () => {
     expect(cut('he paused; the road went on. She did, then not', 34)).toEqual(['he paused; the road went on.', 'She did, then not'])
     expect(cut('山路走過了山頭，沒有人說起那裡的事情大家', 14)).toEqual(['山路走過了山頭，', '沒有人說起那裡的事情大家'])
     expect(cut('वह घर गया। फिर वह वापस आया और', 18)).toEqual(['वह घर गया।', 'फिर वह वापस आया और'])
+    expect(cut('She went home again. There Mr. Smith waited', 32)).toEqual(['She went home again.', 'There Mr. Smith waited'])
+    expect(cut('She read a book in bed. It was J. Verne, p. 12', 30)).toEqual(['She read a book in bed.', 'It was J. Verne, p. 12'])
+    expect(cut('She went home again. It was approx. ten', 32)).toEqual(['She went home again.', 'It was approx. ten'])
     // not after one in the first half: the pieces would get too short
     expect(cut('so, the road went on over the hill', 25)).toEqual(['so, the road went on over', 'the hill'])
   })

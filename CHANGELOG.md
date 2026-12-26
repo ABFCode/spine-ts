@@ -50,8 +50,8 @@ opens, every page has the text that a browser shows, and no text is lost by rewr
 - `chunks()` with a size cuts a long sentence after a comma, semicolon, colon, or dash, where
   it took the last space, or in Chinese and Japanese any character. In 300 random books,
   cuts of 300 characters in the middle of a phrase fell from 27% to 3.5%. It also knows the
-  full stops of Hindi, Urdu, Arabic, Amharic, Khmer, and Burmese. Texts and ids of such
-  chunks change.
+  full stops of Hindi, Urdu, Arabic, Amharic, Khmer, and Burmese, and does not take "Mr."
+  or "p. 12" for the end of a sentence. Texts and ids of such chunks change.
 - Titles that only empty lines show count for more than lines in capitals, if there are
   more of them, and they name the stories of a collection whose parts are counted from I
   in each. Marks for bold and italics around a title are left out, but not from Markdown
