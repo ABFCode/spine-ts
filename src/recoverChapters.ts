@@ -331,11 +331,20 @@ function rising(entries: readonly Entry[]): { found: Line[]; span: number } {
   return { found: found.reverse(), span: (ends.at(-1)?.row ?? 0) - first + 1 }
 }
 
+/** "Chapter One . . . . 12" without the page */
+function withoutPage(text: string): string {
+  const line = text.trimEnd()
+  const digits = /\d{1,4}$/.exec(line)?.[0].length ?? 0
+  let end = line.length - digits
+  while (end > 0 && /[\s.…]/.test(line[end - 1])) end--
+  return digits > 0 && line.length - digits - end >= 2 ? line.slice(0, end) : line
+}
+
 /** The lines that a contents page without links lists: they come again, in the same
  *  order, as lines of their own. */
 function listedCuts(lines: readonly Line[], short: readonly Line[]): Line[] {
   // "Chapter One . . . . 12", "Notes[1]"
-  const nameOf = (text: string) => normalize(text.replace(/\[\d+\]/g, '').replace(/[\s.…]{2,}\d{1,4}\s*$/, ''))
+  const nameOf = (text: string) => normalize(withoutPage(text.replace(/\[\d+\]/g, '')))
   const places = new Map<string, Line[]>()
   for (const line of short) {
     const name = nameOf(line.text)
