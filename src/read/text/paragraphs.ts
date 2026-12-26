@@ -119,6 +119,9 @@ function separateItems(text: string, width: number): string {
     while (next < i + 8 && !isBlank(next) && !items[next]) next++
     return next
   }
+  /** "I come on the\\n3. of May", "it rained - it always did\\n- and they left" */
+  const mayBeChance = (i: number, above: string, hasRoom: boolean): boolean =>
+    items[i]![2] !== undefined ? Number(items[i]![2]) !== 1 && (width === Infinity ? above.length >= 25 : !hasRoom) : /\s-\s|[,-]$/.test(above)
   let last = -1 // the item above in this paragraph
   let count = 0 // of items up to it
   return lines.flatMap((line, i) => {
@@ -133,8 +136,8 @@ function separateItems(text: string, width: number): string {
     if (/[–—]/.test(items[i]![1] ?? '')) {
       // "the road — long as it was\n— went on"
       isItem = hasRoom && (isFirst || /[.!?…:;»”’")\]*_]$/.test(above)) && (isItem || width !== Infinity)
-    } else if (isItem && !isFirst && last < 0 && !/[.!?…:;»”’")\]*_\d]$/.test(above) && (width === Infinity ? above.length >= 25 || /[,-]$/.test(above) : !hasRoom)) {
-      isItem = false // "I come on the\n3. of May and leave on the\n4. of June"
+    } else if (isItem && !isFirst && last < 0 && !/[.!?…:;»”’")\]*_\d]$/.test(above) && mayBeChance(i, above, hasRoom)) {
+      isItem = false
     } else if (isItem && !hasRoom) isItem = (goesOn(last, i) ? count : 0) + 1 + (goesOn(i, next) ? 1 + (goesOn(next, nextItem(next)) ? 1 : 0) : 0) >= 3
     if (isItem) {
       count = goesOn(last, i) ? count + 1 : 1

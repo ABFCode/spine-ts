@@ -100,14 +100,14 @@ export function checkOptions(opts: TextIngestOptions): void {
  *  '#', ':' and '?' are ordinary characters, and only an extension of a text
  *  file is one ('Mr. Smith' has none). */
 function titleFromPartName(name: string): string {
-  const title = name
+  const file = name
     .slice(Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\')) + 1)
     .replace(/\.(?:txt|text|md|mdown|markdown|asc)$/i, '')
-    .replace(/[_\s]+/g, ' ')
     .trim()
   // a name with spaces of its own has its hyphens for a reason: "Jean-Christophe 1"
-  const words = /\s/.test(name) ? title.split(' ').map((word) => (/^-+$/.test(word) ? '' : word)) : title.split(/[- ]/)
-  return words.filter(Boolean).join(' ')
+  const words = file.split(/[_\s]+/)
+  const isPart = (word: string) => /\s/.test(file) && !word.startsWith('-') && !word.endsWith('-')
+  return words.flatMap((word) => (isPart(word) ? word : word.split('-'))).filter(Boolean).join(' ')
 }
 
 /** The headings a mode finds; undefined for the modes that do not use any. */
@@ -187,7 +187,9 @@ function fallbackTitle(
 const mainTitle = (titles: WriteMetadata['titles']): string | undefined => (titles?.find(({ type }) => type === 'main') ?? titles?.[0])?.value
 
 /** A title page is this much shorter than the chapters. */
-const TITLE_PAGE = 0.2
+const TITLE_PAGE = 0.1
+/** What may stand above the title of a book, such as who wrote it, as a part of the text below. */
+const BYLINE = 0.2
 
 /** Does the first heading name the book? With others like it ("# Dawn", "# Dusk") it is
  *  one of the chapters, unless next to nothing stands between it and them. */
@@ -200,7 +202,7 @@ function isBookTitle(segments: readonly Segment[], at: number): boolean {
   if (siblings.length > 0) return length(segments[at]) <= siblings[siblings.length >> 1] * TITLE_PAGE
   // behind other text, but for a line or two, it must have chapters of its own
   const above = segments.slice(0, at).reduce((sum, s) => sum + length(s), 0)
-  return above <= length(segments[at]) * TITLE_PAGE || below.some((s) => (s.level ?? 1) > 1 || announcesChapter(s.title))
+  return above <= length(segments[at]) * BYLINE || below.some((s) => (s.level ?? 1) > 1 || announcesChapter(s.title))
 }
 
 /** Turn text into the spec of a book, for `writeEpub`. */

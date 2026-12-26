@@ -47,28 +47,28 @@ export interface XhtmlWriterOptions {
   inlineStyles?: InlineStyleSpec[]
 }
 
-/** How long the lines of a text are that was wrapped where a page ends, or Infinity.
- *  Those of a poem, or of a list of names, are too short for one. */
-function wrappedAt(text: string): number {
-  const lines = text.split('\n').map((line) => line.trimEnd().length)
-  const joined = lines.filter((length, i) => length > 0 && lines[i + 1] > 0).sort((a, b) => a - b)
-  const width = joined[Math.floor(joined.length * 0.9)] ?? 0
-  return width >= 18 ? width * 0.85 : Infinity
-}
-
-/** Chinese and Japanese have no spaces where a line is broken. */
 const CJK = '[\\p{sc=Han}\\p{sc=Hiragana}\\p{sc=Katakana}\\u3000-\\u303f\\uff01-\\uff60]'
 const ENDS_CJK = new RegExp(`${CJK}$`, 'u')
 const STARTS_CJK = new RegExp(`^${CJK}`, 'u')
-function joinCjk(para: string, width: number): string {
-  const lines = para.split('\n')
-  let out = ''
-  lines.forEach((line, i) => {
-    const above = lines[i - 1]?.trimEnd() ?? ''
-    const isBroken = i > 0 && above.length >= width && ENDS_CJK.test(above.slice(-2)) && STARTS_CJK.test(line.trimStart())
-    out = isBroken ? out.trimEnd() + line.trimStart() : i === 0 ? line : `${out}\n${line}`
-  })
-  return out
+/** Width on a screen, where a Chinese character takes two columns. */
+const columns = (line: string): number => {
+  let width = line.length
+  for (let i = 0; i < line.length; i++) if (line.charCodeAt(i) >= 0x2e80) width++
+  return width
+}
+
+/** Chinese and Japanese have no spaces where a line was wrapped. The lines of a poem or
+ *  a list of names are too short for that, or end with a mark, and stay apart. */
+function joinCjk(para: string): string {
+  const lines = para.split('\n').map((line) => line.trim())
+  const widths = lines.map(columns)
+  const full = widths.reduce((most, width) => Math.max(most, width), 0)
+  return lines.flatMap((line, i) => {
+    if (i === 0) return [line]
+    const above = lines[i - 1]
+    const isWrapped = widths[i - 1] >= full * 0.8 && (full >= 36 || (full >= 20 && !/\p{P}$/u.test(above)))
+    return [isWrapped && ENDS_CJK.test(above.slice(-2)) && STARTS_CJK.test(line) ? '' : ' ', line]
+  }).join('')
 }
 
 /** Plain text → paragraph blocks: blank-line separated, whitespace collapsed, but for
@@ -79,10 +79,9 @@ function joinCjk(para: string, width: number): string {
 export function textToParagraphBlocks(text: string): Block[] {
   const isCjk = /[\u3005-\u9fff\uf900-\ufaff\ud840-\ud8ff]/.test(text)
   if (isCjk) text = text.replace(/\r\n?/g, '\n')
-  const width = isCjk ? wrappedAt(text) : 0
   return text
     .split(/\r?\n\s*\r?\n/)
-    .map((para) => (isCjk ? joinCjk(para, width) : para).replace(/[ \t\r\n\f\v\x85\u2028\u2029]+/g, ' ').trim())
+    .map((para) => (isCjk && para.includes('\n') ? joinCjk(para) : para).replace(/[ \t\r\n\f\v\x85\u2028\u2029]+/g, ' ').trim())
     .filter((para) => para !== '')
     .map((para) => ({ kind: 'paragraph' as const, inlines: [{ kind: 'text' as const, text: para }], anchors: [] }))
 }
@@ -203,11 +202,23 @@ function blockAttrPairs(block: Block, ctx: Ctx): [string, string | undefined][] 
   ]
 }
 
-/** Lines whose spaces count are kept by a `<pre>`. */
+/** Lines whose spaces count are kept by a `<pre>`, up to the next break or picture. */
 function serializeCellText(inlines: Inline[], ctx: Ctx): string {
-  const text = inlines.map(({ kind, text }) => (kind === 'image' ? '' : text)).join('')
-  const isPre = text.includes('\n') && / {2}|\t|\n /.test(text) && inlines.every(({ kind }) => kind !== 'image')
-  return isPre ? `<pre>${serializeInlines(inlines, true, ctx)}</pre>` : serializeInlines(inlines, false, ctx)
+  const isBreak = (inline: Inline) => inline.kind === 'image' || inline.text === '\n'
+  const runs: Inline[][] = []
+  inlines.forEach((inline, i) => {
+    if (i === 0 || isBreak(inline) || isBreak(inlines[i - 1])) runs.push([inline])
+    else runs[runs.length - 1].push(inline)
+  })
+  const isPre = runs.map((run) => {
+    const text = isBreak(run[0]) ? '' : run.map(({ text }) => text).join('')
+    return text.includes('\n') && / {2}|\t|\n /.test(text)
+  })
+  return runs.map((run, i) => {
+    if (isPre[i]) return `<pre>${serializeInlines(run, true, ctx)}</pre>`
+    // the parser starts a new line before and after it by itself
+    return run[0].text === '\n' && (isPre[i - 1] || isPre[i + 1]) ? '' : serializeInlines(run, false, ctx)
+  }).join('')
 }
 
 function serializeCell(cell: TableCell, ctx: Ctx, leadingAnchors = ''): string {

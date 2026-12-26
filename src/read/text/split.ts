@@ -150,8 +150,9 @@ export function findHeadings(
       }
     })
     // where all is indented, that says nothing
-    const indents = lines.filter((line) => CODE_INDENT.test(line)).length
-    return { path: part.name, lines, matches, hasCode: indents > 0 && indents < lines.filter((line) => line.trim() !== '').length / 2 }
+    const isMarked = (line: string) => MD_HEADING_RULE.match.test(line)
+    const hasCode = lines.some(isMarked) || lines.filter((line) => CODE_INDENT.test(line)).length < lines.filter((line) => line.trim() !== '').length / 2
+    return { path: part.name, lines, matches, hasCode }
   })
 
   const overused = new Set<HeadingRule>()

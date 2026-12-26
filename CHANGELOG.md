@@ -37,7 +37,8 @@ opens, every page has the text that a browser shows, and no text is lost by rewr
   same order. Of 208 such books in the sweep 34 have their chapters now.
 - In a book without a useful contents list, chapters are also found where a converter ran
   their titles into the text ("CHAPTER ONE It was a cold morning…"), as in some old Kindle
-  files. The numbers must count, in any language that Spine knows chapters in.
+  files. The numbers must count. In other languages than English they are digits or Roman
+  numerals ("Kapitel IV").
 - `tokenize` has the option `keepCase`.
 - `KindleOptions.decode`, for the text of older files in encodings that the platform does
   not know. Without a decoder for such a file there is a `lossy_decoding` warning.
@@ -81,7 +82,7 @@ opens, every page has the text that a browser shows, and no text is lost by rewr
   stays one block. The lines of a `<pre>` in a table cell stay, in EPUB3 too.
 - An identifier with the same value as the book's own but another scheme is kept.
 - `bookToSpec` gives a page at a path that cannot be written another name, which
-  its links follow, instead of
+  its links follow (all pages are rebuilt from blocks then), instead of
   `writeEpub` refusing the book, and puts the pages in the main reading order if none is
   (`linear="no"`). A page that names an old encoding but has only plain letters is marked
   as UTF-8. The spec shares no arrays with the book.
@@ -100,7 +101,8 @@ opens, every page has the text that a browser shows, and no text is lost by rewr
 - Text import: web novels with one paragraph per line and an empty line now and then keep
   their paragraphs in Chinese, Japanese, Arabic, Hindi, and other scripts without capitals,
   if their sentences end with a mark.
-  Wrapped lines of Chinese and Japanese are joined without a space.
+  Wrapped lines of Chinese and Japanese are joined without a space; those of poems and
+  lists of names are not.
 - Text import, and `{ text }` chapters in `writeEpub`: no-break and other special spaces
   stay ("Quoi ?", "10 000"). The line ends U+0085, U+2028, and U+2029 end lines.
 - Text import: a `#` comment in indented code is no heading, `# Title #` loses both marks,

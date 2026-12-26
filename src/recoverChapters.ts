@@ -60,32 +60,42 @@ function gluedTitle(text: string): string {
 /** "Chapter One It was a cold morning…": titles that a converter has run into the text
  *  below. That they count sets them apart from sentences. */
 function gluedNumbers(lines: readonly Line[]): [Line, string][] {
-  const byWord = new Map<string, { line: Line; label: string; n: number }[]>()
+  interface Reading { n: number; label: string }
+  const byWord = new Map<string, { line: Line; readings: Reading[] }[]>()
   for (const line of lines) {
-    const [, label, word, first, second = ''] = /^((\p{Lu}[\p{L}\p{M}]{2,14})\.?\s+([\p{L}\d]{1,12}(?:-\p{L}{3,5})?)(?:\s([Oo]ne|[Tt]wo|[Tt]hree|[Ff]our|[Ff]ive|[Ss]ix|[Ss]even|[Ee]ight|[Nn]ine|ONE|TWO|THREE|FOUR|FIVE|SIX|SEVEN|EIGHT|NINE)(?=\s))?)/u.exec(line.text.slice(0, 60)) ?? []
+    const start = line.text.slice(0, 80)
+    const [label, word, first] = /^(\p{Lu}[\p{L}\p{M}]{2,14})\.?\s+([\p{L}\d]{1,12}(?:-\p{L}{3,5})?)/u.exec(start) ?? []
     if (label === undefined) continue
-    // "Twenty One", but "Chapter 5 One morning"
-    const both = second !== '' && /^\p{L}+ty$/iu.test(first)
-    const n = numberOf(both ? `${first} ${second}` : first)
-    // not "Note 5" or "Fig. 5"
-    if (n === undefined || !(CHAPTER_WORD.test(`${word} ${n}`) || countedChapter(`${word} ${n}`))) continue
-    const key = word.toLowerCase()
-    const entry = { line, label: both || second === '' ? label : label.slice(0, -second.length).trimEnd(), n }
-    const known = byWord.get(key)
-    if (known) known.push(entry)
-    else byWord.set(key, [entry])
+    // "Chapter Twenty One day in spring" has two readings
+    const second = /ty$/i.test(first) ? /^\s\p{L}{3,5}(?!\p{L})/u.exec(start.slice(label.length))?.[0] ?? '' : ''
+    const readings = [label, label + second].flatMap((label, i): Reading[] => {
+      const n = i === 0 || second !== '' ? numberOf(label.slice(word.length)) : undefined
+      // "Chapter 5 of the law says"; and not "Note 5" or "Fig. 5"
+      const isTitle = n !== undefined && !/^\s*\p{Ll}/u.test(start.slice(label.length)) && (CHAPTER_WORD.test(`${word} ${n}`) || countedChapter(`${word} ${n}`) !== undefined)
+      return isTitle ? [{ n: n!, label }] : []
+    })
+    if (readings.length === 0) continue
+    const known = byWord.get(word.toLowerCase())
+    if (known) known.push({ line, readings })
+    else byWord.set(word.toLowerCase(), [{ line, readings }])
   }
-  let best: { line: Line; label: string; n: number }[] = []
+  let best: [Line, string][] = []
   for (const entries of byWord.values()) {
-    // the next number, or one after a title that is lost
-    const counted: typeof entries = []
-    for (const entry of entries) {
-      const last = counted.at(-1)?.n ?? 0
-      if (entry.n > last && entry.n <= last + 2) counted.push(entry)
-    }
+    const counted: [Line, string][] = []
+    let last = 0
+    entries.forEach(({ line, readings }, i) => {
+      const follows = (n: number) => entries[i + 1]?.readings.some((next) => next.n === n + 1)
+      const found =
+        readings.find(({ n }) => n === last + 1) ??
+        readings.find(({ n }) => n === last + 2) ?? // the title between is lost
+        readings.find(({ n }) => n === 1 && follows(n)) // the next volume
+      if (!found) return
+      last = found.n
+      counted.push([line, found.label])
+    })
     if (counted.length >= 4 && counted.length >= entries.length * 0.6 && counted.length > best.length) best = counted
   }
-  return best.map(({ line, label }) => [line, label])
+  return best
 }
 
 interface Line {

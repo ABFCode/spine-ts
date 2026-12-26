@@ -176,7 +176,7 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
   if (moved.size > 0) report('content', documents === 'keep' ? 'kept pages still link to where the renamed ones were' : 'the pages are rebuilt from blocks, so that their links lead to the renamed ones', book.rootfilePath)
   /** Where a link leads now. */
   const follow = (href: string): string => {
-    const [path] = href.split('#')
+    const [path] = href.split(/[?#]/u)
     return (moved.get(path) ?? path) + href.slice(path.length)
   }
   const followAll = (entries: TocEntrySpec[]): TocEntrySpec[] =>

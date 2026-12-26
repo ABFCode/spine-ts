@@ -77,7 +77,7 @@ function arePages(found: readonly Heading[]): boolean {
 function listedByNumber(headings: readonly Heading[], numbered: readonly Heading[], lines: readonly string[]): Set<Heading> {
   const chapters = headings.filter((h) => SURE.test(h.rule))
   const start = numbered[0]?.line ?? 0
-  if (chapters.length < CONVENTION || numbered.length < chapters.length * 0.8 || chapters[chapters.length - 1].end > start) return new Set()
+  if (chapters.length < CONVENTION || numbered.length < chapters.length * 0.8 || numbered.length > chapters.length * 1.25 || chapters[chapters.length - 1].end > start) return new Set()
   const length = (from: number, to: number) => lines.slice(from, to).reduce((sum, line) => sum + line.trim().length, 0)
   return length(chapters[0].line, start) < length(start, lines.length) * CONTENTS_SHARE ? new Set(chapters) : new Set()
 }

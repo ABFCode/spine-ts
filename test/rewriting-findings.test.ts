@@ -50,6 +50,11 @@ describe('pages rebuilt from blocks', () => {
     expect(blocksToText(rebuilt(bytes))).toBe(textOf(bytes))
   })
 
+  it('keep a `<pre>` in a cell to its own lines', () => {
+    const { book } = rewrite(body('<table><tr><td>some words<pre>a\n   b</pre><img src="i.png" alt=""/></td></tr></table>'), { documents: 'rebuild' })
+    expect(book.openTextResource('OEBPS/a.xhtml')).toContain('<td>some words<pre>a\n   b</pre>')
+  })
+
   it('keep a figure of EPUB2 as one block', () => {
     const bytes = source({ version: '2.0', pages: { 'a.xhtml': '<p>before</p><figure><img src="i.png" alt="A map"/><figcaption>Figure 1</figcaption></figure><p>after</p>' }, manifest: '<item id="i" href="i.png" media-type="image/png"/>', files: { 'OEBPS/i.png': PNG } })
     expect(rebuilt(bytes).map((block) => blockToText(block))).toEqual(['before', 'A map\nFigure 1', 'after'])

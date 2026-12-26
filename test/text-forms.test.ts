@@ -27,6 +27,10 @@ describe('the title of the book', () => {
     expect(titles(['Dawn', 'Noon'].map((name) => ({ name: `${name}.md`, text: chapter(name) })))).toEqual(['Untitled', 'Dawn', 'Noon'])
   })
 
+  it('is not that of a first chapter which is short', () => {
+    expect(titles(`# The Storm\n\n${body(300)}\n\n${chapter('Dawn')}\n\n${chapter('Dusk')}`)[0]).toBe('Untitled')
+  })
+
   it('stands above them with next to nothing between', () => {
     expect(titles(`# My Book\n\nby Ann\n\n${chapter('Dawn')}\n\n${chapter('Dusk')}`)).toEqual(['My Book', 'My Book', 'Dawn', 'Dusk'])
     expect(titles(`# My Book\n\n${chapter('Chapter 1')}\n\n${chapter('Chapter 2')}`)).toEqual(['My Book', 'Chapter 1', 'Chapter 2'])
@@ -49,6 +53,7 @@ describe('the title of the book', () => {
   it('comes from the file name, whose hyphens stand for spaces unless it has spaces', () => {
     const named = (name: string) => titles([{ name, text: 'Body.' }])[0]
     expect(['Pride-and-Prejudice.txt', 'A-Tale_of-Two-Cities.txt', 'my-first-novel.txt', 'Novel-01.txt', 'Jean-Christophe 1.txt', 'a_b - c.txt'].map(named)).toEqual(['Pride and Prejudice', 'A Tale of Two Cities', 'my first novel', 'Novel 01', 'Jean-Christophe 1', 'a b c'])
+    expect(['My Books/my-novel.txt', 'vol 1 -- the end-.txt'].map(named)).toEqual(['my novel', 'vol 1 the end'])
     expect(named(`a${'-'.repeat(50_000)}X.txt`)).toBe('a X')
   })
 
@@ -69,6 +74,7 @@ describe('headings in Markdown', () => {
 
   it('are not comments in indented code', () => {
     expect(titles(`## Setup\n\n${body()}\n\n    # install the tools\n    make\n\n## Use\n\n${body()}`)).toEqual(['Untitled', 'Setup', 'Use'])
+    expect(titles('## Setup\n\nRun:\n\n    # install\n    make\n    # check\n    make test\n\n## Use\n\n    # start\n    run')).toEqual(['Untitled', 'Setup', 'Use'])
   })
 
   it('are headings also where the whole text is indented', () => {
@@ -101,6 +107,12 @@ describe('a contents page that tells what is in each chapter', () => {
     expect(found(book(6000))).toEqual(['Foreword', ...roman.map((n) => `${n}. ON THE ROAD ${n}`)])
   })
 
+  it('lists as many as there are', () => {
+    const story = (n: string) => `${n}.\n\n${body(6000)}`
+    const text = `${roman.map((n) => `Chapter ${n}.\n\n${body(1700)}`).join('\n\n')}\n\n\n${[...roman, 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'].map(story).join('\n\n\n')}`
+    expect(found(text).slice(0, 5)).toEqual(roman.map((n) => `Chapter ${n}.`))
+  })
+
   it('is no such page if it is as long as they are', () => {
     expect(found(book(1600)).slice(1, 6)).toEqual(roman.map((n) => `Chapter ${n}.`))
   })
@@ -131,6 +143,20 @@ describe('paragraphs', () => {
     expect(paragraphs(range(6).map((i) => `第${i}天\n${line}\n${line}。`).join('\n\n'))[0]).toBe(`第1天 ${line}${line}。`)
   })
 
+  it('join lines of Chinese that were wrapped narrow, or by their width on the screen', () => {
+    const han = '山路走過山頭沒有人說起那裡發生過什麼事情大家都不說話只是走著路天黑了下來'
+    expect(paragraphs(range(5).map((i) => han.slice(i, i + 12)).join('\n'))[0]).not.toContain(' ')
+    expect(paragraphs([han.slice(0, 20), `他說 ${'hello and good day to '.slice(0, 22)}你好你好你好`, han.slice(3, 23), han.slice(5, 25)].join('\n'))[0]).toMatch(/你好山路|你好\p{sc=Han}{20}/u)
+    // a passage that is narrower than the rest of the book
+    expect(paragraphs(`${han}\n${han}\n\n${han.slice(0, 20)}\n　${han.slice(20, 38)}`)[1]).toBe(han.slice(0, 38))
+  })
+
+  it('are joined fast, however long they are', () => {
+    const start = performance.now()
+    expect(paragraphs('山路走過山頭沒有人說起那裡發生過什麼事情大家都不說話\n'.repeat(80_000))[0]).not.toContain(' ')
+    expect(performance.now() - start).toBeLessThan(5000)
+  })
+
   it('begin at the two wide spaces of Chinese', () => {
     const line = '山路走過山頭沒有人說起那裡發生過什麼事情'
     expect(paragraphs(range(12).map(() => `　　${line}\n${line}。`).join('\n'))).toEqual(range(12).map(() => `${line}${line}。`))
@@ -145,6 +171,9 @@ describe('paragraphs', () => {
     expect(paragraphs('To buy:\n- bread\n- milk, the kind\n  that keeps\n- salt')).toEqual(['To buy:', '- bread', '- milk, the kind that keeps', '- salt'])
     expect(paragraphs('1. Go in.\n2. Sit down.')).toEqual(['1. Go in.', '2. Sit down.'])
     expect(paragraphs('To buy\n- bread\n- milk')).toEqual(['To buy', '- bread', '- milk'])
+    for (const marks of [['-', '-', '-'], ['*', '*', '*'], ['1.', '2.', '3.']]) {
+      expect(paragraphs(['We need the following things for it', ...marks.map((mark) => `${mark} two cups of flour, sifted well`)].join('\n'))).toHaveLength(4)
+    }
     // a dash or a number that begins a line by chance
     expect(paragraphs('Lieber Hans,\nich komme am Morgen des Tages am\n3. Mai an und fahre erst am\n4. Mai wieder ab.')).toHaveLength(1)
     expect(paragraphs('It rained - it always rained here\n- and they said little. He waited\n- not long - and then he left them')).toHaveLength(1)

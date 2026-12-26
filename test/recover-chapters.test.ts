@@ -54,6 +54,19 @@ describe('chapters of a book whose contents list is of no use', () => {
       expect(run((i) => (i === 5 ? 'He slept.' : `Chapter ${tens[i - 1]}`), 22)).toEqual(tens.filter((_, i) => i !== 4).map((n) => `Chapter ${n}`))
     })
 
+    it('are not confused by the words below them, or a sentence before them', () => {
+      const names = [...words, ...'Thirteen Fourteen Fifteen Sixteen Seventeen Eighteen Nineteen'.split(' '), 'Twenty', 'Twenty-One', 'Twenty-Two']
+      const text = names.map((n) => p(`Chapter ${n} One day in spring ${SENTENCE.repeat(3)}`) + prose(15_000)).join('')
+      expect(titles(epub([p('A Novel') + text], START)).slice(1)).toEqual(names.map((n) => `Chapter ${n}`))
+      expect(titles(epub([p('A Novel') + p(`Chapter 2 of my life began when ${SENTENCE.repeat(3)}`) + chapters(12, (i) => p(`Chapter ${i} The road ${SENTENCE.repeat(3)}`))], START)).slice(1)).toEqual(range(12).map((i) => `Chapter ${i}`))
+      expect(run((i) => `Chapter ${i} of the statute, as the court read it,`)).toEqual([])
+    })
+
+    it('may count again in each volume', () => {
+      const text = [12, 8, 10].map((n) => chapters(n, (i) => p(`Chapter ${i} The road ${SENTENCE.repeat(3)}`), 8000)).join('')
+      expect(titles(epub([p('A Novel') + text], START))).toHaveLength(31)
+    })
+
     it('are not notes, pictures, or sentences', () => {
       for (const title of [(i: number) => `Note ${i}`, (i: number) => `Abb. ${i}`, (i: number) => `Der ${i}`, (i: number) => `Chapter ${(i * 7) % 12}`, () => 'Chapter One']) expect(run(title), title(1)).toEqual([])
     })
