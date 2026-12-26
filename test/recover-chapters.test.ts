@@ -214,4 +214,61 @@ describe('chapters of a book whose contents list is of no use', () => {
     epub([range(100_000).map(() => '<h1>A</h1>').join('')], START).chapters()
     expect(performance.now() - start).toBeLessThan(6000)
   }, 30_000)
+
+  describe('from a contents page without links', () => {
+    const names = ['The Mill', 'A Letter', 'Two Roads', 'The Bridge', 'Home Again', 'After the Rain', 'The Last Boat']
+    const list = `<h1>A Book</h1><p>Ann Walker</p><p>What is in it:</p><p>${names.map((name, i) => `${name}. . . . ${i * 7 + 3}`).join('<br/>')}</p>`
+    const body = names.map((name) => p(`${name}.`) + prose(16_000)).join('')
+
+    it('cuts at the lines that it lists, in front of the text or behind it', () => {
+      expect(titles(epub([list + body], START)).slice(1)).toEqual(names.map((name) => `${name}.`))
+      expect(titles(epub([`<h1>A Book</h1>${prose(300)}${body}${list}`], START)).slice(1)).toEqual(names.map((name) => `${name}.`))
+      assertChapterPartition(epub([list + body], START))
+    })
+
+    it('does not take a list of pictures, of persons, or of who wrote the letters', () => {
+      const plates = range(12).map((i) => `A View of the ${['Hill', 'Ford', 'Mill', 'Barn'][i % 4]} ${'abcdefghijkl'[i]}`)
+      const shown = plates.map((plate) => prose(9_000) + p(plate)).join('')
+      expect(titles(epub([`${p('LIST OF ILLUSTRATIONS')}<p>${plates.join('<br/>')}</p>${shown}`], START))).toHaveLength(1)
+      const pictured = plates.map((plate) => `${prose(9_000)}<p><img src="p.png" alt=""/></p>${p(plate)}`).join('')
+      expect(titles(epub([`<p>${plates.join('<br/>')}</p>${pictured}`], START))).toHaveLength(1)
+
+      const minor = ['A SERVANT.', 'THE DOCTOR.', 'A SOLDIER.', 'THE BAKER.', 'A PRIEST.', 'THE MAYOR.']
+      const turn = (who: string) => p(who) + p(SENTENCE.repeat(5))
+      const acts = minor.map((who) => range(20).map((i) => turn(['ANN.', 'BO.', 'CY.'][i % 3])).join('') + turn(who)).join('')
+      expect(titles(epub([`<p>${['ANN.', 'BO.', 'CY.', ...minor].join('<br/>')}</p>${acts}${acts.replaceAll(/<p>(?:A|THE) [A-Z]+\.<\/p>/g, '')}${acts.replaceAll(/<p>(?:A|THE) [A-Z]+\.<\/p>/g, '')}`], START))).toHaveLength(1)
+
+      const writers = ['Ann Walker', 'Bo Li', 'Cy Stone', 'Dee Marsh', 'Eve North', 'Flo West']
+      expect(titles(epub([`<p>${writers.join('<br/>')}</p>${writers.map((who) => prose(18_000) + p(who)).join('')}`], START))).toHaveLength(1)
+    })
+
+    it('may list its own pictures, and stands beside a list of others', () => {
+      const all = [names[0], 'List of Illustrations', ...names.slice(1)]
+      const text = all.map((name) => p(name) + prose(14_000)).join('')
+      expect(titles(epub([`${p('Contents')}<p>${all.join('<br/>')}</p>${text}`], START)).slice(1)).toEqual(all)
+      // the longer list of pictures does not count, also where its captions are lines of their own
+      const plates = range(21).map((i) => `A View of the Hill ${'abcdefghijklmnopqrstu'[i]}`)
+      const shown = names.map((name, i) => p(name) + plates.slice(i * 3, i * 3 + 3).map((plate) => prose(6_000) + p(plate)).join('')).join('')
+      expect(titles(epub([`<h1>A Book</h1><p>${names.join('<br/>')}</p>${p('LIST OF ILLUSTRATIONS')}<p>${plates.join('<br/>')}</p>${shown}`], START)).slice(1)).toEqual(names)
+    })
+
+    it('needs most of its lines to come again, and none of them often', () => {
+      const half = names.flatMap((name) => [name, `What happens there, ${name.toLowerCase()}`])
+      const text = names.map((name) => p(name) + prose(16_000)).join('')
+      expect(titles(epub([`<p>${half.join('<br/>')}</p>${text}`], START))).toHaveLength(1)
+    })
+
+    it('takes each line once, with the marks of notes left out', () => {
+      const listed = names.map((name, i) => (i === 2 ? `${name}[1]` : name))
+      const text = names.map((name) => p(name) + prose(8_000) + (name === 'Two Roads' ? p('A Letter') : '') + prose(8_000)).join('')
+      expect(titles(epub([`<h1>A Book</h1><p>${listed.join('<br/>')}</p>${text}`], START)).slice(1)).toEqual(names)
+    })
+
+    it('does not take the turns of a play, or lines that come in another order', () => {
+      const turns = range(400).map((i) => p(['ANN.', 'BO.', 'CY.', 'DEE.', 'EVE.'][i % 5]) + p(SENTENCE.repeat(4))).join('')
+      expect(titles(epub([turns], START))).toHaveLength(1)
+      const mixed = [3, 0, 6, 1, 5, 2, 4].map((i) => p(`${names[i]}.`) + prose(16_000)).join('')
+      expect(titles(epub([list + mixed], START))).toHaveLength(1)
+    })
+  })
 })

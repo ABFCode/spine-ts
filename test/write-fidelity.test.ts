@@ -288,7 +288,9 @@ describe('bookToSpec relationship fidelity', () => {
 
     // the new doctype does not define the entities the old one did
     const entities = sourceBook({ 'OEBPS/text/chapter.xhtml': legacy.replace('</body>', '<p>&nbsp;</p></body>') })
-    expect(Array.isArray(bookToSpec(entities).chapters[0].content)).toBe(true)
+    const page = parse(writeEpub(bookToSpec(entities))).openTextResource('OEBPS/text/chapter.xhtml')
+    expect(page).toContain('<!DOCTYPE html>')
+    expect(page).toContain('<p>\u00a0</p>')
   })
 
   it('can deliberately omit manifest resources without an accidental relationship throw', () => {

@@ -257,3 +257,15 @@ describe('unmodeled content policy (math/svg/media)', () => {
     expect(blocks.every((b) => ['paragraph', 'heading'].includes(b.kind))).toBe(true)
   })
 })
+
+describe('superscript that nobody closes', () => {
+  const marks = (html: string) => parseXhtmlBlocks(`<html><body>${html}</body></html>`).map(({ inlines }) => (inlines ?? []).map(({ text, sup, sub }) => `${text}${sup ? '^' : ''}${sub ? '_' : ''}`).join('|'))
+
+  it('ends with its paragraph, as in HTML', () => {
+    expect(marks('<p>x<sup>2</p><p>next</p>')).toEqual(['x|2^', 'next'])
+    expect(marks('<p>x<sup>2<p>H<sub>2</p><ul><li>a<sup>1</li><li>b</li></ul>')).toEqual(['x|2^', 'H|2_', 'a|1^', 'b'])
+    expect(marks('<table><tr><td>a<sup>1</td><td>b</td></tr></table><p>c</p>').at(-1)).toBe('c')
+    // around paragraphs it holds them all
+    expect(marks('<sup><p>a</p><p>b</p></sup><p>c</p>')).toEqual(['a^', 'b^', 'c'])
+  })
+})

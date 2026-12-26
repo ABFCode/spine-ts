@@ -1,7 +1,7 @@
 // Block extraction: a state machine over start/text/end events, driven by
 // the in-tree streaming tokenizer.
 import { resolveSubset } from './doctype'
-import { escapeWords, mayBeWords } from './strayTags'
+import { escapeWords, mayBeWords, UNDRAWN } from './strayTags'
 import { walkHtml } from './tokenizer'
 import { epubTypeNames, epubTypeOf, posixDir, resolvePath, trimTrailing } from './util'
 import { STYLE_FLAGS } from './types'
@@ -470,6 +470,81 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
     addInline(inline)
   }
 
+  const addImage = (src: string, alt: string): Inline => {
+    ensureBlock()
+    const img: Inline = { kind: 'image', src: resolveRef(src), alt: collapseWhitespace(alt) }
+    const link = topLink()
+    if (link && link.href !== '') img.href = link.href
+    addInline(img)
+    return img
+  }
+
+  // A drawing often only frames a picture. Its title and description are the
+  // picture's; in a drawing without one they are text like the rest.
+  let drawing: { depth: number; label: string; words: string[]; inWords: boolean; hidden: number; first?: Inline } | undefined
+  /** The picture whose element is open, and the words in it. */
+  let picture: { image: Inline; words: string[] } | undefined
+  const joined = (...words: string[]): string => [...new Set(words.map((word) => collapseWhitespace(word)).filter(Boolean))].join('. ')
+  const release = (words: string[]) => {
+    for (const word of words.splice(0)) {
+      if (word.trim() === '') continue
+      ensureBlock()
+      addInlineText(word, preDepth > 0)
+    }
+  }
+  const endPicture = () => {
+    if (!picture) return
+    picture.image.alt = joined(picture.image.alt ?? '', ...picture.words)
+    picture = undefined
+  }
+  const endDrawing = () => {
+    if (!drawing) return
+    endPicture()
+    const { first, label, words } = drawing
+    if (first) first.alt = joined(label, ...words, first.alt ?? '')
+    else release(words)
+    drawing = undefined
+  }
+  const startInDrawing = (tag: string, attrs: Record<string, string>) => {
+    if (tag === 'svg') {
+      if (drawing) drawing.depth++
+      else drawing = { depth: 1, label: attrs['aria-label'] ?? '', words: [], inWords: false, hidden: 0 }
+    } else if (!drawing) return
+    else if (tag === 'title' || tag === 'desc') {
+      drawing.inWords = true
+      ;(picture ?? drawing).words.push('')
+    } else if (UNDRAWN.has(tag)) drawing.hidden++
+    else if (BLOCK_TAGS.has(tag)) {
+      drawing.inWords = false // left open
+      if (!drawing.first) release(drawing.words)
+    } else if (tag === 'image' && drawing.hidden === 0) {
+      endPicture()
+      const src = attrs['href'] ?? attrs['xlink:href'] ?? ''
+      if (src.trim() === '' || src.startsWith('#')) return
+      picture = { image: addImage(src, attrs['aria-label'] ?? ''), words: [] }
+      drawing.first ??= picture.image
+    }
+  }
+  const endInDrawing = (tag: string) => {
+    if (!drawing) return
+    if (tag === 'title' || tag === 'desc') drawing.inWords = false
+    else if (tag === 'image') endPicture()
+    else if (UNDRAWN.has(tag) && drawing.hidden > 0) drawing.hidden--
+    else if (tag === 'svg' && --drawing.depth === 0) endDrawing()
+  }
+
+  // `<p>x<sup>2</p>`: unlike bold, these end with the block that they began in.
+  const raised: { tag: string; sub: number; sup: number }[] = []
+  const endRaised = (tag: string) => {
+    for (let at = raised.length - 1; at >= Math.max(0, raised.length - 50); at--) {
+      if (raised[at].tag !== tag) continue
+      styleDepth.sub = Math.min(styleDepth.sub, raised[at].sub)
+      styleDepth.sup = Math.min(styleDepth.sup, raised[at].sup)
+      raised.length = at
+      return
+    }
+  }
+
   const onStart = (tag: string, attrs: Record<string, string>) => {
     if (tag === 'html') typeNames = epubTypeNames(attrs)
     if (tag === 'head' && !inBody) inHead = true
@@ -484,6 +559,11 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
       return
     }
     if (skipDepth > 0 || inHead) return
+    startInDrawing(tag, attrs)
+    if (BLOCK_TAGS.has(tag)) {
+      if (tag === 'p' && raised.at(-1)?.tag === 'p') endRaised('p')
+      raised.push({ tag, sub: styleDepth.sub, sup: styleDepth.sup })
+    }
     updateRuby(tag, true)
     // Before the ids: an id on this element names what follows, not the block
     // that was still open.
@@ -544,16 +624,9 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
         ensureBlock()
         addInline({ kind: 'text', text: '\n' })
         break
-      case 'img': {
-        ensureBlock()
-        const img: Inline = { kind: 'image', src: resolveRef(attrs['src'] ?? ''), alt: collapseWhitespace(attrs['alt'] ?? '') }
-        const imgLink = topLink()
-        if (imgLink && imgLink.href !== '') {
-          img.href = imgLink.href
-        }
-        addInline(img)
+      case 'img':
+        addImage(attrs['src'] ?? '', attrs['alt'] ?? '')
         break
-      }
       case 'a':
         linkStack.push({
           href: attrs['href'] ? resolveRef(attrs['href']) : '',
@@ -680,6 +753,8 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
         break
       }
     }
+    endInDrawing(tag)
+    if (BLOCK_TAGS.has(tag)) endRaised(tag)
     updateRuby(tag, false)
     const topEt = epubTypeStack[epubTypeStack.length - 1]
     if (topEt && topEt.tag === tag) {
@@ -781,6 +856,12 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
 
   const onText = (raw: string) => {
     if (skipDepth > 0 || inHead || rubyAnnotation) return
+    if (drawing?.inWords) {
+      const { words } = picture ?? drawing
+      words[words.length - 1] = (words[words.length - 1] ?? '') + raw
+      return
+    }
+    if (drawing && !drawing.first && raw.trim() !== '') release(drawing.words)
     if (preDepth === 0 && collapseWhitespace(raw) === '') {
       // Whitespace-only: meaningful only as a separator between inline runs
       // in an already-open inline context (`<em>a</em> <em>b</em>`). It never
@@ -797,6 +878,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
     onEnd,
     onText,
     finish: () => {
+      endDrawing() // never closed
       for (const ctx of tableStack) placeTable(ctx) // never closed
       closeFigure()
       listStack.forEach(countDown) // never closed

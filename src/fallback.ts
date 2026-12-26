@@ -2,6 +2,7 @@
 // (deriveTocFromHeadings, fillMissingMetadata) live as methods on Book.
 import { Archive } from './container'
 import { parseOpf, type OpfData } from './opf'
+import { UNDRAWN } from './strayTags'
 import { walkHtml } from './tokenizer'
 import { collapseWhitespace } from './xhtml'
 import { canonicalEntryPath, mediaTypeFromHref, stableId } from './util'
@@ -98,11 +99,12 @@ export function fallbackSpineFromManifest(manifest: Map<string, ManifestItem>): 
   return items.map((item) => ({ idRef: item.id, href: item.href, linear: true, properties: [] }))
 }
 
-/** Streaming scan for the first <title>, first heading, and first <img src>. */
+/** Streaming scan for the first <title>, first heading, and first picture. */
 export function scanXhtmlForFallbacks(source: string): { title: string; heading: string; img: string } {
   let title = ''
   let heading = ''
   let img = ''
+  let hidden = 0 // in parts of a drawing that others use
   let inTitle = false
   let headingDepth = 0
   let titleBuf = ''
@@ -115,11 +117,14 @@ export function scanXhtmlForFallbacks(source: string): { title: string; heading:
         titleBuf = ''
       } else if (isHeading(tag) && heading === '') {
         headingDepth++
-      } else if (tag === 'img' && img === '') {
-        img = (attrs['src'] ?? '').trim()
-      }
+      } else if ((tag === 'img' || tag === 'image') && img === '') {
+        // covers are often framed in a drawing
+        const src = (tag === 'img' ? attrs['src'] : hidden > 0 ? '' : (attrs['href'] ?? attrs['xlink:href'])) ?? ''
+        img = tag === 'image' && /^(?:#|data:)/i.test(src.trim()) ? '' : src.trim()
+      } else if (UNDRAWN.has(tag)) hidden++
     },
     onEnd(tag) {
+      if (UNDRAWN.has(tag)) hidden = Math.max(0, hidden - 1)
       if (tag === 'title' && inTitle) {
         inTitle = false
         if (title === '') title = collapseWhitespace(titleBuf)
