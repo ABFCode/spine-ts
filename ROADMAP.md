@@ -220,6 +220,8 @@ preview ergonomics continue after this release.
 
 ## Next (unscheduled, demand-driven)
 
+- [ ] The five pieces of the [plan after 0.21.0](docs/PLAN-2027-H1.md): a sweep over
+      fresh EPUBs, Kindle files, bug hunts, missed titles, and weak tests.
 - [ ] 1.0, once apps have used 0.20.0 for a while without needing a break.
 - [ ] Execute the [post-0.12 product quality, performance, and 1.0 evidence
       plan](docs/PLAN-post-0.12.md): performance tracking, release verification,
