@@ -43,8 +43,9 @@ export const MD_HEADING_RULE: HeadingRule = Object.freeze({
   // `# Title #` may be closed as well
   title: (line: string) => {
     const title = line.replace(/^#{1,3}\s+/, '').trimEnd()
-    const open = title.replace(/#+$/, '')
-    return open !== title && /\s$/.test(open) ? open.trimEnd() : title
+    let end = title.length
+    while (title[end - 1] === '#') end--
+    return end < title.length && /\s/.test(title[end - 1] ?? '') ? title.slice(0, end).trimEnd() : title
   },
   // '## X' keeps its h2-ness instead of flattening to h1
   level: (line: string) => (line.match(/^#+/)?.[0].length ?? 1),

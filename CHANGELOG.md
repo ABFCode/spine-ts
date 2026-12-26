@@ -80,7 +80,8 @@ opens, every page has the text that a browser shows, and no text is lost by rewr
   again at 1 after a paragraph; a list that starts later has its numbers as text. A figure
   stays one block. The lines of a `<pre>` in a table cell stay, in EPUB3 too.
 - An identifier with the same value as the book's own but another scheme is kept.
-- `bookToSpec` gives a page at a path that cannot be written another name, instead of
+- `bookToSpec` gives a page at a path that cannot be written another name, which
+  its links follow, instead of
   `writeEpub` refusing the book, and puts the pages in the main reading order if none is
   (`linear="no"`). A page that names an old encoding but has only plain letters is marked
   as UTF-8. The spec shares no arrays with the book.
@@ -89,20 +90,22 @@ opens, every page has the text that a browser shows, and no text is lost by rewr
 - A page is found when its name in the archive has accents as separate characters, as macOS
   writes them, and when the manifest names a place in it (`a.xhtml#start`).
 - A block of a kind that `writeEpub` does not know is written as a paragraph; it was lost.
-  Line breaks inside a text are written as such. Blank identifiers count as none.
+  Line breaks inside a text are written as `<br/>`. Blank identifiers count as none.
 - Text import: the first of several `# Dawn`, `# Dusk` headings is a chapter, and no longer
-  the title of the book, unless next to nothing stands between it and them. `# Dedication`,
+  the title of the book, unless next to nothing stands between it and them. So is a sole
+  `#` heading that stands below more than a few lines of text. `# Dedication`,
   `# Contents`, `# Notes`, and the like are never the title.
 - Text import: a contents page with a long summary of "Chapter I" to "Chapter V" is not
   taken for the chapters of a text that heads them "I" to "V".
 - Text import: web novels with one paragraph per line and an empty line now and then keep
-  their paragraphs in Chinese, Japanese, Arabic, and other scripts without capitals.
+  their paragraphs in Chinese, Japanese, Arabic, Hindi, and other scripts without capitals,
+  if their sentences end with a mark.
   Wrapped lines of Chinese and Japanese are joined without a space.
 - Text import, and `{ text }` chapters in `writeEpub`: no-break and other special spaces
   stay ("Quoi ?", "10 000"). The line ends U+0085, U+2028, and U+2029 end lines.
 - Text import: a `#` comment in indented code is no heading, `# Title #` loses both marks,
   the line of `=====` below a heading is left out, a title of control characters counts as
-  none, `metadata.titles` serves without a `title`, `Jean-Christophe.txt` keeps its hyphen,
+  none, `metadata.titles` serves without a `title`, `Jean-Christophe 1.txt` keeps its hyphen,
   and the result shares no arrays with your options.
 - The entries of a printed contents page that names each chapter, its page, and what
   happens in it are not taken for the chapters.

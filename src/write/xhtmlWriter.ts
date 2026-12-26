@@ -47,8 +47,29 @@ export interface XhtmlWriterOptions {
   inlineStyles?: InlineStyleSpec[]
 }
 
+/** How long the lines of a text are that was wrapped where a page ends, or Infinity.
+ *  Those of a poem, or of a list of names, are too short for one. */
+function wrappedAt(text: string): number {
+  const lines = text.split('\n').map((line) => line.trimEnd().length)
+  const joined = lines.filter((length, i) => length > 0 && lines[i + 1] > 0).sort((a, b) => a - b)
+  const width = joined[Math.floor(joined.length * 0.9)] ?? 0
+  return width >= 18 ? width * 0.85 : Infinity
+}
+
 /** Chinese and Japanese have no spaces where a line is broken. */
-const BROKEN_CJK = /([\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\u3000-\u303f\uff01-\uff60])[ \t]*\n[ \t\u3000]*(?=[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\u3000-\u303f\uff01-\uff60])/gu
+const CJK = '[\\p{sc=Han}\\p{sc=Hiragana}\\p{sc=Katakana}\\u3000-\\u303f\\uff01-\\uff60]'
+const ENDS_CJK = new RegExp(`${CJK}$`, 'u')
+const STARTS_CJK = new RegExp(`^${CJK}`, 'u')
+function joinCjk(para: string, width: number): string {
+  const lines = para.split('\n')
+  let out = ''
+  lines.forEach((line, i) => {
+    const above = lines[i - 1]?.trimEnd() ?? ''
+    const isBroken = i > 0 && above.length >= width && ENDS_CJK.test(above.slice(-2)) && STARTS_CJK.test(line.trimStart())
+    out = isBroken ? out.trimEnd() + line.trimStart() : i === 0 ? line : `${out}\n${line}`
+  })
+  return out
+}
 
 /** Plain text → paragraph blocks: blank-line separated, whitespace collapsed, but for
  *  the spaces that a language needs as they are: "10 000", "Quoi ?".
@@ -57,9 +78,11 @@ const BROKEN_CJK = /([\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\u3000-\u303f\uff0
  *  so both spokes agree on what a text chapter means. */
 export function textToParagraphBlocks(text: string): Block[] {
   const isCjk = /[\u3005-\u9fff\uf900-\ufaff\ud840-\ud8ff]/.test(text)
+  if (isCjk) text = text.replace(/\r\n?/g, '\n')
+  const width = isCjk ? wrappedAt(text) : 0
   return text
     .split(/\r?\n\s*\r?\n/)
-    .map((para) => (isCjk ? para.replace(/\r\n?/g, '\n').replace(BROKEN_CJK, '$1') : para).replace(/[ \t\r\n\f\v]+/g, ' ').trim())
+    .map((para) => (isCjk ? joinCjk(para, width) : para).replace(/[ \t\r\n\f\v\x85\u2028\u2029]+/g, ' ').trim())
     .filter((para) => para !== '')
     .map((para) => ({ kind: 'paragraph' as const, inlines: [{ kind: 'text' as const, text: para }], anchors: [] }))
 }
@@ -184,7 +207,7 @@ function blockAttrPairs(block: Block, ctx: Ctx): [string, string | undefined][] 
 function serializeCellText(inlines: Inline[], ctx: Ctx): string {
   let out = ''
   inlines.forEach((inline, i) => {
-    const isPre = inline.kind === 'text' && /[^\n]\n|\n[^\n]| {2}/.test(inline.text ?? '')
+    const isPre = isPreText(inline.text)
     // the parser starts a new line before and after it by itself
     const [above, below] = [inlines[i - 1]?.text, inlines[i + 1]?.text]
     const isImplied = inline.text === '\n' && (isPreText(above) || isPreText(below))
@@ -193,7 +216,8 @@ function serializeCellText(inlines: Inline[], ctx: Ctx): string {
   })
   return out
 }
-const isPreText = (text: string | undefined): boolean => text !== undefined && /[^\n]\n|\n[^\n]| {2}/.test(text)
+/** Lines whose spaces count, which only a `<pre>` keeps. */
+const isPreText = (text: string | undefined): boolean => text !== undefined && text.includes('\n') && / {2}|\t|\n /.test(text)
 
 function serializeCell(cell: TableCell, ctx: Ctx, leadingAnchors = ''): string {
   const tag = cell.header ? 'th' : 'td'
@@ -361,7 +385,7 @@ function serializeLists(items: Block[], ctx: Ctx): string {
           while (i < items.length && !isItem(i)) i++
           nested += sep + (i > from ? serializeBlocksCtx(items.slice(from, i), ctx) : listsAt(level + 1))
         }
-        rows.push(`<li${attrs(blockAttrPairs(item, ctx))}>${extra}${isWritten ? `${Number(item.listIndex)}. ` : ''}${serializeInlines(item.inlines, false, ctx)}${nested}</li>`)
+        rows.push(`<li${attrs(blockAttrPairs(item, ctx))}>${extra}${isWritten ? `${Math.trunc(Number(item.listIndex)) || 1}. ` : ''}${serializeInlines(item.inlines, false, ctx)}${nested}</li>`)
       }
       const open = isWritten ? 'ul style="list-style-type:none"' : `${tag}${start}`
       out += `${out ? sep : ''}<${open}>${sep}${rows.join(sep)}${sep}</${isWritten ? 'ul' : tag}>`

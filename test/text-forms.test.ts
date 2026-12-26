@@ -42,11 +42,18 @@ describe('the title of the book', () => {
 
   it('comes from the list of titles when there is no other', () => {
     expect(titles('Body.', { metadata: { titles: [{ value: 'The Long Road' }] } })[0]).toBe('The Long Road')
+    expect(titles('Body.', { metadata: { titles: [{ value: 'Sub', type: 'subtitle' }, { value: 'Main', type: 'main' }] } })[0]).toBe('Main')
+    expect(() => titles('Body.', { metadata: { titles: [{ value: 5 as unknown as string }] } })).toThrow('metadata.titles')
   })
 
-  it('keeps the hyphen of a name in a file name', () => {
+  it('comes from the file name, whose hyphens stand for spaces unless it has spaces', () => {
     const named = (name: string) => titles([{ name, text: 'Body.' }])[0]
-    expect(['Jean-Christophe.txt', 'Catch-22.txt', 'my-first-novel.txt', 'Novel-01.txt', 'a_b - c.txt'].map(named)).toEqual(['Jean-Christophe', 'Catch-22', 'my first novel', 'Novel 01', 'a b c'])
+    expect(['Pride-and-Prejudice.txt', 'A-Tale_of-Two-Cities.txt', 'my-first-novel.txt', 'Novel-01.txt', 'Jean-Christophe 1.txt', 'a_b - c.txt'].map(named)).toEqual(['Pride and Prejudice', 'A Tale of Two Cities', 'my first novel', 'Novel 01', 'Jean-Christophe 1', 'a b c'])
+    expect(named(`a${'-'.repeat(50_000)}X.txt`)).toBe('a X')
+  })
+
+  it('may stand below a line or two, such as who wrote it', () => {
+    expect(titles(`A story by Ann\n\n# The Long Road\n\n${body()}`)).toEqual(['The Long Road', 'The Long Road', 'Part 2'])
   })
 
   it('has no characters that XML cannot hold', () => {
@@ -62,6 +69,15 @@ describe('headings in Markdown', () => {
 
   it('are not comments in indented code', () => {
     expect(titles(`## Setup\n\n${body()}\n\n    # install the tools\n    make\n\n## Use\n\n${body()}`)).toEqual(['Untitled', 'Setup', 'Use'])
+  })
+
+  it('are headings also where the whole text is indented', () => {
+    const text = `# Setup\n\n${body()}\n\n# Use\n\n${body()}`
+    expect(titles(text.replace(/^(?=.)/gm, '    '))).toEqual(titles(text))
+  })
+
+  it('keep the fence of code below them', () => {
+    expect(paragraphs('## Two\n~~~\ncode\n~~~\n', { chapters: 'headings' }).at(-1)).toBe('~~~ code ~~~')
   })
 
   it('leave their underline behind', () => {
@@ -96,6 +112,8 @@ describe('paragraphs', () => {
   it.each([
     ['Chinese', (i: number) => `他${'走'.repeat(i % 17)}了。${'天'.repeat((i * 7) % 23)}黑了。`],
     ['Japanese', (i: number) => `「${'は'.repeat(i % 13)}い。」${'彼'.repeat((i * 5) % 19)}は言った。`],
+    ['Hindi', (i: number) => `${'वह चला '.repeat((i % 9) + 1)}गया। ${'फिर '.repeat((i * 5) % 11)}लौटा।`],
+    ['Urdu', (i: number) => `${'وہ چلا '.repeat((i % 9) + 1)}گیا۔ ${'پھر '.repeat((i * 5) % 11)}آیا؟`],
     ['Arabic', (i: number) => `${'ذهب '.repeat((i % 9) + 1)}الرجل. ${'ثم '.repeat((i * 5) % 11)}عاد.`],
   ])('are the lines of a web novel in %s', (_name, line) => {
     expect(paragraphs(inGroups(line))).toHaveLength(96)
@@ -106,6 +124,18 @@ describe('paragraphs', () => {
     expect(paragraphs(range(6).map(() => `${line}\n${line}\n${line}。`).join('\n\n'))).toEqual(range(6).map(() => `${line.repeat(3)}。`))
   })
 
+  it('keep the lines of Chinese and Japanese apart that were not wrapped', () => {
+    expect(paragraphs('床前明月光\n疑是地上霜\n舉頭望明月\n低頭思故鄉')).toEqual(['床前明月光 疑是地上霜 舉頭望明月 低頭思故鄉'])
+    expect(paragraphs('登場人物\n張三\n李四\n王五')).toEqual(['登場人物 張三 李四 王五'])
+    const line = '山路走過山頭沒有人說起那裡發生過什麼事情大家都不說話'
+    expect(paragraphs(range(6).map((i) => `第${i}天\n${line}\n${line}。`).join('\n\n'))[0]).toBe(`第1天 ${line}${line}。`)
+  })
+
+  it('begin at the two wide spaces of Chinese', () => {
+    const line = '山路走過山頭沒有人說起那裡發生過什麼事情'
+    expect(paragraphs(range(12).map(() => `　　${line}\n${line}。`).join('\n'))).toEqual(range(12).map(() => `${line}${line}。`))
+  })
+
   it('begin at an indent when there are no empty lines', () => {
     const wrapped = 'The road went on over the hill and nobody\nspoke of what had happened there.'
     for (const indent of ['  ', '\t', '    ']) expect(paragraphs(range(9).map(() => indent + wrapped).join('\n'))).toEqual(range(9).map(() => wrapped.replace('\n', ' ')))
@@ -114,7 +144,10 @@ describe('paragraphs', () => {
   it('are the items of a list', () => {
     expect(paragraphs('To buy:\n- bread\n- milk, the kind\n  that keeps\n- salt')).toEqual(['To buy:', '- bread', '- milk, the kind that keeps', '- salt'])
     expect(paragraphs('1. Go in.\n2. Sit down.')).toEqual(['1. Go in.', '2. Sit down.'])
+    expect(paragraphs('To buy\n- bread\n- milk')).toEqual(['To buy', '- bread', '- milk'])
     // a dash or a number that begins a line by chance
+    expect(paragraphs('Lieber Hans,\nich komme am Morgen des Tages am\n3. Mai an und fahre erst am\n4. Mai wieder ab.')).toHaveLength(1)
+    expect(paragraphs('It rained - it always rained here\n- and they said little. He waited\n- not long - and then he left them')).toHaveLength(1)
     expect(paragraphs('the road, long as it was,\n- and it was long\n- went on')).toHaveLength(1)
     expect(paragraphs('They came in the year of\n12. Nobody knows more of it, nor of\n40. The end.')).toHaveLength(1)
   })
@@ -144,6 +177,8 @@ describe('the result', () => {
   it('gives the chapters that the caller chose, however long they are', () => {
     const text = range(40).map((i) => `Chapter ${i}\n\n${body(4000)}`).join('\n\n')
     expect(textToBook(text).chapters()).toHaveLength(40)
+    const { metadata } = textToSpec(text)
+    expect(textToSpec(text, { metadata }).metadata.namedMeta).toEqual(metadata.namedMeta)
     expect(textToBook(text, { chapters: 'none' }).chapters()).toHaveLength(1)
     expect(textToBook(text, { chapters: findChapters(text).slice(0, 2) }).chapters()).toHaveLength(2)
   })

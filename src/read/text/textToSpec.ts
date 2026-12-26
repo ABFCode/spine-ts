@@ -73,6 +73,7 @@ export function checkOptions(opts: TextIngestOptions): void {
   const { metadata, blankRunSize, rules, stripBoilerplate, lineBreaks, encoding, decode, onWarning } = opts
   if (metadata != null && typeof metadata !== 'object') invalidInput('metadata must be an object')
   if (metadata?.title != null && typeof metadata.title !== 'string') invalidInput('metadata.title must be a string')
+  if (metadata?.titles != null && !(Array.isArray(metadata.titles) && metadata.titles.every((title) => typeof title?.value === 'string'))) invalidInput('metadata.titles must be a list of { value } with text')
   if (blankRunSize != null) atLeastOne('blankRunSize', blankRunSize)
   if (lineBreaks != null) oneOf('lineBreaks', lineBreaks, ['space', 'preserve'])
   if (stripBoilerplate != null && typeof stripBoilerplate !== 'boolean') invalidInput('stripBoilerplate must be true or false')
@@ -99,14 +100,14 @@ export function checkOptions(opts: TextIngestOptions): void {
  *  '#', ':' and '?' are ordinary characters, and only an extension of a text
  *  file is one ('Mr. Smith' has none). */
 function titleFromPartName(name: string): string {
-  return name
+  const title = name
     .slice(Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\')) + 1)
     .replace(/\.(?:txt|text|md|mdown|markdown|asc)$/i, '')
     .replace(/[_\s]+/g, ' ')
-    // a hyphen for a space in "my-novel" and "Novel-01", but not in "Jean-Christophe" or "Catch-22"
-    .replace(/-+(?=\p{Ll}|0\d|\s|$)|(?<=\s|^)-+/gu, ' ')
-    .replace(/\s+/g, ' ')
     .trim()
+  // a name with spaces of its own has its hyphens for a reason: "Jean-Christophe 1"
+  const words = /\s/.test(name) ? title.split(' ').map((word) => (/^-+$/.test(word) ? '' : word)) : title.split(/[- ]/)
+  return words.filter(Boolean).join(' ')
 }
 
 /** The headings a mode finds; undefined for the modes that do not use any. */
@@ -182,8 +183,11 @@ function fallbackTitle(
   return partTitle || (soleParts ? bookTitle : `Part ${emitted + 1}`)
 }
 
+/** Of the titles in a list, the one of the book itself. */
+const mainTitle = (titles: WriteMetadata['titles']): string | undefined => (titles?.find(({ type }) => type === 'main') ?? titles?.[0])?.value
+
 /** A title page is this much shorter than the chapters. */
-const TITLE_PAGE = 0.1
+const TITLE_PAGE = 0.2
 
 /** Does the first heading name the book? With others like it ("# Dawn", "# Dusk") it is
  *  one of the chapters, unless next to nothing stands between it and them. */
@@ -194,8 +198,9 @@ function isBookTitle(segments: readonly Segment[], at: number): boolean {
   const below = segments.slice(at + 1).filter((s) => s.title)
   const siblings = below.filter(isTop).map(length).sort((a, b) => a - b)
   if (siblings.length > 0) return length(segments[at]) <= siblings[siblings.length >> 1] * TITLE_PAGE
-  // behind other text it must have chapters of its own to be more than one of them
-  return at === 0 || below.some((s) => (s.level ?? 1) > 1 || announcesChapter(s.title))
+  // behind other text, but for a line or two, it must have chapters of its own
+  const above = segments.slice(0, at).reduce((sum, s) => sum + length(s), 0)
+  return above <= length(segments[at]) * TITLE_PAGE || below.some((s) => (s.level ?? 1) > 1 || announcesChapter(s.title))
 }
 
 /** Turn text into the spec of a book, for `writeEpub`. */
@@ -221,7 +226,7 @@ export function textToSpec(input: TextInput, opts: TextIngestOptions = {}): Epub
   // surfacing the writer's invalid_spec later.
   // Title precedence: explicit > authored md '#' H1 (the author's own title
   // outranks a filename) > sole part filename > 'Untitled'.
-  let title = stripIllegalXml(opts.metadata?.title ?? opts.metadata?.titles?.[0]?.value ?? '').trim()
+  let title = stripIllegalXml(opts.metadata?.title ?? mainTitle(opts.metadata?.titles) ?? '').trim()
   let consumed: Segment | undefined
   if (!title) {
     // Only the book's FIRST titled segment is a title candidate, and only when
@@ -294,6 +299,6 @@ export function textToSpec(input: TextInput, opts: TextIngestOptions = {}): Epub
   // the caller may change the result, and use the options again
   const metadata = Object.fromEntries(Object.entries(opts.metadata ?? {}).map(([name, value]) => [name, Array.isArray(value) ? [...value] : value]))
   // so that `chapters()` gives these, and does not look for others in a long text
-  const namedMeta = [...(opts.metadata?.namedMeta ?? []), { name: 'spine:chapters', content: 'settled' }]
+  const namedMeta = [...(opts.metadata?.namedMeta ?? []).filter(({ name }) => name !== 'spine:chapters'), { name: 'spine:chapters', content: 'settled' }]
   return { metadata: { ...metadata, title, namedMeta }, chapters }
 }

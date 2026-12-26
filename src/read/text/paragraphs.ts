@@ -11,7 +11,7 @@ import { textToParagraphBlocks } from '../../write/xhtmlWriter'
 export type LineBreaks = 'space' | 'preserve'
 
 /** A sentence ends within the line. Many scripts have no capitals to show the next. */
-const SEVERAL = /(?<!^\d{1,3})[.!?…]["”’)]*\s+["“‘(]?[\p{Lu}\p{Lo}]|[。！？][」』”’）]*[^\s」』”’）。！？…]/u
+const SEVERAL = /(?<!^\d{1,3})[.!?…।॥۔؟]["”’)]*\s+["“‘(]?[\p{Lu}\p{Lo}]|[。！？][」』”’）]*[^\s」』”’）。！？…]/u
 
 /** Lines longer than any page is wide. */
 const NO_WRAP = 200
@@ -37,7 +37,7 @@ export function hasLineParagraphs(texts: readonly string[]): boolean {
         return
       }
       lengths.push(line.length)
-      if (/[.!?…。！？~♥][\p{Pe}\p{Pf}"'*]*$|[」』”"]$/u.test(line)) ended++
+      if (/[.!?…。！？।॥۔؟~♥][\p{Pe}\p{Pf}"'*]*$|[」』”"]$/u.test(line)) ended++
       if (SEVERAL.test(line)) several++
     })
   }
@@ -83,10 +83,10 @@ export function hasIndents(texts: readonly string[]): boolean {
   }
   return lines >= 4 && blank < lines * 0.03 && indented >= 3 && indented < lines * 0.7 && afterEnd >= indented * 0.8
 }
-const INDENT = /^(?: {2,}|\t|\u3000)\S/
+const INDENT = /^(?: {2,}|\t|\u3000+)\S/
 
 /** An empty line above each indent. */
-export const separateIndents = (text: string): string => text.replace(/\n(?=(?: {2,}|\t|\u3000)\S)/g, '\n\n')
+export const separateIndents = (text: string): string => text.replace(/\n(?=(?: {2,}|\t|\u3000+)\S)/g, '\n\n')
 
 const ITEM = /^\s*(?:([-*•–—])|(\d{1,3})[.)])\s+\S/
 
@@ -133,8 +133,9 @@ function separateItems(text: string, width: number): string {
     if (/[–—]/.test(items[i]![1] ?? '')) {
       // "the road — long as it was\n— went on"
       isItem = hasRoom && (isFirst || /[.!?…:;»”’")\]*_]$/.test(above)) && (isItem || width !== Infinity)
-    } else if (!isFirst && last < 0 && above.endsWith(',')) isItem = false
-    else if (isItem && !hasRoom) isItem = (goesOn(last, i) ? count : 0) + 1 + (goesOn(i, next) ? 1 + (goesOn(next, nextItem(next)) ? 1 : 0) : 0) >= 3
+    } else if (isItem && !isFirst && last < 0 && !/[.!?…:;»”’")\]*_\d]$/.test(above) && (width === Infinity ? above.length >= 25 || /[,-]$/.test(above) : !hasRoom)) {
+      isItem = false // "I come on the\n3. of May and leave on the\n4. of June"
+    } else if (isItem && !hasRoom) isItem = (goesOn(last, i) ? count : 0) + 1 + (goesOn(i, next) ? 1 + (goesOn(next, nextItem(next)) ? 1 : 0) : 0) >= 3
     if (isItem) {
       count = goesOn(last, i) ? count + 1 : 1
       last = i

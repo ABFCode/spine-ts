@@ -422,9 +422,9 @@ function applyRefinements(
       applyMetaProps(targets.filter((mv) => dates.has(mv)), props, ['date-type', 'dcterms:type'])
       applyMetaProps(targets.filter((mv) => !titles.has(mv) && !dates.has(mv)), props, [])
     }
-    const last = (property: string) => props.filter((p) => p.property === property).at(-1)?.value
+    const last = (property: string) => props.filter((p) => p.property === property && !p.href).at(-1)?.value
     const ident = identifierTargets.get(id)
-    const kind = props.filter((p) => p.property === 'identifier-type').at(-1)
+    const kind = props.filter((p) => p.property === 'identifier-type' && !p.href).at(-1)
     if (ident && kind) {
       ident.scheme = kind.value
       if (kind.scheme) ident.authority = kind.scheme
@@ -433,7 +433,7 @@ function applyRefinements(
     if (col) {
       col.type = last('collection-type') ?? col.type
       col.position = last('group-position') ?? col.position
-      const others = props.filter((p) => p.property !== 'collection-type' && p.property !== 'group-position')
+      const others = props.filter((p) => p.href || (p.property !== 'collection-type' && p.property !== 'group-position'))
       if (others.length > 0) col.refinements = others
     }
   }
@@ -468,7 +468,8 @@ function applyMetaProps(entries: MetaValue[], props: Refinement[], typeNames: st
   let rank = typeNames.length
   for (const refinement of props) {
     const { property, value } = refinement
-    if (property === 'file-as') found.fileAs = value
+    if (refinement.href) refinements.push({ ...refinement })
+    else if (property === 'file-as') found.fileAs = value
     else if (property === 'role') roles.add(value)
     else if (property === 'display-seq') found.displaySeq = atoiSafe(value)
     else if (typeNames.includes(property)) {

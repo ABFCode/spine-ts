@@ -161,22 +161,26 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
   })
   // Readers open pages at paths that the writer cannot make.
   const moved = new Map<string, string>()
-  for (const { href } of spine) {
+  const names = spine.some(({ href }) => pathProblem(href)) ? new Set(book.entryNames()) : undefined
+  for (const { href } of names ? spine : []) {
     const problem = pathProblem(href)
     if (!problem) continue
-    let name = `page-${moved.size + 1}.xhtml`
-    while (packaged.has(name) || book.entryNames().includes(name)) name = `page-${name}`
+    const extension = /\.[a-z\d]{1,5}$/i.exec(href)?.[0] ?? '.xhtml'
+    let name = `page-${moved.size + 1}${extension}`
+    while (packaged.has(name) || names!.has(name)) name = `page-${name}`
     moved.set(href, name)
     packaged.delete(href)
     packaged.add(name)
     report('spine', `the path of ${href.slice(0, 80)} ${problem}; the page is now ${name}`, href)
   }
-  /** Where an entry of the contents list leads now. */
-  const follow = (entries: TocEntrySpec[]): TocEntrySpec[] =>
-    moved.size === 0 ? entries : entries.map((entry) => {
-      const [path] = entry.href.split('#')
-      return { ...entry, href: (moved.get(path) ?? path) + entry.href.slice(path.length), children: follow(entry.children ?? []) }
-    })
+  if (moved.size > 0) report('content', documents === 'keep' ? 'kept pages still link to where the renamed ones were' : 'the pages are rebuilt from blocks, so that their links lead to the renamed ones', book.rootfilePath)
+  /** Where a link leads now. */
+  const follow = (href: string): string => {
+    const [path] = href.split('#')
+    return (moved.get(path) ?? path) + href.slice(path.length)
+  }
+  const followAll = (entries: TocEntrySpec[]): TocEntrySpec[] =>
+    moved.size === 0 ? entries : entries.map((entry) => ({ ...entry, href: follow(entry.href), children: followAll(entry.children ?? []) }))
 
   // resources: everything in the manifest that is not a content document,
   // the nav/ncx (regenerated), or the OPF itself
@@ -187,7 +191,7 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
     if (lower === 'mimetype' || lower.startsWith('meta-inf/') || lower.endsWith('.opf')) return false
     const problem = pathProblem(path)
     if (problem) {
-      if (book.openResource(path)) report('resource', `the path of ${path.slice(0, 80)} ${problem}; left out`, path)
+      if (!moved.has(path) && book.openResource(path)) report('resource', `the path of ${path.slice(0, 80)} ${problem}; left out`, path)
       return false
     }
     const bytes = book.openResource(path)
@@ -301,7 +305,7 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
     // Without its resources a document is better rebuilt than left with links
     // to them, if blocks can hold it.
     const preserveDocument =
-      !moved.has(item.href) && (documents === 'keep' || (documents === 'repair' && sound && (includeResources || uniqueUnmodeled.length > 0)))
+      documents === 'keep' ? !moved.has(item.href) : (documents === 'repair' && moved.size === 0 && sound && (includeResources || uniqueUnmodeled.length > 0))
     // An encoding that could not be decoded is still right in the original bytes.
     const updated =
       preserveDocument && isSource && legacy && !epub2 && !original.includes('\ufffd') && documents === 'repair'
@@ -324,6 +328,7 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
     const written = new Set([documentMetadata.htmlAttributes.id, documentMetadata.bodyAttributes.id])
     for (const block of blocks) block.anchors = block.anchors?.filter((id) => !written.has(id))
     for (const inline of blockInlines(blocks)) {
+      if (inline.href && moved.size > 0) inline.href = follow(inline.href)
       // a missing image is reported by writeEpub
       if (inline.kind === 'image' && inline.src && !isExternalHref(inline.src)) included(inline.src, item.href)
     }
@@ -374,7 +379,7 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
   // A contents list with no working entry is invalid, and useless to a reader.
   const works = (entry: TocEntrySpec): boolean =>
     packaged.has(entry.href.split(/[?#]/u)[0]) || (entry.children ?? []).some(works)
-  let toc = follow(tocEntries(book.toc))
+  let toc = followAll(tocEntries(book.toc))
   if (!toc.some(works)) toc = chapters.map((c) => ({ label: c.title, href: c.href ?? '' }))
 
   return {
@@ -427,11 +432,11 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
     toc,
     // Landmarks are kept in the contents page. A landmark for that page itself,
     // as in the guide of Sigil's books, is an error unless it is also in the spine.
-    landmarks: follow(tocEntries(book.landmarks)).filter(({ href }) => {
+    landmarks: followAll(tocEntries(book.landmarks)).filter(({ href }) => {
       const path = href.split('#')[0]
       return path !== navHref || packaged.has(path)
     }),
-    pageList: follow(tocEntries(book.pageList)),
+    pageList: followAll(tocEntries(book.pageList)),
     navHref,
     packagePrefix: book.packagePrefix || undefined,
     packageLanguage: book.packageLanguage || undefined,

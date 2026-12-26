@@ -158,11 +158,17 @@ export function buildOpf(spec: ResolvedSpec): string {
   }
 
   if (!epub2) {
-    const refined = [...(m.refinedProperties ?? [])]
+    const nameOf = (property: string, value: string) => `${property}\n${value}`
+    const refined = new Map<string, Refinement[][]>()
+    for (const { property, value, refinements } of m.refinedProperties ?? []) {
+      const same = refined.get(nameOf(property, value))
+      if (same) same.push(refinements)
+      else refined.set(nameOf(property, value), [refinements])
+    }
+    for (const same of refined.values()) same.reverse() // taken from the end
     for (const [property, value] of Object.entries(m.properties ?? {})) {
       for (const v of value === undefined ? [] : Array.isArray(value) ? value : [value]) {
-        const at = refined.findIndex((entry) => entry.property === property && entry.value === v)
-        const about = at === -1 ? undefined : refined.splice(at, 1)[0].refinements
+        const about = refined.get(nameOf(property, v))?.pop()
         const id = about?.length ? nextId('property') : ''
         push(`<meta property="${escapeAttr(property)}"${id && ` id="${id}"`}>${escapeText(v)}</meta>`)
         if (id) extraRefinements(id, about)

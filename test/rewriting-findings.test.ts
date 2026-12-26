@@ -45,7 +45,7 @@ describe('pages rebuilt from blocks', () => {
     expect(blocksToText(rebuilt(body('<ol start="5"><li>five</li></ol>')))).toBe('5. five')
   })
 
-  it.each(['<pre>1. e4 e5\n2. Nf3   Nc6</pre>', 'a<pre>x\ny</pre>b', '<pre>x\ny</pre><pre>z\n w</pre>', 'one<br/>two', '<b>a</b><pre>x\n\ny</pre>'])('keep the lines of a table cell: %s', (cell) => {
+  it.each(['<pre>1. e4 e5\n2. Nf3   Nc6</pre>', 'a<pre>x\ny</pre>b', '<pre>x\ny</pre><pre>z\n w</pre>', 'one<br/>two', '<b>a</b><pre>x\n\ny</pre>', '<pre><b>bo\nld</b> <a href="#a">li\nnk</a></pre>'])('keep the lines of a table cell: %s', (cell) => {
     const bytes = body(`<table><tr><td>${cell}</td><td>next</td></tr></table>`)
     expect(blocksToText(rebuilt(bytes))).toBe(textOf(bytes))
   })
@@ -105,6 +105,19 @@ describe('metadata about metadata', () => {
   })
 })
 
+it('writes many refined properties fast, each with its own', () => {
+  const metadata = Array.from({ length: 40_000 }, (_, i) => `<meta property="x:p" id="i${i}">same</meta><meta property="x:n" refines="#i${i}">${i}</meta>`).join('')
+  const start = performance.now()
+  const { refinedProperties } = rewrite(source({ metadata })).book.metadata
+  expect(performance.now() - start).toBeLessThan(5000)
+  expect(refinedProperties!.map(({ refinements }) => refinements[0].value)).toEqual(Array.from({ length: 40_000 }, (_, i) => String(i)))
+})
+
+it('does not take a link for a name to sort by', () => {
+  const metadata = '<dc:creator id="c">Ann B</dc:creator><meta refines="#c" property="file-as">B, Ann</meta><link refines="#c" rel="file-as" href="https://x.test/"/>'
+  expect(rewrite(source({ metadata })).book.metadata.creators[0]).toMatchObject({ fileAs: 'B, Ann', refinements: [{ property: 'file-as', href: 'https://x.test/' }] })
+})
+
 describe('identifiers', () => {
   it('may have the value of the book’s own', () => {
     const metadata = '<dc:identifier opf:scheme="calibre">urn:x:1</dc:identifier><dc:identifier opf:scheme="ISBN">9780000000002</dc:identifier>'
@@ -137,7 +150,16 @@ describe('paths', () => {
     const bytes = source({ nav: '<li><a href="../META-INF/a.xhtml#x">A</a></li>', pages: {}, manifest: '<item id="a" href="../META-INF/a.xhtml" media-type="application/xhtml+xml"/><item id="i" href="../7" media-type="image/png"/>', spine: '<itemref idref="a"/>', files: { 'META-INF/a.xhtml': page('<p id="x">text</p>'), 7: PNG } })
     const { book, messages } = rewrite(bytes)
     expect([blocksToText(book.blocks(0)), book.toc[0].href]).toEqual(['text', 'page-1.xhtml#x'])
-    expect(messages).toEqual(['the path of META-INF/a.xhtml cannot use the reserved META-INF directory; the page is now page-1.xhtml', 'the path of 7 needs a real file name; left out'])
+    expect(messages).toEqual(['the path of META-INF/a.xhtml cannot use the reserved META-INF directory; the page is now page-1.xhtml', expect.stringContaining('rebuilt'), 'the path of 7 needs a real file name; left out'])
+  })
+
+  it('that changed are followed by the links of all pages', () => {
+    const manifest = '<item id="a" href="a.xhtml" media-type="application/xhtml+xml"/><item id="b" href="../7" media-type="application/xhtml+xml"/><item id="c" href="../META-INF/c.png" media-type="image/png"/>'
+    const files = { 'OEBPS/a.xhtml': page('<p><a href="../7#x">on</a></p>'), 7: page('<p id="x"><a href="#x">here</a> <a href="OEBPS/a.xhtml">back</a></p>'), 'META-INF/c.png': PNG }
+    const { book, messages } = rewrite(source({ pages: {}, manifest, spine: '<itemref idref="a"/><itemref idref="b"/><itemref idref="c"/>', files }))
+    expect(book.spine.map(({ href }) => href)).toEqual(['OEBPS/a.xhtml', 'page-1.xhtml', 'page-2.png'])
+    expect([0, 1].flatMap((i) => book.blocks(i)).flatMap((block) => block.inlines ?? []).map(({ href }) => href).filter(Boolean)).toEqual(['page-1.xhtml#x', 'page-1.xhtml#x', 'OEBPS/a.xhtml'])
+    expect(messages).toHaveLength(3)
   })
 
   it('are found however the letters are composed', () => {
@@ -194,6 +216,5 @@ it('a spec shares nothing with its book', () => {
 
 it('a page says that it is UTF-8, also when no letter needs it', () => {
   const old = `<?xml version="1.0" encoding="iso-8859-1"?>${page('<p>plain</p>')}`
-  const { book } = rewrite(source({ files: { 'OEBPS/a.xhtml': old } }))
-  expect(book.openTextResource('OEBPS/a.xhtml')).toBe(old.replace('iso-8859-1', 'UTF-8'))
+  for (const name of ['iso-8859-1', 'UTF8']) expect(rewrite(source({ files: { 'OEBPS/a.xhtml': old.replace('iso-8859-1', name) } })).book.openTextResource('OEBPS/a.xhtml')).toBe(old.replace('iso-8859-1', 'UTF-8'))
 })

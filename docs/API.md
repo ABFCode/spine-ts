@@ -634,8 +634,8 @@ options of `writeEpub`, and `textToBook` are one-line derivations.
 
 **This is not a Markdown converter.** Of Markdown, only headings (`#` to `###`) mean
 something, and code fences, so that a `#` comment is not a chapter. Emphasis, links,
-lists, and pictures stay in the text as typed: `**bold**` reads as `**bold**`, and `- item`
-is a paragraph of its own that begins with a dash. To turn
+lists, and pictures stay in the text as typed: `**bold**` reads as `**bold**`, and each
+`- item` of a list is a paragraph of its own that begins with a dash. To turn
 Markdown into a book, convert it to HTML with a Markdown library and give each chapter
 to `writeEpub` as `{ xhtml }`.
 

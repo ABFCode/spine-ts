@@ -42,6 +42,8 @@ export interface Heading {
  *  heading block and TOC label diverge after one round-trip. */
 export const canonicalTitle = (s: string) => stripIllegalXml(s).replace(/[^\S\u00a0\u202f]+/g, ' ').trim()
 
+const CODE_INDENT = /^(?: {4}|\t)\s*\S/
+
 /** Split one text on the ordered ruleset; see splitPartsByRules. */
 export function splitByRules(text: string, rules: readonly HeadingRule[], warn: Warn, path: string): Segment[] {
   return splitPartsByRules([{ name: path, text }], rules, warn)[0]
@@ -104,9 +106,9 @@ export function findHeadings(
       : rule.match,
   }))
   const weakRules = compiled.filter(({ rule }) => (rule.minMatches ?? 1) > 1 || rule.maxMatches !== undefined)
-  const matchRule = ({ rule, re }: (typeof compiled)[number], line: string, blankAbove: boolean, raw: string) => {
+  const matchRule = ({ rule, re }: (typeof compiled)[number], line: string, blankAbove: boolean, isIndented = false) => {
     if (rule.requireBlankAbove && !blankAbove) return null
-    if (rule === MD_HEADING_RULE && /^(?: {4}|\t)/.test(raw)) return null // code, in Markdown
+    if (rule === MD_HEADING_RULE && isIndented) return null // code, in Markdown
     if (re.sticky) re.lastIndex = 0 // stays anchored to the line start; a caller's own may be frozen
     return line.match(re)
   }
@@ -142,25 +144,27 @@ export function findHeadings(
     const matches = new Map<HeadingRule, number>()
     eachLine(lines, (trimmed, _i, blankAbove, opens) => {
       for (const candidate of weakRules) {
-        if (!matchRule(candidate, trimmed, blankAbove, lines[_i])) continue
+        if (!matchRule(candidate, trimmed, blankAbove)) continue
         bump(matches, candidate.rule)
         if (opens) bump(openers, candidate.rule)
       }
     })
-    return { path: part.name, lines, matches }
+    // where all is indented, that says nothing
+    const indents = lines.filter((line) => CODE_INDENT.test(line)).length
+    return { path: part.name, lines, matches, hasCode: indents > 0 && indents < lines.filter((line) => line.trim() !== '').length / 2 }
   })
 
   const overused = new Set<HeadingRule>()
   const isOpener = (rule: HeadingRule, opens: boolean) => opens && (openers.get(rule) ?? 0) >= (rule.minMatches ?? 1)
   const claimBreaks = () =>
-    documents.map(({ lines, matches }) => {
+    documents.map(({ lines, matches, hasCode }) => {
       const breaks: (Omit<Heading, 'rule'> & { rule: HeadingRule })[] = []
       eachLine(lines, (trimmed, line, blankAbove, opens) => {
         for (const candidate of compiled) {
           const { rule } = candidate
           const enough = (rule.minMatches ?? 1) <= 1 || (matches.get(rule) ?? 0) >= rule.minMatches!
           if (overused.has(rule) || (!enough && !isOpener(rule, opens))) continue
-          const m = matchRule(candidate, trimmed, blankAbove, lines[line])
+          const m = matchRule(candidate, trimmed, blankAbove, hasCode && CODE_INDENT.test(lines[line]))
           if (!m) continue
           const raw: unknown = rule.title ? rule.title(trimmed, m) : trimmed
           if (typeof raw !== 'string') throw new SpineError('invalid_input', `the title of rule ${rule.name} must be a string, got ${String(raw)}`)
@@ -220,7 +224,7 @@ export function cutAtHeadings(part: { name: string; text: string }, found: reado
   const leading = lines.slice(0, cuts[0].line).join('\n')
   if (/\S/.test(leading)) segments.push({ title: '', text: leading, leading: true })
   // a title may be underlined: "====="
-  const below = (end: number) => (/^\s*([=\-~])\1{2,}\s*$/.test(lines[end] ?? '') && lines[end - 1]?.trim() !== '' ? end + 1 : end)
+  const below = (end: number) => (/^\s*([=-])\1{2,}\s*$/.test(lines[end] ?? '') && lines[end - 1]?.trim() !== '' ? end + 1 : end)
   cuts.forEach(({ line, end, title, rule, level }, k) => {
     warn('chapter_break', `rule ${rule} at line ${line + 1}: "${title.slice(0, 80)}"`, path)
     // The heading becomes the title (and is re-emitted as a heading block by
