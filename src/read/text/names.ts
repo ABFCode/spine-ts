@@ -17,15 +17,35 @@ const NUMBERED = /^(?:roman-numeral|numbered-only|chapter-word|chapter-other|par
 const isBare = ({ rule, title }: Heading): boolean =>
   NUMBERED.test(rule) && (/\p{sc=Han}/u.test(title) ? !/\s\S/.test(title) && title.length <= 8 : (title.match(/[\p{L}\p{N}]+/gu) ?? []).length <= 2)
 
-/** The name below a number: a title with an empty line and then text under it. */
-function nameBelow(h: Heading, next: Heading | undefined, lines: readonly string[]): { end: number; name: string } | undefined {
-  let line = h.end
-  while (line < lines.length && line - h.end <= APART && lines[line].trim() === '') line++
+/** The first block from a line on, and how many empty lines are above and below it. */
+function blockAt(from: number, lines: readonly string[]): { line: number; end: number; above: number; below: number } {
+  let line = from
+  while (line < lines.length && line - from <= APART && lines[line].trim() === '') line++
   let end = line
   while (end < lines.length && end - line <= NAME_LINES && lines[end].trim() !== '') end++
-  if (end === line || end - line > NAME_LINES || (next && next.line <= end)) return undefined
-  const name = canonicalTitle(lines.slice(line, end).join(' '))
-  return name.length <= NAME_LENGTH && /\p{L}/u.test(name) && canTitle(name, end - line) && !isSentence(name) ? { end, name } : undefined
+  let next = end
+  while (next < lines.length && next - end <= APART && lines[next].trim() === '') next++
+  return { line, end, above: line - from, below: next - end }
+}
+
+/** The name below a number: a title with an empty line and then text under it. */
+function nameBelow(h: Heading, next: Heading | undefined, lines: readonly string[]): { end: number; name: string } | undefined {
+  const { line, end, below } = blockAt(h.end, lines)
+  if (end === line || end - line > NAME_LINES) return undefined
+  let last = end
+  if (below < 2) {
+    // "At the Shore." and "(May 29 to June 1.)", and only then a wider gap
+    const second = blockAt(end, lines)
+    if (second.below >= 2 && second.end === second.line + 1 && /^\s*\(.*\)\s*$/.test(lines[second.line])) last = second.end
+  }
+  const isApart = below >= 2 || last > end // than paragraphs are
+  if (next && next.line <= last) last = end
+  if (next && next.line <= last) return undefined
+  const name = canonicalTitle(lines.slice(line, last).join(' '))
+  if (name.length > NAME_LENGTH || !/\p{L}/u.test(name) || /^\[.*\]$/.test(name)) return undefined
+  // Between paragraphs, what ends like a sentence is one.
+  const isTitle = isApart ? canTitle(name, 1) : canTitle(name, end - line) && !isSentence(name)
+  return isTitle ? { end: last, name } : undefined
 }
 
 /** Chapters of a printed contents page: the name below each number ends with a page. */
@@ -48,7 +68,7 @@ export function pagedEntries(headings: readonly Heading[], lines: readonly strin
 }
 
 /** Plain text shows bold and italics by marks: "=I.=", "_The End_". */
-const unmarked = (title: string): string => /^([_=*#~+])([^]*[^\s])\1$/.exec(title)?.[2].replace(/^\s+/, '') ?? title
+export const unmarked = (title: string): string => /^([_=*#~+])([^]*[^\s])\1$/.exec(title)?.[2].replace(/^\s+/, '') ?? title
 
 export function withNames(headings: readonly Heading[], lines: readonly string[]): Heading[] {
   const bare = headings.flatMap((h, i) => (!h.authored && isBare(h) ? [i] : []))

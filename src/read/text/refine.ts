@@ -7,7 +7,7 @@ import type { Warn } from './input'
 import { countedChapter, countedLines, isFrontOrBack } from '../../otherLanguages'
 import { announcesChapter } from './rules'
 import { serialHeadings } from './serial'
-import { pagedEntries, withNames } from './names'
+import { pagedEntries, unmarked, withNames } from './names'
 import { withSpacedTitles } from './spacing'
 import { canonicalTitle, type Heading } from './split'
 
@@ -355,7 +355,7 @@ export function refineHeadings(
   if (parts.length === 1 && chosen[0].filter((h) => h.authored).length < CONVENTION) {
     chosen = [withSpacedTitles(chosen[0], texts[0], chosen[0].filter((h) => announcesChapter(h.title)).length >= CONVENTION)]
   }
-  chosen = withFrontAndBack(chosen, texts).map((headings, i) => withNames(headings, texts[i]))
+  chosen = withFrontAndBack(chosen, texts).map((headings, i) => withNames(headings, texts[i]).map((h) => (h.authored ? h : { ...h, title: unmarked(h.title) })))
   return chosen.map((headings, i) => {
     const taken = new Set(headings.flatMap((h) => Array.from({ length: h.end - h.line }, (_, k) => h.line + k)))
     const skipped = all[i].filter((h) => !taken.has(h.line)).map((h) => ({ ...h, skipped: true }))

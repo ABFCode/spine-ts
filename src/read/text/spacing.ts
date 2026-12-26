@@ -32,6 +32,11 @@ const FEW = 0.3
 /** One chapter with this much of the book is several. */
 const HOLE = 0.35
 
+const GUESS = /^(?:allcaps-short|numbered-only)$/
+/** So many titles below gaps, and so many times the guesses, are to be believed. */
+const MANY = 5
+const MORE = 1.5
+
 interface Block {
   line: number
   end: number
@@ -144,9 +149,19 @@ const BYLINE = /^\P{L}*(?:[Ww]ritten )?(?:[Bb]y|BY)\s\p{Lu}[\p{L}.]*(?:\s\p{Lu}[
 const GUTENBERG_START = /^\*{3} ?START OF /
 const GUTENBERG_END = /^\*{3} ?END OF /
 
-/** The headings, and the titles that share the look of them or fill their holes.
+/** The headings, and the titles that share the look of them or fill their holes; or
+ *  those titles alone, where the headings are guesses.
  *  `hasWords`: the chapters are marked by a word, so a date is only a date. */
 export function withSpacedTitles(headings: readonly Heading[], lines: readonly string[], hasWords: boolean): Heading[] {
+  const all = addSpacedTitles(headings, lines, hasWords)
+  if (headings.length < ENOUGH || !headings.every(({ rule }) => GUESS.test(rule))) return all
+  // Lines in capitals are a guess, and may be anything. The gaps say more if they
+  // have many more titles.
+  const alone = addSpacedTitles([], lines, false)
+  return alone.length >= Math.max(MANY, headings.length * MORE, all.length) ? alone : all
+}
+
+function addSpacedTitles(headings: readonly Heading[], lines: readonly string[], hasWords: boolean): Heading[] {
   const blocks = blocksOf(lines)
   const total = blocks.reduce((sum, { length }) => sum + length, 0)
   const before = [0]
