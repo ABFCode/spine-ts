@@ -16,6 +16,8 @@ export type SpineErrorCode =
   // the arguments and options of any function but `writeEpub`'s spec
   | 'invalid_input'
   | 'unsupported_encoding'
+  // Kindle files (@abfcode/spine/kindle)
+  | 'unsupported_format'
 
 export class SpineError extends Error {
   readonly code: SpineErrorCode

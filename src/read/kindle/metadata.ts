@@ -1,0 +1,60 @@
+// What a Kindle file says about its book.
+import { decodeEntities } from '../../entities'
+import type { WriteIdentifier, WriteMetadata } from '../../write/model'
+import type { KindleHeader } from './header'
+import { u32 } from './palm'
+import { decode } from './text'
+
+/** Languages by the number Windows gives them, for files that do not say it in words. */
+const LANGUAGES: Record<number, string> = Object.fromEntries(
+  ('1 ar,2 bg,3 ca,4 zh,5 cs,6 da,7 de,8 el,9 en,10 es,11 fi,12 fr,13 he,14 hu,15 is,16 it,17 ja,18 ko,19 nl,20 no,21 pl,22 pt,24 ro,25 ru,26 hr,27 sk,28 sq,29 sv,30 th,31 tr,' +
+    '32 ur,33 id,34 uk,35 be,36 sl,37 et,38 lv,39 lt,41 fa,42 vi,43 hy,44 az,45 eu,47 mk,54 af,55 ka,57 hi,62 ms,63 kk,65 sw,69 bn,70 pa,71 gu,73 ta,74 te,75 kn,76 ml,78 mr,79 sa')
+    .split(',')
+    .map((entry) => entry.split(' ')),
+)
+
+export function readMetadata(header: KindleHeader): { metadata: WriteMetadata; isFixedLayout: boolean; size?: { width: number; height: number } } {
+  const texts = (type: number): string[] =>
+    (header.exth.get(type) ?? []).map((value) => decodeEntities(decode(value, header.codepage)).trim()).filter((value) => value !== '')
+  const text = (type: number): string | undefined => texts(type)[0]
+
+  const identifiers: WriteIdentifier[] = []
+  const identify = (value: string | undefined, scheme?: string) => {
+    if (value && !identifiers.some((known) => known.value === value)) identifiers.push(scheme ? { value, scheme } : { value })
+  }
+  const asin = text(113)
+  identify(asin, /^B[\dA-Z]{9}$/.test(asin ?? '') ? 'ASIN' : undefined)
+  for (const isbn of texts(104)) identify(isbn, 'ISBN')
+
+  const size = /^(\d{2,5})\s*x\s*(\d{2,5})$/i.exec(text(126) ?? text(307) ?? '')
+  const direction = `${text(527) ?? ''} ${text(525) ?? ''}`
+  const metadata: WriteMetadata = {
+    title: text(503) ?? (decodeEntities(decode(header.title, header.codepage)).trim() || 'Untitled'),
+    authors: texts(100),
+    language: text(524) ?? LANGUAGES[header.locale & 0x3ff] ?? 'und',
+  }
+  if (identifiers.length > 0) metadata.identifiers = identifiers
+  const set = <K extends keyof WriteMetadata>(name: K, value: WriteMetadata[K] | undefined) => {
+    if (value !== undefined && !(Array.isArray(value) && value.length === 0)) metadata[name] = value
+  }
+  set('publisher', text(101))
+  set('description', text(103))
+  set('subjects', [...new Set(texts(105).flatMap((subject) => subject.split(/\s*;\s*/)).filter(Boolean))])
+  // calibre writes "2010-02-23 00:00:00-03:00"
+  set('date', text(106)?.replace(/^(\d{4}-\d\d-\d\d) (?=\d\d:)/, '$1T'))
+  set('contributors', texts(108))
+  set('rights', text(109))
+  set('dublinCore', texts(112).length > 0 ? { source: texts(112) } : undefined)
+  set('pageProgression', /\brtl\b|-rl\b/.test(direction) ? 'rtl' : undefined)
+  return {
+    metadata,
+    isFixedLayout: text(122) === 'true',
+    ...(size ? { size: { width: Number(size[1]), height: Number(size[2]) } } : {}),
+  }
+}
+
+/** A field that holds a number. */
+export function numberIn(header: KindleHeader, type: number): number | undefined {
+  const value = header.exth.get(type)?.[0]
+  return value && value.length >= 4 ? u32(value, 0) : undefined
+}

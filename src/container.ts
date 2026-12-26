@@ -92,7 +92,7 @@ function isUtf8(b: Uint8Array, text: string): boolean {
 
 /** fflate's own decoder, for runtimes without TextDecoder, throws when a file is
  *  cut in the middle of a letter. */
-function decodeUtf8(b: Uint8Array): string {
+export function decodeUtf8(b: Uint8Array): string {
   for (let cut = 0; cut < 4; cut++) {
     try {
       return strFromU8(cut === 0 ? b : b.subarray(0, b.length - cut)) + (cut === 0 ? '' : '\ufffd')
