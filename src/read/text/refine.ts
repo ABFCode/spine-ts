@@ -7,6 +7,7 @@ import type { Warn } from './input'
 import { countedChapter, countedLines, isFrontOrBack } from '../../otherLanguages'
 import { announcesChapter } from './rules'
 import { serialHeadings } from './serial'
+import { pagedEntries, withNames } from './names'
 import { withSpacedTitles } from './spacing'
 import { canonicalTitle, type Heading } from './split'
 
@@ -354,7 +355,7 @@ export function refineHeadings(
   if (parts.length === 1 && chosen[0].filter((h) => h.authored).length < CONVENTION) {
     chosen = [withSpacedTitles(chosen[0], texts[0], chosen[0].filter((h) => announcesChapter(h.title)).length >= CONVENTION)]
   }
-  chosen = withFrontAndBack(chosen, texts)
+  chosen = withFrontAndBack(chosen, texts).map((headings, i) => withNames(headings, texts[i]))
   return chosen.map((headings, i) => {
     const taken = new Set(headings.flatMap((h) => Array.from({ length: h.end - h.line }, (_, k) => h.line + k)))
     const skipped = all[i].filter((h) => !taken.has(h.line)).map((h) => ({ ...h, skipped: true }))
@@ -382,6 +383,7 @@ function choose(
     const isStyle = goesOn.length > headings.filter((h) => /^(?:chapter|part)-word$/.test(h.rule)).length / 2
     const sentences = new Set(isStyle ? [] : goesOn)
     for (const h of closingLines(headings)) sentences.add(h)
+    for (const h of pagedEntries(headings, texts[i])) sentences.add(h)
     return headings.filter((h) => h.authored || (!inProse(h, texts[i]) && !sentences.has(h)))
   })
   // a list of chapters does not show how the text itself marks them

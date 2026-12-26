@@ -68,7 +68,7 @@ function blocksOf(lines: readonly string[]): Block[] {
   return blocks
 }
 
-const canTitle = (text: string, lines: number): boolean =>
+export const canTitle = (text: string, lines: number): boolean =>
   text !== '' &&
   text.length + 2 * (text.match(WIDE)?.length ?? 0) <= TITLE_LENGTH &&
   !/^\p{Ll}|^[—–―-]|@|[,;，；、]$/u.test(text) &&
@@ -82,7 +82,7 @@ const isCapitals = (text: string): boolean => /\p{Lu}/u.test(text) && !/\p{Ll}/u
 const isTitleCase = (text: string): boolean => isCapitals(text) || (/\p{Lu}/u.test(text) && !/(?<![\p{L}'’-])(?!(?:from|with|into|upon|over|than|that)(?!\p{L}))\p{Ll}\p{L}{3}/u.test(text) && /\p{L}{4}/u.test(text))
 
 /** "She never came back.", not "BUDAPEST." or "Kapitel IV." */
-function isSentence(text: string): boolean {
+export function isSentence(text: string): boolean {
   let end = text.length
   while (end > 0 && !/\p{L}/u.test(text[end - 1])) end--
   const tail = text.slice(end)
