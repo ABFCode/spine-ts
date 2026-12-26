@@ -22,7 +22,7 @@ export interface TokenizeOptions {
   xml?: boolean
   /** Read CDATA sections as text, as XHTML does. Always on in XML mode. */
   cdata?: boolean
-  /** Give the names of tags as written, as always in XML mode. */
+  /** Give the names of tags and attributes as written, as always in XML mode. */
   keepCase?: boolean
 }
 

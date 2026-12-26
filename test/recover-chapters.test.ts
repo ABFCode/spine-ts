@@ -226,6 +226,28 @@ describe('chapters of a book whose contents list is of no use', () => {
       assertChapterPartition(epub([list + body], START))
     })
 
+    it('does not take a list of pictures, of persons, or of who wrote the letters', () => {
+      const plates = range(12).map((i) => `A View of the ${['Hill', 'Ford', 'Mill', 'Barn'][i % 4]} ${'abcdefghijkl'[i]}`)
+      const shown = plates.map((plate) => prose(9_000) + p(plate)).join('')
+      expect(titles(epub([`${p('LIST OF ILLUSTRATIONS')}<p>${plates.join('<br/>')}</p>${shown}`], START))).toHaveLength(1)
+      const pictured = plates.map((plate) => `${prose(9_000)}<p><img src="p.png" alt=""/></p>${p(plate)}`).join('')
+      expect(titles(epub([`<p>${plates.join('<br/>')}</p>${pictured}`], START))).toHaveLength(1)
+
+      const minor = ['A SERVANT.', 'THE DOCTOR.', 'A SOLDIER.', 'THE BAKER.', 'A PRIEST.', 'THE MAYOR.']
+      const turn = (who: string) => p(who) + p(SENTENCE.repeat(5))
+      const acts = minor.map((who) => range(20).map((i) => turn(['ANN.', 'BO.', 'CY.'][i % 3])).join('') + turn(who)).join('')
+      expect(titles(epub([`<p>${['ANN.', 'BO.', 'CY.', ...minor].join('<br/>')}</p>${acts}${acts.replaceAll(/<p>(?:A|THE) [A-Z]+\.<\/p>/g, '')}${acts.replaceAll(/<p>(?:A|THE) [A-Z]+\.<\/p>/g, '')}`], START))).toHaveLength(1)
+
+      const writers = ['Ann Walker', 'Bo Li', 'Cy Stone', 'Dee Marsh', 'Eve North', 'Flo West']
+      expect(titles(epub([`<p>${writers.join('<br/>')}</p>${writers.map((who) => prose(18_000) + p(who)).join('')}`], START))).toHaveLength(1)
+    })
+
+    it('takes each line once, with the marks of notes left out', () => {
+      const listed = names.map((name, i) => (i === 2 ? `${name}[1]` : name))
+      const text = names.map((name) => p(name) + prose(8_000) + (name === 'Two Roads' ? p('A Letter') : '') + prose(8_000)).join('')
+      expect(titles(epub([`<h1>A Book</h1><p>${listed.join('<br/>')}</p>${text}`], START)).slice(1)).toEqual(names)
+    })
+
     it('does not take the turns of a play, or lines that come in another order', () => {
       const turns = range(400).map((i) => p(['ANN.', 'BO.', 'CY.', 'DEE.', 'EVE.'][i % 5]) + p(SENTENCE.repeat(4))).join('')
       expect(titles(epub([turns], START))).toHaveLength(1)

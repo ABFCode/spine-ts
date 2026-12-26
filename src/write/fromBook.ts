@@ -321,7 +321,7 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
       ...common,
       // states that an extension such as .xml is deliberate
       mediaType: /\.x?html?$/i.test(item.href) ? undefined : XHTML_TYPE,
-      content: raw && repaired !== undefined ? { xhtml: repaired } : updated ? { xhtml: withHtml5Doctype(original) } : recoded ? { xhtml: declaredAsUtf8(original) } : raw ? { bytes: raw } : blocks,
+      content: raw && repaired !== undefined ? { xhtml: declaredAsUtf8(repaired) } : updated ? { xhtml: withHtml5Doctype(original) } : recoded ? { xhtml: declaredAsUtf8(original) } : raw ? { bytes: raw } : blocks,
       language: documentMetadata.language,
       dir: documentMetadata.dir,
       epubPrefix: documentMetadata.epubPrefix,

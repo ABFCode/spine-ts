@@ -31,6 +31,13 @@ describe('words in angle brackets', () => {
     ]) expect([html, escapeWords(html)]).toEqual([html, html])
   })
 
+  it('keeps an element that begins with a mark, or holds nothing', () => {
+    for (const html of [
+      '<blockquote><p>a</p><attribution>— Shakespeare</attribution></blockquote>', '<p><line>“Tyger Tyger,</line></p>', '<p>See <pagenum>[12]</pagenum></p>', '<p>He said <sc>“No.”</sc></p>',
+      '<table><tr><td><money>$5</money></td></tr></table>', '<div><my-widget> </my-widget></div>', '<div><poem>\n  <line>a</line></poem></div>', '<p><note> a </note></p>', '<p>a <top>, b</p>',
+    ]) expect([html, escapeWords(html)]).toEqual([html, html])
+  })
+
   it('leaves elements alone whose attributes are empty or that end', () => {
     for (const html of ['<p>a<Pagebreak/>b</p>', '<p>a<SPACER>b</p>', '<p><widget hidden="">x</widget></p>', '<p><anchor id=""/>x</p>', '<p><custom xmlns="">x</custom></p>', '<p><my-widget hidden>x</my-widget></p>']) {
       expect([html, escapeWords(html)]).toEqual([html, html])

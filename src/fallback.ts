@@ -103,6 +103,7 @@ export function scanXhtmlForFallbacks(source: string): { title: string; heading:
   let title = ''
   let heading = ''
   let img = ''
+  let hidden = 0 // in parts of a drawing that others use
   let inTitle = false
   let headingDepth = 0
   let titleBuf = ''
@@ -117,10 +118,12 @@ export function scanXhtmlForFallbacks(source: string): { title: string; heading:
         headingDepth++
       } else if ((tag === 'img' || tag === 'image') && img === '') {
         // covers are often framed in a drawing
-        img = (attrs[tag === 'img' ? 'src' : 'xlink:href'] ?? attrs['href'] ?? '').trim()
-      }
+        const src = (tag === 'img' ? attrs['src'] : hidden > 0 ? '' : (attrs['href'] ?? attrs['xlink:href'])) ?? ''
+        img = tag === 'image' && /^(?:#|data:)/i.test(src.trim()) ? '' : src.trim()
+      } else if (tag === 'defs' || tag === 'symbol' || tag === 'pattern') hidden++
     },
     onEnd(tag) {
+      if (tag === 'defs' || tag === 'symbol' || tag === 'pattern') hidden = Math.max(0, hidden - 1)
       if (tag === 'title' && inTitle) {
         inTitle = false
         if (title === '') title = collapseWhitespace(titleBuf)

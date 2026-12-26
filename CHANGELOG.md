@@ -10,11 +10,13 @@ opens, every page has the text that a browser shows, and no text is lost by rewr
 - Pictures inside a drawing (`<svg><image xlink:href="…"/></svg>`), as most cover pages and
   many illustrations are made, are pictures like an `<img>`: in the blocks, in the text
   as their description or `[image]`, and as the cover of a book that names none. The
-  `<title>` and `<desc>` of the drawing are the description. Pages that had no blocks
+  `<title>` and `<desc>` of the drawing are the description; in a drawing without a picture
+  they are text as before. Pages that had no blocks
   have one now, so positions stored for such books may shift.
 - An EPUB whose contents list is of no use, and that has no other sign of its chapters, is
   cut at the lines that a contents page without links lists, where they come again in the
-  same order. Of 178 such books in the sweep 27 have their chapters now.
+  same order. Of 191 such books in the sweep 34 have their
+  chapters now.
 - `tokenize` has the option `keepCase`.
 
 ### Changed
@@ -28,8 +30,8 @@ opens, every page has the text that a browser shows, and no text is lost by rewr
 
 - Single words in angle brackets that a tool turned into elements ("one of the `<top>`, the
   queen") are part of the text, as phrases already were.
-- Links and package paths written with backslashes lead to their files. Such books could
-  be read only in part, and not rewritten.
+- Links, package paths, and names in the archive that are written with backslashes lead
+  to their files. Such books could be read only in part, and not rewritten.
 
 ## 0.21.0 - 2026-12-25
 

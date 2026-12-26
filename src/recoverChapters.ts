@@ -297,6 +297,10 @@ export function recoverCuts(src: ChapterSource, tocCuts: CutPoint[]): CutPoint[]
   return [...cuts, ...kept].sort((a, b) => a.spineIndex - b.spineIndex || a.blockIndex - b.blockIndex)
 }
 
+/** Above a list of pictures or persons */
+const NO_CONTENTS =
+  /^\P{L}*(?:(?:list of |full-page |the )*(?:illustrations?|plates|figures|maps|persons|characters)(?: of the play)?|dramatis person(?:ae|æ)|(?:liste |table )?des (?:illustrations|gravures|planches|figures)|personnages|(?:verzeichnis der )?(?:abbildungen|bilder|tafeln)|personen|(?:lista de |[íi]ndice de )?(?:ilustraciones|l[áa]minas|grabados)|personajes|(?:elenco delle )?(?:illustrazioni|tavole|incisioni)|personaggi|(?:lijst (?:van|der) )?(?:illustrati[eë]n|platen|afbeeldingen)|personer|illustrationer|kuvat|henkil[öo]t)\P{L}*$/iu
+
 /** A row of a contents page: which one it is, and the lines it may stand for. */
 interface Entry {
   row: number
@@ -339,17 +343,26 @@ function listedCuts(lines: readonly Line[], short: readonly Line[]): Line[] {
     if (known) known.push(line)
     else places.set(name, [line])
   }
+  const besidePicture = new Set(lines.flatMap((line, i) => (isPicture(line) || (lines[i - 1] && isPicture(lines[i - 1])) || (lines[i + 1] && isPicture(lines[i + 1])) ? [place(line)] : [])))
   let best: Line[] = []
   /** Of the list that is being read; and where it began and ended. */
   let entries: Entry[] = []
+  let many = 0 // names that come often: of a play, or at the top of each page
+  let isOther = false // a list of something else
   let [row, start, end] = [0, 0, 0]
   const finish = () => {
     // before the chapters, or behind them
     for (const isInFront of [true, false]) {
-      const { found, span } = rising(entries.map(({ row, lines }) => ({ row, lines: lines.filter(({ offset }) => (isInFront ? offset > end : offset < start)) })))
-      if (found.length >= 5 && found.length >= span * 0.7 && found.length > best.length) best = found
+      const { found, span } = many > 1 ? { found: [], span: 0 } : rising(entries.map(({ row, lines }) => ({ row, lines: lines.filter(({ offset }) => (isInFront ? offset > end : offset < start)) })))
+      if (found.length < 5 || found.length < span * 0.7 || found.length <= best.length) continue
+      // captions, which stand beside their pictures
+      if (found.filter((line) => besidePicture.has(place(line))).length > found.length / 2) continue
+      // a name below each letter: the first chapter would be far below the list
+      const pieces = found.slice(1).map(({ offset }, i) => offset - found[i].offset).sort((a, b) => a - b)
+      if (isInFront && found[0].offset - end > pieces[pieces.length >> 1] * 0.7) continue
+      best = found
     }
-    entries = []
+    ;[entries, many, isOther] = [[], 0, false]
   }
   let gap = 0
   for (const { text, offset } of lines) {
@@ -357,15 +370,20 @@ function listedCuts(lines: readonly Line[], short: readonly Line[]): Line[] {
       const name = words.length <= MAX_TITLE ? nameOf(words) : words
       if (name.trim() === '') continue
       row++
-      // a name that comes often is one of a play, or stands at the top of each page
+      if (NO_CONTENTS.test(words)) {
+        finish()
+        isOther = true
+        continue
+      }
       const all = /\p{L}/u.test(name) ? places.get(name) : undefined
       const known = all && all.length <= 4 ? all.filter((line) => line.offset !== offset) : []
-      if (known.length > 0 && known.length <= 3) {
+      if (all && all.length > 4 && entries.length > 0) many++
+      if (known.length > 0 && known.length <= 3 && !isOther) {
         if (entries.length === 0) start = offset
         entries.push({ row, lines: known })
         end = offset
         gap = 0
-      } else if (entries.length > 0) {
+      } else if (entries.length > 0 || isOther) {
         gap += words.length
         if (gap > EMPTY) finish()
       }

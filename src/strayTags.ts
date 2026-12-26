@@ -85,12 +85,14 @@ function wordsOf(name: string, inside: string, closed: ReadonlySet<string>): str
 }
 
 /** "one of the <top>, the queen" as an XML tool leaves it: `<top>, the queen</top></p>`.
- *  An element that is real begins with its text, and ends where that does. */
-function isLostWord(name: string, source: string, after: number, closed: ReadonlySet<string>): boolean {
-  if (!/^\p{Ll}[\p{L}'’-]*$/u.test(name) || !closed.has(name) || /^[\p{L}\p{N}<]/u.test(source.slice(after, after + 2))) return false
-  const rest = source.slice(after, after + 10_000) // no paragraph is longer
-  const end = rest.indexOf(`</${name}>`)
-  return end !== -1 && /^\s*<\//.test(rest.slice(end + name.length + 3, end + name.length + 60))
+ *  The space or mark behind the word shows it: a real element begins with its text.
+ *  `ends`: where the next end tag of each name is. */
+function isLostWord(name: string, source: string, after: number, ends: Map<string, number>): boolean {
+  if (!/^\p{Ll}[\p{L}'’]*$/u.test(name) || !/^(?:\s+[^\s<]|[,.;:!?…)\]*`”’"'])/.test(source.slice(after, after + 40))) return false
+  let end = ends.get(name) ?? -2
+  if (end !== -1 && end < after) ends.set(name, (end = source.indexOf(`</${name}>`, after)))
+  if (end < 0 || end - after > 10_000) return false // no paragraph is longer
+  return !/\s/.test(source[end - 1]) && /^\s*<\//.test(source.slice(end + name.length + 3, end + name.length + 60))
 }
 
 /** "<S Rank>", "<Time Stop>": begins like an element of HTML, goes on in words. */
@@ -108,6 +110,7 @@ export function escapeWords(source: string): string {
   const closed = new Set<string>()
   for (const [, name] of source.matchAll(/<\/([^\s<>/]+)/g)) closed.add(name).add(name.toLowerCase())
   const tagName = /[a-z][^\s<>/=]*/iy
+  const ends = new Map<string, number>()
   let out = ''
   let copied = 0
   let inGraphic = 0 // formulas and drawings have elements of their own
@@ -133,7 +136,7 @@ export function escapeWords(source: string): string {
       }
     } else if (inGraphic === 0) {
       const inside = insideOf(source, at)
-      const words = inside && (wordsOf(name, inside, closed) ?? (inside === name && isLostWord(name, source, at + name.length + 2, closed) ? name : undefined))
+      const words = inside && (wordsOf(name, inside, closed) ?? (inside === name && isLostWord(name, source, at + name.length + 2, ends) ? name : undefined))
       if (words) {
         out += `${source.slice(copied, at)}&lt;${words}&gt;`
         copied = next = at + inside.length + 2

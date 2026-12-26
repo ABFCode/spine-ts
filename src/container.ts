@@ -133,7 +133,11 @@ export class Archive {
     this.maxInflatedBytes = maxInflatedBytes
     const entries = readCentralDirectory(bytes)
     // old Windows tools write `OEBPS\\ch1.xhtml`
-    if (!entries.some(({ name }) => name.includes('/'))) for (const entry of entries) entry.name = entry.name.replace(/\\/g, '/')
+    const names = new Set(entries.map(({ name }) => name))
+    for (const entry of entries) {
+      const name = entry.name.includes('\\') ? entry.name.replace(/\\/g, '/') : entry.name
+      if (!names.has(name)) entry.name = name
+    }
     for (const entry of entries) {
       if (entry.name.endsWith('/')) continue // directory entries
       this.names.push(entry.name)
