@@ -121,7 +121,7 @@ describe('which headings start a chapter', () => {
   })
 
   it('takes numerals that count up from I and hold real text', () => {
-    expect(found(book('I', PROSE, 'II', PROSE, 'III.', PROSE, '_IV_', PROSE))).toEqual(['I', 'II', 'III.', '_IV_'])
+    expect(found(book('I', PROSE, 'II', PROSE, 'III.', PROSE, '_IV_', PROSE))).toEqual(['I', 'II', 'III.', 'IV'])
     // sections of a chapter, one file each: the file is the chapter
     const files = [1, 2].map((n) => ({ name: `${n}.txt`, text: book('Dawn', 'I', PROSE, 'II', PROSE) }))
     expect(found(files)).toEqual([])

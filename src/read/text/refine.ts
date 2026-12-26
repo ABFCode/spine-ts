@@ -7,6 +7,7 @@ import type { Warn } from './input'
 import { countedChapter, countedLines, isFrontOrBack } from '../../otherLanguages'
 import { announcesChapter } from './rules'
 import { serialHeadings } from './serial'
+import { PAGE, pagedEntries, withNames } from './names'
 import { withSpacedTitles } from './spacing'
 import { canonicalTitle, type Heading } from './split'
 
@@ -354,7 +355,7 @@ export function refineHeadings(
   if (parts.length === 1 && chosen[0].filter((h) => h.authored).length < CONVENTION) {
     chosen = [withSpacedTitles(chosen[0], texts[0], chosen[0].filter((h) => announcesChapter(h.title)).length >= CONVENTION)]
   }
-  chosen = withFrontAndBack(chosen, texts)
+  chosen = withNames(withFrontAndBack(chosen, texts), texts)
   return chosen.map((headings, i) => {
     const taken = new Set(headings.flatMap((h) => Array.from({ length: h.end - h.line }, (_, k) => h.line + k)))
     const skipped = all[i].filter((h) => !taken.has(h.line)).map((h) => ({ ...h, skipped: true }))
@@ -387,7 +388,7 @@ function choose(
   // a list of chapters does not show how the text itself marks them
   const chapterHeadings = plausible.reduce((count, headings, i) => {
     const strong = headings.filter((h) => h.authored || /^(?:chapter-word|cjk-chapter|cjk-volume|act-scene)$/.test(h.rule))
-    const lists = [repeatedLists(strong, texts[i]), withoutText(strong, texts[i])]
+    const lists = [repeatedLists, withoutText, pagedEntries].map((check) => check(strong, texts[i]))
     return count + strong.filter((h) => h.authored || !lists.some((list) => list.has(h))).length
   }, 0)
 
@@ -409,10 +410,11 @@ function choose(
       if (h.rule !== 'allcaps-short') return true
       // a caps line that opens a file is that file's heading
       if (h.opens && parts.length > 1) return true
-      return (!useNumerals || names(h)) && chapterHeadings < CONVENTION && !SIGNATURE.test(h.title) && !NEVER_A_CHAPTER.test(words(h.title).join(' '))
+      return (!useNumerals || names(h)) && chapterHeadings < CONVENTION && !SIGNATURE.test(h.title) && !PAGE.test(h.title) && !NEVER_A_CHAPTER.test(words(h.title).join(' '))
     })
     if (chapterHeadings >= CONVENTION && arePages(kept)) kept = kept.filter((h) => h.rule !== 'numbered-only')
-    for (const check of [repeatedLists, withoutText]) {
+    // the surest first: the others take the last entry of a list for chapter one
+    for (const check of [pagedEntries, repeatedLists, withoutText]) {
       const drop = check(kept, lines)
       kept = kept.filter((h) => !drop.has(h))
     }

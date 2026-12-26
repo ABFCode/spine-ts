@@ -2,11 +2,23 @@
 
 ## Unreleased
 
+Text import names the chapters it finds, and finds more. Titles and positions of a text
+may differ from those of an earlier import.
+
+In 300 random books kept aside for scoring, 82% of the main chapters (the top level of
+the contents list, with 1,500 characters or more) are found, up from 77%, and 48% of all
+entries of the contents list, up from 45%; 84% of the cuts are entries of that list, from
+85%, as many lists leave out chapters that are found now. Of 59 web novels all are cut as
+before.
+
 Found by reading and rewriting 4,100 more EPUBs, none of them used in a test before: each
 opens, every page has the text that a browser shows, and no text is lost by rewriting.
 
 ### Added
 
+- The name below a chapter's number is part of its title: `CHAPTER I: The Mill`, where
+  the title was `CHAPTER I`. A book must have such a name below most of its numbers.
+- German numbers after nineteen (`Zwanzigstes Kapitel`, `Einundzwanzigstes Kapitel`).
 - Pictures inside a drawing (`<svg><image xlink:href="…"/></svg>`), as most cover pages and
   many illustrations are made, are pictures like an `<img>`: in the blocks, in the text
   as their description or `[image]`, and as the cover of a book that names none. The
@@ -20,6 +32,10 @@ opens, every page has the text that a browser shows, and no text is lost by rewr
 
 ### Changed
 
+- Titles that only empty lines show count for more than lines in capitals, if there are
+  more of them, and they name the stories of a collection whose parts are counted from I
+  in each. Marks for bold and italics around a title are left out, but not from Markdown
+  headings and the lines of your own rules.
 - `bookToSpec` puts a broken page right instead of rebuilding it: it closes what was left
   open, drops end tags without a start, and escapes what has to be, so formulas, drawings,
   classes, and picture sizes stay. A page is still rebuilt from its blocks if it would not
@@ -27,6 +43,8 @@ opens, every page has the text that a browser shows, and no text is lost by rewr
 
 ### Fixed
 
+- The entries of a printed contents page that names each chapter, its page, and what
+  happens in it are not taken for the chapters.
 - Single words in angle brackets that a tool turned into elements ("one of the `<top>`, the
   queen") are part of the text, as phrases already were.
 - A superscript or subscript that a page leaves open ends with its paragraph, as in a

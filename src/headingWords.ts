@@ -17,7 +17,8 @@ const ORDINAL =
   'prim[oa]|terz[oa]|sest[oa]|ottav[oa]|non[oa]|unic[oa]|[uú]ltim[oa])'
 const GERMAN_ORDINAL =
   '(?:erste|zweite|dritte|vierte|f[uü]nfte|sechste|sieben?te|achte|neunte|zehnte|elfte|zw[oö]lfte|' +
-  '(?:drei|vier|f[uü]nf|sech|sieb|acht|neun)zehnte|\\d+\\.)[rs]?'
+  '(?:drei|vier|f[uü]nf|sech|sieb|acht|neun)zehnte|' +
+  '(?:(?:ein|zwei|drei|vier|f[uü]nf|sechs|sieben|acht|neun)und)?(?:zwanzig|drei(?:ß|ss)ig|vierzig|f[uü]nfzig|sechzig|siebzig|achtzig|neunzig)ste|\\d+\\.)[rs]?'
 // "Chapter the Last", not "Book last minute flights"
 const LAST = '(?:the\\s+)?last(?=[\\s.:—–-]*$|\\s?[.:—–]|\\s-\\s)'
 // canonical numerals only: 'd' of "part d'une" is not five hundred
