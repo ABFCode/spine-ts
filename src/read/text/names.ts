@@ -52,6 +52,8 @@ function nameBelow(h: Heading, next: Heading | undefined, lines: readonly string
   return length > name.length ? { end: last, name } : undefined
 }
 
+const PAGE = /^(?:pages?|pag\.?|seite|p[aá]g(?:ina)?s?\.?|sid(?:a|an|e|or)?\.?|bladz(?:ijde)?\.?|blz\.?|sivu)$/i
+
 /** Chapters of a printed contents page: the name below each number ends with a page. */
 export function pagedEntries(headings: readonly Heading[], lines: readonly string[]): Set<Heading> {
   let run: { h: Heading; page: number }[] = []
@@ -60,19 +62,19 @@ export function pagedEntries(headings: readonly Heading[], lines: readonly strin
     if (run.length >= ENOUGH) for (const { h } of run) listed.add(h)
     run = []
   }
-  headings.forEach((h, i) => {
-    if (h.authored || !isBare(h)) return
-    const name = nameBelow(h, headings[i + 1], lines)?.name
-    const page = Number(/\D[\s.…]+(\d{1,4})$/.exec(name ?? '')?.[1] ?? NaN)
+  headings.filter((h) => !h.authored && isBare(h)).forEach((h, i, numbers) => {
+    const name = nameBelow(h, numbers[i + 1], lines)?.name
+    // the first entry may have the head of the column below it
+    const page = PAGE.test(name ?? '') ? 0 : Number(/\D[\s.…]+(\d{1,4})$/.exec(name ?? '')?.[1] ?? NaN)
     if (!(page >= (run.at(-1)?.page ?? 0))) finish()
-    if (page > 0) run.push({ h, page })
+    if (page >= 0) run.push({ h, page })
   })
   finish()
   return listed
 }
 
 /** Plain text shows bold and italics by marks: "=I.=", "_The End_". */
-export const unmarked = (title: string): string => /^([_=*#~+])([^]*[^\s])\1$/.exec(title)?.[2].replace(/^\s+/, '') ?? title
+export const unmarked = (title: string): string => /^([_=*#~+])([^]*)\1$/.exec(title)?.[2].trim() || title
 
 export function withNames(headings: readonly Heading[], lines: readonly string[]): Heading[] {
   const bare = headings.flatMap((h, i) => (!h.authored && isBare(h) ? [i] : []))

@@ -1,5 +1,32 @@
 # Changelog
 
+## Unreleased
+
+Text import names the chapters it finds, and finds more. Titles and positions of a text
+may differ from those of an earlier import.
+
+### Added
+
+- The name below a chapter's number is part of its title: `CHAPTER I: The Mill`, where
+  the title was `CHAPTER I`. A book must have such a name below most of its numbers.
+- German numbers after nineteen (`Zwanzigstes Kapitel`, `Einundzwanzigstes Kapitel`).
+
+### Changed
+
+- Titles that only empty lines show count for more than lines in capitals, if there are
+  more of them, and they name the stories of a collection whose parts are counted from I
+  in each. Marks for bold and italics around a title are left out.
+
+In 300 random books kept aside for scoring, 82% of the main chapters are found, up from
+77%, and 48% of all entries of the contents list, up from 45%; 84% of the cuts are entries
+of that list, from 85%, as many lists leave out chapters that are found now. Of 59 web
+novels all are cut as before.
+
+### Fixed
+
+- The entries of a printed contents page with a line on each chapter are not taken for
+  the chapters.
+
 ## 0.21.0 - 2026-12-25
 
 Text import finds many more chapters. Nothing in the API changes, but the same text can

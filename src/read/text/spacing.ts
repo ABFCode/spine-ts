@@ -36,6 +36,7 @@ const GUESS = /^(?:allcaps-short|numbered-only)$/
 /** So many titles below gaps, and so many times the guesses, are to be believed. */
 const MANY = 5
 const MORE = 1.1
+const SECTIONS = 3
 
 interface Block {
   line: number
@@ -167,7 +168,26 @@ export function withSpacedTitles(headings: readonly Heading[], lines: readonly s
   }
   // Lines in capitals are a guess, and may be anything. The gaps say more if they
   // have more titles.
-  return alone.length >= Math.max(MANY, headings.length * MORE, all.length) ? alone : all
+  const isMore = alone.length >= Math.max(MANY, headings.length * MORE, all.length)
+  const named = alone.filter(({ title }) => /\p{L}{2}/u.test(title)).length
+  // many more in a book that the capitals cut well are its sections
+  const isSame = alone.length <= headings.length * SECTIONS || holeOf(headings, lines) > HOLE
+  return isMore && isSame && named >= alone.length * SHARE ? alone : all
+}
+
+/** The share of the text in the longest piece. */
+function holeOf(headings: readonly Heading[], lines: readonly string[]): number {
+  let [total, longest, piece, next] = [0, 0, 0, 0]
+  lines.forEach((line, i) => {
+    if (headings[next]?.line === i) {
+      longest = Math.max(longest, piece)
+      piece = 0
+      next++
+    }
+    piece += line.trim().length
+    total += line.trim().length
+  })
+  return total === 0 ? 0 : Math.max(longest, piece) / total
 }
 
 function addSpacedTitles(headings: readonly Heading[], lines: readonly string[], hasWords: boolean): Heading[] {

@@ -39,7 +39,7 @@ describe('the names of numbered chapters', () => {
   })
 
   it('that end with page numbers are those of a contents page', () => {
-    const list = page([1, 'A Book'], ...NAMES.flatMap((name, i): [number, string][] => [[2, `CHAPTER ${ROMAN[i]}`], [1, `${name} ${i * 20 + 5}`], [1, `What happens in it, told in a line or two, ${'and more '.repeat(8)}`]]))
+    const list = page([1, 'A Book'], ...NAMES.flatMap((name, i): [number, string][] => [[2, `CHAPTER ${ROMAN[i]}`], [1, i ? `${name} ${i * 20 + 5}` : 'PAGE'], [1, `What happens in it, told in a line or two, ${'and more '.repeat(8)}`]]))
     const found = findChapters(list + chapters((i) => `CHAPTER ${ROMAN[i]}`, (i) => NAMES[i])).filter(({ include }) => include)
     expect(found.map(({ title }) => title)).toEqual(NAMES.map((name, i) => `CHAPTER ${ROMAN[i]}: ${name}`))
     expect(found[0].line).toBeGreaterThan(list.split('\n').length - 2)
