@@ -664,10 +664,10 @@ deliberately no charset guessing: when bytes do not decode cleanly, a
     gaps of one width nearly always have a title below them, and not a sentence. They are
     added in a book cut nowhere else, to chapters that have the same look, and in a book
     of which one chapter still holds a third. They take the place of ALL-CAPS lines and
-    bare numbers where there are more of them, but not in a book that those cut well into
-    chapters with many sections; and they name the stories of a collection whose parts are
+    bare numbers where there are more of them, but for those below as wide a gap, and not
+    in a book that those cut well into chapters with many sections; and they name the stories of a collection whose parts are
     counted from I in each.
-  - The title on a line of its own below a chapter's number belongs to it, if most
+  - The title of up to three lines below a chapter's number belongs to it, if seven in ten
     numbers of the book have one: `CHAPTER I` and `The Mill` give `CHAPTER I: The Mill`.
   - A chapter needs text: a list of chapters, or the second copy of a heading, is
     not one. ALL-CAPS lines count only in a book without chapter headings.
@@ -687,7 +687,8 @@ filtering, fallbacks, boilerplate removal, title defaulting — emits a
 structured warning through `options.onWarning`, so ingestion is fully
 auditable. The break line, with the name below its number, becomes the chapter title and
 a real heading block (markdown `##` keeps its level). Marks around a title that show bold
-or italics (`_The Mill_`, `**The Mill**`) are left out, but not from Markdown headings; custom rules are supplied via
+or italics (`_The Mill_`, `**The Mill**`) are left out, and so is a bar behind it (`Chapter 5 =====`), but not from
+Markdown headings and the lines of your own rules; custom rules are supplied via
 `options.rules` and run ahead of the built-ins (exported as
 `BUILTIN_RULES`). Markdown headings and your own rules are always used; only the
 built-in rules are second-guessed, also when you pass one in `rules`. A line passed

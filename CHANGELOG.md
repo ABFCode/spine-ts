@@ -16,7 +16,7 @@ may differ from those of an earlier import.
 - Titles that only empty lines show count for more than lines in capitals, if there are
   more of them, and they name the stories of a collection whose parts are counted from I
   in each. Marks for bold and italics around a title are left out, but not from Markdown
-  headings.
+  headings and the lines of your own rules.
 
 In 300 random books kept aside for scoring, 82% of the main chapters (the top level of the
 contents list, with 1,500 characters or more) are found, up from 77%, and 48% of all entries of the contents list, up from 45%; 84% of the cuts are entries

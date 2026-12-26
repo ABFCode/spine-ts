@@ -83,7 +83,7 @@ export const canTitle = (text: string, lines: number): boolean =>
   // several lines that end a sentence are a stanza or a paragraph
   (lines === 1 || !isSentence(text))
 
-const isCapitals = (text: string): boolean => /\p{Lu}/u.test(text) && !/\p{Ll}/u.test(text)
+export const isCapitals = (text: string): boolean => /\p{Lu}/u.test(text) && !/\p{Ll}/u.test(text)
 /** "The House by the River", where every word of some length has a capital. */
 export const isTitleCase = (text: string): boolean => isCapitals(text) || (/\p{Lu}/u.test(text) && !/(?<![\p{L}'’-])(?!(?:from|with|into|upon|over|than|that)(?!\p{L}))\p{Ll}\p{L}{3}/u.test(text) && /\p{L}{4}/u.test(text))
 
@@ -143,9 +143,9 @@ const LAST_WORDS = /^\P{L}*(?:the end|end|finis|fin|fine|ende|einde|fim|slut|lop
 export const NO_CHAPTER =
   /^\P{L}*(?:transcriber\P{L}*s? notes?|(?:table of )?contents|index|errata|footnotes?|the end|(?:list of )?illustrations?|page|table des mati[eè]res|inhalt(?:sverzeichnis)?|[ií]ndice|sommaire|tabla de contenidos?|[ií]ndex|inneh[åa]ll|indhold|inhoud|sis[äa]llys(?:luettelo)?|tartalom|spis tre[śs]ci|obsah|περιεχ[όο]μενα|содержание|оглавление)\P{L}*$/iu
 /** What sites and writers of serials put between chapters */
-export const FURNITURE =
+const FURNITURE =
   /^\P{L}*(?:to be continued|tbc|(?:next|previous|prev|last) (?:chapter|page|part)|previous|next|end of (?:chapter|part|book|volume)|a\s?\/\s?n|t\s?\/\s?n|(?:author|translator|editor)['’]?s?['’]? (?:note|corner)|(?:sorry|thanks|thank you) for|read more|dear\s|yours[\s,]|(?:未完|つづく|続く|待续|待續|계속|下一章|上一章))/iu
-/** "By Jane A. Smith", not "By the River" */
+/** "By Jane A. Smith", not "By the River"; in capitals both look the same */
 export const BYLINE = /^\P{L}*(?:[Ww]ritten )?(?:[Bb]y|BY)\s\p{Lu}[\p{L}.]*(?:\s\p{Lu}[\p{L}.]*){1,3}$/u
 const GUTENBERG_START = /^\*{3} ?START OF /
 const GUTENBERG_END = /^\*{3} ?END OF /

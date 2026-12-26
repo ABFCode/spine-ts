@@ -1,7 +1,7 @@
 // The names of numbered chapters: "I", and "The House by the River" on a line of its
 // own below it. A book that names its chapters names nearly all of them.
 import { CHAPTER_WORD, PART_WORD } from '../../headingWords'
-import { BYLINE, canTitle, FURNITURE, isSentence, isTitleCase, NO_CHAPTER } from './spacing'
+import { BYLINE, canTitle, isCapitals, isSentence, isTitleCase, NO_CHAPTER } from './spacing'
 import { canonicalTitle, type Heading } from './split'
 
 /** Fewer say nothing about a book. */
@@ -14,8 +14,10 @@ const NAME_LINES = 3
 const NAME_LENGTH = 120
 /** A line this long goes on in the next because it is full. */
 const FULL_LINE = 50
-/** What a contents page says about a chapter is shorter than any chapter. */
-const SUMMARY = 1500
+/** What people who post serials write above a chapter */
+const NOTE = /^\P{L}*(?:(?:a\s?\/\s?n|t\s?\/\s?n|tl|tbc|(?:author|translator|editor)['’]?s?['’]? (?:note|corner))(?!\p{L})|to be continued|(?:next|previous) chapter|(?:thanks|thank you|sorry) for (?:reading|the|your|being))/iu
+/** Name and who said it */
+const SOURCE = /^(?:_.*_|[^\p{Ll}]*\p{Lu}[^\p{Ll}]*)$/u
 
 const NUMBERED = /^(?:roman-numeral|numbered-only|chapter-word|chapter-other|part-word|cjk-chapter|cjk-volume)$/
 /** "I.", "7", "CHAPTER IV", "Erstes Kapitel", "第三章" */
@@ -52,10 +54,18 @@ function blockAt(from: number, lines: readonly string[]): { line: number; end: n
   return { line, end, above: line - from, below: next - end }
 }
 
+interface Name {
+  end: number
+  name: string
+  /** It ends like a sentence between paragraphs: a name only where names do. */
+  isDoubtful: boolean
+}
+
 /** The name below a number: a title with an empty line and then text under it. */
-function nameBelow(h: Heading, next: Heading | undefined, lines: readonly string[], usual: number): { end: number; name: string } | undefined {
+function nameBelow(h: Heading, next: Heading | undefined, lines: readonly string[], usual: number): Name | undefined {
   const { line, end, below } = blockAt(h.end, lines)
   if (end === line || end - line > NAME_LINES) return undefined
+  if (lines.slice(line, end).some((row) => row.length > NAME_LENGTH * 2)) return undefined
   let last = end
   if (below <= usual) {
     // "At the Shore." and "(May 29 to June 1.)", and only then a wider gap
@@ -68,78 +78,94 @@ function nameBelow(h: Heading, next: Heading | undefined, lines: readonly string
   const name = canonicalTitle(lines.slice(line, last).join(' '))
   const letters = name.match(/\p{L}/gu)?.length ?? 0
   if (name.length > NAME_LENGTH || letters < name.replace(/\s/g, '').length / 2 || /^[[(].*[\])]$/.test(name)) return undefined
-  if (NO_CHAPTER.test(name) || FURNITURE.test(name) || BYLINE.test(name)) return undefined
+  if (name.endsWith(':') || NO_CHAPTER.test(name) || NOTE.test(name) || (!isCapitals(name) && BYLINE.test(name))) return undefined
   // Lines that end early are verses, or a saying and who said it.
   const rows = lines.slice(line, end).map((row) => row.trim())
-  if (rows.some((row) => /^[—–-]/.test(row))) return undefined
+  if (rows.some((row) => /^[—–-]/.test(row)) || (rows.length > 1 && !isCapitals(name) && SOURCE.test(rows[rows.length - 1]))) return undefined
   if (!isApart && !isTitleCase(name) && rows.slice(0, -1).some((row) => row.length < FULL_LINE)) return undefined
   // Between paragraphs, what ends like a sentence is one.
-  const isTitle = isApart ? canTitle(name, 1) : canTitle(name, end - line) && !isSentence(name)
-  if (!isTitle) return undefined
+  const isDoubtful = !isApart && isSentence(name)
+  if (!canTitle(name, isApart || isDoubtful ? 1 : end - line) || (isDoubtful && !isTitleCase(name))) return undefined
   // what has no text under it is the text
   let length = 0
   for (let i = last; i < (next?.line ?? lines.length) && length <= name.length; i++) length += lines[i].trim().length
-  return length > name.length ? { end: last, name } : undefined
+  return length > name.length ? { end: last, name, isDoubtful } : undefined
 }
 
-const PAGE = /^(?:pages?|pag\.?|seite|p[aá]g(?:ina)?s?\.?|sid(?:a|an|e|or)?\.?|bladz(?:ijde)?\.?|blz\.?|sivu)$/i
+/** Above the page numbers of a list */
+export const PAGE = /^(?:pages?|pag\.?|seite|p[aá]g(?:ina)?s?\.?|sid(?:a|an|e|or)?\.?|bladz(?:ijde)?\.?|blz\.?|sivu)$/i
 
-/** Chapters of a printed contents page: the name below each number ends with a page. */
+const keyOf = (text: string): string => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+
+/** Chapters of a printed contents page: the name below each number ends with a page.
+ *  "The Year 1812" does so as well; but pages stand in a column of their own, or the
+ *  names come again without them. */
 export function pagedEntries(headings: readonly Heading[], lines: readonly string[]): Set<Heading> {
-  const usual = usualGap(lines)
-  let run: { h: Heading; page: number }[] = []
   const listed = new Set<Heading>()
+  const own = headings.filter((h) => !h.authored)
+  if (own.length < ENOUGH) return listed
+  const usual = usualGap(lines)
+  let known: Set<string> | undefined
+  const isKnown = (name: string): boolean => {
+    known ??= new Set(lines.filter((line) => line.length <= NAME_LENGTH).map(keyOf))
+    return known.has(keyOf(name))
+  }
+  let run: { h: Heading; page: number; isSure: boolean }[] = []
   const finish = () => {
-    // "Day 1", "Day 2", "Day 3" are names, and count
-    const counts = run.filter(({ page }, i) => i > 0 && page - run[i - 1].page <= 1).length
-    if (run.length >= ENOUGH && counts < run.length / 2) for (const { h } of run) listed.add(h)
+    const entries = run.filter(({ page }) => page > 0)
+    if (run.length >= ENOUGH && entries.filter(({ isSure }) => isSure).length > entries.length / 2) for (const { h } of run) listed.add(h)
     run = []
   }
-  headings.filter(isBare).forEach((h, i, numbers) => {
-    const next = numbers[i + 1]
-    const name = nameBelow(h, next, lines, usual)?.name
+  own.forEach((h, i) => {
+    const isNumber = isBare(h)
+    const found = isNumber ? nameBelow(h, own.slice(i + 1, i + 4).find(isBare), lines, usual) : { name: h.title, end: h.end }
     // the first entry may have the head of the column below it
-    const page = PAGE.test(name ?? '') ? 0 : Number(/\D[\s.…]+(\d{1,4})$/.exec(name ?? '')?.[1] ?? NaN)
-    if (!(page >= (run.at(-1)?.page ?? 0))) finish()
-    if (page >= 0) run.push({ h, page })
-    // a chapter of its own; or the last entry, and the book begins
-    if (textBetween(lines, h.end, next?.line ?? lines.length) > SUMMARY) {
-      if (run.length < ENOUGH) run = []
-      finish()
-    }
+    const { line, end } = blockAt(h.end, lines)
+    const isHead = isNumber && end === line + 1 && PAGE.test(lines[line].trim())
+    const [, title = '', page = isHead ? '0' : ''] = (found && found.name.length <= NAME_LENGTH && /^(.*?[^\s.…])[\s.…]+(\d{1,4})$/.exec(found.name)) || []
+    if (page === '' && !isNumber) return // it may stand between the entries
+    if (page === '' || Number(page) < (run.at(-1)?.page ?? 0)) finish()
+    if (page === '') return
+    const isColumn = title !== '' && lines.slice(isNumber ? h.end : h.line, found!.end).some((line) => /(?:\s{2,}|[.…]{2,}\s*)\d{1,4}\s*$/.test(line.trimStart()))
+    run.push({ h, page: Number(page), isSure: isColumn || (title !== '' && isKnown(title)) })
   })
   finish()
   return listed
 }
 
-function textBetween(lines: readonly string[], from: number, to: number): number {
-  let length = 0
-  for (let i = from; i < to && length <= SUMMARY; i++) length += lines[i].trim().length
-  return length
-}
+const MARKS = '_=*#~+'
 
 /** A title without the marks around it, which show bold and italics in plain text
  *  ("=I.=", "**The End**"), and without a bar behind it ("Chapter 5 =====").  */
 export function unmarked(title: string): string {
   const mark = title[0]
-  let end = title.length
-  if ('_=*#~+'.includes(mark)) {
-    let from = 0
+  if (MARKS.includes(mark)) {
+    const point = /[.,:]$/.exec(title)?.[0] ?? ''
+    let [from, end] = [0, title.length - point.length]
+    const last = end
     while (from < end && title[from] === mark) from++
     while (end > from && title[end - 1] === mark) end--
     const inner = title.slice(from, end).trim()
-    return end < title.length && inner !== '' && !inner.includes(mark) ? inner : title
+    return end < last && inner !== '' && !inner.includes(mark) ? inner + (/\p{P}$/u.test(inner) ? '' : point) : title
   }
-  const last = title[end - 1]
-  if (!'_=*#~+-'.includes(last)) return title
-  while (end > 0 && title[end - 1] === last) end--
+  // but "To ----" and "Lines to ***" hide a name
+  let end = title.length
+  while (end > 0 && '=#~'.includes(title[title.length - 1]) && title[end - 1] === title[title.length - 1]) end--
   return title.length - end >= 3 && end > 0 ? title.slice(0, end).trim() : title
+}
+
+/** Number and name; one pair of marks may stand around both. */
+function join(number: string, name: string): string {
+  const mark = number[0]
+  const isAround = MARKS.includes(mark) && name.endsWith(mark) && !number.slice(1).includes(mark) && !name.slice(0, -1).includes(mark)
+  const [first, second] = isAround ? [number.slice(1), name.slice(0, -1)] : [unmarked(number), unmarked(name)]
+  return `${first}${/\p{P}$|\p{sc=Han}/u.test(first) ? ' ' : ': '}${second}`
 }
 
 /** The headings of each part of a book, named by the titles below their numbers. The
  *  book as a whole shows whether it names its chapters. */
 export function withNames(parts: readonly (readonly Heading[])[], texts: readonly (readonly string[])[]): Heading[][] {
-  const names = new Map<Heading, { end: number; name: string }>()
+  const names = new Map<Heading, Name>()
   let bare = 0
   parts.forEach((headings, part) => {
     if (!headings.some(isBare)) return
@@ -151,13 +177,15 @@ export function withNames(parts: readonly (readonly Heading[])[], texts: readonl
       if (found) names.set(h, found)
     })
   })
+  // "The Mill." is a name where most names end so
+  const doubtful = [...names].filter(([, { isDoubtful }]) => isDoubtful)
+  if (doubtful.length < names.size / 2) for (const [h] of doubtful) names.delete(h)
   // the same words below many numbers are no names, but a header or a place
   const different = new Set([...names.values()].map(({ name }) => name.toLowerCase())).size
   const isHabit = names.size >= ENOUGH && names.size >= bare * SHARE && different >= names.size * SHARE
   return parts.map((headings) => headings.map((h) => {
     if (h.authored) return h
-    const number = unmarked(h.title)
     const found = isHabit ? names.get(h) : undefined
-    return found ? { ...h, end: found.end, title: `${number}${/\p{P}$|\p{sc=Han}/u.test(number) ? ' ' : ': '}${unmarked(found.name)}` } : { ...h, title: number }
+    return found ? { ...h, end: found.end, title: join(h.title, found.name) } : { ...h, title: unmarked(h.title) }
   }))
 }

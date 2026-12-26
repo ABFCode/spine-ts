@@ -7,7 +7,7 @@ import type { Warn } from './input'
 import { countedChapter, countedLines, isFrontOrBack } from '../../otherLanguages'
 import { announcesChapter } from './rules'
 import { serialHeadings } from './serial'
-import { pagedEntries, withNames } from './names'
+import { PAGE, pagedEntries, withNames } from './names'
 import { withSpacedTitles } from './spacing'
 import { canonicalTitle, type Heading } from './split'
 
@@ -410,10 +410,11 @@ function choose(
       if (h.rule !== 'allcaps-short') return true
       // a caps line that opens a file is that file's heading
       if (h.opens && parts.length > 1) return true
-      return (!useNumerals || names(h)) && chapterHeadings < CONVENTION && !SIGNATURE.test(h.title) && !NEVER_A_CHAPTER.test(words(h.title).join(' '))
+      return (!useNumerals || names(h)) && chapterHeadings < CONVENTION && !SIGNATURE.test(h.title) && !PAGE.test(h.title) && !NEVER_A_CHAPTER.test(words(h.title).join(' '))
     })
     if (chapterHeadings >= CONVENTION && arePages(kept)) kept = kept.filter((h) => h.rule !== 'numbered-only')
-    for (const check of [repeatedLists, withoutText, pagedEntries]) {
+    // the surest first: the others take the last entry of a list for chapter one
+    for (const check of [pagedEntries, repeatedLists, withoutText]) {
       const drop = check(kept, lines)
       kept = kept.filter((h) => !drop.has(h))
     }
