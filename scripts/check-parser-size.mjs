@@ -37,6 +37,8 @@
 //     took 14,300, half of it the words themselves: 155,600.
 //     Pictures in drawings and chapters from a contents page without links added
 //     5,800, to 162,800 (47.7KB gzipped, unminified); the limit went to 170,000.
+//     Metadata about metadata, chapter titles run into the text, better places to cut
+//     chunks, and fixes of two reviews: about 170,000; the limit went to 175,000.
 import { readFileSync } from 'node:fs'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
