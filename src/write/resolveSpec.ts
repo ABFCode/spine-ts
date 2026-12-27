@@ -409,7 +409,7 @@ export function resolveSpec(input: EpubSpec, options: WriteOptions = {}): Resolv
   const { chapters, chapterTree } = resolveChapters(spec, paths)
   const { resources, remoteResources } = resolveResources(spec, paths)
   const containerEntries = resolveContainer(spec, paths)
-  paths.warnOfTwins(warn)
+  paths.warnOfNames(warn)
   const folder = target === 'epub2' ? '' : commonFolder(spec.navHref ?? '', [...chapters, ...resources])
   const coverHref = placeCover(spec, folder, resources, paths, warn)
   const places = placeNavigation(spec, target, [...chapters, ...resources], paths)

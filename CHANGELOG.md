@@ -1,5 +1,63 @@
 # Changelog
 
+## Unreleased
+
+Some 800 new tests, and the faults that writing them brought to light. They come from 26,000 small
+deliberate mistakes in the source, one at a time: what no test noticed, but a real book did, has a test now.
+
+Few results change. Compared with 0.24.0: the text or chapters of 1 of 1,412 EPUBs, the rewritten
+files of 3, and a warning about one more; 20 of 350 Kindle files, of which 16 only have a table
+back in the middle; and the chapters of 42 of 300 texts read without `stripBoilerplate`, whose
+headings are now none of Project Gutenberg's.
+
+### Fixed
+
+Text import:
+
+- Project Gutenberg's "\*\*\* START OF…" and "\*\*\* END OF…" were chapters in 42 of 300 texts read
+  without `stripBoilerplate`. The headings of the license below the end are none either.
+- The first part ("PART ONE") was lost below a contents list without a heading.
+- Lines in capitals were chapters in a text that begins with its first title.
+- `**Name** - Chapter 1: **Title**` lost the first and last of its asterisks, and only those.
+
+Reading:
+
+- Bold and the like that is never closed in a table cell or caption ends with it, as in browsers, and not
+  with the page. An end tag in a cell does not end what is on around the table.
+- An id at the very end of a page was lost if ids stood in front of it.
+- A `<pre>` in a table cell keeps the indent of its first line.
+- Labels in a drawing without a picture ran together, and with its text.
+- An empty `<code id>` made an empty paragraph.
+- A page that names a 16-bit encoding (`ISO-10646-UCS-2`, `csUnicode`), but is not in one, was garbage.
+- A heading that is only a picture without words gave the title "[image]". A chapter now has the
+  next heading or the file name, and an entry of `deriveTocFromHeadings` is "Untitled".
+- The cover of a book that names none was not found if its address had a `#` or `?`.
+
+Writing:
+
+- EPUB2: no `opf:file-as` and `opf:role` but on people, and no language or direction of the package;
+  a warning names them. No tables and figures without content, and no `<meta>` that XHTML 1.1 does
+  not know, which had no effect.
+- A repaired page without a title gets that of its chapter: EPUB does not allow an empty one.
+- A warning for file names that EPUB does not allow, such as those with a `*`.
+- A `<base>` that is no address counts as none.
+- No warning about `headLinks` that nobody gave.
+- `prettyPrint: false` leaves out the indent of the contents pages as well.
+- A link in the head of a page follows a page that got another path.
+
+Kindle files:
+
+- `<font size="+1">` in the newer format was the smallest size, not one larger. Size 7 no longer
+  grows with the text around it.
+- Cells directly in `<thead>` or `<tbody>` stay there.
+- Tables in the middle of the page stay there.
+- In the newer format pictures keep their place in the line, and a border is CSS: EPUBCheck refuses
+  the attribute.
+- The style of an element counts more than its old attributes.
+- A line across a heading is a line break, and lists may count from below zero.
+- The name of a page is its first heading with words, not a picture above it.
+- The title of a plain-text Kindle file was cut if a letter ended in the byte A0.
+
 ## 0.24.0 - 2026-12-27
 
 Reading is on average more than twice as fast as in 0.23.0, and gives the same: of 2,062 books,

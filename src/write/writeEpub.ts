@@ -189,7 +189,7 @@ function idleFields(chapter: ChapterSpec, page: DocumentMetadata, isInBook: (pat
     const altered = (headLinks ?? []).some((link) => there.has(link.href) && !known.has(canonicalJson(link)))
     const styles = cssHrefs == null ? [] : [...added, ...removed].filter(isStyle)
     if (styles.length > 0) idle.push('cssHrefs')
-    if (altered || styles.length < added.length + removed.length) idle.push('headLinks')
+    if (altered || (headLinks != null && styles.length < added.length + removed.length)) idle.push('headLinks')
   }
   return idle
 }

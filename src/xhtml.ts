@@ -191,6 +191,8 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
     outerCell: TableCell | null
     /** Until its first row, or its end, fixes its place in that cell's text. */
     unplaced?: boolean
+    /** What was on where the open cell began. */
+    styles?: Record<StyleFlag, number>
   }
   const tableStack: TableCtx[] = []
   const topTable = (): TableCtx | null =>
@@ -223,11 +225,13 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
 
   // Drop boundary spaces at the edges of an inline run. Only plain ' ' is
   // trimmed (never '\n' from <br> or preserved pre whitespace), so this only
-  // removes separators introduced by collapseWhitespaceNoTrim.
+  // removes separators introduced by collapseWhitespaceNoTrim. The first line of
+  // a <pre> in a cell keeps its indent.
+  const verbatim = new WeakSet<Inline>()
   const trimEdgeSpaces = (inlines: Inline[]) => {
     while (inlines.length > 0) {
       const first = inlines[0]
-      if (first.kind === 'image' || (first.kind === 'link' && !first.text)) break
+      if (first.kind === 'image' || (first.kind === 'link' && !first.text) || verbatim.has(first)) break
       const t = first.text?.startsWith(' ') ? first.text.replace(/^ +/, '') : (first.text ?? '')
       if (t === '') {
         inlines.shift()
@@ -500,6 +504,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
       inline.href = link.href
       if (link.epubType) inline.epubType = link.epubType
     }
+    if (preserve && cur?.kind !== 'pre') verbatim.add(inline)
     addInline(inline)
   }
 
@@ -514,14 +519,20 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
 
   // A drawing often only frames a picture. Its title and description are the
   // picture's; in a drawing without one they are text like the rest.
-  let drawing: { depth: number; label: string; words: string[]; inWords: boolean; hidden: number; first?: Inline } | undefined
+  let drawing: { depth: number; label: string; words: string[]; inWords: boolean; hidden: number; hasText?: boolean; first?: Inline } | undefined
   /** The picture whose element is open, and the words in it. */
   let picture: { image: Inline; words: string[] } | undefined
   const joined = (...words: string[]): string => [...new Set(words.map((word) => collapseWhitespace(word)).filter(Boolean))].join('. ')
+  /** A label of a drawing and what stands beside it in there are two things. */
+  const setApart = () => {
+    if (drawing?.hasText) addInlineText(' ', false)
+    if (drawing) drawing.hasText = true
+  }
   const release = (words: string[]) => {
     for (const word of words.splice(0)) {
       if (word.trim() !== '') ensureBlock()
       else if (!cur) continue
+      setApart()
       addInlineText(word, preDepth > 0)
     }
   }
@@ -696,7 +707,6 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
         break
       case 'code':
         styleDepth.code++
-        ensureBlock()
         break
       case 'hr':
         if (!contained) blocks.push({ kind: 'hr' })
@@ -736,6 +746,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
       case 'th': {
         const top = topTable()
         if (top) {
+          startCellStyles(top)
           if (!top.row) {
             const row: TableRow = { cells: [] }
             placeTable(top)
@@ -765,10 +776,27 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
         else openFigure()
         if (tableStack.length === 0) inFigcaption = true
         break
-      case 'caption':
+      case 'caption': {
+        const top = topTable()
+        if (top) startCellStyles(top)
         pendingBreak = true
         break
+      }
     }
+  }
+
+  // Bold and the like that begin in a cell or caption end with it, and its tags do not
+  // end those around it.
+  const endStyle = (flag: StyleFlag) => {
+    if (styleDepth[flag] > (topTable()?.styles?.[flag] ?? 0)) styleDepth[flag]--
+  }
+  const endCellStyles = (table: TableCtx) => {
+    if (table.styles) Object.assign(styleDepth, table.styles)
+    table.styles = undefined
+  }
+  const startCellStyles = (table: TableCtx) => {
+    endCellStyles(table)
+    table.styles = { ...styleDepth }
   }
 
   const resumeFigure = () => {
@@ -824,17 +852,17 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
         break
       case 'em':
       case 'i':
-        if (styleDepth.emph > 0) styleDepth.emph--
+        endStyle('emph')
         break
       case 'strong':
       case 'b':
-        if (styleDepth.strong > 0) styleDepth.strong--
+        endStyle('strong')
         break
       case 'sub':
-        if (styleDepth.sub > 0) styleDepth.sub--
+        endStyle('sub')
         break
       case 'sup':
-        if (styleDepth.sup > 0) styleDepth.sup--
+        endStyle('sup')
         break
       case 'blockquote':
         if (blockQuoteDepth > 0) blockQuoteDepth--
@@ -845,11 +873,14 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
         resumeFigure()
         break
       case 'code':
-        if (styleDepth.code > 0) styleDepth.code--
+        endStyle('code')
         break
       case 'table': {
         const closed = tableStack.pop()
-        if (closed) placeTable(closed)
+        if (closed) {
+          endCellStyles(closed)
+          placeTable(closed)
+        }
         if (tableStack.length > 0) {
           pendingBreak = true
           break
@@ -863,6 +894,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
       case 'th': {
         const top = topTable()
         if (top && top.cell) {
+          endCellStyles(top)
           const { inlines, tablesAt } = top.cell
           finishCellText(top.cell)
           if (tablesAt?.every((at) => at >= inlines.length)) delete top.cell.tablesAt
@@ -887,9 +919,12 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
         inFigcaption = false
         if (figureDepth === 0) closeFigure() // no enclosing figure to end it
         break
-      case 'caption':
+      case 'caption': {
+        const top = topTable()
+        if (top) endCellStyles(top)
         pendingBreak = true
         break
+      }
     }
   }
 
@@ -904,7 +939,8 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
       // the space between two of them waits as they do
       if (raw.trim() === '') return void (drawing.words[drawing.words.length - 1] += raw)
       release(drawing.words)
-    }
+      setApart()
+    } else if (drawing) drawing.hasText = true
     if (preDepth === 0 && isBlank(raw)) {
       // Whitespace-only: meaningful only as a separator between inline runs
       // in an already-open inline context (`<em>a</em> <em>b</em>`). It never
@@ -929,6 +965,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
         // nothing follows
         for (const id of moved.ids) moved.block.anchors!.push(id)
         pendingAnchors = pendingAnchors.slice(moved.ids.length)
+        moved = null
       }
       if (pendingAnchors.length > 0) {
         openBlock('paragraph')

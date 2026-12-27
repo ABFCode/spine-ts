@@ -190,8 +190,8 @@ describe('a picture in a drawing', () => {
   })
 
   it('leaves the words of other drawings where they are', () => {
-    expect(blocksToText(parseXhtmlBlocks(page(`<p>a ${svg('<title>Map</title><text>North</text>')} b</p>`)))).toBe('a MapNorth b')
-    expect(blocksToText(parseXhtmlBlocks(page(`<p>a ${svg('<text>North</text><title>Map</title><path/>')} b</p>`)))).toBe('a NorthMap b')
+    expect(blocksToText(parseXhtmlBlocks(page(`<p>a ${svg('<title>Map</title><text>North</text>')} b</p>`)))).toBe('a Map North b')
+    expect(blocksToText(parseXhtmlBlocks(page(`<p>a ${svg('<text>North</text><title>Map</title><path/>')} b</p>`)))).toBe('a North Map b')
     // with the space between them
     expect(blocksToText(parseXhtmlBlocks(page(svg('\n<title>Map</title>\n<desc>of hills</desc>\n<g>\n<text>North</text>\n<text>South</text></g>'))))).toBe('Map of hills North South')
     expect(blocksToText(parseXhtmlBlocks(page(`<p>a${svg('<title/> <text>North</text>')}</p>`)))).toBe('a North')

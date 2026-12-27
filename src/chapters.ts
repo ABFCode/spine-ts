@@ -57,7 +57,7 @@ export function titleFromFilename(href: string): string {
 }
 
 function firstHeadingTitle(blocks: Block[], opts: TextOptions): string {
-  const headingOpts: TextOptions = { ...opts, includeHeadings: true, headingMarkers: false }
+  const headingOpts: TextOptions = { ...opts, includeHeadings: true, headingMarkers: false, imagePlaceholder: '' }
   for (const b of blocks) {
     if (b.kind !== 'heading') continue
     const text = collapseWhitespace(blockToText(b, headingOpts))

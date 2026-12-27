@@ -241,8 +241,9 @@ export function write(source: string, isEpub2: boolean, isHtml: boolean): string
   return `<?xml version="1.0" encoding="utf-8"?>\n${instructions}${isEpub2 ? XHTML11 : '<!DOCTYPE html>'}\n<html${root}>${body}</body></html>`
 }
 
-/** The page as well-formed XHTML, or undefined if it would not say exactly the same. */
-export function repairDocument(source: string, href: string, isEpub2: boolean): string | undefined {
+/** The page as well-formed XHTML, or undefined if it would not say exactly the same.
+ *  `title`: for a page without one, which may not be empty. */
+export function repairDocument(source: string, href: string, isEpub2: boolean, title = ''): string | undefined {
   source = stripIllegalXml(source)
   const says = (text: string): string => {
     const { legacyXhtml, inlineStyles, unmodeledFeatures, ...rest }: DocumentMetadata = extractDocumentMetadata(text, href)
@@ -252,5 +253,7 @@ export function repairDocument(source: string, href: string, isEpub2: boolean): 
     return JSON.stringify(all, (_, value: unknown) => (typeof value === 'string' ? stripIllegalXml(value) : value))
   }
   const said = says(source)
-  return [false, true].map((isHtml) => write(source, isEpub2, isHtml)).find((page) => page !== undefined && isWellFormed(page, false) && says(page) === said)
+  const page = [false, true].map((isHtml) => write(source, isEpub2, isHtml)).find((page) => page !== undefined && isWellFormed(page, false) && says(page) === said)
+  const at = page?.indexOf('<title></title>') ?? -1
+  return page && at >= 0 && at < page.indexOf('</head>') ? `${page.slice(0, at)}<title>${escapeText(title)}</title>${page.slice(at + 15)}` : page
 }

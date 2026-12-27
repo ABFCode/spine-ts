@@ -307,7 +307,7 @@ export function extractDocumentMetadata(source: string, baseHref = ''): Document
       try {
         return new URL(href, documentBase).href
       } catch {
-        return href
+        documentBase = '' // none at all
       }
     }
     if (href.startsWith('/')) return resolvePath('', href)

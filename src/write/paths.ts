@@ -100,10 +100,11 @@ export class Paths {
     return href.slice(0, dot) + suffix + href.slice(dot)
   }
 
-  /** Many file systems and readers do not tell `A.xhtml` from `a.xhtml`. */
-  warnOfTwins(warn: ResolvedSpec['warn']): void {
+  /** Many file systems and readers do not tell `A.xhtml` from `a.xhtml`, and some have no `*`. */
+  warnOfNames(warn: ResolvedSpec['warn']): void {
     const folded = new Map<string, string>()
     for (const path of this.taken) {
+      if (!isExternalHref(path) && /["*:<>?|]|\.$/.test(path)) warn('resource', `EPUB does not allow the name ${path}; some readers cannot open the file`, path)
       const same = path.normalize('NFC').toLowerCase()
       const other = folded.get(same)
       if (other !== undefined) warn('resource', `${other} and ${path} differ only in case or accents; some readers open the wrong one`, path)

@@ -37,6 +37,8 @@ const SIGNATURE = /^["“”«'‘(]|["”»]\.?$/
 /** Tested against the words of the title. */
 const NEVER_A_CHAPTER = /^(?:(?:the end|end|ende|fin|finis|f i n i s|footnotes?|illustrations?|contents)$|by |transcriber)/
 
+const GUTENBERG = /^(start|end) of th(?:e|is) project gutenberg/
+
 /** "part I should have been sorry…" is a sentence, not Part I. */
 function inProse(h: Heading, lines: readonly string[]): boolean {
   if (h.rule === 'numbered-only') {
@@ -136,7 +138,11 @@ function repeatedLists(found: readonly Heading[], lines: readonly string[]): Set
       const hasMoreText = before[at] - before[first] > before[end] - before[i]
       if (volumes || !hasMoreText || again / (end - i) < 0.7) continue
       // the heading with text under it may be chapter one, not the last entry
-      const last = end === j + 1 && titles.slice(i, j).some((t) => sameTitle(t, titles[j])) ? j : end
+      let last = end === j + 1 && titles.slice(i, j).some((t) => sameTitle(t, titles[j])) ? j : end
+      // and right above it may stand the volume and part that begin there, like the list
+      for (let k = j - 1; last <= j && k > i + j - k && found[k].rule === 'part-word'; k--) {
+        if (titles.slice(k, j + 1).every((title, at) => sameTitle(title, titles[i + at]))) last = k
+      }
       for (let k = i; k < last; k++) drop.add(found[k])
       break
     }
@@ -422,6 +428,14 @@ function choose(
       const drop = check(kept, lines)
       kept = kept.filter((h) => !drop.has(h))
     }
+    // Not before: with the lines of a title page these look like a list, which goes as
+    // a whole. Below the end stands the license.
+    let isLicense = false
+    kept = kept.filter((h) => {
+      const mark = GUTENBERG.exec(words(h.title).join(' '))?.[1]
+      if (mark) isLicense = mark === 'end'
+      return !mark && !isLicense
+    })
     const listed = (contents?.chapters ?? []).map(
       (c): Heading => ({ ...c, title: canonicalTitle(c.title), level: 1, rule: 'contents', authored: false, opens: false }),
     )
@@ -495,7 +509,6 @@ function withSerial(refined: Heading[][], plausible: readonly Heading[][], texts
     )
     const authored = new Set(others.filter((h) => h.authored).map((h) => h.line))
     const counted = serial[i].filter((h) => !authored.has(h.line))
-    const lines = new Set(counted.map((h) => h.line))
-    return [...counted, ...others.filter((h) => !lines.has(h.line))].sort((a, b) => a.line - b.line)
+    return [...counted, ...others].sort((a, b) => a.line - b.line)
   })
 }

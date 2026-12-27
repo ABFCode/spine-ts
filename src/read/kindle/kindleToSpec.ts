@@ -365,8 +365,12 @@ function readNewer(db: PalmDatabase, header: KindleHeader, bytes: Uint8Array, re
 }
 
 const headingOf = (page: string): string => {
-  const heading = parseXhtmlBlocks(page).find(({ kind }) => kind === 'heading')
-  return (heading?.inlines ?? []).map(({ text }) => text ?? '').join('').replace(/\s+/g, ' ').trim()
+  // the first may be a picture
+  for (const { kind, level, inlines = [] } of parseXhtmlBlocks(page)) {
+    const words = kind === 'heading' && level !== undefined && level <= 3 && inlines.map(({ text }) => text ?? '').join('').replace(/\s+/g, ' ').trim()
+    if (words) return words
+  }
+  return ''
 }
 
 /** Longer ids would be repeated in every link to them. */

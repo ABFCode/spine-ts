@@ -52,6 +52,11 @@ const MAX_HEADING = 1000
 const LONG_HEADING = 300
 const HEADING_BLOCKS = 10
 const FONT_SIZES = ['x-small', 'small', 'medium', 'large', 'x-large', 'xx-large', 'xx-large']
+/** Of `<font size>`: 1 to 7, or by how much more or less than 3. */
+export function fontSize(size = ''): string | undefined {
+  const [, sign, digit] = /^\s*([+-]?)(\d)\s*$/.exec(size) ?? []
+  return digit && FONT_SIZES[Math.max(1, Math.min(7, sign ? 3 + Number(sign + digit) : Number(digit))) - 1]
+}
 
 /** Declarations to which others can be added. */
 export const withoutEnd = (style: string): string => {
@@ -59,15 +64,19 @@ export const withoutEnd = (style: string): string => {
   return css.endsWith(';') ? css.slice(0, -1) : css
 }
 
+/** A table in the middle, and not its text. */
+export const CENTERED = 'margin-left: auto; margin-right: auto'
+
 function cssLength(value: string | undefined): string | undefined {
   const [, number, unit = 'px'] = /^(-?(?:\d+(?:\.\d*)?|\.\d+))\s?(em|ex|pt|px|cm|mm|in)?$/i.exec((value ?? '').slice(0, 100).trim()) ?? []
   return number === undefined || Number(number) === 0 ? undefined : `${Number(number)}${unit.toLowerCase()}`
 }
 
 function styleOf(tag: string, attrs: Record<string, string>): string {
-  const css = attrs.style ? [withoutEnd(attrs.style)] : []
+  const css: string[] = []
   const align = tag === 'center' ? 'center' : (attrs.align ?? '').toLowerCase()
   if (/^(?:left|right|center|justify)$/.test(align) && tag !== 'table' && !(tag in INLINES)) css.push(`text-align: ${align}`)
+  if (tag === 'table' && align === 'center') css.push(CENTERED)
   if (tag === 'p' || tag === 'div' || tag === 'blockquote' || isHeading(tag)) {
     // in this format they are the space above, and the indent of the first line
     const [above, indent] = [cssLength(attrs.height), cssLength(attrs.width)]
@@ -75,11 +84,12 @@ function styleOf(tag: string, attrs: Record<string, string>): string {
     if (indent) css.push(`text-indent: ${indent}`)
   }
   if (tag === 'font') {
-    const [, sign, digit] = /^\s*([+-]?)(\d)\s*$/.exec(attrs.size ?? '') ?? []
-    if (digit) css.push(`font-size: ${FONT_SIZES[Math.max(1, Math.min(7, sign ? 3 + Number(sign + digit) : Number(digit))) - 1]}`)
+    const size = fontSize(attrs.size)
+    if (size) css.push(`font-size: ${size}`)
     if (/^(?:#[\da-f]{3}(?:[\da-f]{3})?|[a-z]+)$/i.test(attrs.color ?? '')) css.push(`color: ${attrs.color}`)
   }
   if (tag === 'big') css.push('font-size: large')
+  if (attrs.style) css.push(withoutEnd(attrs.style)) // counts more
   return css.join('; ')
 }
 
@@ -181,7 +191,7 @@ class PageWriter {
       for (const name of ['colspan', 'rowspan']) if (/^[1-9]\d{0,2}$/.test(attrs[name] ?? '')) start += ` ${name}="${attrs[name]}"`
     }
     this.add(`<${tag === 'center' ? 'div' : tag}${id === undefined ? '' : ` id="${escapeAttr(id)}"`}${start}`)
-    if (tag === 'ol' && /^\d{1,6}$/.test(attrs.start ?? '')) this.add(` start="${attrs.start}"`)
+    if (tag === 'ol' && /^-?\d{1,6}$/.test(attrs.start ?? '')) this.add(` start="${attrs.start}"`)
     if (tag === 'li' && this.isNumbered() && /^\d{1,6}$/.test(attrs.value ?? '')) this.add(` value="${attrs.value}"`)
     this.add('>')
     this.blocks.push({ tag, isWritten: true, start })
@@ -249,8 +259,6 @@ class PageWriter {
       const at = this.indexOf(parents, wall)
       if (at >= 0) this.closeBlocks(at + 1)
       else {
-        const table = this.indexOf(['table'])
-        if ((tag === 'td' || tag === 'th') && table >= 0) this.closeBlocks(table + 1)
         this.startBlock(parents[0], {})
       }
     }
@@ -322,7 +330,7 @@ class PageWriter {
   }
 
   rule(): void {
-    if (this.blocks.some((block) => block.isWritten && isHeading(block.tag))) return
+    if (this.blocks.some((block) => block.isWritten && isHeading(block.tag))) return this.lineBreak()
     this.closeInlines()
     const at = this.indexOf(['p'], WALLS)
     if (at >= 0) this.closeBlocks(at)

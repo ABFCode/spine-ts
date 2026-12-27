@@ -276,7 +276,10 @@ function serializeTable(
     .join('')
   const captionContent = captionText ? extraAnchors + captionText : injected
   const caption = captionContent ? `<caption>${captionContent}</caption>` : ''
-  if (ctx.epub2 && rows === '') return caption === '' ? '' : `<div${blockPairs ? attrs(blockPairs) : ''}>${captionContent}</div>`
+  if (ctx.epub2 && rows === '') {
+    const pairs = blockPairs ? attrs(blockPairs) : ''
+    return caption === '' && pairs === '' ? '' : `<div${pairs}>${captionContent}</div>` // links lead to its id
+  }
   return `<table${blockPairs ? attrs(blockPairs) : ''}>${caption}${rows}</table>`
 }
 
@@ -316,13 +319,9 @@ function serializeBlock(block: Block, ctx: Ctx): string {
     case 'hr':
       return '<hr/>'
     case 'table':
-      return block.table
-        ? serializeTable(block.table, pairs, ctx, extra, serializeInlines(block.inlines, false, ctx))
-        : `<table${attrs(pairs)}>${extra ? `<caption>${extra}</caption>` : ''}</table>`
+      return serializeTable(block.table ?? { rows: [] }, pairs, ctx, extra, serializeInlines(block.inlines, false, ctx))
     case 'figure':
-      return block.figure
-        ? serializeFigure(block.figure, pairs, extra, ctx)
-        : `<figure${attrs(pairs)}>${extra}</figure>`
+      return serializeFigure(block.figure ?? { images: [], caption: [] }, pairs, extra, ctx)
     case 'list_item':
       // handled by serializeBlocks grouping; fallback for a lone item
       return `<ul><li${attrs(pairs)}>${extra}${serializeInlines(block.inlines, false, ctx)}</li></ul>`
@@ -485,6 +484,11 @@ function html5Meta(meta: DocumentMetaSpec): DocumentMetaSpec[] {
   return ['default-style', 'refresh', 'x-ua-compatible', 'content-security-policy'].includes(kind) ? [rest] : []
 }
 
+/** `<meta>` as XHTML 1.1 allows it. */
+function xhtml1Meta({ name, httpEquiv, content, scheme }: DocumentMetaSpec): DocumentMetaSpec[] {
+  return content === undefined || (name ?? httpEquiv) === undefined ? [] : [{ name, httpEquiv, content, scheme }]
+}
+
 /** Serialize blocks into a complete (or body-only) XHTML document. */
 export function blocksToXhtml(blocks: Block[], opts?: XhtmlWriterOptions): string {
   const pretty = opts?.prettyPrint !== false
@@ -553,7 +557,7 @@ export function documentXhtml(body: string, opts?: XhtmlWriterOptions): string {
     ? `<meta name="viewport" content="${escapeAttr(viewportContent)}"/>${nl}`
     : ''
   const metadata = (opts?.headMetadata ?? [])
-    .flatMap((meta) => (!epub2 ? html5Meta(meta) : meta.attributes?.charset === undefined ? [meta] : []))
+    .flatMap((meta) => (epub2 ? xhtml1Meta(meta) : html5Meta(meta)))
     .map((meta) => `<meta${attrs([
       ['name', meta.name],
       ['property', meta.property],

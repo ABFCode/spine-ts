@@ -200,7 +200,7 @@ export function serialHeadings(texts: readonly (readonly string[])[]): Heading[]
 
   const headings: Heading[][] = texts.map(() => [])
   for (const { part, line, opens, text } of all) {
-    const title = canonicalTitle(text.replace(/^\*\*(.*)\*\*$/, '$1'))
+    const title = canonicalTitle(text)
     headings[part].push({ line, end: line + 1, title, level: 1, rule: 'serial', authored: false, opens })
   }
   return headings
