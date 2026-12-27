@@ -118,6 +118,14 @@ describe('a zip64 archive', () => {
 })
 
 describe('an archive', () => {
+  it('may have other bytes in front of it, and behind it', () => {
+    const zip = zipOf([{ name: 'a.xhtml', text: 'One' }, { name: 'b.xhtml', text: 'Two' }])
+    const both = new Uint8Array([...bytes('HTTP/1.1 200 OK\r\n\r\n'), ...zip, ...bytes('\r\n')])
+    const read = (data: Uint8Array) => readCentralDirectory(data).map((entry) => [entry.name, Buffer.from(readEntry(data, entry)!).toString()])
+    expect(read(both)).toEqual([['a.xhtml', 'One'], ['b.xhtml', 'Two']])
+    expect(read(both)).toEqual(read(zip))
+  })
+
   it('may end in a comment, as long as the format allows', () => {
     for (const length of [1, 65_535]) expect(textsOf(zipOf([{}], { comment: 'c'.repeat(length) }))).toEqual(['Text.'])
   })

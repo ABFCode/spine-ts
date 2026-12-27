@@ -30,6 +30,10 @@ all books written. Only the zip around them differs. No book has to be parsed or
   is packed anew, and always.
 - `writeEpub` refuses a book of more than 4 GB.
 
+### Fixed
+
+- A book with other bytes in front of it, such as those of a download that went wrong, can be read.
+
 ## 0.25.0 - 2026-12-27
 
 Some 800 new tests, and the faults that writing them brought to light. They come from 26,000 small

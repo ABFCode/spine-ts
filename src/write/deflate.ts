@@ -42,7 +42,7 @@ const ORDER = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15]
 const RUN_BITS = [2, 3, 7] // of 16, 17 and 18
 
 /** A Huffman code for a block. */
-class Code {
+export class Code {
   readonly frequency: Int32Array
   readonly lengths: Uint8Array
   readonly codes: Uint16Array
@@ -110,7 +110,7 @@ class Code {
   }
 }
 
-class Packer {
+export class Packer {
   /** The last place with these four letters, and for each place the one before it. Places
    *  count on from file to file, so that nothing has to be cleared. */
   private head = new Int32Array(1 << (32 - HASH_SHIFT))
@@ -217,11 +217,7 @@ class Packer {
         count = 0
       }
     }
-    if (held > 0) {
-      tokens[count++] = (held << 16) | heldDistance
-      letterFrequency[257 + LENGTH_CODE[held]]++
-      distanceFrequency[distanceCode(heldDistance)]++
-    }
+    // no match is held here: each is longer than one letter, so another letter followed
     this.writeBlock(data.subarray(from), count, true)
     this.place = start + size + WINDOW
     this.endByte()

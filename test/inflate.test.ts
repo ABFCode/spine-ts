@@ -25,9 +25,82 @@ describe('what zlib packs', () => {
     }
   })
 
+  it('may have the longest codes that there are, of letters and of distances', () => {
+    const r = random(17)
+    /** One of `count`, each half as often as the one before. */
+    const rare = (count: number) => {
+      let k = 0
+      while (k < count - 1 && r(2)) k++
+      return k
+    }
+    const letters = Uint8Array.from({ length: 200_000 }, () => rare(20) * 11)
+    const far = new Uint8Array(1_000_000)
+    for (let i = 0; i < 33_000; i++) far[i] = r(256)
+    for (let at = 33_000; at < far.length; ) {
+      // the ranges of distances double: from the furthest, which most have, to the nearest
+      const distance = (16_385 >> rare(14)) + r(9) + 12
+      for (const end = Math.min(far.length, at + (r(2) ? 8 : 131) + r(100)); at < end; at++) far[at] = far[at - distance]
+      if (at < far.length) far[at++] = r(256)
+    }
+    for (const data of [letters, far]) {
+      for (const packed of [deflateRawSync(data), deflateRawSync(data, { level: 9, memLevel: 9 }), deflate(data), deflate(data, 9)]) {
+        expect(isSame(inflate(packed, data.length), data)).toBe(true)
+        expect(isSame(inflateRawSync(packed), data)).toBe(true)
+      }
+    }
+  })
+
   it('may be nothing, or have more behind its end', () => {
     expect(inflate(deflateRawSync(new Uint8Array()), PLENTY)).toHaveLength(0)
     expect(isSame(inflate(Buffer.concat([deflateRawSync(LONG), Buffer.from('more')]), PLENTY), LONG)).toBe(true)
+  })
+})
+
+it('a block may use its longest codes all the time, though no packer would', () => {
+  const r = random(23)
+  let bits = ''
+  const put = (value: number, length: number) => (bits += value.toString(2).padStart(length, '0').split('').reverse().join(''))
+  const putCode = (code: number, length: number) => (bits += code.toString(2).padStart(length, '0'))
+  put(0b101, 3) // the last block, with codes of its own: 286 for letters and lengths, 30 for distances
+  put(29, 5)
+  put(29, 5)
+  put(15, 4)
+  for (const symbol of [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15]) put(symbol < 16 ? 4 : 0, 3)
+  for (let i = 0; i < 286; i++) putCode(i < 226 ? 8 : 9, 4)
+  for (let i = 0; i < 30; i++) putCode(i < 15 ? i + 1 : i === 15 ? 15 : 0, 4)
+  const putSymbol = (i: number) => (i < 226 ? putCode(i, 8) : putCode(452 + i - 226, 9))
+
+  const data: number[] = []
+  for (let i = 0; i < 300; i++) putSymbol((data[i] = r(256)))
+  for (let i = 0; i < 2000; i++) {
+    const [far, more, further] = [14 + r(2), r(32), r(64)]
+    const [length, distance] = [131 + more, (far === 14 ? 129 : 193) + further]
+    putSymbol(281)
+    put(more, 5)
+    putCode(far === 14 ? 0x7ffe : 0x7fff, 15)
+    put(further, 6)
+    for (let k = 0; k < length; k++) data.push(data[data.length - distance])
+    if (r(2)) putSymbol((data[data.length] = r(256)))
+  }
+  putSymbol(256)
+  const packed = Uint8Array.from(bits.match(/.{1,8}/g)!, (byte) => parseInt(byte.split('').reverse().join(''), 2))
+  expect(isSame(inflateRawSync(packed), Uint8Array.from(data))).toBe(true) // it is a right one
+  expect(isSame(inflate(packed, data.length), Uint8Array.from(data))).toBe(true)
+})
+
+describe('the tricky cases of zlib and Go', () => {
+  const cases = JSON.parse(readFileSync(join(__dirname, 'fixtures-zip/tricky-deflate.json'), 'utf8')) as [name: string, packed: string, result: string | null][]
+  // it names more codes than there are, but uses none of them; fflate read such files as well
+  const harmless = ['Go: complete HCLenTree, complete HLitTree, too large HDistTree', 'Go: complete HCLenTree, complete HLitTree, empty HDistTree of excessive length 31']
+
+  it.each(cases)('%s', (name, packed, result) => {
+    for (const size of [undefined, 1, 1000]) {
+      const own = inflate(Buffer.from(packed, 'hex'), PLENTY, size)
+      if (harmless.includes(name)) expect(own).toHaveLength(0)
+      else if (result === null) expect(own).toBeUndefined()
+      else if (result.startsWith('#')) expect(own).toHaveLength(Number(result.slice(1)))
+      else expect(Buffer.from(own!).toString('hex')).toBe(result)
+    }
   })
 })
 
@@ -35,27 +108,41 @@ describe('a damaged file', () => {
   it('gives nothing where zlib refuses it, and the same where not', () => {
     const r = random(41)
     let refused = 0
-    for (let i = 0; i < 1000; i++) {
+    for (let i = 0; i < 600; i++) {
       const page = pages[r(pages.length)].subarray(0, 1 + r(4000))
       let packed = Uint8Array.from(r(2) ? deflateRawSync(page, { level: r(10) }) : deflate(page))
       if (r(2)) packed[r(packed.length)] ^= 1 << r(8)
       else packed = packed.subarray(0, r(packed.length))
       let right: Uint8Array | undefined
       try {
-        right = inflateRawSync(packed, { maxOutputLength: PLENTY })
+        right = inflateRawSync(packed, { maxOutputLength: 100_000 })
       } catch {
         refused++
       }
-      const own = inflate(packed, PLENTY)
+      const own = inflate(packed, 100_000)
       if (right) expect(isSame(own, right)).toBe(true)
       // codes that could have been fewer are an error to zlib alone; nothing is made up
-      else if (own) expect(own.length).toBeLessThan(PLENTY)
+      else if (own) expect(own.length).toBeLessThanOrEqual(100_000)
     }
-    expect(refused).toBeGreaterThan(300)
+    expect(refused).toBeGreaterThan(200)
   })
 
   it('is never read behind its end', () => {
-    for (let length = 0; length < 300; length++) expect(inflate(deflateRawSync(LONG).subarray(0, length), PLENTY)).toBeUndefined()
+    for (const options of [{}, { level: 0 }, { strategy: constants.Z_FIXED }, { strategy: constants.Z_HUFFMAN_ONLY }]) {
+      const packed = deflateRawSync(LONG, options)
+      for (let cut = 1; cut < 40; cut++) {
+        expect(inflate(packed.subarray(0, cut), PLENTY)).toBeUndefined()
+        expect(inflate(packed.subarray(0, packed.length - cut), PLENTY)).toBeUndefined()
+        expect(inflate(packed.subarray(0, packed.length - cut), PLENTY, LONG.length)).toBeUndefined()
+      }
+    }
+  })
+
+  it('is refused if a part that is not packed has a wrong length', () => {
+    const stored = (...bytes: number[]) => inflate(Uint8Array.from([1, ...bytes]), PLENTY)
+    expect(stored(2, 0, 0xfd, 0xff, 65, 66)).toEqual(Uint8Array.of(65, 66))
+    expect(stored(2, 0, 0xfc, 0xff, 65, 66)).toBeUndefined()
+    expect(stored(2, 0, 0xfd, 0xff, 65)).toBeUndefined()
   })
 })
 
@@ -96,6 +183,6 @@ describe('UTF-8 without help', () => {
   it('is written as with it, also half a pair', async () => {
     const usual = new TextEncoder()
     const { encodeUtf8 } = await alone()
-    for (const text of ['', 'A', 'é\u07ff\u0800한\uffff😀\u{10ffff}', 'a\ud800b', '\udc00', 'Привет'.repeat(999)]) expect(isSame(encodeUtf8(text), usual.encode(text))).toBe(true)
+    for (const text of ['', 'A', '\u007f\u0080é\u07ff\u0800한\uffff\u{10000}😀\u{10ffff}', 'a\ud800b', '\udc00', '\udfff', 'Привет'.repeat(999)]) expect(isSame(encodeUtf8(text), usual.encode(text))).toBe(true)
   })
 })

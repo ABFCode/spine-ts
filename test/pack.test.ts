@@ -47,7 +47,12 @@ describe('a rewritten book', () => {
     const contents = unzipSync(zip)
     expect(textOf(zip, 'OEBPS/a.xhtml')).toBe(files['OEBPS/a.xhtml'])
     expect(textOf(zip, 'OEBPS/é.css')).toBe(CSS)
+    // the end says how many files there are, and where their list lies
+    const [end, count] = [zip.length - 22, Object.keys(contents).length]
+    expect([view.getUint32(end, true), view.getUint16(end + 8, true), view.getUint16(end + 10, true)]).toEqual([0x06054b50, count, count])
+    expect(view.getUint32(end + 12, true) + view.getUint32(end + 16, true)).toBe(end)
     for (const { name, offset, crc, declaredSize, compressedSize, method } of readCentralDirectory(zip)) {
+      expect(view.getUint16(offset + 6, true)).toBe(name.includes('é') ? 0x800 : 0) // names in UTF-8 say so
       expect([crc, declaredSize]).toEqual([crc32(contents[name]), contents[name].length])
       expect([view.getUint16(offset + 8, true), view.getUint32(offset + 14, true), view.getUint32(offset + 18, true), view.getUint32(offset + 22, true)]).toEqual([method, crc, compressedSize, declaredSize])
     }
@@ -108,7 +113,7 @@ describe('a picture that is new', () => {
     expect(methodOf('a.jpg', noise(50_000))).toBe(0)
     expect(methodOf('a.jpg', new Uint8Array(50_000))).toBe(8) // some hold their picture as it is
     expect(methodOf('a.css', noise(50_000))).toBe(8)
-    expect(methodOf('a.jpg', noise(5000))).toBe(8) // too small to try
+    for (const length of [5000, 20_000]) expect(methodOf('a.jpg', noise(length))).toBe(8) // too small to try
   })
 
   it('is packed where a level is asked for', () => {
@@ -117,6 +122,8 @@ describe('a picture that is new', () => {
 })
 
 it('more files than the usual form of a zip can count are written as well', () => {
-  const zip = pack(Array.from({ length: 65_540 }, (_, i) => [`${i}.txt`, new Uint8Array(1), 0] as const))
-  expect(readCentralDirectory(zip)).toHaveLength(65_540)
+  const names = Array.from({ length: 65_540 }, (_, i) => `${i}.txt`)
+  const zip = pack(names.map((name) => [name, new Uint8Array(1), 0] as const))
+  expect(readCentralDirectory(zip).map(({ name }) => name)).toEqual(names)
+  expect(Object.keys(unzipSync(zip))).toHaveLength(65_540)
 })

@@ -98,6 +98,14 @@ export function readCentralDirectory(data: Uint8Array): ZipEntry[] {
     }
   }
 
+  // Bytes in front of the archive, such as those of a program that unpacks it, move all of it.
+  let moved = 0
+  const from = eocd - u32(data, eocd + 12)
+  if (u32(data, cdOffset) !== CENTRAL_SIG && from > cdOffset && u32(data, from) === CENTRAL_SIG) {
+    moved = from - cdOffset
+    cdOffset = from
+  }
+
   const entries: ZipEntry[] = []
   let p = cdOffset
   for (let k = 0; k < count; k++) {
@@ -136,7 +144,7 @@ export function readCentralDirectory(data: Uint8Array): ZipEntry[] {
       }
     }
 
-    entries.push({ name, offset, compressedSize, method, declaredSize: uncompressedRaw, crc })
+    entries.push({ name, offset: offset + moved, compressedSize, method, declaredSize: uncompressedRaw, crc })
     p += 46 + nameLen + extraLen + commentLen
   }
   return entries
