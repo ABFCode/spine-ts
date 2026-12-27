@@ -54,7 +54,7 @@ export function canonicalJson(v: unknown): string {
   if (typeof toJson === 'function') return canonicalJson(toJson.call(v))
   let out = ''
   if (Array.isArray(v)) {
-    for (let i = 0; i < v.length; i++) out += (i === 0 ? '' : ',') + canonicalJson(v[i])
+    for (let i = 0; i < v.length; i++) out += (i === 0 ? '' : ',') + (i in v ? canonicalJson(v[i]) : '')
     return `[${out}]`
   }
   for (const key of sortedKeys(v)) {

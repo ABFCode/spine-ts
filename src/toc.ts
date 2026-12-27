@@ -35,6 +35,8 @@ export function resolveNcxPath(manifest: Map<string, ManifestItem>, spineToc: st
   return ''
 }
 
+export const isNcx = (path: string, text: string): boolean => path.toLowerCase().endsWith('.ncx') || /<ncx/i.test(text)
+
 /** Parse the TOC document (NCX or EPUB3 nav). */
 export function parseToc(
   archive: Archive,
@@ -43,7 +45,7 @@ export function parseToc(
 ): NavData {
   const data = archive.text(tocPath)
   if (data === undefined) throw new Error('toc not found in archive: ' + tocPath)
-  if (tocPath.toLowerCase().endsWith('.ncx') || /<ncx/i.test(data)) {
+  if (isNcx(tocPath, data)) {
     const { toc, pageList } = parseNcx(data, (m) => warn?.('toc', m, tocPath))
     for (const items of [toc, pageList]) {
       assignTocIds(items, [])
@@ -109,7 +111,8 @@ function navTypeFromAttrs(attrs: Record<string, string>, typeNames: readonly str
 
 function parseNav(htmlText: string): NavData {
   const source = resolveSubset(htmlText)
-  let doubtful = false
+  // a `<` in what is no element, such as a comment, can hide words from the reader
+  let doubtful = /<[?!][^<>]*</.test(source)
   const nav = readNav(source, (tag, attrs) => (doubtful ||= mayBeWords(tag, attrs)))
   const escaped = doubtful ? escapeWords(source) : source
   return escaped === source ? nav : readNav(escaped)

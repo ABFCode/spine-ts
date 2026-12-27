@@ -119,7 +119,7 @@ function measure(run, budget) {
 }
 
 const reference = JSON.parse(readFileSync(join(root, 'corpus/perf-reference.json'), 'utf8'))
-const against = !args.compare && !args.against && !args.gate ? [] : args.against ? [{ version: args.against, slowest: Infinity }] : reference.releases
+const against = !args.compare && !args.against && !args.gate ? [] : args.against ? [{ version: args.against }] : reference.releases
 const wanted = (list, name) => !list || list.split(',').some((part) => name.includes(part))
 const format = (ms) => (ms >= 100 ? ms.toFixed(0) : ms >= 10 ? ms.toFixed(1) : ms.toFixed(2))
 const results = {}
@@ -134,7 +134,7 @@ if (against.length === 0) {
     console.log(`${task.padEnd(9)} ${rows.map(([book, ms]) => `${book} ${format(ms)}`).join('  ')}`)
   }
 }
-for (const { version, slowest, tasks: limits = {} } of against) {
+for (const { version, tasks: limits = {} } of against) {
   const old = await load(existsSync(version) ? join(resolve(version), 'dist') : published(version))
   console.log(`\nthis build (${now.VERSION}) against ${version}${old.VERSION && old.VERSION !== version ? ` (${old.VERSION})` : ''}: time before → now, and now as a part of before`)
   for (const [task, [books, run, needs]] of Object.entries(TASKS)) {
@@ -146,10 +146,12 @@ for (const { version, slowest, tasks: limits = {} } of against) {
     }
     if (rows.length === 0) continue
     const mean = Math.exp(rows.reduce((sum, [, { ratio }]) => sum + Math.log(ratio), 0) / rows.length)
-    const limit = limits[task] ?? slowest
-    const isSlow = mean > limit
+    const limit = limits[task] ?? Infinity
+    // the other books must not hide that one became slow
+    const slow = rows.filter(([, { ratio }]) => ratio > limit * 1.5).map(([book]) => book)
+    const isSlow = mean > limit || slow.length > 0
     if (isSlow) failures++
-    console.log(`${task.padEnd(9)} ${mean.toFixed(2)}${isSlow ? `  SLOWER than allowed (${limit})` : ''}   ${rows.map(([book, r]) => `${book} ${format(r.before)}→${format(r.after)} (${r.ratio.toFixed(2)})`).join('  ')}`)
+    console.log(`${task.padEnd(9)} ${mean.toFixed(2)}${isSlow ? `  SLOWER than allowed (${limit}${slow.length > 0 ? `; ${slow.join(', ')}` : ''})` : ''}   ${rows.map(([book, r]) => `${book} ${format(r.before)}→${format(r.after)} (${r.ratio.toFixed(2)})`).join('  ')}`)
     ;(results[version] ??= {})[task] = { mean, books: Object.fromEntries(rows) }
   }
 }

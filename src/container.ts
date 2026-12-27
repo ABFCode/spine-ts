@@ -170,8 +170,13 @@ export class Archive {
   }
 
   private byCanonical(): Map<string, ZipEntry> {
-    // the first of a name counts
-    this.entryByCanonical ??= new Map(this.entries.map((entry) => [canonicalEntryPath(entry.name), entry] as const).reverse())
+    if (!this.entryByCanonical) {
+      this.entryByCanonical = new Map()
+      for (const entry of this.entries) {
+        const canonical = canonicalEntryPath(entry.name)
+        if (!this.entryByCanonical.has(canonical)) this.entryByCanonical.set(canonical, entry)
+      }
+    }
     return this.entryByCanonical
   }
 
@@ -179,7 +184,7 @@ export class Archive {
   private composed(p: string): ZipEntry | undefined {
     const canonical = canonicalEntryPath(p)
     if (!/[^\0-\x7f]/.test(canonical)) return undefined
-    this.entryByComposed ??= new Map([...this.byCanonical()].map(([name, entry]) => [name.normalize('NFC'), entry]))
+    this.entryByComposed ??= new Map([...this.byCanonical()].reverse().map(([name, entry]) => [name.normalize('NFC'), entry]))
     return this.entryByComposed.get(canonical.normalize('NFC'))
   }
 
@@ -218,9 +223,9 @@ export class Archive {
       b = readEntry(this.data, entry, this.maxInflatedBytes)
       if (b === undefined) return undefined
       if (isNew) {
-        this.counted.add(entry)
         this.textTotal += b.length
         if (this.textTotal > this.maxText) return undefined
+        this.counted.add(entry)
       }
       this.textBytes.set(entry, b)
     }

@@ -114,7 +114,7 @@ export function resolvePath(base: string, href: string): string {
   const hashIdx = href.indexOf('#')
   // a backslash is a slash in a URL, and in the paths that Windows tools write
   const path = hashIdx === -1 ? href : href.slice(0, hashIdx)
-  const ref = decodeHrefPath(path.includes('\\') ? path.replaceAll('\\', '/') : path)
+  const ref = decodeHrefPath(path.replace(/\\/g, '/'))
   const frag = hashIdx === -1 ? '' : href.slice(hashIdx)
   const plain = base === '.' ? ref : `${base}/${ref}`
   if (isClean(plain)) return plain + frag

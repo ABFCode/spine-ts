@@ -2,10 +2,11 @@
 
 ## Unreleased
 
-Reading is more than twice as fast as in 0.23.0, and gives the same: of 2,062 books, all blocks,
-chapters, chunks, ids, warnings, and rewritten files are identical. The API stays as it is.
+Reading is on average more than twice as fast as in 0.23.0, and gives the same: of 2,062 books,
+all blocks, chapters, chunks, ids, warnings, and rewritten files are identical. The API stays as
+it is.
 
-| | time, of what 0.23.0 took | of what 0.12.0 took |
+| | time, of what 0.23.0 took, on average | of what 0.12.0 took |
 | --- | --- | --- |
 | Open a book | 55% | 65% |
 | Read all pages | 41% | 39% |

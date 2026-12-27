@@ -160,20 +160,30 @@ function findNativeInflate(): NativeInflate | null {
   }
 }
 
+/** Archives with an entry that is not what it says, for which there is only the careful
+ *  way. After a failure the runtime holds on to a buffer until the program next waits
+ *  for something, and reading a book never does: thousands of damaged entries would fill
+ *  the memory. One must be enough, and one try for each of them. */
+const damaged = new WeakSet<Uint8Array>()
+/** So much is held by that one. */
+const MAX_CHUNK = 1024 * 1024
+
 /** The quick way, for an entry that is as large as it says: one buffer of the
  *  right size instead of one that grows. Undefined if it is not, or is damaged. */
-function inflateExactly(raw: Uint8Array, size: number, maxInflated: number): Uint8Array<ArrayBuffer> | undefined {
-  if (size === 0 || size > maxInflated || size > raw.length * MAX_DEFLATE_RATIO) return undefined
-  nativeInflate ??= findNativeInflate()
+function inflateExactly(data: Uint8Array, raw: Uint8Array, size: number, maxInflated: number): Uint8Array<ArrayBuffer> | undefined {
+  if (damaged.has(data) || size === 0 || size > maxInflated || size > raw.length * MAX_DEFLATE_RATIO) return undefined
+  const native = (nativeInflate ??= findNativeInflate())
   // fflate goes through all of a bomb, whatever the size of the buffer
-  if (!nativeInflate && raw.length * MAX_DEFLATE_RATIO > maxInflated) return undefined
+  if (!native && raw.length * MAX_DEFLATE_RATIO > maxInflated) return undefined
+  const room = size + 1 // the byte too many shows when there is more
   try {
-    const room = size + 1 // the byte too many shows when there is more
-    const out = nativeInflate ? nativeInflate(raw, { maxOutputLength: room, chunkSize: Math.max(64, room) }) : inflateSync(raw, { out: new Uint8Array(room) })
-    return out.length === size ? new Uint8Array(out) : undefined
+    const out = native ? native(raw, { maxOutputLength: room, chunkSize: Math.min(MAX_CHUNK, Math.max(64, room)) }) : inflateSync(raw, { out: new Uint8Array(room) })
+    if (out.length === size) return new Uint8Array(out)
   } catch {
-    return undefined
+    // the careful way says what is wrong with it
   }
+  damaged.add(data)
+  return undefined
 }
 
 /** Inflate one entry from its local header. Undefined for unsupported/corrupt
@@ -193,7 +203,7 @@ export function readEntry(
   const raw = data.subarray(start, start + entry.compressedSize)
   if (entry.method === 0) return new Uint8Array(raw) // not slice(): a Buffer's is a view
   if (entry.method !== 8) return undefined
-  const exact = inflateExactly(raw, entry.declaredSize, maxInflated)
+  const exact = inflateExactly(data, raw, entry.declaredSize, maxInflated)
   if (exact) return exact
   // Streaming inflation with a hard output cap: unbounded inflation turns a
   // DEFLATE bomb (a small entry expanding toward gigabytes) into a memory

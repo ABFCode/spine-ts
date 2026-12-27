@@ -2,7 +2,7 @@
 import { resolveSubset } from './doctype'
 import { Archive, parseContainer, findOpfs } from './container'
 import { parseOpf, resolveCover, emptyMetadata, type OpfData } from './opf'
-import { resolveNavPath, resolveNcxPath, parseToc, assignTocIds, resolveTocHrefs } from './toc'
+import { resolveNavPath, resolveNcxPath, parseToc, assignTocIds, resolveTocHrefs, isNcx } from './toc'
 import { blockToText, chunkBook } from './chunk'
 import { iterChaptersOf, blocksInRangeOf, spineIndexByHref } from './chapters'
 import { collapseWhitespace, parseXhtmlBlocks } from './xhtml'
@@ -582,7 +582,8 @@ export function parse(input: Uint8Array | ArrayBuffer, options?: ParseOptions): 
   for (const path of [resolveNavPath(book.manifest), resolveNcxPath(book.manifest, opf.spineToc)]) {
     if (!path || (book.toc.length > 0 && book.pageList.length > 0)) continue
     // most of these have no page list, and are read for nothing
-    if (book.toc.length > 0 && archive.text(path)?.includes('pageList') === false) continue
+    const text = book.toc.length > 0 ? archive.text(path) : undefined
+    if (text !== undefined && isNcx(path, text) && !text.includes('pageList')) continue
     try {
       const { toc, landmarks, pageList } = parseToc(archive, path, warn)
       if (book.toc.length === 0) book.toc = toc

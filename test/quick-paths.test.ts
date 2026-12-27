@@ -8,6 +8,8 @@ import { Archive } from '../src/container'
 import { collapseSpacesAroundNewlines, globalId, posixClean, resolvePath, stableId } from '../src/util'
 import { canonicalJson } from '../src/write/resolveSpec'
 import { firstWord, words } from '../src/read/text/contents'
+import { tokenize } from '../src/tokenizer'
+import { isWellFormed } from '../src/write/wellFormed'
 import { collapseWhitespace } from '../src/xhtml'
 import { readCentralDirectory, readEntry } from '../src/zip'
 
@@ -68,11 +70,17 @@ describe('text', () => {
     )
   })
 
+  it('has the same first word when that is a very long one', () => {
+    for (const s of ['x'.repeat(39), 'x'.repeat(40), 'x'.repeat(90), `${'x'.repeat(39)} y`, `${'1'.repeat(38)}.5 y`, `${'1'.repeat(39)}.5`, `${' '.repeat(60)}word`]) expect(firstWord(s)).toBe(words(s)[0])
+  })
+
   it('gets the ids it always had', () => {
     // from 0.23.0: apps store them
     expect(stableId('0', 'a.xhtml', 'One')).toBe('id_109ae0a7e9e0fa')
     expect(globalId('book', '3', 'a.xhtml', 'Some text, “quoted”.')).toBe('174e788caeee41087252580a8565')
     expect(stableId('')).toBe('id_0bdcb81aee8d83')
+    expect(stableId('17')).toBe('id_00972adee25bc9')
+    expect(stableId('59')).toBe('id_1f64db0098da50')
   })
 })
 
@@ -145,6 +153,24 @@ describe('unpacking', () => {
     }
   })
 
+  it('asks the runtime no more about a book with a damaged file, and never for a large buffer', async () => {
+    // after a failure it keeps the buffer until the program waits: a small book could fill the memory
+    const real = process.getBuiltinModule('node:zlib').inflateRawSync
+    const asked: number[] = []
+    vi.resetModules()
+    vi.stubGlobal('process', { ...process, getBuiltinModule: () => ({ inflateRawSync: (raw: Uint8Array, options: { chunkSize: number }) => { asked.push(options.chunkSize); return real(raw, options) } }) })
+    const zip = await import('../src/zip')
+    const data = zipOf(5_000_000, new Uint8Array(5_000_000))
+    const [entry] = zip.readCentralDirectory(data)
+    for (let i = 0; i < 3; i++) expect(zip.readEntry(data, entry)?.length).toBe(5_000_000)
+    expect(asked).toHaveLength(3)
+    for (let i = 0; i < 20; i++) expect(zip.readEntry(data, { ...entry, compressedSize: entry.compressedSize - 4 })).toBeUndefined()
+    expect(asked).toHaveLength(4)
+    expect(Math.max(...asked)).toBeLessThanOrEqual(1024 * 1024)
+    expect(zip.readEntry(data, entry)?.length).toBe(5_000_000) // the careful way
+    expect(asked).toHaveLength(4)
+  })
+
   it('reads what another tool has packed', () => {
     const raw = deflateRawSync(page, { level: 9 })
     const zip = zipSync({ 'a.xhtml': [page, { level: 0 }] })
@@ -167,23 +193,61 @@ describe('a page that was read', () => {
     }
     expect(archive.text('p1.xhtml')).toHaveLength(1000)
     archive.release('p1.xhtml')
-    expect(archive.text('p2.xhtml')).toBeUndefined() // over the limit for all text together
+    for (let i = 0; i < 3; i++) expect(archive.text('p2.xhtml')).toBeUndefined() // over the limit for all text together
     expect(archive.text('p0.xhtml')).toHaveLength(1000)
   })
 })
 
+describe('names of files', () => {
+  /** Of these names, the second of two that are the same gets its name after packing. */
+  const archiveOf = (...names: string[]) => {
+    const stand = names.map((name, i) => (names.indexOf(name) === i ? name : '_'.repeat(Buffer.byteLength(name))))
+    let data = Buffer.from(zipSync(Object.fromEntries(stand.map((name, i) => [name, strToU8(String(i))]))))
+    stand.forEach((name, i) => {
+      for (let at = data.indexOf(name); name !== names[i] && at !== -1; at = data.indexOf(name)) data = Buffer.concat([data.subarray(0, at), Buffer.from(names[i]), data.subarray(at + Buffer.byteLength(name))])
+    })
+    return new Archive(new Uint8Array(data))
+  }
+
+  it('leads to the first file where several have one', () => {
+    expect(archiveOf('a%20b.xhtml', 'a%20b.xhtml').text('a b.xhtml')).toBe('0')
+    expect(archiveOf('c.xhtml', 'a%20b.xhtml', 'a%20b.xhtml').text('a b.xhtml')).toBe('1')
+    // one letter, written in three ways
+    expect(archiveOf('u\u0308\u0304.xhtml', '\u00fc\u0304.xhtml', 'u\u0308\u0304.xhtml').text('\u01d6.xhtml')).toBe('0')
+  })
+})
+
+describe('the strict check of a page', () => {
+  it('knows a prefix that nothing declares, on a tag without attributes too', () => {
+    const page = (inside: string, attributes = '') => isWellFormed(`<html xmlns="http://www.w3.org/1999/xhtml"${attributes}><body>${inside}</body></html>`, false)
+    expect(page('<x:p>a</x:p>')).toBe(false)
+    expect(page('<x:p>a</x:p>', ' xmlns:x="urn:x"')).toBe(true)
+    expect(page('<p>a</p>')).toBe(true)
+    expect(page('<p>\ud800</p>')).toBe(false)
+    expect(page('<p>\u{1f600}</p>')).toBe(true)
+  })
+})
+
+describe('attributes', () => {
+  it('named like what every object has are left out, wherever they stand', () => {
+    const seen: string[][] = []
+    tokenize('<p constructor="1" id="a"><p id="b" constructor="2"><p toString="x">', { startTag: (_, attrs) => void seen.push(Object.keys(attrs)), endTag() {}, text() {} })
+    expect(seen).toEqual([['id'], ['id'], ['tostring']])
+  })
+})
+
 describe('the old contents list of a book with a new one', () => {
-  const book = (ncx: string | undefined) =>
+  const book = (ncx: string | undefined, label = 'New', path = 'x.ncx') =>
     parse(
       zipSync({
         'META-INF/container.xml': strToU8('<container><rootfiles><rootfile full-path="p.opf"/></rootfiles></container>'),
         'p.opf': strToU8(
           '<package version="3.0"><metadata><title>T</title><meta name="cover" content="c"/></metadata><manifest><item id="a" href="a.xhtml" media-type="application/xhtml+xml"/>' +
-            '<item id="n" href="n.xhtml" media-type="application/xhtml+xml" properties="nav"/><item id="x" href="x.ncx" media-type="application/x-dtbncx+xml"/></manifest><spine toc="x"><itemref idref="a"/></spine></package>',
+            `<item id="n" href="n.xhtml" media-type="application/xhtml+xml" properties="nav"/><item id="x" href="${path}" media-type="${path === 'x.ncx' ? 'application/x-dtbncx+xml' : 'application/xhtml+xml'}"/></manifest><spine toc="x"><itemref idref="a"/></spine></package>`,
         ),
         'a.xhtml': strToU8('<html><body><p id="p">Text</p></body></html>'),
-        'n.xhtml': strToU8('<html><body><nav epub:type="toc"><ol><li><a href="a.xhtml">New</a></li></ol></nav></body></html>'),
-        ...(ncx !== undefined && { 'x.ncx': strToU8(ncx) }),
+        'n.xhtml': strToU8(`<html><body><nav epub:type="toc"><ol><li><a href="a.xhtml">${label}</a></li></ol></nav></body></html>`),
+        ...(ncx !== undefined && { [path]: strToU8(ncx) }),
       }),
     )
   const map = '<navMap><navPoint><navLabel><text>Old</text></navLabel><content src="a.xhtml"/></navPoint></navMap>'
@@ -192,6 +256,16 @@ describe('the old contents list of a book with a new one', () => {
   it('is read for its pages, if it has any', () => {
     expect(book(`<ncx>${map}${pages}</ncx>`).pageList).toMatchObject([{ label: '7', href: 'a.xhtml#p' }])
     expect(book(`<ncx>${map}</ncx>`)).toMatchObject({ pageList: [], toc: [{ label: 'New' }], warnings: [] })
+    // a second contents page in its place
+    const second = book('<html xmlns:epub="http://www.idpf.org/2007/ops"><nav epub:type="page-list"><ol><li><a href="a.xhtml#p">8</a></li></ol></nav><nav epub:type="landmarks"><ol><li><a href="a.xhtml">Start</a></li></ol></nav></html>', 'New', 'x.xhtml')
+    expect(second).toMatchObject({ pageList: [{ label: '8' }], landmarks: [{ label: 'Start' }] })
     expect(book(undefined).warnings).toMatchObject([{ code: 'toc' }])
+    expect(book(`<ncx><broken>${map}</ncx>`).warnings).toEqual([]) // nobody needs it
+    expect(book(`<ncx><broken>${map}${pages}</ncx>`).warnings).toMatchObject([{ code: 'toc' }])
+  })
+
+  it('leaves words in brackets alone that stand in what is no element', () => {
+    expect(book(undefined, 'A<?pi <Level Up> ?>B').toc[0].label).toBe('AB')
+    expect(book(undefined, 'The <Level Up> Saga').toc[0].label).toBe('The <Level Up> Saga')
   })
 })
