@@ -79,8 +79,7 @@ const GUIDE_TYPES = new Map([
 ])
 
 function splitProps(s: string): string[] {
-  const fields = s.split(/\s+/).filter(Boolean)
-  return fields.length ? fields : []
+  return s === '' ? [] : s.split(/\s+/).filter(Boolean)
 }
 
 function atoiSafe(v: string): number {

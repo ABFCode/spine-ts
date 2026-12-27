@@ -1,7 +1,7 @@
 // TOC path resolution, NCX (EPUB2) + nav (EPUB3) parsing, TOC id
 // assignment, href resolution, and flattenToc.
 import { resolveSubset } from './doctype'
-import { escapeWords } from './strayTags'
+import { escapeWords, mayBeWords } from './strayTags'
 import { walkHtml } from './tokenizer'
 import { parseXmlLenient, childByLocal, childrenByLocal, elementsByLocal, textOf, type XElement } from './minidom'
 import { posixDir, resolvePath, stableId, epubTypeNames, epubTypeOf } from './util'
@@ -43,8 +43,7 @@ export function parseToc(
 ): NavData {
   const data = archive.text(tocPath)
   if (data === undefined) throw new Error('toc not found in archive: ' + tocPath)
-  const lower = data.toLowerCase()
-  if (lower.includes('<ncx') || tocPath.toLowerCase().endsWith('.ncx')) {
+  if (tocPath.toLowerCase().endsWith('.ncx') || /<ncx/i.test(data)) {
     const { toc, pageList } = parseNcx(data, (m) => warn?.('toc', m, tocPath))
     for (const items of [toc, pageList]) {
       assignTocIds(items, [])
@@ -108,8 +107,16 @@ function navTypeFromAttrs(attrs: Record<string, string>, typeNames: readonly str
   return 'unknown'
 }
 
-/** EPUB3 nav parsing: a state machine over tokenizer events. */
 function parseNav(htmlText: string): NavData {
+  const source = resolveSubset(htmlText)
+  let doubtful = false
+  const nav = readNav(source, (tag, attrs) => (doubtful ||= mayBeWords(tag, attrs)))
+  const escaped = doubtful ? escapeWords(source) : source
+  return escaped === source ? nav : readNav(escaped)
+}
+
+/** EPUB3 nav parsing: a state machine over tokenizer events. */
+function readNav(source: string, onTag?: (tag: string, attrs: Record<string, string>) => void): NavData {
   const toc: TocItem[] = []
   const landmarks: TocItem[] = []
   const pageList: TocItem[] = []
@@ -135,6 +142,7 @@ function parseNav(htmlText: string): NavData {
 
   let typeNames = ['epub:type']
   const onStart = (tag: string, attrs: Record<string, string>) => {
+    onTag?.(tag, attrs)
     if (tag === 'html') typeNames = epubTypeNames(attrs)
     if (tag === 'nav') {
       navType = navTypeFromAttrs(attrs, typeNames)
@@ -214,7 +222,7 @@ function parseNav(htmlText: string): NavData {
     else headingBuf += t
   }
 
-  walkHtml(escapeWords(resolveSubset(htmlText)), { onStart, onEnd, onText })
+  walkHtml(source, { onStart, onEnd, onText })
   return { toc, landmarks, pageList }
 }
 

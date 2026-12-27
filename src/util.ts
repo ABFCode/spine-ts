@@ -1,8 +1,25 @@
 // Port of util.go + Go's `path` package helpers (POSIX, slash-separated).
 
+/** Is there nothing to clean: no slash at an end, no empty part, no `.` or `..`? */
+function isClean(p: string): boolean {
+  let from = 0
+  let dots = 0
+  for (let i = 0; i <= p.length; i++) {
+    const c = i === p.length ? 47 : p.charCodeAt(i)
+    if (c === 46) dots++
+    else if (c === 47) {
+      if (i - from === dots && dots <= 2) return false
+      from = i + 1
+      dots = 0
+    }
+  }
+  return true
+}
+
 /** Go path.Clean — lexical cleanup of a slash path. */
 export function posixClean(p: string): string {
   if (p === '') return '.'
+  if (isClean(p)) return p
   const rooted = p[0] === '/'
   const out: string[] = []
   for (const seg of p.split('/')) {
@@ -96,8 +113,11 @@ export function resolvePath(base: string, href: string): string {
   if (isExternalHref(href)) return href
   const hashIdx = href.indexOf('#')
   // a backslash is a slash in a URL, and in the paths that Windows tools write
-  const ref = decodeHrefPath((hashIdx === -1 ? href : href.slice(0, hashIdx)).replace(/\\/g, '/'))
+  const path = hashIdx === -1 ? href : href.slice(0, hashIdx)
+  const ref = decodeHrefPath(path.includes('\\') ? path.replaceAll('\\', '/') : path)
   const frag = hashIdx === -1 ? '' : href.slice(hashIdx)
+  const plain = base === '.' ? ref : `${base}/${ref}`
+  if (isClean(plain)) return plain + frag
   // As in a URL, `/` is the root of the book and `..` cannot climb above it.
   return posixClean(ref.startsWith('/') ? ref : `/${base}/${ref}`).slice(1) + frag
 }
@@ -138,8 +158,8 @@ function hash53(str: string, seed: number): string {
   h1 ^= Math.imul(h2 ^ (h2 >>> 13), 3266489909)
   h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507)
   h2 ^= Math.imul(h1 ^ (h1 >>> 13), 3266489909)
-  const n = 4294967296 * (2097151 & h2) + (h1 >>> 0)
-  return n.toString(16).padStart(14, '0')
+  // 21 bits and 32
+  return (2097151 & h2).toString(16).padStart(6, '0') + (h1 >>> 0).toString(16).padStart(8, '0')
 }
 
 const EXT_TYPES: Record<string, string> = {

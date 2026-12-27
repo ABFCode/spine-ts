@@ -552,7 +552,7 @@ export function parse(input: Uint8Array | ArrayBuffer, options?: ParseOptions): 
     book.spine = book.spine.filter((s) => s.href)
   }
   // A book may show a page again. Thousands of copies cost a file nothing, though.
-  const page = (s: SpineItem) => archive.identity(s.href.split('#')[0])
+  const page = (s: SpineItem) => archive.identity(splitHrefAnchor(s.href)[0])
   const pages = new Set(book.spine.map(page))
   const gone = [...pages].filter((path): path is string => typeof path === 'string' && !isExternalHref(path))
   if (gone.length > 0) warn('spine', `${gone.length} page(s) of the reading order are not in the file: ${gone.slice(0, 5).join(', ')}`, rootfilePath)
@@ -580,6 +580,8 @@ export function parse(input: Uint8Array | ArrayBuffer, options?: ParseOptions): 
   // An NCX stands in for a nav that is missing or empty, and for its page list.
   for (const path of [resolveNavPath(book.manifest), resolveNcxPath(book.manifest, opf.spineToc)]) {
     if (!path || (book.toc.length > 0 && book.pageList.length > 0)) continue
+    // most of these have no page list, and are read for nothing
+    if (book.toc.length > 0 && archive.text(path)?.includes('pageList') === false) continue
     try {
       const { toc, landmarks, pageList } = parseToc(archive, path, warn)
       if (book.toc.length === 0) book.toc = toc

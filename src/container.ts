@@ -120,8 +120,12 @@ export class Archive {
   private maxInflatedBytes?: number
   /** clean path -> central directory entry */
   private entryByClean = new Map<string, ZipEntry>()
-  /** canonical href path -> entry, for names an href spells differently */
-  private entryByCanonical = new Map<string, ZipEntry>()
+  private entries: ZipEntry[] = []
+  /** Has any name a character that an href writes differently? */
+  private hasEscapes = false
+  /** canonical href path -> entry, for names an href spells differently; made
+   *  when a name is not found */
+  private entryByCanonical?: Map<string, ZipEntry>
   /** the same with composed letters, made when a name is not found */
   private entryByComposed?: Map<string, ZipEntry>
   /** decompressed bytes of entries read as text; never handed out */
@@ -145,10 +149,10 @@ export class Archive {
     for (const entry of entries) {
       if (entry.name.endsWith('/')) continue // directory entries
       this.names.push(entry.name)
+      this.entries.push(entry)
+      this.hasEscapes ||= /[%#?:]/.test(entry.name)
       const key = this.key(entry.name)
       if (!this.entryByClean.has(key)) this.entryByClean.set(key, entry)
-      const canonical = canonicalEntryPath(entry.name)
-      if (!this.entryByCanonical.has(canonical)) this.entryByCanonical.set(canonical, entry)
     }
   }
 
@@ -156,14 +160,25 @@ export class Archive {
   // `my%20pic.png` for the entry `my pic.png` (correct), and packagers that
   // store the escaped name itself.
   private entry(p: string): ZipEntry | undefined {
-    return this.entryByClean.get(this.key(p)) ?? this.entryByCanonical.get(canonicalEntryPath(p)) ?? this.composed(p)
+    const key = this.key(p)
+    const exact = this.entryByClean.get(key)
+    if (exact) return exact
+    const canonical = canonicalEntryPath(p)
+    if (canonical === key && !this.hasEscapes) return this.composed(p) // no name is spelled in two ways
+    return this.byCanonical().get(canonical) ?? this.composed(p)
+  }
+
+  private byCanonical(): Map<string, ZipEntry> {
+    // the first of a name counts
+    this.entryByCanonical ??= new Map(this.entries.map((entry) => [canonicalEntryPath(entry.name), entry] as const).reverse())
+    return this.entryByCanonical
   }
 
   /** macOS writes `é` as two characters in the names of files, and an href as one. */
   private composed(p: string): ZipEntry | undefined {
     const canonical = canonicalEntryPath(p)
     if (!/[^\0-\x7f]/.test(canonical)) return undefined
-    this.entryByComposed ??= new Map([...this.entryByCanonical].reverse().map(([name, entry]) => [name.normalize('NFC'), entry]))
+    this.entryByComposed ??= new Map([...this.byCanonical()].map(([name, entry]) => [name.normalize('NFC'), entry]))
     return this.entryByComposed.get(canonical.normalize('NFC'))
   }
 

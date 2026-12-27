@@ -40,14 +40,17 @@ export function parseXmlLenient(source: string): XmlTree {
   source = resolveSubset(source)
   const errors: string[] = []
   if (CONTROL_CHARS.test(source)) errors.push('illegal control characters')
-  if (RAW_AMP.test(source)) errors.push('raw ampersand')
-  if (NON_XML_ENTITY.test(source)) errors.push('non-XML named entity')
+  const hasReferences = source.includes('&')
+  if (hasReferences && RAW_AMP.test(source)) errors.push('raw ampersand')
+  if (hasReferences && NON_XML_ENTITY.test(source)) errors.push('non-XML named entity')
 
   let root: XElement | null = null
   const stack: XElement[] = []
   // How many open elements have each name, so a stray end tag is known to be
-  // one without searching the stack.
-  const open = new Map<string, number>()
+  // one without searching the stack. Counted from the first tag out of place:
+  // most files have none.
+  let open: Map<string, number> | undefined
+  const count = (name: string, by: number) => open?.set(name, (open.get(name) ?? 0) + by)
 
   tokenize(
     source,
@@ -69,24 +72,33 @@ export function parseXmlLenient(source: string): XmlTree {
         }
         if (!selfClosing && (stack.length > 0 || el === root)) {
           stack.push(el)
-          open.set(name, (open.get(name) ?? 0) + 1)
+          count(name, 1)
         }
       },
       endTag(name) {
+        if (stack.length > 0 && stack[stack.length - 1].name === name) {
+          stack.pop()
+          count(name, -1)
+          return
+        }
+        if (!open) {
+          open = new Map()
+          for (const el of stack) count(el.name, 1)
+        }
         if (!open.get(name)) {
           errors.push(`stray end tag: ${name}`)
           return
         }
-        if (stack[stack.length - 1].name !== name) errors.push(`mismatched end tag: ${name}`)
+        errors.push(`mismatched end tag: ${name}`)
         for (;;) {
           const closed = stack.pop()!.name
-          open.set(closed, open.get(closed)! - 1)
+          count(closed, -1)
           if (closed === name) return
         }
       },
       text(data) {
+        if (stack.length === 0) return
         const el = stack[stack.length - 1]
-        if (!el) return
         el.textParts.push(data)
         el.textAt.push(el.children.length)
       },
@@ -101,8 +113,8 @@ export function parseXmlLenient(source: string): XmlTree {
 
 /** First attribute whose prefix-stripped name matches `local` (exact case). */
 export function attr(el: XElement, local: string): string {
-  for (const key of Object.keys(el.attrs)) {
-    if (stripPrefix(key) === local) return el.attrs[key]
+  for (const key in el.attrs) {
+    if (key === local || (key.length > local.length && stripPrefix(key) === local)) return el.attrs[key]
   }
   return ''
 }
@@ -118,18 +130,15 @@ export function childrenByLocal(el: XElement, local: string): XElement[] {
 
 // Depth-first, `el` included. Not recursive: nesting depth is the document's
 // choice, and the call stack is not.
-function* walk(el: XElement): Generator<XElement, void, undefined> {
-  const pending = [el]
-  for (let e = pending.pop(); e; e = pending.pop()) {
-    yield e
-    for (let i = e.children.length - 1; i >= 0; i--) pending.push(e.children[i])
-  }
-}
-
-/** Depth-first descendants (including `el`) whose local name matches. */
+/** Those (including `el`) whose local name matches. */
 export function elementsByLocal(el: XElement, local: string): XElement[] {
   const out: XElement[] = []
-  for (const e of walk(el)) if (e.local === local) out.push(e)
+  const pending = [el]
+  while (pending.length > 0) {
+    const e = pending.pop()!
+    if (e.local === local) out.push(e)
+    for (let i = e.children.length - 1; i >= 0; i--) pending.push(e.children[i])
+  }
   return out
 }
 

@@ -126,6 +126,7 @@ export function tokenize(source: string, sink: TokenSink, opts?: TokenizeOptions
   function readStartTag(from: number): number {
     const name = readName(from + 1)
     const attrs: Record<string, string> = {}
+    let isFirst = true
     let j = afterName
     let selfClosing = false
     let closed = false
@@ -197,7 +198,8 @@ export function tokenize(source: string, sink: TokenSink, opts?: TokenizeOptions
           if (hasReferences && value.includes('&')) value = decodeEntities(value, true, xml)
         }
       }
-      if (attrName !== '' && attrs[attrName] === undefined) attrs[attrName] = value
+      if (attrName !== '' && (isFirst || attrs[attrName] === undefined)) attrs[attrName] = value
+      isFirst = false
     }
 
     if (!closed) return n // EOF inside tag: emit nothing
