@@ -1,8 +1,8 @@
 // Block extraction: a state machine over start/text/end events, driven by
 // the in-tree streaming tokenizer.
 import { resolveSubset } from './doctype'
-import { escapeWords, mayBeWords, UNDRAWN } from './strayTags'
-import { walkHtml } from './tokenizer'
+import { ELEMENTS, escapeWords, mayBeWords, UNDRAWN } from './strayTags'
+import { tokenize, VOID_ELEMENTS, walkHtml } from './tokenizer'
 import { epubTypeNames, epubTypeOf, posixDir, resolvePath, trimTrailing } from './util'
 import { STYLE_FLAGS } from './types'
 import type { Block, Inline, Table, TableRow, TableCell, Figure, BlockKind, StyleFlag } from './types'
@@ -33,6 +33,16 @@ export function collapseWhitespace(s: string): string {
 // start (addInlineText) and block end (flush).
 // Only what has to change is matched: single spaces are most of a text.
 function collapseWhitespaceNoTrim(s: string): string {
+  // half of all texts are short, and to begin a search takes longer than to look
+  if (s.length <= 32) {
+    let i = 0
+    for (let was = 0, c = 0; i < s.length; i++, was = c) {
+      c = s.charCodeAt(i)
+      if (c <= 32 && (c !== 32 || was === 32)) break
+    }
+    if (i === s.length) return s
+    if (i === 0 && s === '\n') return ' '
+  }
   return s.replace(/[\t\n\r\f][\t\n\r\f ]*| [\t\n\r\f ]+/g, ' ')
 }
 
@@ -80,9 +90,9 @@ const MAX_LEVEL = 100
 const HIDDEN_TAGS = new Set(['script', 'style', 'noscript', 'iframe', 'epub:case'])
 
 // All of these in one table: every tag of a book is looked up, twice.
-const [IS_BLOCK, IS_GENERIC, IS_HIDDEN, IS_BREAKOUT] = [1, 2, 4, 8]
+const [IS_BLOCK, IS_GENERIC, IS_HIDDEN, IS_BREAKOUT, IS_ELEMENT, IS_VOID] = [1, 2, 4, 8, 16, 32]
 const TAG_KINDS = new Map<string, number>()
-for (const [kind, tags] of [[IS_BLOCK, BLOCK_TAGS], [IS_GENERIC, GENERIC_BLOCK_TAGS], [IS_HIDDEN, HIDDEN_TAGS], [IS_BREAKOUT, FIGURE_BREAKOUT_TAGS]] as const) {
+for (const [kind, tags] of [[IS_BLOCK, BLOCK_TAGS], [IS_GENERIC, GENERIC_BLOCK_TAGS], [IS_HIDDEN, HIDDEN_TAGS], [IS_BREAKOUT, FIGURE_BREAKOUT_TAGS], [IS_ELEMENT, ELEMENTS], [IS_VOID, VOID_ELEMENTS]] as const) {
   for (const tag of tags) TAG_KINDS.set(tag, (TAG_KINDS.get(tag) ?? 0) | kind)
 }
 
@@ -104,8 +114,9 @@ interface ListState {
 }
 
 export interface BlockParser {
-  onStart(tag: string, attrs: Record<string, string>): void
-  onEnd(tag: string): void
+  /** `kind`: for a caller that has looked it up already. */
+  onStart(tag: string, attrs: Record<string, string>, kind?: number): void
+  onEnd(tag: string, kind?: number): void
   onText(raw: string): void
   finish(): Block[]
 }
@@ -258,6 +269,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
   // in any serialized form, so the canonical model keeps them merged.
   // '\n' inlines (the <br> marker) stay separate outside <pre>.
   const mergeInlineRuns = (inlines: Inline[], isPre: boolean) => {
+    if (inlines.length < 2) return
     const isSame = (a: Inline, b: Inline) =>
       a.kind !== 'image' &&
       b.kind !== 'image' &&
@@ -265,7 +277,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
       a.kind === b.kind &&
       a.href === b.href &&
       a.epubType === b.epubType &&
-      STYLE_FLAGS.every((f) => (a[f] === true) === (b[f] === true))
+      a.emph === b.emph && a.strong === b.strong && a.code === b.code && a.sub === b.sub && a.sup === b.sup
     // in place, and in one pass: a paragraph can have a million runs
     let kept = 0
     for (let k = 1; k < inlines.length; k++) {
@@ -497,7 +509,11 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
     }
     if (clean === '') return
     const inline: Inline = { kind: 'text', text: clean }
-    for (const f of STYLE_FLAGS) if (styleDepth[f] > 0) inline[f] = true
+    if (styleDepth.emph > 0) inline.emph = true
+    if (styleDepth.strong > 0) inline.strong = true
+    if (styleDepth.code > 0) inline.code = true
+    if (styleDepth.sub > 0) inline.sub = true
+    if (styleDepth.sup > 0) inline.sup = true
     const link = topLink()
     if (link && link.href !== '') {
       inline.kind = 'link'
@@ -589,8 +605,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
     }
   }
 
-  const onStart = (tag: string, attrs: Record<string, string>) => {
-    const kind = TAG_KINDS.get(tag) ?? 0
+  const onStart = (tag: string, attrs: Record<string, string>, kind = TAG_KINDS.get(tag) ?? 0) => {
     const isBlock = (kind & IS_BLOCK) !== 0
     if (tag === 'html') typeNames = epubTypeNames(attrs)
     if (tag === 'head' && !inBody) inHead = true
@@ -803,8 +818,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
     if (figureSuspended > 0 && !inFigcaption && tableStack.length === 0) figureSuspended--
   }
 
-  const onEnd = (tag: string) => {
-    const kind = TAG_KINDS.get(tag) ?? 0
+  const onEnd = (tag: string, kind = TAG_KINDS.get(tag) ?? 0) => {
     const isBlock = (kind & IS_BLOCK) !== 0
     if (tag === 'head') inHead = false
     if (kind & IS_HIDDEN || (tag === 'title' && !inBody)) {
@@ -981,13 +995,17 @@ export function parseXhtmlBlocks(source: string, opts?: BlockParserOptions): Blo
   source = resolveSubset(source)
   const parser = createBlockParser(opts)
   let doubtful = false
-  walkHtml(source, {
-    ...parser,
-    onStart(tag, attrs) {
-      doubtful ||= mayBeWords(tag, attrs)
-      parser.onStart(tag, attrs)
+  // as `walkHtml` does it, with one look at each tag instead of three
+  tokenize(source, {
+    startTag(tag, attrs, selfClosing) {
+      const kind = TAG_KINDS.get(tag) ?? 0
+      doubtful ||= mayBeWords(tag, attrs, (kind & IS_ELEMENT) !== 0)
+      parser.onStart(tag, attrs, kind)
+      if (selfClosing || kind & IS_VOID) parser.onEnd(tag, kind)
     },
-  })
+    endTag: parser.onEnd,
+    text: parser.onText,
+  }, { cdata: true })
   const escaped = doubtful ? escapeWords(source) : source
   if (escaped === source) return parser.finish()
   const again = createBlockParser(opts)

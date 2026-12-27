@@ -9,7 +9,7 @@
         "blocks": 1.15,
         "chapters": 1.15,
         "chunks": 1.15,
-        "rewrite": 1.15,
+        "rewrite": 0.5,
         "write": 1.15,
         "text": 1.15,
         "kindle": 1.15
@@ -23,7 +23,7 @@
         "blocks": 0.46,
         "chapters": 0.5,
         "chunks": 0.47,
-        "rewrite": 0.7,
+        "rewrite": 0.32,
         "write": 1.06,
         "text": 1.9
       },

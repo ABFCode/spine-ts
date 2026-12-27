@@ -471,10 +471,16 @@ what is in the book, the options how to write it:
 ```ts
 interface WriteOptions {
   prettyPrint?: boolean       // line breaks and indentation; default true
-  compressionLevel?: number   // 0 to 9, default 6
+  compressionLevel?: number   // 0 to 9; by default 6, and unchanged files stay as they were packed
   onWarning?: (warning: Warning) => void
 }
 ```
+
+Files that came out of `parse` and are still the same go in as they were packed in the
+source: that is most of the time of a rewrite. So two specs with equal data give books with
+equal files, but the zip around them can differ if only one of them holds the bytes that
+`parse` gave. Pictures, sound, and fonts are only packed where that makes them smaller. With
+a `compressionLevel` everything is packed anew.
 
 Pass `onWarning`, at least while developing: everything in a spec that has no effect or
 leads nowhere is reported there, and some of it is only looked for when you do.

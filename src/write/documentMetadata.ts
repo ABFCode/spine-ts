@@ -87,8 +87,8 @@ export const namesOldEncoding = (source: string): boolean =>
 function doctypeRange(source: string): [number, number] | undefined {
   // The declaration belongs at the start of the document. Bound the scan so
   // hostile input cannot turn format detection into an unbounded search.
-  const prefix = source.slice(0, 4096).toLowerCase()
-  const start = prefix.indexOf('<!doctype')
+  const prefix = source.slice(0, 4096)
+  const start = prefix.search(/<!doctype/i)
   if (start === -1) return undefined
   const end = doctypeEnd(source, start)
   if (end !== -1) return [start, end]

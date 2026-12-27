@@ -443,8 +443,9 @@ describe('findChapters', () => {
         const parts = texts.map((t, i) => ({ name: `part ${i}`, text: t }))
         const opts = { metadata: { title: 'T' } }
         const spec = textToSpec(parts, opts)
-        const source = texts.join(' ').replace(/\u0000/g, '').replace(/[\s#]/g, '')
-        expect(wordsOf(spec).join('').replace(/#/g, '')).toBe(normalizeText(source))
+        // a colon joins "CHAPTER II" and the title on the line below
+        const source = texts.join(' ').replace(/\u0000/g, '').replace(/[\s#:]/g, '')
+        expect(wordsOf(spec).join('').replace(/[#:]/g, '')).toBe(normalizeText(source))
         const list = findChapters(parts, opts)
         expect(textToSpec(parts, { ...opts, chapters: JSON.parse(JSON.stringify(list)) })).toEqual(spec)
         // also when the book takes its title from the text
@@ -452,10 +453,10 @@ describe('findChapters', () => {
         // every heading can be ticked on, and every one off
         for (const include of [true, false]) {
           const all = textToSpec(parts, { ...opts, chapters: list.map((c) => ({ ...c, include })) })
-          expect(wordsOf(all).join('').replace(/#/g, '')).toBe(wordsOf(spec).join('').replace(/#/g, ''))
+          expect(wordsOf(all).join('').replace(/[#:]/g, '')).toBe(wordsOf(spec).join('').replace(/[#:]/g, ''))
         }
       }),
-      { numRuns: 400 },
+      { numRuns: 400, examples: [[['I\n\nCHAPTER II\n\nA STORM\n', '!']]] },
     )
   })
 

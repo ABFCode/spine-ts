@@ -155,6 +155,7 @@ export function globalId(...parts: string[]): string {
   return finish53(a1, a2) + finish53(b1, b2)
 }
 
+const HEX = Array.from({ length: 256 }, (_, i) => i.toString(16).padStart(2, '0'))
 const SEED_1 = 0xdeadbeef | 0
 const SEED_2 = 0x41c6ce57
 
@@ -175,7 +176,7 @@ function finish53(h1: number, h2: number): string {
   h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507)
   h2 ^= Math.imul(h1 ^ (h1 >>> 13), 3266489909)
   // 21 bits and 32
-  return (2097151 & h2).toString(16).padStart(6, '0') + (h1 >>> 0).toString(16).padStart(8, '0')
+  return HEX[(h2 >>> 16) & 31] + HEX[(h2 >>> 8) & 255] + HEX[h2 & 255] + HEX[h1 >>> 24] + HEX[(h1 >>> 16) & 255] + HEX[(h1 >>> 8) & 255] + HEX[h1 & 255]
 }
 
 const EXT_TYPES: Record<string, string> = {
@@ -214,7 +215,7 @@ export function trimTrailing(s: string, set: string): string {
 // the linear equivalent of the ` *\n *` global replace (a block comment can't
 // hold that pattern: its slash-star closes the comment).
 export function collapseSpacesAroundNewlines(s: string): string {
-  if (!s.includes(' \n') && !s.includes('\n ')) return s
+  if (!s.includes('\n') || (!s.includes(' \n') && !s.includes('\n '))) return s // one letter is found much faster
   const lines = s.split('\n')
   return lines
     .map((line, i) => {

@@ -27,7 +27,9 @@ const CLOSE = sticky(`</(${NAME})${S}*>`)
 const REFERENCE = sticky(`&(?:#([0-9]+)|#x([0-9a-fA-F]+)|([A-Za-z][A-Za-z0-9]*));`)
 const ILLEGAL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/
 const HALF_PAIR = /\p{Cs}/u
-const isIllegal = (text: string): boolean => ILLEGAL.test(text) || (/[\ud800-\udfff]/.test(text) && HALF_PAIR.test(text))
+/** Any of these, or a letter that takes two: one look at a page is enough for most. */
+const DOUBTFUL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff\ud800-\udfff]/
+const isIllegal = (text: string): boolean => DOUBTFUL.test(text) && (ILLEGAL.test(text) || HALF_PAIR.test(text))
 const XML_NAMESPACE = 'http://www.w3.org/XML/1998/namespace'
 const XML_ENTITIES = new Set(['amp', 'lt', 'gt', 'quot', 'apos'])
 
@@ -48,6 +50,19 @@ export function doctypeEnd(source: string, at: number): number {
 }
 
 const NONE: readonly string[] = []
+
+/** Letters of ASCII that a name may have: 1 at its start as well, 2 only behind it. */
+const NAME_LETTERS = Uint8Array.from({ length: 128 }, (_, c) => (/[A-Za-z_]/.test(String.fromCharCode(c)) ? 1 : /[0-9.-]/.test(String.fromCharCode(c)) ? 2 : 0))
+
+/** Where the plain name at `at` ends, or -1 for the pattern to decide: letters beyond
+ *  ASCII, a prefix, or no name at all. */
+function plainNameEnd(source: string, at: number): number {
+  if (NAME_LETTERS[source.charCodeAt(at)] !== 1) return -1
+  let end = at + 1
+  let c = source.charCodeAt(end)
+  while (NAME_LETTERS[c] > 0) c = source.charCodeAt(++end)
+  return c < 128 && c !== 58 ? end : -1
+}
 
 /** Can readers open this document as it is? They parse it as strict XML. */
 export function isWellFormed(source: string, allowHtmlEntities: boolean): boolean {
@@ -104,29 +119,45 @@ export function isWellFormed(source: string, allowHtmlEntities: boolean): boolea
       i = end + 2
     } else if (source.startsWith('</', i)) {
       const element = open.pop()
-      if (!element || matchAt(CLOSE, source, i)?.[1] !== element.name) return false
+      if (!element) return false
+      const end = i + 2 + element.name.length
+      const isPlain = source.charCodeAt(end) === 62 && source.startsWith(element.name, i + 2) // `</p>`
+      if (!isPlain && matchAt(CLOSE, source, i)?.[1] !== element.name) return false
       close(element.prefixes)
-      i = CLOSE.lastIndex
+      i = isPlain ? end + 1 : CLOSE.lastIndex
     } else {
-      const name = matchAt(OPEN, source, i)?.[1]
+      const nameEnd = plainNameEnd(source, i + 1)
+      const name = nameEnd > 0 ? source.slice(i + 1, nameEnd) : matchAt(OPEN, source, i)?.[1]
       if (name === undefined || (open.length === 0 && hasRoot)) return false
       hasRoot = true
-      i = OPEN.lastIndex
-      if (source.charCodeAt(i) === 62 && !name.includes(':')) {
+      i = nameEnd > 0 ? nameEnd : OPEN.lastIndex
+      if (source.charCodeAt(i) === 62 && (nameEnd > 0 || !name.includes(':'))) {
         open.push({ name, prefixes: NONE }) // `<p>`: most of them
         i++
         continue
       }
       const names = new Set<string>()
       const prefixes: string[] = []
-      for (let match = matchAt(ATTRIBUTE, source, i); match; match = matchAt(ATTRIBUTE, source, i)) {
-        const from = ATTRIBUTE.lastIndex
-        const end = source.indexOf(match[2], from)
-        const value = source.slice(from, end)
-        if (end === -1 || names.has(match[1]) || value.includes('<') || !referencesOk(value)) return false
-        names.add(match[1])
-        if (match[1].startsWith('xmlns:')) {
-          const prefix = match[1].slice(6)
+      for (;;) {
+        let attribute: string
+        let quote = '"'
+        // ` name="`, as nearly all are written
+        const plainEnd = source.charCodeAt(i) === 32 ? plainNameEnd(source, i + 1) : -1
+        if (plainEnd > 0 && source.charCodeAt(plainEnd) === 61 && source.charCodeAt(plainEnd + 1) === 34) {
+          attribute = source.slice(i + 1, plainEnd)
+          i = plainEnd + 2
+        } else {
+          const match = matchAt(ATTRIBUTE, source, i)
+          if (!match) break
+          ;[, attribute, quote] = match
+          i = ATTRIBUTE.lastIndex
+        }
+        const end = source.indexOf(quote, i)
+        const value = source.slice(i, end)
+        if (end === -1 || names.has(attribute) || value.includes('<') || !referencesOk(value)) return false
+        names.add(attribute)
+        if (attribute.startsWith('xmlns:')) {
+          const prefix = attribute.slice(6)
           if (value === '' || prefix === 'xmlns' || (prefix === 'xml') !== (value === XML_NAMESPACE)) return false
           prefixes.push(prefix)
           declared.set(prefix, (declared.get(prefix) ?? 0) + 1)
@@ -137,10 +168,11 @@ export function isWellFormed(source: string, allowHtmlEntities: boolean): boolea
         const colon = used.indexOf(':')
         if (colon !== -1 && !used.startsWith('xmlns:') && !declared.get(used.slice(0, colon))) return false
       }
-      const end = matchAt(OPEN_END, source, i)
-      if (!end) return false
-      i = OPEN_END.lastIndex
-      if (end[1]) close(prefixes)
+      const isPlainEnd = source.charCodeAt(i) === 62
+      const end = isPlainEnd ? undefined : matchAt(OPEN_END, source, i)
+      if (end === null) return false
+      i = isPlainEnd ? i + 1 : OPEN_END.lastIndex
+      if (end?.[1]) close(prefixes)
       else open.push({ name, prefixes })
     }
   }

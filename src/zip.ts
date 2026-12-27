@@ -13,6 +13,8 @@ export interface ZipEntry {
   method: number
   /** As the archive says: 0 if it does not, and it may be wrong. */
   declaredSize: number
+  /** The checksum that the archive gives the unpacked file. */
+  crc: number
 }
 
 // Hard per-entry inflated-output ceiling. Well above any real EPUB entry
@@ -109,6 +111,7 @@ export function readCentralDirectory(data: Uint8Array): ZipEntry[] {
     if (p + 46 > n || u32(data, p) !== CENTRAL_SIG) break
     const method = u16(data, p + 10)
     let compressedSize = u32(data, p + 20)
+    const crc = u32(data, p + 16)
     const uncompressedRaw = u32(data, p + 24)
     const nameLen = u16(data, p + 28)
     const extraLen = u16(data, p + 30)
@@ -140,7 +143,7 @@ export function readCentralDirectory(data: Uint8Array): ZipEntry[] {
       }
     }
 
-    entries.push({ name, offset, compressedSize, method, declaredSize: uncompressedRaw })
+    entries.push({ name, offset, compressedSize, method, declaredSize: uncompressedRaw, crc })
     p += 46 + nameLen + extraLen + commentLen
   }
   return entries
@@ -148,17 +151,17 @@ export function readCentralDirectory(data: Uint8Array): ZipEntry[] {
 
 type NativeInflate = (raw: Uint8Array, options: { maxOutputLength: number; chunkSize: number }) => Uint8Array
 
-/** The one of Node, Bun and Deno, three times as fast. Asked for at run time:
- *  an import would break browsers. */
-let nativeInflate: NativeInflate | null | undefined
-function findNativeInflate(): NativeInflate | null {
+/** That of Node, Bun and Deno, three times as fast. Asked for at run time: an
+ *  import would break browsers. */
+export function findZlib(): { inflateRawSync?: NativeInflate; crc32?(data: Uint8Array): number } | undefined {
   try {
-    const { process } = globalThis as { process?: { getBuiltinModule?(name: string): { inflateRawSync?: NativeInflate } | undefined } }
-    return process?.getBuiltinModule?.('node:zlib')?.inflateRawSync ?? null
+    const { process } = globalThis as { process?: { getBuiltinModule?(name: string): ReturnType<typeof findZlib> } }
+    return process?.getBuiltinModule?.('node:zlib')
   } catch {
-    return null
+    return undefined
   }
 }
+let nativeInflate: NativeInflate | null | undefined
 
 /** Archives with an entry that is not what it says, for which there is only the careful
  *  way. After a failure the runtime holds on to a buffer until the program next waits
@@ -172,7 +175,7 @@ const MAX_CHUNK = 1024 * 1024
  *  right size instead of one that grows. Undefined if it is not, or is damaged. */
 function inflateExactly(data: Uint8Array, raw: Uint8Array, size: number, maxInflated: number): Uint8Array<ArrayBuffer> | undefined {
   if (damaged.has(data) || size === 0 || size > maxInflated || size > raw.length * MAX_DEFLATE_RATIO) return undefined
-  const native = (nativeInflate ??= findNativeInflate())
+  const native = (nativeInflate ??= findZlib()?.inflateRawSync ?? null)
   // fflate goes through all of a bomb, whatever the size of the buffer
   if (!native && raw.length * MAX_DEFLATE_RATIO > maxInflated) return undefined
   const room = size + 1 // the byte too many shows when there is more
@@ -186,6 +189,22 @@ function inflateExactly(data: Uint8Array, raw: Uint8Array, size: number, maxInfl
   return undefined
 }
 
+/** Where the bytes of an entry lie in the archive, as they were packed. */
+function packedBytes(data: Uint8Array, { offset: p, compressedSize }: ZipEntry): Uint8Array | undefined {
+  if (p + 30 > data.length || u32(data, p) !== LOCAL_SIG) return undefined
+  const start = p + 30 + u16(data, p + 26) + u16(data, p + 28)
+  return start + compressedSize > data.length ? undefined : data.subarray(start, start + compressedSize)
+}
+
+/** Files as they were packed in the archive they came from, by their unpacked bytes. */
+const origins = new WeakMap<Uint8Array, { packed: Uint8Array; crc: number }>()
+/** A writer need not pack again what is still the same: `crc` tells. */
+export const originOf = (bytes: Uint8Array): { packed: Uint8Array; crc: number } | undefined => origins.get(bytes)
+export function rememberOrigin(bytes: Uint8Array, data: Uint8Array, entry: ZipEntry): void {
+  const packed = entry.method === 8 ? packedBytes(data, entry) : undefined
+  if (packed) origins.set(bytes, { packed, crc: entry.crc })
+}
+
 /** Inflate one entry from its local header. Undefined for unsupported/corrupt
  *  entries (including a DEFLATE bomb that overruns `maxInflated`, default the
  *  256 MiB module cap). */
@@ -194,13 +213,8 @@ export function readEntry(
   entry: ZipEntry,
   maxInflated: number = MAX_INFLATED_BYTES,
 ): Uint8Array<ArrayBuffer> | undefined {
-  const p = entry.offset
-  if (p + 30 > data.length || u32(data, p) !== LOCAL_SIG) return undefined
-  const nameLen = u16(data, p + 26)
-  const extraLen = u16(data, p + 28)
-  const start = p + 30 + nameLen + extraLen
-  if (start + entry.compressedSize > data.length) return undefined
-  const raw = data.subarray(start, start + entry.compressedSize)
+  const raw = packedBytes(data, entry)
+  if (!raw) return undefined
   if (entry.method === 0) return new Uint8Array(raw) // not slice(): a Buffer's is a view
   if (entry.method !== 8) return undefined
   const exact = inflateExactly(data, raw, entry.declaredSize, maxInflated)

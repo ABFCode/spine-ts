@@ -2,7 +2,7 @@
 // a parser takes them for elements and drops them. Readers show nothing either,
 // or refuse the page; the words are still part of the book.
 
-const ELEMENTS = new Set(
+export const ELEMENTS: ReadonlySet<string> = new Set(
   ('a abbr acronym address applet area article aside audio b base basefont bdi bdo big blink blockquote body br ' +
     'button canvas caption center cite code col colgroup data datalist dd del details dfn dialog dir div dl dt em ' +
     'embed fieldset figcaption figure font footer form frame frameset h1 h2 h3 h4 h5 h6 head header hgroup hr html i ' +
@@ -20,13 +20,13 @@ export const UNDRAWN: ReadonlySet<string> = new Set(['defs', 'symbol', 'pattern'
 const MAX_WORDS = 1000
 
 /** Could this start tag be words? Cheap, to find the few pages worth a second look. */
-export function mayBeWords(tag: string, attrs: Record<string, string>): boolean {
+export function mayBeWords(tag: string, attrs: Record<string, string>, isElement = ELEMENTS.has(tag)): boolean {
   let isBare = true
   for (const name in attrs) {
     if (attrs[name] !== '') return false
     isBare = false
   }
-  if (ELEMENTS.has(tag)) return !isBare // "<S Rank>"
+  if (isElement) return !isBare // "<S Rank>"
   return !/:./.test(tag) // a namespace prefix; but "<Rage: 10>" is words
 }
 

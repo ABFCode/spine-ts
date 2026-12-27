@@ -1,5 +1,5 @@
 // Orchestration: EpubSpec -> Uint8Array (a valid EPUB3 archive).
-import { zipSync, strToU8, type Zippable, type ZipOptions } from 'fflate'
+import { strToU8 } from 'fflate'
 import { blocksToXhtml, documentXhtml, textToParagraphBlocks } from './xhtmlWriter'
 import { buildOpf } from './opfWriter'
 import { buildTocEntries, buildNavDoc, buildNcx } from './navWriter'
@@ -16,6 +16,7 @@ import { parseXhtmlBlocks } from '../xhtml'
 import { isExternalHref, resolvePath } from '../util'
 import { blockInlines } from '../chunk'
 import type { Block } from '../types'
+import { pack, type FileToPack } from './pack'
 
 const containerXml = (opfHref: string) => `<?xml version="1.0" encoding="UTF-8"?>
 <container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
@@ -24,10 +25,6 @@ const containerXml = (opfHref: string) => `<?xml version="1.0" encoding="UTF-8"?
   </rootfiles>
 </container>
 `
-
-// Zip timestamps cannot represent pre-1980 dates; use a fixed constant for
-// deterministic builds. Constructed from parts (never Date.now()).
-const FIXED_MTIME = new Date(2000, 0, 1, 0, 0, 0)
 
 function chapterBlocks(chapter: ResolvedChapter): Block[] | null {
   if (Array.isArray(chapter.content)) return chapter.content
@@ -200,7 +197,8 @@ function entryName(href: string): string {
   return href.replace(/%(?:23|3a|3f)/gi, (escape) => decodeURIComponent(escape))
 }
 
-/** Build an EPUB from the spec: the same spec always gives the same bytes. Throws
+/** Build an EPUB from the spec: the same spec always gives the same bytes; what is
+ *  unchanged since it was parsed stays as it was packed. Throws
  *  a `SpineError` for a spec that cannot make a book; everything else worth
  *  knowing goes to `options.onWarning`. */
 export function writeEpub(input: EpubSpec, options: WriteOptions = {}): Uint8Array<ArrayBuffer> {
@@ -261,39 +259,23 @@ export function writeEpub(input: EpubSpec, options: WriteOptions = {}): Uint8Arr
     }
   }
 
-  const level = spec.compressionLevel as ZipOptions['level']
-  const mtime = FIXED_MTIME // content, not clock, defines an epub
-  const entry = (bytes: Uint8Array): [Uint8Array, ZipOptions] => [bytes, { level, mtime }]
-
-  const files: Zippable = {
-    // MUST be first and stored (uncompressed), per OCF
-    mimetype: [strToU8('application/epub+zip'), { level: 0, mtime }],
-    'META-INF/container.xml': entry(strToU8(containerXml(spec.opfHref))),
-  }
-  if (spec.encryptionXml) {
-    files['META-INF/encryption.xml'] = entry(spec.encryptionXml)
-  }
+  // MUST be first and stored (uncompressed), per OCF
+  const files: FileToPack[] = [['mimetype', strToU8('application/epub+zip'), 0]]
+  const add = (name: string, bytes: Uint8Array) => files.push([name, bytes, spec.compressionLevel])
+  add('META-INF/container.xml', strToU8(containerXml(spec.opfHref)))
+  if (spec.encryptionXml) add('META-INF/encryption.xml', spec.encryptionXml)
   for (const item of [...spec.containerEntries].sort((a, b) => (a.href < b.href ? -1 : 1))) {
-    files[item.href] = entry(item.bytes)
+    add(item.href, item.bytes)
   }
-  files[spec.opfHref] = entry(strToU8(buildOpf(spec)))
-  if (spec.target !== 'epub2') {
-    files[entryName(spec.navHref)] = entry(strToU8(buildNavDoc(spec, toc)))
-  }
-  if (spec.target !== 'epub3') {
-    files[spec.ncxHref] = entry(strToU8(buildNcx(spec, toc)))
-  }
+  add(spec.opfHref, strToU8(buildOpf(spec)))
+  if (spec.target !== 'epub2') add(entryName(spec.navHref), strToU8(buildNavDoc(spec, toc)))
+  if (spec.target !== 'epub3') add(spec.ncxHref, strToU8(buildNcx(spec, toc)))
   for (const ch of spec.chapters) {
-    files[entryName(ch.href)] = entry(
-      chapterBytes(ch, spec.metadata.title, spec.metadata.language, spec.prettyPrint, spec.viewport, spec.target),
-    )
+    add(entryName(ch.href), chapterBytes(ch, spec.metadata.title, spec.metadata.language, spec.prettyPrint, spec.viewport, spec.target))
   }
   // stable resource ordering for deterministic output
   for (const r of [...spec.resources].sort((a, b) => (a.href < b.href ? -1 : 1))) {
-    files[entryName(r.href)] = entry(r.bytes)
+    add(entryName(r.href), r.bytes)
   }
-
-  // fflate's typings predate generic typed arrays; zipSync's output is
-  // freshly allocated (ArrayBuffer-backed).
-  return zipSync(files) as Uint8Array<ArrayBuffer>
+  return pack(files)
 }

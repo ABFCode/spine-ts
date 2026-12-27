@@ -448,7 +448,7 @@ export function resolveSpec(input: EpubSpec, options: WriteOptions = {}): Resolv
     pageList: live(spec.pageList ?? [], 'page list'),
     target,
     prettyPrint: options.prettyPrint !== false,
-    compressionLevel: options.compressionLevel ?? 6,
+    compressionLevel: options.compressionLevel,
     warn,
   }
 }

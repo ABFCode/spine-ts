@@ -150,12 +150,26 @@ function chapters(value: unknown, at: string, depth = 1): void {
 /** JSON from other languages says `null` where a field is absent. */
 function withoutNulls<T>(value: T): T {
   if (Array.isArray(value)) {
-    const items = value.map(withoutNulls)
-    return items.some((item, i) => item !== value[i]) ? (items as T) : value
+    let items: unknown[] = value // a copy only where something changes
+    value.forEach((item, i) => {
+      const kept = withoutNulls(item)
+      if (kept === item) return
+      if (items === value) items = [...value]
+      items[i] = kept
+    })
+    return items as T
   }
   if (!isObject(value) || Object.getPrototypeOf(value) !== Object.prototype) return value
-  const kept = Object.entries(value).flatMap(([name, item]) => (item === null ? [] : [[name, name === 'content' && Array.isArray(item) ? item : withoutNulls(item)] as const]))
-  return kept.length < Object.keys(value).length || kept.some(([name, item]) => item !== value[name]) ? (Object.fromEntries(kept) as T) : value
+  let fields: Record<string, unknown> = value
+  for (const name of Object.keys(value)) {
+    const item = value[name]
+    const kept = name === 'content' && Array.isArray(item) ? item : withoutNulls(item)
+    if (kept === item && item !== null) continue
+    if (fields === value) fields = { ...value }
+    if (item === null) delete fields[name]
+    else fields[name] = kept
+  }
+  return fields as T
 }
 
 /** The spec, without fields that are `null`. */
