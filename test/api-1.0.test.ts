@@ -23,7 +23,7 @@ const spec = (more: Partial<EpubSpec> = {}): EpubSpec => ({ metadata: { title: '
 const write = (input: EpubSpec, options: WriteOptions = {}) => {
   const warnings: string[] = []
   const book = parse(writeEpub(input, { ...options, onWarning: (w) => warnings.push(w.message) }))
-  return { book, warnings, opf: book.openTextResource('content.opf')! }
+  return { book, warnings, opf: book.openTextResource(book.rootfilePath)! }
 }
 const refused = (run: () => unknown, code: string, message: string) => {
   try {

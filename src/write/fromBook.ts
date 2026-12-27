@@ -9,40 +9,15 @@ import { oneOf, renamed } from '../errors'
 import { pageKind } from '../fallback'
 import { parseXhtmlBlocks } from '../xhtml'
 import { isLegacyEncoded } from '../container'
+import { copyOf, metadataOf } from './bookMetadata'
 import { asUtf8, declaredAsUtf8, extractDocumentMetadata, namesOldEncoding, withHtml5Doctype } from './documentMetadata'
 import { isWellFormed } from './wellFormed'
 import { repairDocument } from './repair'
-import { isArchivePath, pathProblem, XHTML_TYPE } from './model'
+import { XHTML_TYPE } from './model'
+import { isArchivePath, pathProblem } from './paths'
 import { blockInlines } from '../chunk'
-import type { ManifestItem, MetaValue, Refinement, TocItem, Warning } from '../types'
-import type {
-  ChapterSpec,
-  DocumentLinkSpec,
-  DocumentMetaSpec,
-  EpubSpec,
-  TocEntrySpec,
-  ResourceSpec,
-  WritePerson,
-  WriteTitle,
-  WriteIdentifier,
-  WriteMetaValue,
-} from './model'
-
-const copyOf = (refinements: Refinement[] | undefined): Refinement[] | undefined =>
-  refinements?.length ? refinements.map((refinement) => (refinement.refinements ? { ...refinement, refinements: copyOf(refinement.refinements) } : { ...refinement })) : undefined
-
-function metaValue(value: MetaValue): WriteMetaValue {
-  return {
-    value: value.value,
-    language: value.language || undefined,
-    fileAs: value.fileAs || undefined,
-    role: value.role || undefined,
-    otherRoles: value.otherRoles && [...value.otherRoles],
-    type: value.type || undefined,
-    displaySeq: value.displaySeq,
-    refinements: copyOf(value.refinements),
-  }
-}
+import type { ManifestItem, SpineItem, TocItem, Warning } from '../types'
+import type { ChapterSpec, ContainerEntrySpec, DocumentLinkSpec, EpubSpec, ResolvedSpec, ResourceSpec, TocEntrySpec } from './model'
 
 /** Stylesheets in the one simple field, if that can hold them; their order counts. */
 function styleLinks(links: DocumentLinkSpec[]): { headLinks: DocumentLinkSpec[]; cssHrefs: string[] } {
@@ -91,15 +66,11 @@ export interface BookToSpecOptions {
   onWarning?: (warning: Warning) => void
 }
 
-export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
-  const documents = opts?.documents ?? 'repair'
-  renamed(opts, 'preserveDocumentXhtml', "documents: 'rebuild' (false) or 'keep' (true)")
-  oneOf('documents', documents, ['repair', 'rebuild', 'keep'])
-  const meta = book.metadata
-  const includeResources = opts?.includeResources !== false
-  const relationshipHref = (id: string | undefined): string | undefined =>
-    id ? book.manifest.get(id)?.href || undefined : undefined
-  const containerEntries = [] as { href: string; bytes: Uint8Array }[]
+type Report = ResolvedSpec['warn']
+
+/** What META-INF holds besides the files that are made anew. */
+function containerEntriesOf(book: Book, report: Report): ContainerEntrySpec[] {
+  const entries: ContainerEntrySpec[] = []
   for (const href of book.entryNames()) {
     const lower = href.toLowerCase()
     if (!lower.startsWith('meta-inf/') || lower === 'meta-inf/container.xml') continue
@@ -107,163 +78,165 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
     // Repacking changes archive bytes and therefore invalidates both OCF
     // signatures and hash manifests. Never copy a stale authenticity claim.
     if (lower === 'meta-inf/signatures.xml' || lower === 'meta-inf/manifest.xml') {
-      opts?.onWarning?.({
-        code: 'resource',
-        message: `${href} was not preserved because rewriting invalidates its signatures/hashes`,
-        path: href,
-      })
+      report('resource', `${href} was not preserved because rewriting invalidates its signatures/hashes`, href)
       continue
     }
     const bytes = book.openResource(href)
-    if (bytes) containerEntries.push({ href, bytes })
+    if (bytes) entries.push({ href, bytes })
+  }
+  return entries
+}
+
+/** The files of the book that go into the new one, and under which names. */
+class Files {
+  readonly resources: ResourceSpec[] = []
+  /** The pages of the reading order, each once. */
+  readonly spine: SpineItem[]
+  /** Pages at paths that cannot be written, and where they are now. */
+  readonly moved = new Map<string, string>()
+  /** The contents page, which is made anew in its place, so that links to it keep working. */
+  navHref: string | undefined
+  private packaged = new Set<string>()
+
+  constructor(private book: Book, private includeResources: boolean, private report: Report) {
+    // The writer accepts one entry per path; a repeated itemref reads twice.
+    this.spine = book.spine.filter(({ href }) => {
+      if (!href) return false
+      if (this.packaged.has(href)) report('spine', `${href} is listed twice in the reading order; kept once`, href)
+      return !this.packaged.has(href) && this.packaged.add(href)
+    })
+    this.movePages()
   }
 
-  const titles: WriteTitle[] = meta.titles.map((t) => ({
-    value: t.value,
-    type: t.type || undefined,
-    language: t.language || undefined,
-    fileAs: t.fileAs || undefined,
-    displaySeq: t.displaySeq,
-    refinements: copyOf(t.refinements),
-  }))
-  const people = (list: typeof meta.creators): WritePerson[] =>
-    list.map((c) => ({
-      name: c.value,
-      fileAs: c.fileAs || undefined,
-      role: c.role || undefined,
-      otherRoles: c.otherRoles && [...c.otherRoles],
-      language: c.language || undefined,
-      displaySeq: c.displaySeq,
-      refinements: copyOf(c.refinements),
-    }))
-  // The first identifier becomes the package's own. Keep it the source's:
-  // it is the book's identity, and the key that obfuscated fonts depend on.
-  const own = book.uniqueIdentifier
-  const identifiers: WriteIdentifier[] = [
-    ...meta.identifiers.filter((i) => i.value === own),
-    ...meta.identifiers.filter((i) => i.value !== own),
-  ].map((i) => ({ value: i.value, scheme: i.scheme || undefined, authority: i.authority }))
-
-  const report = (code: Warning['code'], message: string, path: string) =>
-    opts?.onWarning?.({ code, message, path })
-
-  const otherPackages = book.entryNames().filter((name) => /\.opf$/i.test(name) && name !== book.rootfilePath)
-  if (book.rootfilePath && otherPackages.length > 0) {
-    report('container', `only the version of the book in ${book.rootfilePath} is kept; dropped ${otherPackages.join(', ')}`, book.rootfilePath)
+  /** Takes the files that the manifest names. */
+  addListed(): void {
+    for (const item of this.book.manifest.values()) {
+      if (!item.href || this.packaged.has(item.href)) continue
+      if (isExternalHref(item.href)) this.addRemote(item)
+      else if (item.properties.includes('nav')) {
+        if (isArchivePath(item.href) && /\.x?html?$/i.test(item.href)) this.navHref ??= item.href
+      } else if ((item.mediaType || mediaTypeFromHref(item.href)).toLowerCase() !== 'application/x-dtbncx+xml') this.add(item.href, item)
+    }
   }
 
-  // The writer accepts one entry per path; a repeated itemref reads twice.
-  const packaged = new Set<string>()
-  const spine = book.spine.filter(({ href }) => {
-    if (!href) return false
-    if (packaged.has(href)) report('spine', `${href} is listed twice in the reading order; kept once`, href)
-    return !packaged.has(href) && packaged.add(href)
-  })
-  // Readers open pages at paths that the writer cannot make.
-  const moved = new Map<string, string>()
-  const names = spine.some(({ href }) => pathProblem(href)) ? new Set(book.entryNames()) : undefined
-  for (const { href } of names ? spine : []) {
-    const problem = pathProblem(href)
-    if (!problem) continue
-    const extension = /\.[a-z\d]{1,5}$/i.exec(href)?.[0] ?? '.xhtml'
-    let name = `page-${moved.size + 1}${extension}`
-    while (packaged.has(name) || names!.has(name)) name = `page-${name}`
-    moved.set(href, name)
-    packaged.delete(href)
-    packaged.add(name)
-    report('spine', `the path of ${href.slice(0, 80)} ${problem}; the page is now ${name}`, href)
+  has(path: string): boolean {
+    return this.packaged.has(path)
   }
-  if (moved.size > 0) report('content', documents === 'keep' ? 'kept pages still link to where the renamed ones were' : 'the pages are rebuilt from blocks, so that their links lead to the renamed ones', book.rootfilePath)
+
+  /** The archive path of the item with this id. */
+  itemHref(id: string | undefined): string | undefined {
+    return id ? this.book.manifest.get(id)?.href || undefined : undefined
+  }
+
+  /** Is this file in the rewritten book? Real books reference files their
+   *  manifest forgot; those are added rather than lost. */
+  include(href: string, from: string): boolean {
+    const path = href.split(/[?#]/u)[0]
+    if (path === '' || this.packaged.has(path) || path === this.navHref) return true
+    if (!this.add(path)) return false
+    this.report('resource', `${path} is used by ${from} but missing from the manifest; added`, path)
+    return true
+  }
+
   /** Where a link leads now. */
-  const follow = (href: string): string => {
+  follow(href: string): string {
     const [path] = href.split(/[?#]/u)
-    return (moved.get(path) ?? path) + href.slice(path.length)
+    return (this.moved.get(path) ?? path) + href.slice(path.length)
   }
-  const followAll = (entries: TocEntrySpec[]): TocEntrySpec[] =>
-    moved.size === 0 ? entries : entries.map((entry) => ({ ...entry, href: follow(entry.href), children: followAll(entry.children ?? []) }))
 
-  // resources: everything in the manifest that is not a content document,
-  // the nav/ncx (regenerated), or the OPF itself
-  const resources: ResourceSpec[] = []
-  const addResource = (path: string, item?: ManifestItem): boolean => {
-    if (!includeResources) return false
+  followAll(entries: TocEntrySpec[]): TocEntrySpec[] {
+    if (this.moved.size === 0) return entries
+    return entries.map((entry) => ({ ...entry, href: this.follow(entry.href), children: this.followAll(entry.children ?? []) }))
+  }
+
+  /** Readers open pages at paths that the writer cannot make. */
+  private movePages(): void {
+    const names = this.spine.some(({ href }) => pathProblem(href)) ? new Set(this.book.entryNames()) : undefined
+    for (const { href } of names ? this.spine : []) {
+      const problem = pathProblem(href)
+      if (!problem) continue
+      const extension = /\.[a-z\d]{1,5}$/i.exec(href)?.[0] ?? '.xhtml'
+      let name = `page-${this.moved.size + 1}${extension}`
+      while (this.packaged.has(name) || names!.has(name)) name = `page-${name}`
+      this.moved.set(href, name)
+      this.packaged.delete(href)
+      this.packaged.add(name)
+      this.report('spine', `the path of ${href.slice(0, 80)} ${problem}; the page is now ${name}`, href)
+    }
+  }
+
+  private addRemote({ href, mediaType, properties, refinements, fallbackId }: ManifestItem): void {
+    if (!this.includeResources || !mediaType) return
+    this.packaged.add(href)
+    this.resources.push({ href, mediaType, properties: [...properties], refinements: copyOf(refinements), fallbackHref: this.itemHref(fallbackId) })
+  }
+
+  /** Everything that is not a page, made anew (contents, NCX), or the package itself. */
+  private add(path: string, item?: ManifestItem): boolean {
+    if (!this.includeResources) return false
     const lower = path.toLowerCase()
     if (lower === 'mimetype' || lower.startsWith('meta-inf/') || lower.endsWith('.opf')) return false
     const problem = pathProblem(path)
     if (problem) {
-      if (!moved.has(path) && book.openResource(path)) report('resource', `the path of ${path.slice(0, 80)} ${problem}; left out`, path)
+      if (!this.moved.has(path) && this.book.openResource(path)) this.report('resource', `the path of ${path.slice(0, 80)} ${problem}; left out`, path)
       return false
     }
-    const bytes = book.openResource(path)
+    const bytes = this.book.openResource(path)
     if (!bytes) return false
-    packaged.add(path)
-    resources.push({
+    this.packaged.add(path)
+    this.resources.push({
       href: path,
       bytes,
       mediaType: item?.mediaType || undefined,
       properties: item?.properties.filter((p) => p !== 'cover-image') ?? [],
-      fallbackHref: relationshipHref(item?.fallbackId),
-      mediaOverlayHref: relationshipHref(item?.mediaOverlayId),
+      fallbackHref: this.itemHref(item?.fallbackId),
+      mediaOverlayHref: this.itemHref(item?.mediaOverlayId),
       refinements: copyOf(item?.refinements),
     })
     return true
   }
-  let navHref: string | undefined
-  for (const item of book.manifest.values()) {
-    if (!item.href || packaged.has(item.href)) continue
-    if (isExternalHref(item.href)) {
-      if (!includeResources || !item.mediaType) continue
-      packaged.add(item.href)
-      const { href, mediaType, properties, refinements } = item
-      resources.push({ href, mediaType, properties: [...properties], refinements: copyOf(refinements), fallbackHref: relationshipHref(item.fallbackId) })
-      continue
-    }
-    if (item.properties.includes('nav')) {
-      // The nav is regenerated in place, so links to it keep working.
-      if (isArchivePath(item.href) && /\.x?html?$/i.test(item.href)) navHref ??= item.href
-      continue
-    }
-    const mediaType = (item.mediaType || mediaTypeFromHref(item.href)).toLowerCase()
-    if (mediaType !== 'application/x-dtbncx+xml') addResource(item.href, item)
-  }
-  /** Is this file in the rewritten book? Real books reference files their
-   *  manifest forgot; those are added rather than lost. */
-  const included = (href: string, from: string): boolean => {
-    const path = href.split(/[?#]/u)[0]
-    if (path === '' || packaged.has(path) || path === navHref) return true
-    if (!addResource(path)) return false
-    report('resource', `${path} is used by ${from} but missing from the manifest; added`, path)
-    return true
-  }
-  const relationship = (href: string | undefined, kind: string, from: string): string | undefined => {
-    if (href === undefined || packaged.has(href) || (href === navHref && !epub2)) return href
-    // omitting resources omits their relationships on purpose
-    if (includeResources) report('resource', `${kind} ${href} of ${from} is not in the archive; dropped`, from)
-    return undefined
-  }
+}
 
-  // document <title>s: first TOC label pointing at each href, else a fallback
-  const titleByHref = new Map<string, string>()
-  const collectTitles = (items: TocItem[]) => {
-    for (const item of items) {
-      const base = item.href.split('#')[0]
-      if (base && item.label && !titleByHref.has(base)) titleByHref.set(base, item.label)
-      collectTitles(item.children)
-    }
+/** The first label of the contents list for each page. */
+function labelsOf(toc: TocItem[], labels = new Map<string, string>()): Map<string, string> {
+  for (const { href, label, children } of toc) {
+    const path = href.split('#')[0]
+    if (path && label && !labels.has(path)) labels.set(path, label)
+    labelsOf(children, labels)
   }
-  collectTitles(book.toc)
+  return labels
+}
 
+export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
+  const documents = opts?.documents ?? 'repair'
+  renamed(opts, 'preserveDocumentXhtml', "documents: 'rebuild' (false) or 'keep' (true)")
+  oneOf('documents', documents, ['repair', 'rebuild', 'keep'])
+  const includeResources = opts?.includeResources !== false
   const epub2 = book.packageVersion.startsWith('2')
+  const report: Report = (code, message, path = '') => opts?.onWarning?.({ code, message, path })
+
+  const containerEntries = containerEntriesOf(book, report)
+  const otherPackages = book.entryNames().filter((name) => /\.opf$/i.test(name) && name !== book.rootfilePath)
+  if (book.rootfilePath && otherPackages.length > 0) {
+    report('container', `only the version of the book in ${book.rootfilePath} is kept; dropped ${otherPackages.join(', ')}`, book.rootfilePath)
+  }
+  const files = new Files(book, includeResources, report)
+  const { resources, spine, moved } = files
+  if (moved.size > 0) report('content', documents === 'keep' ? 'kept pages still link to where the renamed ones were' : 'the pages are rebuilt from blocks, so that their links lead to the renamed ones', book.rootfilePath)
+  files.addListed()
+  const { navHref } = files
+
+  const labels = labelsOf(book.toc)
   const hasLinear = spine.some(({ linear }) => linear)
   if (!hasLinear) report('spine', 'no page is part of the main reading order (linear="no"); all are now', book.rootfilePath)
   const chapters = spine.map((item, i): ChapterSpec => {
     const manifestItem = book.manifest.get(item.idRef)
     const common = {
-      title: titleByHref.get(item.href) ?? `Section ${i + 1}`,
+      title: labels.get(item.href) ?? `Section ${i + 1}`,
       href: moved.get(item.href) ?? item.href,
       spineProperties: [...item.properties],
-      fallbackHref: relationshipHref(manifestItem?.fallbackId),
-      mediaOverlayHref: relationshipHref(manifestItem?.mediaOverlayId),
+      fallbackHref: files.itemHref(manifestItem?.fallbackId),
+      mediaOverlayHref: files.itemHref(manifestItem?.mediaOverlayId),
       refinements: copyOf(manifestItem?.refinements),
       linear: item.linear || !hasLinear,
       excludeFromToc: true, // the real TOC is supplied explicitly below
@@ -328,14 +301,14 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
     const written = new Set([documentMetadata.htmlAttributes.id, documentMetadata.bodyAttributes.id])
     for (const block of blocks) block.anchors = block.anchors?.filter((id) => !written.has(id))
     for (const inline of blockInlines(blocks)) {
-      if (inline.href && moved.size > 0) inline.href = follow(inline.href)
+      if (inline.href && moved.size > 0) inline.href = files.follow(inline.href)
       // a missing image is reported by writeEpub
-      if (inline.kind === 'image' && inline.src && !isExternalHref(inline.src)) included(inline.src, item.href)
+      if (inline.kind === 'image' && inline.src && !isExternalHref(inline.src)) files.include(inline.src, item.href)
     }
-    if (raw) for (const href of documentMetadata.mediaHrefs) if (!isExternalHref(href)) included(href, item.href)
+    if (raw) for (const href of documentMetadata.mediaHrefs) if (!isExternalHref(href)) files.include(href, item.href)
     const droppedLinks = new Set<string>()
     const keepLink = (href: string): boolean => {
-      if (isExternalHref(href) || href.startsWith('#') || included(href, item.href)) return true
+      if (isExternalHref(href) || href.startsWith('#') || files.include(href, item.href)) return true
       if (includeResources && !droppedLinks.has(href)) {
         droppedLinks.add(href)
         report('resource', `${item.href} links ${href}, which is not in the archive${raw ? '' : '; dropped'}`, item.href)
@@ -364,67 +337,29 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
     }
   })
   // Only now is the set of packaged files complete.
-  const coverHref = resources.find((r) => r.href === meta.coverHref)?.href
+  const coverHref = resources.find((r) => r.href === book.metadata.coverHref)?.href
+  const relationship = (href: string | undefined, kind: string, from: string): string | undefined => {
+    if (href === undefined || files.has(href) || (href === navHref && !epub2)) return href
+    // omitting resources omits their relationships on purpose
+    if (includeResources) report('resource', `${kind} ${href} of ${from} is not in the archive; dropped`, from)
+    return undefined
+  }
   for (const item of [...chapters, ...resources]) {
     const from = item.href ?? ''
     item.fallbackHref = relationship(item.fallbackHref, 'fallback', from)
     item.mediaOverlayHref = relationship(item.mediaOverlayHref, 'media overlay', from)
   }
 
-  const links = meta.links.flatMap(({ rel, href, mediaType, properties, refinements }) => {
-    if (rel && isExternalHref(href)) return [{ rel, href, mediaType: mediaType || undefined, properties: [...properties], refinements: copyOf(refinements) }]
-    report('metadata', `metadata link "${rel}" to ${href} is a file inside the book; dropped`, href)
-    return []
-  })
+  const metadata = metadataOf(book, report)
   // A contents list with no working entry is invalid, and useless to a reader.
   const works = (entry: TocEntrySpec): boolean =>
-    packaged.has(entry.href.split(/[?#]/u)[0]) || (entry.children ?? []).some(works)
-  let toc = followAll(tocEntries(book.toc))
+    files.has(entry.href.split(/[?#]/u)[0]) || (entry.children ?? []).some(works)
+  let toc = files.followAll(tocEntries(book.toc))
   if (!toc.some(works)) toc = chapters.map((c) => ({ label: c.title, href: c.href ?? '' }))
 
   return {
     target: epub2 ? 'epub2' : undefined,
-    metadata: {
-      title: meta.title,
-      titles: titles.length > 0 ? titles : undefined,
-      authors: people(meta.creators),
-      contributors: people(meta.contributors),
-      language: meta.language || 'und', // the source does not say, and it need not be English
-      languages: meta.languages.length > 0 ? [...meta.languages] : undefined,
-      identifiers: identifiers.length > 0 ? identifiers : undefined,
-      publisher: meta.publisher || undefined,
-      publishers: meta.publishers.length > 0 ? meta.publishers.map(metaValue) : undefined,
-      date: meta.date || undefined,
-      // entry 0 of a refined array speaks for the simple field
-      dates:
-        meta.dates.length > 0
-          ? [...meta.dates].sort((a, b) => Number(b.value === meta.date) - Number(a.value === meta.date)).map(metaValue)
-          : undefined,
-      modified: meta.modified || undefined,
-      description: meta.description || undefined,
-      descriptions: meta.descriptions.length > 0 ? meta.descriptions.map(metaValue) : undefined,
-      subjects: meta.subjects.length > 0 ? meta.subjects.map(metaValue) : undefined,
-      rights: meta.rights || undefined,
-      rightsEntries: meta.rightsEntries.length > 0 ? meta.rightsEntries.map(metaValue) : undefined,
-      series: meta.series && { name: meta.series.name, index: meta.series.index || undefined },
-      collections: meta.collections.map((c) => ({
-        name: c.name,
-        type: c.type || undefined,
-        position: c.position || undefined,
-        refinements: copyOf(c.refinements),
-      })),
-      dublinCore:
-        Object.keys(meta.dublinCore).length > 0
-          ? Object.fromEntries(Object.entries(meta.dublinCore).map(([name, entries]) => [name, entries.map(metaValue)]))
-          : undefined,
-      links: links.length > 0 ? links : undefined,
-      pageProgression: book.pageProgression === 'default' ? undefined : book.pageProgression,
-      namedMeta: meta.namedMeta.length > 0 ? meta.namedMeta.map((m) => ({ ...m })) : undefined,
-      properties: Object.keys(meta.properties).length > 0
-        ? Object.fromEntries(Object.entries(meta.properties).map(([key, list]) => [key, [...list]]))
-        : undefined,
-      refinedProperties: meta.refinedProperties?.map((entry) => ({ ...entry, refinements: copyOf(entry.refinements)! })),
-    },
+    metadata,
     chapters,
     resources,
     cover: coverHref ? { href: coverHref } : undefined,
@@ -432,11 +367,11 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
     toc,
     // Landmarks are kept in the contents page. A landmark for that page itself,
     // as in the guide of Sigil's books, is an error unless it is also in the spine.
-    landmarks: followAll(tocEntries(book.landmarks)).filter(({ href }) => {
+    landmarks: files.followAll(tocEntries(book.landmarks)).filter(({ href }) => {
       const path = href.split('#')[0]
-      return path !== navHref || packaged.has(path)
+      return path !== navHref || files.has(path)
     }),
-    pageList: followAll(tocEntries(book.pageList)),
+    pageList: files.followAll(tocEntries(book.pageList)),
     navHref,
     packagePrefix: book.packagePrefix || undefined,
     packageLanguage: book.packageLanguage || undefined,

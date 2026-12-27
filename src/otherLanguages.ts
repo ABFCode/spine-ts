@@ -5,9 +5,10 @@
 
 import { ROMAN } from './headingWords'
 
-/** Lower case, without accents, vowel points, and other ways to write one letter. */
+/** Lower case, without accents, vowel points, and other ways to write one letter. Plain
+ *  letters, dashes, and quotation marks have none. */
 const fold = (text: string): string =>
-  !/[^\0-\x7f]/.test(text) ? text.toLowerCase() : text.normalize('NFKD').replace(/[\p{M}\u0640]/gu, '').normalize('NFC').toLowerCase().replace(/ς/g, 'σ').replace(/[ىی]/g, 'ي').replace(/ک/g, 'ك').replace(/\u200c/g, ' ')
+  !/[^\0-\x7f\u2012-\u2016\u2018-\u2023]/.test(text) ? text.toLowerCase() : text.normalize('NFKD').replace(/[\p{M}\u0640]/gu, '').normalize('NFC').toLowerCase().replace(/ς/g, 'σ').replace(/[ىی]/g, 'ي').replace(/ک/g, 'ك').replace(/\u200c/g, ' ')
 
 /** Words for a chapter, a part, or an act; then how "first", "second", and "third" begin. */
 const LANGUAGES: readonly (readonly [string, string, string, string])[] = [

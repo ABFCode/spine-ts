@@ -31,6 +31,20 @@ const rewrite = (bytes: Uint8Array) => {
   return { output, book: parse(output), warnings }
 }
 
+describe('a media type that is none', () => {
+  it('is known by the name of the file', () => {
+    const book = parse(epub({
+      metadata: '<dc:title>T</dc:title><meta name="cover" content="c"/>',
+      manifest: '<item id="p" href="p.html" media-type="html"/><item id="c" href="c.png" media-type="cover"/><item id="x" href="x.bin" media-type="data"/><item id="y" href="y.png" media-type=""/>',
+      spine: '<itemref idref="p"/>',
+      files: { 'OEBPS/p.html': page('<p>One.</p>'), 'OEBPS/c.png': PNG, 'OEBPS/x.bin': 'x', 'OEBPS/y.png': PNG },
+    }))
+    expect([...book.manifest.values()].map((item) => item.mediaType)).toEqual(['text/html', 'image/png', 'data', ''])
+    expect(book.metadata.coverHref).toBe('OEBPS/c.png')
+    expect(parse(writeEpub(bookToSpec(book))).cover()?.bytes).toEqual(PNG)
+  })
+})
+
 describe('pages that are not documents', () => {
   const comic = epub({
     metadata: ' ',
@@ -48,7 +62,7 @@ describe('pages that are not documents', () => {
     expect(book.chapters().map((c) => c.text)).toEqual(['[image]', '[image]'])
     expect(book.metadata.coverHref).toBe('OEBPS/1.png')
     expect(book.metadata.title).toBe('Unknown')
-    expect(book.warnings.map((w) => w.code)).toEqual(['metadata'])
+    expect(book.warnings.map((w) => w.code)).toEqual(['metadata', 'metadata']) // neither title nor cover
   })
 
   it('keeps image pages and their fallback when rewriting', () => {
@@ -307,7 +321,7 @@ it('writes dates, vendor landmarks, brackets, and custom columns so that they ar
   })
   const { book } = rewrite(source)
   const opf = book.openTextResource(book.rootfilePath) ?? ''
-  expect(opf).toContain('href="OEBPS/c%5B1%5D.xhtml"')
+  expect(opf).toContain('href="c%5B1%5D.xhtml"')
   expect(opf).not.toContain('date-type')
   expect(book.metadata.dates).toMatchObject([{ value: '2017-01-20', type: 'modification' }])
   expect(book.metadata.properties['calibre:user_metadata']).toEqual([column])

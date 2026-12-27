@@ -20,7 +20,7 @@
       "SCENE: Partly in France, and partly in Tuscany.",
       "ACT I"
     ],
-    "textSha1": "415c766b6e24cddce8ef493be4582567791b5dd1"
+    "textSha1": "5a1acd3f37ffc4b2962696c549552a7f5ae8fb74"
   },
   "warnings": [],
   "spineLength": 279,
@@ -5872,7 +5872,7 @@
     }
   ],
   "chunkCount": 40666,
-  "fullTextSha1": "415c766b6e24cddce8ef493be4582567791b5dd1",
+  "fullTextSha1": "5a1acd3f37ffc4b2962696c549552a7f5ae8fb74",
   "sections": [
     {
       "href": "OEBPS/wrap0000.html",
@@ -5911,8 +5911,8 @@
         "heading": 1,
         "paragraph": 101
       },
-      "textSha1": "5fc813f4276f0206f4441d0ffc7a7c74e6d059e3",
-      "sample": "THE SONNETS\n\n1\n\nFrom fairest creatures we desire increase,\nThat thereby beauty’s rose might never di"
+      "textSha1": "79e1ed08243408bfecc042db7f6617c0d0a22724",
+      "sample": "THE SONNETS\n\n                    1\n\nFrom fairest creatures we desire increase,\nThat thereby beauty’s"
     },
     {
       "href": "OEBPS/4346578504460111725_100-h-3.htm.html",
@@ -5921,8 +5921,8 @@
         "paragraph": 53,
         "heading": 1
       },
-      "textSha1": "4bef28b1026b0c4375bab59143fac335a9a525b7",
-      "sample": "102\n\nMy love is strengthened though more weak in seeming,\nI love not less, though less the show appe"
+      "textSha1": "ec74577f15f24226036ef5c57f213113d401e774",
+      "sample": "                    102\n\nMy love is strengthened though more weak in seeming,\nI love not less, thoug"
     },
     {
       "href": "OEBPS/4346578504460111725_100-h-4.htm.html",
@@ -6033,7 +6033,7 @@
         "heading": 8,
         "paragraph": 373
       },
-      "textSha1": "09f5fe4c157022f1510eb79e7b9962df9c01d336",
+      "textSha1": "6e244fd11530454ad3b9f4d23bea9522bcfd0f96",
       "sample": "ACT II\n\nSCENE I. Messina. A Room in Pompey’s house.\n\nEnter Pompey, Menecrates and Menas in warlike m"
     },
     {
@@ -6095,7 +6095,7 @@
         "heading": 8,
         "paragraph": 142
       },
-      "textSha1": "0e956ef8fd97ce8a1528431e1ed81fbb12585748",
+      "textSha1": "7755a086ef77e3ffbd476e6d31b2523889d095cc",
       "sample": "ACT II\n\nSCENE I. The Forest of Arden\n\nEnter Duke Senior, Amiens and two or three Lords, dressed as f"
     },
     {
@@ -6115,7 +6115,7 @@
         "heading": 4,
         "paragraph": 157
       },
-      "textSha1": "d7b296d12ed0f964a0b55687eaf94f9bfe0c1c56",
+      "textSha1": "bd3800dc9727fa897a45434904dfddd3240dfccb",
       "sample": "ACT IV\n\nSCENE I. The Forest of Arden\n\nEnter Rosalind, Celia and Jaques.\n\nJAQUES.\nI prithee, pretty y"
     },
     {
@@ -6125,7 +6125,7 @@
         "heading": 6,
         "paragraph": 161
       },
-      "textSha1": "2d1f539a79b30d0786c65bf26c1c185336c38c64",
+      "textSha1": "e5c6199964b406db87171a5371e3c1f2a7b0a963",
       "sample": "ACT V\n\nSCENE I. The Forest of Arden\n\nEnter Touchstone and Audrey.\n\nTOUCHSTONE.\nWe shall find a time,"
     },
     {
@@ -6281,7 +6281,7 @@
         "heading": 6,
         "paragraph": 179
       },
-      "textSha1": "6fb1edda9491ef9fe7d4928c78b2a7b430e55eb2",
+      "textSha1": "2933f235291b520bb53e0d358ef4663002ff1757",
       "sample": "ACT II\n\nSCENE I. Britain. Before Cymbeline’s palace.\n\nEnter Cloten and the two Lords.\n\nCLOTEN.\nWas t"
     },
     {
@@ -6311,7 +6311,7 @@
         "heading": 6,
         "paragraph": 234
       },
-      "textSha1": "333fb21182c6fb2ffec6b37317e43099edc79c97",
+      "textSha1": "817ca7048d0706720cce18abe2896e9771efc30c",
       "sample": "ACT V\n\nSCENE I. Britain. The Roman camp.\n\nEnter Posthumus alone, with a bloody handkerchief.\n\nPOSTHU"
     },
     {
@@ -6363,7 +6363,7 @@
         "heading": 8,
         "paragraph": 243
       },
-      "textSha1": "2c1cd2a4d46ce573a4849f9a9234f55a5cb19379",
+      "textSha1": "fb2a85eb2b0786b5defa7628f17fe68e1d43ea71",
       "sample": "ACT IV\n\nSCENE I. A room in the Castle.\n\nEnter King, Queen, Rosencrantz and Guildenstern.\n\nKING.\nTher"
     },
     {
@@ -6373,7 +6373,7 @@
         "heading": 3,
         "paragraph": 303
       },
-      "textSha1": "de094ec5d54c6029004cb2646990be5985a40aa3",
+      "textSha1": "615042cc07f5d241771da31e7180ee76a50d2ae1",
       "sample": "ACT V\n\nSCENE I. A churchyard.\n\nEnter two Clowns with spades, &c.\n\nFIRST CLOWN.\nIs she to be buried i"
     },
     {
@@ -6507,7 +6507,7 @@
         "heading": 6,
         "paragraph": 211
       },
-      "textSha1": "2ea48409d41711ba0e16f9fcd80d6387f5589d34",
+      "textSha1": "ea6f6fc3ec969879c2414fb00968dfcac7411a3c",
       "sample": "ACT V\n\nSCENE I. Gloucestershire. Shallow’s house.\n\nEnter Shallow, Falstaff, Bardolph and Page.\n\nSHAL"
     },
     {
@@ -7252,8 +7252,8 @@
         "heading": 7,
         "paragraph": 231
       },
-      "textSha1": "e70ea43bbe7f571da84ea79403ad58e754cd0790",
-      "sample": "ACT IV\n\nSCENE I. A room in Mariana’s house.\n\nEnter Mariana and a Boy singing.\n\nSONG\n  Take, O take t"
+      "textSha1": "8b74b0afe5832415547975c0e79012fc08ab9d01",
+      "sample": "ACT IV\n\nSCENE I. A room in Mariana’s house.\n\nEnter Mariana and a Boy singing.\n\n              SONG\nTa"
     },
     {
       "href": "OEBPS/4346578504460111725_100-h-134.htm.html",
@@ -7294,7 +7294,7 @@
         "heading": 10,
         "paragraph": 212
       },
-      "textSha1": "f48c1f0c8afcde82a6234b488ae0b63abd906b90",
+      "textSha1": "18c74cb25774ab702c2c41c9d57252ba208d2f56",
       "sample": "ACT II\n\nSCENE I. Belmont. A room in Portia’s house.\n\nFlourish of cornets. Enter the Prince of Morocc"
     },
     {
@@ -7304,7 +7304,7 @@
         "heading": 6,
         "paragraph": 164
       },
-      "textSha1": "9b909abc5e3d5537224fa31c4f9219461f45a0f1",
+      "textSha1": "4cd7ab4c9817ccf1a766d2e8c7a4158049ee5d28",
       "sample": "ACT III\n\nSCENE I. Venice. A street.\n\nEnter Solanio and Salarino.\n\nSOLANIO.\nNow, what news on the Ria"
     },
     {
@@ -7428,7 +7428,7 @@
         "heading": 3,
         "paragraph": 223
       },
-      "textSha1": "208cb79ad8704ffc54ae5110747544279d2c354e",
+      "textSha1": "27d7f9212f31b69ed7de13b4ec7e268f79e170fd",
       "sample": "ACT III\n\nSCENE I. The Wood.\n\nThe Queen of Fairies still lying asleep.\n\nEnter Bottom, Quince, Snout, "
     },
     {
@@ -7438,7 +7438,7 @@
         "heading": 3,
         "paragraph": 86
       },
-      "textSha1": "95cbbb74d4be2d00a3836ffc088c9228b982847a",
+      "textSha1": "ecf21faa7e6b805b55e6fe5241558192e6424402",
       "sample": "ACT IV\n\nSCENE I. The Wood\n\nLysander, Demetrius, Helena and Hermia still asleep.\n\nEnter Titania and B"
     },
     {
@@ -7480,7 +7480,7 @@
         "heading": 4,
         "paragraph": 267
       },
-      "textSha1": "9af51932f3063b9589924deac46a5db0d6e04dc2",
+      "textSha1": "4183aeaa91dcc6ab1b408d9403cf79c0df75cb83",
       "sample": "ACT II\n\nSCENE I. A hall in Leonato’s house.\n\nEnter Leonato, Antonio, Hero, Beatrice and others.\n\nLEO"
     },
     {
@@ -7510,7 +7510,7 @@
         "heading": 5,
         "paragraph": 248
       },
-      "textSha1": "10293b328e600ab2b38da9e6f0196b1c0dcc4700",
+      "textSha1": "6741e9d389b3fad9aba5e3fbbf28d177515ce1cc",
       "sample": "ACT V\n\nSCENE I. Before Leonato’s House.\n\nEnter Leonato and Antonio.\n\nANTONIO.\nIf you go on thus, you"
     },
     {
@@ -7542,7 +7542,7 @@
         "heading": 4,
         "paragraph": 242
       },
-      "textSha1": "3d76d55eb3a0304f94f20ef0e37018c7d63534e3",
+      "textSha1": "095ace4b5ef9f9851b088e8418ff6a788cab4f64",
       "sample": "ACT II\n\nSCENE I. A seaport in Cyprus. A Platform.\n\nEnter Montano and two Gentlemen.\n\nMONTANO.\nWhat f"
     },
     {
@@ -7594,7 +7594,7 @@
         "heading": 5,
         "paragraph": 109
       },
-      "textSha1": "1cbdce832fb7cfc4a4f3a6d51020a0773eeb3c63",
+      "textSha1": "2cd0414d2dd3e29a7ab0ee03e098abbe7f36f720",
       "sample": "ACT I\n\nEnter Gower.\n\nBefore the palace of Antioch.\n\nTo sing a song that old was sung,\nFrom ashes anc"
     },
     {
@@ -7614,7 +7614,7 @@
         "heading": 5,
         "paragraph": 100
       },
-      "textSha1": "22c5925ce5b16eb5981a002de7ac2cac5c79c69a",
+      "textSha1": "53495a45947d50499ed64c568614d36af0125355",
       "sample": "ACT III\n\nEnter Gower.\n\nGOWER.\nNow sleep yslaked hath the rouse;\nNo din but snores about the house,\nM"
     },
     {
@@ -7624,7 +7624,7 @@
         "heading": 7,
         "paragraph": 237
       },
-      "textSha1": "510b4b19c07f5f900019763583d98d779faff1e9",
+      "textSha1": "715f0bd56a261feb309a910d2880e1b4edd9970c",
       "sample": "ACT IV\n\nEnter Gower.\n\nGOWER.\nImagine Pericles arrived at Tyre,\nWelcomed and settled to his own desir"
     },
     {
@@ -8004,7 +8004,7 @@
         "heading": 3,
         "paragraph": 281
       },
-      "textSha1": "5115669a58929492cf4e2134cfdc501d77bca8a5",
+      "textSha1": "ecadc011a5e4e13eeb0eeaf0aa5794915f85412f",
       "sample": "ACT I\n\nSCENE I. Athens. A hall in Timon’s house\n\nEnter Poet, Painter, Jeweller and Merchant at sever"
     },
     {
@@ -8157,7 +8157,7 @@
         "heading": 4,
         "paragraph": 239
       },
-      "textSha1": "9f4fb71f553d7eb4ebab84d0431defec2b380c7f",
+      "textSha1": "0c28270d0de699fdd5b4e3faac8b5a795aaee0ce",
       "sample": "ACT III\n\nSCENE I. Troy. Priam’s palace.\n\nMusic sounds within. Enter Pandarus and a Servant.\n\nPANDARU"
     },
     {
@@ -8167,7 +8167,7 @@
         "heading": 6,
         "paragraph": 279
       },
-      "textSha1": "11dcb4373628e53dbae10cbec24bc6ac05cbd192",
+      "textSha1": "da90d78c906f886a05c60469c47e50f82bf53a0b",
       "sample": "ACT IV\n\nSCENE I. Troy. A street.\n\nEnter, at one side, Aeneas and servant with a torch; at another Pa"
     },
     {
@@ -8177,7 +8177,7 @@
         "heading": 11,
         "paragraph": 356
       },
-      "textSha1": "400bf8ba3c28daf101d15cf16aed0cca4374fd04",
+      "textSha1": "43d65cec74af353495794bde015946eba2b5dce5",
       "sample": "ACT V\n\nSCENE I. The Grecian camp. Before the tent of Achilles.\n\nEnter Achilles and Patroclus.\n\nACHIL"
     },
     {
@@ -8209,7 +8209,7 @@
         "heading": 6,
         "paragraph": 258
       },
-      "textSha1": "bcf46053f5b65968b62f3ffc02ed11a89c0fc8cf",
+      "textSha1": "00bedde3c6436025b25bb8c8d010439ab19af78d",
       "sample": "ACT II.\n\nSCENE I. The sea-coast.\n\nEnter Antonio and Sebastian.\n\nANTONIO.\nWill you stay no longer? No"
     },
     {
@@ -8239,7 +8239,7 @@
         "heading": 2,
         "paragraph": 152
       },
-      "textSha1": "ebf3ed3b785ca4b8f6156ccddbae2569186552b0",
+      "textSha1": "5bfe34f277784ca876c50a57f125b49a47359b23",
       "sample": "ACT V.\n\nSCENE I. The Street before Olivia’s House.\n\nEnter Clown and Fabian.\n\nFABIAN.\nNow, as thou lo"
     },
     {
@@ -8291,7 +8291,7 @@
         "heading": 6,
         "paragraph": 195
       },
-      "textSha1": "82ef8fe7ae2ba0cdcab394296fe52a0e6157363c",
+      "textSha1": "154567c32a318b886ee5e5815fb9e16072134045",
       "sample": "ACT IV\n\nSCENE I. A forest between Milan and Verona\n\nEnter certain Outlaws.\n\nFIRST OUTLAW.\nFellows, s"
     },
     {
@@ -8434,7 +8434,7 @@
         "heading": 5,
         "paragraph": 328
       },
-      "textSha1": "d6b015eb79256d5af0c847423fea837237febc82",
+      "textSha1": "6c30ff07151878fdfc9272f308ff95ba863bde01",
       "sample": "ACT IV\n\nSCENE I.\n\nEnter Time, the Chorus.\n\nTIME.\nI that please some, try all: both joy and terror\nOf"
     },
     {
@@ -8677,7 +8677,7 @@
         "hr": 2,
         "paragraph": 2
       },
-      "textSha1": "e9febc0260d3de19b4c3f9351d52ea6be3f30e35",
+      "textSha1": "59472e0e961c625320163d72629418b6ac6e1815",
       "sample": "THE RAPE OF LUCRECE\n\n---\n\nTO THE RIGHT HONOURABLE\nHENRY WRIOTHESLEY, EARL OF SOUTHAMPTON,\nand Baron "
     },
     {

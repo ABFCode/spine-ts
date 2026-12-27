@@ -76,7 +76,7 @@ describe('percent-encoded hrefs', () => {
       ['One', 'One\n\nFirst.\n\n[image] next'],
       ['Two', 'Second.'],
     ])
-    expect(b.warnings).toEqual([])
+    expect(b.warnings.map((w) => w.message)).toEqual([expect.stringContaining('names no cover')])
     const inlines = b.blocks(0)[2].inlines!
     expect(b.openResource(inlines[0].src!)).toEqual(png)
     expect(b.resolveAnchor(inlines.at(-1)!.href!)).toMatchObject({ spineIndex: 1, blockIndex: 0 })
@@ -92,8 +92,8 @@ describe('percent-encoded hrefs', () => {
     const again = parse(bytes)
     expect(again.chapters().map((c) => c.text)).toEqual(book().chapters().map((c) => c.text))
     expect(again.openResource('OPS/my pic.png')).toEqual(png)
-    const opf = new TextDecoder().decode(unzipSync(bytes)['content.opf'])
-    expect(opf).toContain('href="OPS/Chapter%201.xhtml"')
+    const opf = again.openTextResource(again.rootfilePath)
+    expect(opf).toContain('href="Chapter%201.xhtml"')
   })
 
   it('finds entries whose stored name is itself escaped, or holds a "#"', () => {

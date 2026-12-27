@@ -47,6 +47,11 @@ export interface MetadataLink {
     properties: string[];
     refinements?: Refinement[];
 }
+
+export interface PageInfo {
+    language?: string;
+    dir?: 'ltr' | 'rtl' | 'auto';
+}
 export interface CoverInfo {
     href: string;
     mediaType: string;
@@ -241,6 +246,8 @@ export interface ChunkingOptions {
     mode?: ChunkingMode;
 
     maxChars?: number;
+
+    splitAtChapters?: boolean;
     text?: TextOptions;
 }
 export type ChapterTitleSource = 'auto' | 'toc' | 'heading' | 'filename' | 'none';
@@ -283,6 +290,12 @@ export interface Chunk {
 
     start: Position;
     end: Position;
+
+    textRange?: {
+        blockIndex: number;
+        start: number;
+        end: number;
+    };
 
     anchors: string[];
 }
@@ -381,6 +394,8 @@ export declare class Book {
     blocksInRange(start: Position, end: Position): Block[];
 
     blocks(spineIndex: number): Block[];
+
+    pageInfo(spineIndex: number): PageInfo;
 
     blocksByHref(href: string): Block[];
     private pageKind;

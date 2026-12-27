@@ -250,16 +250,6 @@ function numerals(lines: readonly string[]): Heading[] {
   return lengths[lengths.length >> 1] >= NUMERAL_TEXT ? counting : []
 }
 
-/** In a file of its own, a chapter that is named twice has one title. */
-function joinTitle(headings: Heading[], serial: readonly Heading[], lines: readonly string[]): Heading[] {
-  const [first, ...rest] = headings
-  const top = serial.find((h) => h.opens)
-  if (!first || !top || first.authored || first.line <= top.line || first.line - top.end > 2) return headings
-  if (lines.slice(top.end, first.line).some((line) => line.trim() !== '')) return headings // would be lost
-  const title = first.title.startsWith(top.title) ? first.title : top.title.endsWith(first.title) ? top.title : `${top.title} ${first.title}`
-  return [{ ...first, line: top.line, title, opens: true }, ...rest]
-}
-
 /** The "5" of "Chapter 5 End". */
 const numberOf = (h: Heading | undefined) => /^\S+\s+([\p{L}\p{N}]+)/u.exec(h?.title ?? '')?.[1].toLowerCase()
 
@@ -481,7 +471,7 @@ function withSerial(refined: Heading[][], plausible: readonly Heading[][], texts
       before = chapter
     })
   })
-  if (unknown < CONVENTION || missed < Math.max(CONVENTION, total * 0.05)) return texts.length === 1 ? refined : refined.map((headings, i) => joinTitle(headings, serial[i], texts[i]))
+  if (unknown < CONVENTION || missed < Math.max(CONVENTION, total * 0.05)) return refined
 
   return refined.map((usual, i) => {
     // lines with text, and their length, before each line

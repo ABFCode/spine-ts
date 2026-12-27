@@ -60,6 +60,12 @@ export interface MetadataLink {
   refinements?: Refinement[]
 }
 
+/** What a page says of its whole text; fields it does not say are left out. */
+export interface PageInfo {
+  language?: string
+  dir?: 'ltr' | 'rtl' | 'auto'
+}
+
 export interface CoverInfo {
   href: string
   mediaType: string
@@ -352,6 +358,9 @@ export interface ChunkingOptions {
    *  or word where there is one. Default 4000 in 'size' mode, unlimited in
    *  'paragraph' mode. */
   maxChars?: number
+  /** In 'size' mode, begin a chunk where a chapter of `book.chapters()` begins,
+   *  so that none has text of two, nor blocks. Default false. */
+  splitAtChapters?: boolean
   text?: TextOptions
 }
 
@@ -417,6 +426,9 @@ export interface Chunk {
    *  split from one long paragraph share the same range. */
   start: Position
   end: Position
+  /** Only for a piece of a paragraph longer than `maxChars`: which block of the
+   *  document it is from, and where it stands in `blockToText(block, options.text)`. */
+  textRange?: { blockIndex: number; start: number; end: number }
   /** Element ids within the range. */
   anchors: string[]
 }

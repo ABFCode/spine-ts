@@ -7,7 +7,7 @@
 // their own separator spaces, so inlines are concatenated with NO
 // whitespace between elements — `(<i>sic</i>)` stays fused because the
 // model says so, not because of markup spacing.
-import { encodeHref, escapeText, escapeAttr, attrs, stripIllegalXml } from './escape'
+import { encodeHref, escapeText, escapeAttr, escapeCss, attrs } from './escape'
 import { cellParts } from '../chunk'
 import { isExternalHref } from '../util'
 import { SpineError } from '../errors'
@@ -47,9 +47,10 @@ export interface XhtmlWriterOptions {
   inlineStyles?: InlineStyleSpec[]
 }
 
-const CJK = '[\\p{sc=Han}\\p{sc=Hiragana}\\p{sc=Katakana}\\u3000-\\u303f\\uff01-\\uff60]'
-const ENDS_CJK = new RegExp(`${CJK}$`, 'u')
-const STARTS_CJK = new RegExp(`^${CJK}`, 'u')
+// ー and ・ belong to more than one script; dots and dashes are used by all
+const CJK = '[\\p{sc=Han}\\p{sc=Hiragana}\\p{sc=Katakana}\\u3000-\\u303f\\u30fb\\u30fc\\uff01-\\uff60\\uff70]'
+const ENDS_CJK = new RegExp(`${CJK}[…―—]{0,4}$`, 'u')
+const STARTS_CJK = new RegExp(`^[…―—]{0,4}${CJK}`, 'u')
 /** Width on a screen, where a Chinese character takes two columns. */
 const columns = (line: string): number => {
   let width = line.length
@@ -68,9 +69,12 @@ function joinCjk(para: string): string {
   return lines.flatMap((line, i) => {
     if (i === 0) return [line]
     const above = lines[i - 1]
-    return [isProse && widths[i - 1] >= full * 0.8 && ENDS_CJK.test(above.slice(-2)) && STARTS_CJK.test(line) ? '' : ' ', line]
+    return [isProse && widths[i - 1] >= full * 0.8 && ENDS_CJK.test(above.slice(-6)) && STARTS_CJK.test(line) ? '' : ' ', line]
   }).join('')
 }
+
+/** What becomes one space; a space alone is one, and most of a text. */
+const SPACES = /[\t\r\n\f\v\x85\u2028\u2029][ \t\r\n\f\v\x85\u2028\u2029]*| [ \t\r\n\f\v\x85\u2028\u2029]+/g
 
 /** Plain text → paragraph blocks: blank-line separated, whitespace collapsed, but for
  *  the spaces that a language needs as they are: "10 000", "Quoi ?".
@@ -82,7 +86,7 @@ export function textToParagraphBlocks(text: string): Block[] {
   if (isCjk) text = text.replace(/\r\n?/g, '\n')
   return text
     .split(/\r?\n\s*\r?\n/)
-    .map((para) => (isCjk && para.includes('\n') ? joinCjk(para) : para).replace(/[ \t\r\n\f\v\x85\u2028\u2029]+/g, ' ').trim())
+    .map((para) => (isCjk && para.includes('\n') ? joinCjk(para) : para).replace(SPACES, ' ').trim())
     .filter((para) => para !== '')
     .map((para) => ({ kind: 'paragraph' as const, inlines: [{ kind: 'text' as const, text: para }], anchors: [] }))
 }
@@ -117,6 +121,8 @@ interface Ctx {
   pretty: boolean
   rel: (href: string) => string
   epub2: boolean
+  /** `epub:type` of the element that these blocks are written into. */
+  within?: string
 }
 
 function extraAttrs(values: Record<string, string> | undefined, owned: string[] = []): string {
@@ -194,7 +200,7 @@ function blockAttrPairs(block: Block, ctx: Ctx): [string, string | undefined][] 
   const { id } = anchorParts(block.anchors)
   return [
     ['id', id],
-    ['epub:type', ctx.epub2 ? undefined : block.epubType],
+    ['epub:type', ctx.epub2 || block.epubType === ctx.within ? undefined : block.epubType],
     ['class', block.attrs?.class],
     ['lang', block.attrs?.lang],
     ['xml:lang', block.attrs?.lang],
@@ -412,9 +418,51 @@ function serializeQuotes(blocks: Block[], ctx: Ctx): string {
   return out.join(sep)
 }
 
+/** Reading apps show these beside the text, by the id of the element with the type. An
+ *  `<aside>` they would hide in its place, and what a page showed has to stay. */
+const NOTE = /(?:^|\s)(?:footnote|endnote|rearnote|note)(?:\s|$)/
+
+/** The blocks from `from` on that were in one element with an `epub:type`. If that can
+ *  only be written on each of them, they are not `together`. */
+function typeRun(blocks: Block[], from: number, ctx: Ctx): { to: number; together: boolean } {
+  const type = blocks[from].epubType
+  if (!type || type === ctx.within || ctx.epub2) return { to: from + 1, together: false }
+  const isNote = NOTE.test(type)
+  let to = from + 1
+  // the id of the next note begins it
+  while (to < blocks.length && blocks[to].epubType === type && !(isNote && blocks[to].anchors?.length)) to++
+  const run = blocks.slice(from, to)
+  // a list or quotation is not cut in two
+  const isCut = (at: number) => /^(?:list_item|blockquote)$/.test(blocks[at]?.kind) && blocks[at].kind === blocks[at - 1]?.kind
+  const isPlain = run.length === 1 || run.every(({ kind }) => kind === 'list_item')
+  return { to, together: !isPlain && !isCut(from) && !isCut(to) }
+}
+
+/** Blocks of one type in an element that has it. */
+function serializeTyped(blocks: Block[], ctx: Ctx): string {
+  const sep = ctx.pretty ? '\n' : ''
+  const [first, ...rest] = blocks
+  const type = first.epubType!
+  const isNote = NOTE.test(type)
+  const [id, ...anchors] = isNote ? (first.anchors ?? []) : []
+  const tag = isNote ? 'div' : 'section'
+  const inside = serializeBlocksCtx([isNote ? { ...first, anchors } : first, ...rest], { ...ctx, within: type })
+  return `<${tag}${attrs([['id', id], ['epub:type', type]])}>${sep}${inside}${sep}</${tag}>`
+}
+
 function serializeBlocksCtx(blocks: Block[], ctx: Ctx): string {
   const out: string[] = []
+  let known = 0 // up to here the types have been looked at
   for (let i = 0; i < blocks.length; ) {
+    if (i >= known) {
+      const { to, together } = typeRun(blocks, i, ctx)
+      known = to
+      if (together) {
+        out.push(serializeTyped(blocks.slice(i, to), ctx))
+        i = to
+        continue
+      }
+    }
     const { kind } = blocks[i]
     const grouped = kind === 'list_item' ? serializeLists : kind === 'blockquote' ? serializeQuotes : undefined
     const end = kind === 'list_item' && ctx.epub2 ? listEnd(blocks, i) : grouped ? runEnd(blocks, i) : i + 1
@@ -423,10 +471,6 @@ function serializeBlocksCtx(blocks: Block[], ctx: Ctx): string {
   }
   return out.join(ctx.pretty ? '\n' : '')
 }
-
-/** CSS inside XHTML: `>` stays, for the sake of `a > b`. */
-const escapeCss = (css: string): string =>
-  stripIllegalXml(css).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\]\]>/g, ']]&gt;')
 
 /** `<meta>` as HTML5 allows it: XHTML 1 had more, all without effect. */
 function html5Meta(meta: DocumentMetaSpec): DocumentMetaSpec[] {

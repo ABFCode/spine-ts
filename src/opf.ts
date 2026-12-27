@@ -1,6 +1,6 @@
 // OPF (package document) parsing: metadata, manifest, spine, cover, EPUB3
 // refinements/collections. Traverses the lenient in-tree XML model.
-import { parseXmlLenient, attr as xattr, childByLocal, textOf, type XElement } from './minidom'
+import { parseXmlLenient, attr as xattr, childByLocal, textOf } from './minidom'
 import { collapseWhitespace } from './xhtml'
 import { isExternalHref, mediaTypeFromHref } from './util'
 import type {
@@ -347,11 +347,13 @@ export function parseOpf(
   if (manifestEl) {
     for (const el of manifestEl.children) {
       if (el.local !== 'item') continue
+      const [rawHref, type] = [attr(el, 'href').trim(), attr(el, 'media-type')]
       const item: ManifestItem = {
         id: attr(el, 'id').trim(),
         href: '', // resolved by `parse`, which knows where the OPF is
-        rawHref: attr(el, 'href').trim(),
-        mediaType: attr(el, 'media-type'),
+        rawHref,
+        // `media-type="cover"` is no type, and hides the picture from everyone
+        mediaType: /^\s*[^/\s]+\s*$/.test(type) ? mediaTypeFromHref(rawHref) || type : type,
         properties: splitProps(attr(el, 'properties')),
       }
       const fallbackId = attr(el, 'fallback').trim()

@@ -20,7 +20,7 @@
       "To a Historian",
       "To Thee Old Cause"
     ],
-    "textSha1": "36a09a17ad24bbee3db041354482e43cab9801c5"
+    "textSha1": "ae115ba3b67bc6a6fa54c765a136105cadcb5466"
   },
   "warnings": [],
   "spineLength": 379,
@@ -1917,7 +1917,7 @@
     }
   ],
   "chunkCount": 879,
-  "fullTextSha1": "36a09a17ad24bbee3db041354482e43cab9801c5",
+  "fullTextSha1": "ae115ba3b67bc6a6fa54c765a136105cadcb5466",
   "sections": [
     {
       "href": "OEBPS/wrap0000.html",
@@ -1937,7 +1937,7 @@
         "table": 1,
         "hr": 1
       },
-      "textSha1": "3d2dafce6a659785635466baddd5977b96e07838",
+      "textSha1": "e27c41a6de30168b9a4feebe462c6e106289c90a",
       "sample": "The Project Gutenberg eBook of Leaves of Grass\n\nThis eBook is for the use of anyone anywhere in the "
     },
     {
@@ -1947,8 +1947,8 @@
         "heading": 2,
         "paragraph": 1
       },
-      "textSha1": "4faecc53389dc8da45df244eb1a69493112418c2",
-      "sample": "BOOK I. INSCRIPTIONS\n\nOne’s-Self I Sing\n\nOne’s-self I sing, a simple separate person,\n  Yet utter th"
+      "textSha1": "a270b841f31ca5e9b92abf7d37c2f98e9d10096d",
+      "sample": "BOOK I. INSCRIPTIONS\n\nOne’s-Self I Sing\n\nOne’s-self I sing, a simple separate person,\nYet utter the "
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-2.htm.html",
@@ -1957,8 +1957,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "cd92886c923c3ce12ef57b5bcec608070b26a088",
-      "sample": "As I Ponder’d in Silence\n\nAs I ponder’d in silence,\n  Returning upon my poems, considering, lingerin"
+      "textSha1": "79c372487079da2e9412acff1f37081b681456af",
+      "sample": "As I Ponder’d in Silence\n\nAs I ponder’d in silence,\nReturning upon my poems, considering, lingering "
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-3.htm.html",
@@ -1967,8 +1967,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "84b93b78a690c8413e728065f69e80713f31ab4f",
-      "sample": "In Cabin’d Ships at Sea\n\nIn cabin’d ships at sea,\n  The boundless blue on every side expanding,\n  Wi"
+      "textSha1": "f5f8dfc1e301bf5a5d16828b5775423a5a6befec",
+      "sample": "In Cabin’d Ships at Sea\n\nIn cabin’d ships at sea,\nThe boundless blue on every side expanding,\nWith w"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-4.htm.html",
@@ -1977,8 +1977,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "4f64b72eec2621e8664114432a47f1996598120c",
-      "sample": "To Foreign Lands\n\nI heard that you ask’d for something to prove this puzzle the New World,\n  And to "
+      "textSha1": "12c3e1ae9f32c25bd3256876b3541728366be659",
+      "sample": "To Foreign Lands\n\nI heard that you ask’d for something to prove this puzzle the New World,\nAnd to de"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-5.htm.html",
@@ -1987,8 +1987,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "e61b96c1a943c8cec4531450a61eb50c58e9d6ec",
-      "sample": "To a Historian\n\nYou who celebrate bygones,\n  Who have explored the outward, the surfaces of the race"
+      "textSha1": "433660b2d155cdb9fb2c2aba229c8ca1e085e22c",
+      "sample": "To a Historian\n\nYou who celebrate bygones,\nWho have explored the outward, the surfaces of the races,"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-6.htm.html",
@@ -1997,8 +1997,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "71748cec23647c0794aeda195924e703ed36cab9",
-      "sample": "To Thee Old Cause\n\nTo thee old cause!\n  Thou peerless, passionate, good cause,\n  Thou stern, remorse"
+      "textSha1": "c636964bae02565b554c5be2fbec23ba0f70dfae",
+      "sample": "To Thee Old Cause\n\nTo thee old cause!\nThou peerless, passionate, good cause,\nThou stern, remorseless"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-7.htm.html",
@@ -2007,8 +2007,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "f2e3b6b4a11d3fc0c9ea0775aec998642d184899",
-      "sample": "Eidolons\n\nI met a seer,\n  Passing the hues and objects of the world,\n  The fields of art and learnin"
+      "textSha1": "120e667b62de00f83e91b46d8cdcd001fd22c88f",
+      "sample": "Eidolons\n\n     I met a seer,\nPassing the hues and objects of the world,\nThe fields of art and learni"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-8.htm.html",
@@ -2017,8 +2017,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "b8eaa403022700d6f9365f3920e78f4c2ef592a1",
-      "sample": "For Him I Sing\n\nFor him I sing,\n  I raise the present on the past,\n  (As some perennial tree out of "
+      "textSha1": "1f4b73e2ec1d43d8abd9d986800b6ec82c1768f1",
+      "sample": "For Him I Sing\n\nFor him I sing,\nI raise the present on the past,\n(As some perennial tree out of its "
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-9.htm.html",
@@ -2027,8 +2027,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "72831c762d5c8d2ac7772d7b029c92959668e9d6",
-      "sample": "When I Read the Book\n\nWhen I read the book, the biography famous,\n  And is this then (said I) what t"
+      "textSha1": "50d5be5ab57f7c4b21b82d2d7510d28a5a34dea0",
+      "sample": "When I Read the Book\n\nWhen I read the book, the biography famous,\nAnd is this then (said I) what the"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-10.htm.html",
@@ -2037,8 +2037,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "170fa50b73ea9cff1058385a3c51c84de7b4a964",
-      "sample": "Beginning My Studies\n\nBeginning my studies the first step pleas’d me so much,\n  The mere fact consci"
+      "textSha1": "eca2d38c526a3df5038fdfe95bde6a319a70e40c",
+      "sample": "Beginning My Studies\n\nBeginning my studies the first step pleas’d me so much,\nThe mere fact consciou"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-11.htm.html",
@@ -2047,8 +2047,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "acb4b4e9ec2506492146a096ea940021175e47d4",
-      "sample": "Beginners\n\nHow they are provided for upon the earth, (appearing at intervals,)\n  How dear and dreadf"
+      "textSha1": "1a59176ee69285a077a7aaf0902218f6310dc7a8",
+      "sample": "Beginners\n\nHow they are provided for upon the earth, (appearing at intervals,)\nHow dear and dreadful"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-12.htm.html",
@@ -2057,8 +2057,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "2882d0b6dfd851acd7d13b0dcf7b8529fafe5288",
-      "sample": "To the States\n\nTo the States or any one of them, or any city of the States, Resist\n      much, obey "
+      "textSha1": "de3a3f178ce7e684945eed1ff1193f61238bd8e1",
+      "sample": "To the States\n\nTo the States or any one of them, or any city of the States, Resist\n    much, obey li"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-13.htm.html",
@@ -2067,8 +2067,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "d887c2a78d715a1835832dcd40f066b7284ef1ce",
-      "sample": "On Journeys Through the States\n\nOn journeys through the States we start,\n  (Ay through the world, ur"
+      "textSha1": "2ceb0c8c576b01ff4bfa60bb4a4225527204fd3b",
+      "sample": "On Journeys Through the States\n\nOn journeys through the States we start,\n(Ay through the world, urge"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-14.htm.html",
@@ -2077,8 +2077,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "98d606558ffd09ea719ae1286320d6012a35dcd6",
-      "sample": "To a Certain Cantatrice\n\nHere, take this gift,\n  I was reserving it for some hero, speaker, or gener"
+      "textSha1": "7592f50f69ec287072b668ba4aeb88995afb44ef",
+      "sample": "To a Certain Cantatrice\n\nHere, take this gift,\nI was reserving it for some hero, speaker, or general"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-15.htm.html",
@@ -2087,8 +2087,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "c2c68f8c7e8e68251401496d4699b096a91fe7eb",
-      "sample": "Me Imperturbe\n\nMe imperturbe, standing at ease in Nature,\n  Master of all or mistress of all, aplomb"
+      "textSha1": "0c3adc5643f713bf6096b27da4405c7790ea4b4c",
+      "sample": "Me Imperturbe\n\nMe imperturbe, standing at ease in Nature,\nMaster of all or mistress of all, aplomb i"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-16.htm.html",
@@ -2097,8 +2097,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "ad2d68dc8ed1af13ed8840b7b898a48e677b9b66",
-      "sample": "Savantism\n\nThither as I look I see each result and glory retracing itself and\n      nestling close, "
+      "textSha1": "414601c89190f9050afb063d4498ad532ec4f012",
+      "sample": "Savantism\n\nThither as I look I see each result and glory retracing itself and\n    nestling close, al"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-17.htm.html",
@@ -2107,8 +2107,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "f053d426c55fe5a4eda63d424f205608d393c4ef",
-      "sample": "The Ship Starting\n\nLo, the unbounded sea,\n  On its breast a ship starting, spreading all sails, carr"
+      "textSha1": "620f33d2990d990e4e4153f6fe96402aa0600c4a",
+      "sample": "The Ship Starting\n\nLo, the unbounded sea,\nOn its breast a ship starting, spreading all sails, carryi"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-18.htm.html",
@@ -2117,8 +2117,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "8299a835750f0c1cf981bf3125ef0401b0a3173f",
-      "sample": "I Hear America Singing\n\nI hear America singing, the varied carols I hear,\n  Those of mechanics, each"
+      "textSha1": "50bb48ae00a496c11748e4280511c6e4edf2223a",
+      "sample": "I Hear America Singing\n\nI hear America singing, the varied carols I hear,\nThose of mechanics, each o"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-19.htm.html",
@@ -2127,8 +2127,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "7ffa3681f5ee364bb4973cb90645c691d8de1366",
-      "sample": "What Place Is Besieged?\n\nWhat place is besieged, and vainly tries to raise the siege?\n  Lo, I send t"
+      "textSha1": "6fef1c91ffbf816a0bc5574e77a116e9feaab928",
+      "sample": "What Place Is Besieged?\n\nWhat place is besieged, and vainly tries to raise the siege?\nLo, I send to "
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-20.htm.html",
@@ -2137,8 +2137,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "ec39019eadd85d68658f2ea704b6318ef00ddc63",
-      "sample": "Still Though the One I Sing\n\nStill though the one I sing,\n  (One, yet of contradictions made,) I ded"
+      "textSha1": "3bb9682c907ab8b25b6cc4ab44da866dbb9b5680",
+      "sample": "Still Though the One I Sing\n\nStill though the one I sing,\n(One, yet of contradictions made,) I dedic"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-21.htm.html",
@@ -2147,8 +2147,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "2ee86e44db45c8b70c9a307206fd0cf3a4cb43b4",
-      "sample": "Shut Not Your Doors\n\nShut not your doors to me proud libraries,\n  For that which was lacking on all "
+      "textSha1": "32a04fd165a3a1bc1c3d7c9d66bc81ba9caf61ef",
+      "sample": "Shut Not Your Doors\n\nShut not your doors to me proud libraries,\nFor that which was lacking on all yo"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-22.htm.html",
@@ -2157,8 +2157,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "12b3008ee8ecdf9314906a3ce6fdb84345859465",
-      "sample": "Poets to Come\n\nPoets to come! orators, singers, musicians to come!\n  Not to-day is to justify me and"
+      "textSha1": "6e5bf7e42a981cd00df8667c09a66c2adc39c347",
+      "sample": "Poets to Come\n\nPoets to come! orators, singers, musicians to come!\nNot to-day is to justify me and a"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-23.htm.html",
@@ -2167,8 +2167,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "e4a1617f64752d71618843d6a2ce047b79b68f4f",
-      "sample": "To You\n\nStranger, if you passing meet me and desire to speak to me, why\n      should you not speak t"
+      "textSha1": "5b6b0437423ab684ef47542f7498e321c72b066d",
+      "sample": "To You\n\nStranger, if you passing meet me and desire to speak to me, why\n    should you not speak to "
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-24.htm.html",
@@ -2177,8 +2177,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "c6035f80aff9866f057210688785489f5f2528d2",
-      "sample": "Thou Reader\n\nThou reader throbbest life and pride and love the same as I,\n  Therefore for thee the f"
+      "textSha1": "fb79ae5eb505678262ab32970c20d998569e4204",
+      "sample": "Thou Reader\n\nThou reader throbbest life and pride and love the same as I,\nTherefore for thee the fol"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-25.htm.html",
@@ -2187,8 +2187,8 @@
         "heading": 1,
         "paragraph": 2
       },
-      "textSha1": "a08dfd48e097112f69deb6ab787cddd66735d923",
-      "sample": "BOOK II\n\nStarting from Paumanok\n\n1\n  Starting from fish-shape Paumanok where I was born,\n  Well-bego"
+      "textSha1": "6baf2d5eb0f54552206116513be6969182b116c5",
+      "sample": "BOOK II\n\nStarting from Paumanok\n\n     1\nStarting from fish-shape Paumanok where I was born,\nWell-beg"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-26.htm.html",
@@ -2197,8 +2197,8 @@
         "heading": 1,
         "paragraph": 2
       },
-      "textSha1": "c7fa640455d5bd39b46774b64e139da07ea4da03",
-      "sample": "BOOK III\n\nSong of Myself\n\n1\n  I celebrate myself, and sing myself,\n  And what I assume you shall ass"
+      "textSha1": "2f8b392b64f015a0d5b0f1cb4f1392852e42747a",
+      "sample": "BOOK III\n\nSong of Myself\n\n     1\nI celebrate myself, and sing myself,\nAnd what I assume you shall as"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-27.htm.html",
@@ -2206,8 +2206,8 @@
       "kinds": {
         "paragraph": 2
       },
-      "textSha1": "5e249aa275a807b0115a58a30baf12c192156080",
-      "sample": "42\n  A call in the midst of the crowd,\n  My own voice, orotund sweeping and final.\n\n  Come my childr"
+      "textSha1": "947ba46cd3bc76f34c4a53ad7dfbbebd0ce0ded0",
+      "sample": "    42\nA call in the midst of the crowd,\nMy own voice, orotund sweeping and final.\n\nCome my children"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-28.htm.html",
@@ -2216,8 +2216,8 @@
         "heading": 1,
         "paragraph": 2
       },
-      "textSha1": "ae37df66dc5b426e92f6850aa40a5cb614c6efe3",
-      "sample": "BOOK IV. CHILDREN OF ADAM\n\nTo the Garden the World\n\nTo the garden the world anew ascending,\n  Potent"
+      "textSha1": "dcd3ffb54e31447997ffc3a35188668772899e7a",
+      "sample": "BOOK IV. CHILDREN OF ADAM\n\nTo the Garden the World\n\nTo the garden the world anew ascending,\nPotent m"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-29.htm.html",
@@ -2226,8 +2226,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "96b6072be91776a560f61ee6825d09db9a0f7f40",
-      "sample": "From Pent-Up Aching Rivers\n\nFrom pent-up aching rivers,\n  From that of myself without which I were n"
+      "textSha1": "4e59fffec5e788d3b172d838aa896d225f2ca24f",
+      "sample": "From Pent-Up Aching Rivers\n\nFrom pent-up aching rivers,\nFrom that of myself without which I were not"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-30.htm.html",
@@ -2236,8 +2236,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "a21d3d0b957095f27f872a163ca3ed2d9fdfc2f1",
-      "sample": "I Sing the Body Electric\n\n1\n  I sing the body electric,\n  The armies of those I love engirth me and "
+      "textSha1": "14e9b705f1a5a22e3fbd160a7cdf0ece240c2911",
+      "sample": "I Sing the Body Electric\n\n     1\nI sing the body electric,\nThe armies of those I love engirth me and"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-31.htm.html",
@@ -2246,8 +2246,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "41250fe9f267bf9c160c44e079cfe860a010a00a",
-      "sample": "A Woman Waits for Me\n\nA woman waits for me, she contains all, nothing is lacking,\n  Yet all were lac"
+      "textSha1": "6a159157da35410cf3d831ab43aefe19c6d55cc3",
+      "sample": "A Woman Waits for Me\n\nA woman waits for me, she contains all, nothing is lacking,\nYet all were lacki"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-32.htm.html",
@@ -2256,8 +2256,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "5616c7bab95ef9aa1db3ff1be99e0ae9bc3a88d8",
-      "sample": "Spontaneous Me\n\nSpontaneous me, Nature,\n  The loving day, the mounting sun, the friend I am happy wi"
+      "textSha1": "9b6549a41b659bcebdda09a787beabc2d09e6f6c",
+      "sample": "Spontaneous Me\n\nSpontaneous me, Nature,\nThe loving day, the mounting sun, the friend I am happy with"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-33.htm.html",
@@ -2266,8 +2266,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "9e681e0fa42b779b0bf17b4baf1398ed5adc3567",
-      "sample": "One Hour to Madness and Joy\n\nOne hour to madness and joy! O furious! O confine me not!\n  (What is th"
+      "textSha1": "5532ae96c476b752a71b6f7f219b66f8bd181dd5",
+      "sample": "One Hour to Madness and Joy\n\nOne hour to madness and joy! O furious! O confine me not!\n(What is this"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-34.htm.html",
@@ -2276,8 +2276,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "5cb3152d8d2f69d8dacf4ca4381ac4a235b4e8dd",
-      "sample": "Out of the Rolling Ocean the Crowd\n\nOut of the rolling ocean the crowd came a drop gently to me,\n  W"
+      "textSha1": "6b94f98776b5efbfbec941946efcb85885c6c1a5",
+      "sample": "Out of the Rolling Ocean the Crowd\n\nOut of the rolling ocean the crowd came a drop gently to me,\nWhi"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-35.htm.html",
@@ -2286,8 +2286,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "99880282d80d8502b35f9d79fb18b32450a49a7c",
-      "sample": "Ages and Ages Returning at Intervals\n\nAges and ages returning at intervals,\n  Undestroy’d, wandering"
+      "textSha1": "e61c13a5e3d3fbad56f617ec6fe1c04e9fa65ffb",
+      "sample": "Ages and Ages Returning at Intervals\n\nAges and ages returning at intervals,\nUndestroy’d, wandering i"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-36.htm.html",
@@ -2296,8 +2296,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "0e34f719f1bf62f55a45740b843a738884ff75e7",
-      "sample": "We Two, How Long We Were Fool’d\n\nWe two, how long we were fool’d,\n  Now transmuted, we swiftly escap"
+      "textSha1": "442ac69368db24d494fccf7f7f00e1d19dfeb442",
+      "sample": "We Two, How Long We Were Fool’d\n\nWe two, how long we were fool’d,\nNow transmuted, we swiftly escape "
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-37.htm.html",
@@ -2306,8 +2306,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "05e5112395ac98acebae13773ae23efc7210351b",
-      "sample": "O Hymen! O Hymenee!\n\nO hymen! O hymenee! why do you tantalize me thus?\n  O why sting me for a swift "
+      "textSha1": "d01dba1644209f562b6bee4187ff6b69bcda3b33",
+      "sample": "O Hymen! O Hymenee!\n\nO hymen! O hymenee! why do you tantalize me thus?\nO why sting me for a swift mo"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-38.htm.html",
@@ -2316,8 +2316,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "692d37c4a71e3c46b6a91c0100cf41b1b72b9688",
-      "sample": "I Am He That Aches with Love\n\nI am he that aches with amorous love;\n  Does the earth gravitate? does"
+      "textSha1": "f39692409aa284f82a30badfe3a8cc4ef29f6f71",
+      "sample": "I Am He That Aches with Love\n\nI am he that aches with amorous love;\nDoes the earth gravitate? does n"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-39.htm.html",
@@ -2326,8 +2326,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "8f3fc7c3990cce013352482d12c6d7eedd3f9666",
-      "sample": "Native Moments\n\nNative moments—when you come upon me—ah you are here now,\n  Give me now libidinous j"
+      "textSha1": "bc9bbb8935411ac8885de17a31b954a8e5c77c8a",
+      "sample": "Native Moments\n\nNative moments—when you come upon me—ah you are here now,\nGive me now libidinous joy"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-40.htm.html",
@@ -2336,7 +2336,7 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "9a56f03337d4e1de4c504b6a4c6ad8c3bd948ee3",
+      "textSha1": "75c62e2b87b71fb54770ca129e81a1848dc427fb",
       "sample": "Once I Pass’d Through a Populous City\n\nOnce I pass’d through a populous city imprinting my brain for"
     },
     {
@@ -2346,7 +2346,7 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "1aa026367556916548c955adc6f6d65594cf835f",
+      "textSha1": "17bf04b4933ea060c8170579bfb6d081cac70f85",
       "sample": "I Heard You Solemn-Sweet Pipes of the Organ\n\nI heard you solemn-sweet pipes of the organ as last Sun"
     },
     {
@@ -2356,8 +2356,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "bdcf8670404f3819276e004a5d73fec5d7f4ff7e",
-      "sample": "Facing West from California’s Shores\n\nFacing west from California’s shores,\n  Inquiring, tireless, s"
+      "textSha1": "9f86c51f44b03f4cf75e0d00ef7350bef0889fd4",
+      "sample": "Facing West from California’s Shores\n\nFacing west from California’s shores,\nInquiring, tireless, see"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-43.htm.html",
@@ -2366,8 +2366,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "7fc0091b3c2cd06e230d4498ea6cf4c6c90e2f89",
-      "sample": "As Adam Early in the Morning\n\nAs Adam early in the morning,\n  Walking forth from the bower refresh’d"
+      "textSha1": "530e8b441d5956cc32ff0da2a0c926b534470b7d",
+      "sample": "As Adam Early in the Morning\n\nAs Adam early in the morning,\nWalking forth from the bower refresh’d w"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-44.htm.html",
@@ -2376,8 +2376,8 @@
         "heading": 1,
         "paragraph": 2
       },
-      "textSha1": "fb7c5f4221137a23b8f665c6db90a2ebdcba85a2",
-      "sample": "BOOK V. CALAMUS\n\nIn Paths Untrodden\n\nIn paths untrodden,\n  In the growth by margins of pond-waters,\n"
+      "textSha1": "7ebe3a717a28b0a674c12cac6ae00ed3a4ee5f18",
+      "sample": "BOOK V. CALAMUS\n\nIn Paths Untrodden\n\nIn paths untrodden,\nIn the growth by margins of pond-waters,\nEs"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-45.htm.html",
@@ -2386,8 +2386,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "2b20fcced361f10bc1be4e52c02523bab80c4278",
-      "sample": "Scented Herbage of My Breast\n\nScented herbage of my breast,\n  Leaves from you I glean, I write, to b"
+      "textSha1": "9306e77f4c57aadea13694a50852252a564da1bc",
+      "sample": "Scented Herbage of My Breast\n\nScented herbage of my breast,\nLeaves from you I glean, I write, to be "
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-46.htm.html",
@@ -2396,8 +2396,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "ae34ce71600f1663d9a2f9f7f95dbe399984cf7a",
-      "sample": "Whoever You Are Holding Me Now in Hand\n\nWhoever you are holding me now in hand,\n  Without one thing "
+      "textSha1": "822b3bf50ef333cab0b34ed8939d39a9ce4e80fc",
+      "sample": "Whoever You Are Holding Me Now in Hand\n\nWhoever you are holding me now in hand,\nWithout one thing al"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-47.htm.html",
@@ -2406,8 +2406,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "34188689cddd0b34e3aec50b591d3970e322551d",
-      "sample": "For You, O Democracy\n\nCome, I will make the continent indissoluble,\n  I will make the most splendid "
+      "textSha1": "b6aaba95fa16dd859c1983d15f7554cfbffed641",
+      "sample": "For You, O Democracy\n\nCome, I will make the continent indissoluble,\nI will make the most splendid ra"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-48.htm.html",
@@ -2416,8 +2416,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "0c5248462d2ebe4549010fddf8fac217acb94cdc",
-      "sample": "These I Singing in Spring\n\nThese I singing in spring collect for lovers,\n  (For who but I should und"
+      "textSha1": "26be6be241d34b706e8805d6ad676ddb8fa1b205",
+      "sample": "These I Singing in Spring\n\nThese I singing in spring collect for lovers,\n(For who but I should under"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-49.htm.html",
@@ -2426,8 +2426,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "69bdecf720b6356751fedee6b525c568734b1a3d",
-      "sample": "Not Heaving from My Ribb’d Breast Only\n\nNot heaving from my ribb’d breast only,\n  Not in sighs at ni"
+      "textSha1": "0f153ed4b04dae80713abcee71a70b881d320729",
+      "sample": "Not Heaving from My Ribb’d Breast Only\n\nNot heaving from my ribb’d breast only,\nNot in sighs at nigh"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-50.htm.html",
@@ -2436,8 +2436,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "c6c4d51234d9407c5b870ac72f17ddd8d8d716a9",
-      "sample": "Of the Terrible Doubt of Appearances\n\nOf the terrible doubt of appearances,\n  Of the uncertainty aft"
+      "textSha1": "3d04e305e24d973ec1561f4ecc596557d9754d59",
+      "sample": "Of the Terrible Doubt of Appearances\n\nOf the terrible doubt of appearances,\nOf the uncertainty after"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-51.htm.html",
@@ -2446,8 +2446,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "21034b47d174226fa19747395a2341f91d52430f",
-      "sample": "The Base of All Metaphysics\n\nAnd now gentlemen,\n  A word I give to remain in your memories and minds"
+      "textSha1": "3b5914c53148c70911a1277d0b1df6c4164b2668",
+      "sample": "The Base of All Metaphysics\n\nAnd now gentlemen,\nA word I give to remain in your memories and minds,\n"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-52.htm.html",
@@ -2456,8 +2456,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "f5f7d43922d98e52d3e926c16193c3ddcb22f649",
-      "sample": "Recorders Ages Hence\n\nRecorders ages hence,\n  Come, I will take you down underneath this impassive e"
+      "textSha1": "224c453b91310fe3428f2a4f0b98455291d4f8e1",
+      "sample": "Recorders Ages Hence\n\nRecorders ages hence,\nCome, I will take you down underneath this impassive ext"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-53.htm.html",
@@ -2466,7 +2466,7 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "751ce884db62f0aa65c60f7593c901a67ec998fd",
+      "textSha1": "e2ede680742d11416a827460fa0fc9ca3d0c0b9f",
       "sample": "When I Heard at the Close of the Day\n\nWhen I heard at the close of the day how my name had been rece"
     },
     {
@@ -2476,8 +2476,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "4fda34a43620f0d52a37588b60a299e55b288930",
-      "sample": "Are You the New Person Drawn Toward Me?\n\nAre you the new person drawn toward me?\n  To begin with tak"
+      "textSha1": "c40cc55739d2c9988ad8eb953aac4de8dd1ae5be",
+      "sample": "Are You the New Person Drawn Toward Me?\n\nAre you the new person drawn toward me?\nTo begin with take "
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-55.htm.html",
@@ -2486,8 +2486,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "6cccdd62ba94cd37dc402920ecd0e9dd35ba676c",
-      "sample": "Roots and Leaves Themselves Alone\n\nRoots and leaves themselves alone are these,\n  Scents brought to "
+      "textSha1": "beb0e48df292293743ef1c80ebb12a0c589def0e",
+      "sample": "Roots and Leaves Themselves Alone\n\nRoots and leaves themselves alone are these,\nScents brought to me"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-56.htm.html",
@@ -2496,8 +2496,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "692e832b0b8f40b7473efbbfc414f598c0a2e8c6",
-      "sample": "Not Heat Flames Up and Consumes\n\nNot heat flames up and consumes,\n  Not sea-waves hurry in and out,\n"
+      "textSha1": "dff824ad441e7acbb3a049b5353ac759525bd7d6",
+      "sample": "Not Heat Flames Up and Consumes\n\nNot heat flames up and consumes,\nNot sea-waves hurry in and out,\nNo"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-57.htm.html",
@@ -2506,8 +2506,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "6bfeff74f78ab04e3bac9ef170a2b6c6c462b8da",
-      "sample": "Trickle Drops\n\nTrickle drops! my blue veins leaving!\n  O drops of me! trickle, slow drops,\n  Candid "
+      "textSha1": "5d23d969ba722b76a16d219e25c70334c7a0fab5",
+      "sample": "Trickle Drops\n\nTrickle drops! my blue veins leaving!\nO drops of me! trickle, slow drops,\nCandid from"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-58.htm.html",
@@ -2516,8 +2516,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "c3b6ff3620bafa63e4910a74085659387e3fbe21",
-      "sample": "City of Orgies\n\nCity of orgies, walks and joys,\n  City whom that I have lived and sung in your midst"
+      "textSha1": "3d4795dc6668ad5f7c64a75852256d61aedbba68",
+      "sample": "City of Orgies\n\nCity of orgies, walks and joys,\nCity whom that I have lived and sung in your midst w"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-59.htm.html",
@@ -2526,8 +2526,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "dd99320c0f9499948224cf93ab597cb98cbd1294",
-      "sample": "Behold This Swarthy Face\n\nBehold this swarthy face, these gray eyes,\n  This beard, the white wool un"
+      "textSha1": "37758d513cf525e5128de8515f9ce498306f5632",
+      "sample": "Behold This Swarthy Face\n\nBehold this swarthy face, these gray eyes,\nThis beard, the white wool uncl"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-60.htm.html",
@@ -2536,8 +2536,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "5580372cc616d875c472181cc05247458b5570ef",
-      "sample": "I Saw in Louisiana a Live-Oak Growing\n\nI saw in Louisiana a live-oak growing,\n  All alone stood it a"
+      "textSha1": "eb3e01495fb49f320895e2a009451fede115f29a",
+      "sample": "I Saw in Louisiana a Live-Oak Growing\n\nI saw in Louisiana a live-oak growing,\nAll alone stood it and"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-61.htm.html",
@@ -2546,8 +2546,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "a42b8d74065f084afa234e28a84ae0663a799267",
-      "sample": "To a Stranger\n\nPassing stranger! you do not know how longingly I look upon you,\n  You must be he I w"
+      "textSha1": "9a679d6204c72826b4b329459fe7efb8a5903ccc",
+      "sample": "To a Stranger\n\nPassing stranger! you do not know how longingly I look upon you,\nYou must be he I was"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-62.htm.html",
@@ -2556,8 +2556,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "4b3b617d3bf780128f674cef0819e6c2a0ad045d",
-      "sample": "This Moment Yearning and Thoughtful\n\nThis moment yearning and thoughtful sitting alone,\n  It seems t"
+      "textSha1": "1579b06745ded231281535ac470d4ffecb5815d4",
+      "sample": "This Moment Yearning and Thoughtful\n\nThis moment yearning and thoughtful sitting alone,\nIt seems to "
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-63.htm.html",
@@ -2566,7 +2566,7 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "269a9245f2773c4f0b4a939eb3449e4306a377f8",
+      "textSha1": "6f2a644defcad8b79afe2f85ec7f87e6a107496a",
       "sample": "I Hear It Was Charged Against Me\n\nI hear it was charged against me that I sought to destroy institut"
     },
     {
@@ -2576,8 +2576,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "00bf6b38dc2060452bb2a345499622013b120a21",
-      "sample": "The Prairie-Grass Dividing\n\nThe prairie-grass dividing, its special odor breathing,\n  I demand of it"
+      "textSha1": "1e8b9dcc5e339288bf6d8a61905b6c152652bafd",
+      "sample": "The Prairie-Grass Dividing\n\nThe prairie-grass dividing, its special odor breathing,\nI demand of it t"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-65.htm.html",
@@ -2586,7 +2586,7 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "752446bfc384cf85bf000e0cb523242b23f20935",
+      "textSha1": "a331fe1b7c69125e2a15bac99f56bd117dbe0fbd",
       "sample": "When I Peruse the Conquer’d Fame\n\nWhen I peruse the conquer’d fame of heroes and the victories of\n  "
     },
     {
@@ -2596,8 +2596,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "0a13d44cd5f3c54bf46794bbd57660b1d00a8e4c",
-      "sample": "We Two Boys Together Clinging\n\nWe two boys together clinging,\n  One the other never leaving,\n  Up an"
+      "textSha1": "24b304fb8ce3ac755404dba626bd29b2cddaea6e",
+      "sample": "We Two Boys Together Clinging\n\nWe two boys together clinging,\nOne the other never leaving,\nUp and do"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-67.htm.html",
@@ -2606,8 +2606,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "a468d62df652651efe93ab1e8f292a786cbaff4c",
-      "sample": "A Promise to California\n\nA promise to California,\n  Or inland to the great pastoral Plains, and on t"
+      "textSha1": "d9e596a417fbd61c6734c1a1a380eec3e779bdf7",
+      "sample": "A Promise to California\n\nA promise to California,\nOr inland to the great pastoral Plains, and on to "
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-68.htm.html",
@@ -2616,8 +2616,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "a79e95ba998f5c7aa9a187a0f39bf9814f776634",
-      "sample": "Here the Frailest Leaves of Me\n\nHere the frailest leaves of me and yet my strongest lasting,\n  Here "
+      "textSha1": "458c67007dcbf88ed275ccaa6bc9aa277ea4ac1b",
+      "sample": "Here the Frailest Leaves of Me\n\nHere the frailest leaves of me and yet my strongest lasting,\nHere I "
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-69.htm.html",
@@ -2626,8 +2626,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "f0aeadf383ee6735b59b61a6595e804eade82420",
-      "sample": "No Labor-Saving Machine\n\nNo labor-saving machine,\n  Nor discovery have I made,\n  Nor will I be able "
+      "textSha1": "c5b0e0aee431cfd04face33b675f8efe79da660f",
+      "sample": "No Labor-Saving Machine\n\nNo labor-saving machine,\nNor discovery have I made,\nNor will I be able to l"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-70.htm.html",
@@ -2636,8 +2636,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "ff6551d8a2f8d55be81106119e8662f5ad46afe7",
-      "sample": "A Glimpse\n\nA glimpse through an interstice caught,\n  Of a crowd of workmen and drivers in a bar-room"
+      "textSha1": "2b361fe83d56a79d5756c04d0a5d038aaf3c1646",
+      "sample": "A Glimpse\n\nA glimpse through an interstice caught,\nOf a crowd of workmen and drivers in a bar-room a"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-71.htm.html",
@@ -2646,8 +2646,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "c3659da8d55442f85067616b5b2e34531424c443",
-      "sample": "A Leaf for Hand in Hand\n\nA leaf for hand in hand;\n  You natural persons old and young!\n  You on the "
+      "textSha1": "8f5169b9ab004f1713010ac937b89d5d71c978f3",
+      "sample": "A Leaf for Hand in Hand\n\nA leaf for hand in hand;\nYou natural persons old and young!\nYou on the Miss"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-72.htm.html",
@@ -2656,8 +2656,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "22e4a778acab147515bf6ca42b1683e25734de59",
-      "sample": "Earth, My Likeness\n\nEarth, my likeness,\n  Though you look so impassive, ample and spheric there,\n  I"
+      "textSha1": "5c5019aac5fa1227659b0aa32e9017431feade89",
+      "sample": "Earth, My Likeness\n\nEarth, my likeness,\nThough you look so impassive, ample and spheric there,\nI now"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-73.htm.html",
@@ -2666,8 +2666,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "82af13f3c1b8d55314540aee55dfa42cce4af79d",
-      "sample": "I Dream’d in a Dream\n\nI dream’d in a dream I saw a city invincible to the attacks of the\n      whole"
+      "textSha1": "8159e7ed30b756020ea0abe414b74f09a76ce6cc",
+      "sample": "I Dream’d in a Dream\n\nI dream’d in a dream I saw a city invincible to the attacks of the\n    whole o"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-74.htm.html",
@@ -2676,8 +2676,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "35a105b5139fd2270a014c6ac72e74991f61a7be",
-      "sample": "What Think You I Take My Pen in Hand?\n\nWhat think you I take my pen in hand to record?\n  The battle-"
+      "textSha1": "97c3b11297c9df8c9c89cea943c2e53f4dbf204b",
+      "sample": "What Think You I Take My Pen in Hand?\n\nWhat think you I take my pen in hand to record?\nThe battle-sh"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-75.htm.html",
@@ -2686,8 +2686,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "6add6263e7889698908c73a7c2c56652c7ff5b89",
-      "sample": "To the East and to the West\n\nTo the East and to the West,\n  To the man of the Seaside State and of P"
+      "textSha1": "3e89490086f8e82aff69e0c6ed252519ab73b36d",
+      "sample": "To the East and to the West\n\nTo the East and to the West,\nTo the man of the Seaside State and of Pen"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-76.htm.html",
@@ -2696,8 +2696,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "5a06b0fd5774651436b3a72f8ec1b7c6000e7d76",
-      "sample": "Sometimes with One I Love\n\nSometimes with one I love I fill myself with rage for fear I effuse\n     "
+      "textSha1": "d8825c7309776365b345a50e1d23d8ae11ad2671",
+      "sample": "Sometimes with One I Love\n\nSometimes with one I love I fill myself with rage for fear I effuse\n    u"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-77.htm.html",
@@ -2706,8 +2706,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "577d141295afe26b04dd88442237126b15c281d9",
-      "sample": "To a Western Boy\n\nMany things to absorb I teach to help you become eleve of mine;\n  Yet if blood lik"
+      "textSha1": "1a1edbcf03650809cc341ff6cf42a421e5150818",
+      "sample": "To a Western Boy\n\nMany things to absorb I teach to help you become eleve of mine;\nYet if blood like "
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-78.htm.html",
@@ -2716,8 +2716,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "c9170519340853eacb2a862832ebd0b55a1cf4cf",
-      "sample": "Fast Anchor’d Eternal O Love!\n\nFast-anchor’d eternal O love! O woman I love!\n  O bride! O wife! more"
+      "textSha1": "7b2d362a4829e980ca76b2b25c9f4966f6d29784",
+      "sample": "Fast Anchor’d Eternal O Love!\n\nFast-anchor’d eternal O love! O woman I love!\nO bride! O wife! more r"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-79.htm.html",
@@ -2726,8 +2726,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "1c48b33623d6106ee7c1f4426d4ed0382348383a",
-      "sample": "Among the Multitude\n\nAmong the men and women the multitude,\n  I perceive one picking me out by secre"
+      "textSha1": "07d5553359cef2301741ce7fc68a983bb107834f",
+      "sample": "Among the Multitude\n\nAmong the men and women the multitude,\nI perceive one picking me out by secret "
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-80.htm.html",
@@ -2736,7 +2736,7 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "8d9760302ee80798acab78bd7e6daedf85891a1b",
+      "textSha1": "4a8f0faa39d441dbc541c68a4ecc280ba196e3c8",
       "sample": "O You Whom I Often and Silently Come\n\nO you whom I often and silently come where you are that I may "
     },
     {
@@ -2746,8 +2746,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "b340c8cf55c579456db6dd7d23e1f31232d917ea",
-      "sample": "That Shadow My Likeness\n\nThat shadow my likeness that goes to and fro seeking a livelihood,\n      ch"
+      "textSha1": "0393381e6df6c0f40b4f91d5ef1f453d38ad2fdb",
+      "sample": "That Shadow My Likeness\n\nThat shadow my likeness that goes to and fro seeking a livelihood,\n    chat"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-82.htm.html",
@@ -2756,8 +2756,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "478c9bbf9a3958f395c10c7907c1ce731695d574",
-      "sample": "Full of Life Now\n\nFull of life now, compact, visible,\n  I, forty years old the eighty-third year of "
+      "textSha1": "7d8cac3b9cc055789d93686435577fb8c20158ff",
+      "sample": "Full of Life Now\n\nFull of life now, compact, visible,\nI, forty years old the eighty-third year of th"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-83.htm.html",
@@ -2766,8 +2766,8 @@
         "heading": 1,
         "paragraph": 2
       },
-      "textSha1": "dc5a8ea54b14962a51b8266a2ee4a373d14064ed",
-      "sample": "BOOK VI\n\nSalut au Monde!\n\n1\n  O take my hand Walt Whitman!\n  Such gliding wonders! such sights and s"
+      "textSha1": "667a20c0cc1803559dde71b6ed17338e8048f7e2",
+      "sample": "BOOK VI\n\nSalut au Monde!\n\n     1\nO take my hand Walt Whitman!\nSuch gliding wonders! such sights and "
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-84.htm.html",
@@ -2776,8 +2776,8 @@
         "heading": 1,
         "paragraph": 2
       },
-      "textSha1": "66bae4b20690a404e08e7828ffcd329fbea51acb",
-      "sample": "BOOK VII\n\nSong of the Open Road\n\n1\n  Afoot and light-hearted I take to the open road,\n  Healthy, fre"
+      "textSha1": "0c3f99e5864113194ad9f1fe67dd7e064b54b808",
+      "sample": "BOOK VII\n\nSong of the Open Road\n\n     1\nAfoot and light-hearted I take to the open road,\nHealthy, fr"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-85.htm.html",
@@ -2786,8 +2786,8 @@
         "heading": 1,
         "paragraph": 2
       },
-      "textSha1": "a6257fa0b105fc6ba92bd5a21630ba109362c1ba",
-      "sample": "BOOK VIII\n\nCrossing Brooklyn Ferry\n\n1\n  Flood-tide below me! I see you face to face!\n  Clouds of the"
+      "textSha1": "3a435ca843a2be571d4c049276e50c1bebd12ef7",
+      "sample": "BOOK VIII\n\nCrossing Brooklyn Ferry\n\n     1\nFlood-tide below me! I see you face to face!\nClouds of th"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-86.htm.html",
@@ -2796,8 +2796,8 @@
         "heading": 1,
         "paragraph": 2
       },
-      "textSha1": "6c69f2034ac3f8e2d72137a0846a297f5a76e762",
-      "sample": "BOOK IX\n\nSong of the Answerer\n\n1\n  Now list to my morning’s romanza, I tell the signs of the Answere"
+      "textSha1": "9b27014db27f83bce80f03d656a875c788341dce",
+      "sample": "BOOK IX\n\nSong of the Answerer\n\n     1\nNow list to my morning’s romanza, I tell the signs of the Answ"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-87.htm.html",
@@ -2806,8 +2806,8 @@
         "heading": 1,
         "paragraph": 2
       },
-      "textSha1": "562693e8108ffb9505460bcbf7f4f80058569eff",
-      "sample": "BOOK X\n\nOur Old Feuillage\n\nAlways our old feuillage!\n  Always Florida’s green peninsula—always the p"
+      "textSha1": "6e30753232ce23e01b4a75f2af8c2bcee690dd43",
+      "sample": "BOOK X\n\nOur Old Feuillage\n\nAlways our old feuillage!\nAlways Florida’s green peninsula—always the pri"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-88.htm.html",
@@ -2816,8 +2816,8 @@
         "heading": 1,
         "paragraph": 2
       },
-      "textSha1": "df39be635b1e8baa6b7063b4d8ec96e001495c64",
-      "sample": "BOOK XI\n\nA Song of Joys\n\nO to make the most jubilant song!\n  Full of music—full of manhood, womanhoo"
+      "textSha1": "285d8a3cb40810708048f2f483450a2c681948ca",
+      "sample": "BOOK XI\n\nA Song of Joys\n\nO to make the most jubilant song!\nFull of music—full of manhood, womanhood,"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-89.htm.html",
@@ -2826,8 +2826,8 @@
         "heading": 1,
         "paragraph": 2
       },
-      "textSha1": "b48c6738ca22e712ec6971d9181b2827aa02d2f2",
-      "sample": "BOOK XII\n\nSong of the Broad-Axe\n\n1\n  Weapon shapely, naked, wan,\n  Head from the mother’s bowels dra"
+      "textSha1": "59f2eadab63d91d3f3347320735da601fa1d5313",
+      "sample": "BOOK XII\n\nSong of the Broad-Axe\n\n     1\nWeapon shapely, naked, wan,\nHead from the mother’s bowels dr"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-90.htm.html",
@@ -2836,8 +2836,8 @@
         "heading": 1,
         "paragraph": 2
       },
-      "textSha1": "9f6677a8219882d2a338d6a41b23be723dfe5ca7",
-      "sample": "BOOK XIII\n\nSong of the Exposition\n\n1\n  (Ah little recks the laborer,\n  How near his work is holding "
+      "textSha1": "599a4f31a7265bd87d710f902418d0c0aff05a50",
+      "sample": "BOOK XIII\n\nSong of the Exposition\n\n     1\n(Ah little recks the laborer,\nHow near his work is holding"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-91.htm.html",
@@ -2846,8 +2846,8 @@
         "heading": 1,
         "paragraph": 2
       },
-      "textSha1": "057a9c0d9c1493cc5bb84024bcc7dac8d1027a08",
-      "sample": "BOOK XIV\n\nSong of the Redwood-Tree\n\n1\n  A California song,\n  A prophecy and indirection, a thought i"
+      "textSha1": "4d802852bf97fde3cb17bb68e505434e9d6bf40c",
+      "sample": "BOOK XIV\n\nSong of the Redwood-Tree\n\n     1\nA California song,\nA prophecy and indirection, a thought "
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-92.htm.html",
@@ -2856,8 +2856,8 @@
         "heading": 1,
         "paragraph": 2
       },
-      "textSha1": "80ec7a7c029be13b02f3cac1476466535d05593a",
-      "sample": "BOOK XV\n\nA Song for Occupations\n\n1\n  A song for occupations!\n  In the labor of engines and trades an"
+      "textSha1": "cae007a4ae8b8e6447556540c80f0f1777bcd9e1",
+      "sample": "BOOK XV\n\nA Song for Occupations\n\n     1\nA song for occupations!\nIn the labor of engines and trades a"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-93.htm.html",
@@ -2866,8 +2866,8 @@
         "heading": 1,
         "paragraph": 2
       },
-      "textSha1": "df741eb47e9c302e5803679f5cb7f8874ac506bc",
-      "sample": "BOOK XVI\n\nA Song of the Rolling Earth\n\n1\n  A song of the rolling earth, and of words according,\n  We"
+      "textSha1": "d359d5d63cbbce0ecb688c728676e477f4fae461",
+      "sample": "BOOK XVI\n\nA Song of the Rolling Earth\n\n     1\nA song of the rolling earth, and of words according,\nW"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-94.htm.html",
@@ -2876,7 +2876,7 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "565c0eb845241614c2629c66fd0917602e28b35c",
+      "textSha1": "8d80e84bab091cb60b7d25a514058fe1e753356f",
       "sample": "Youth, Day, Old Age and Night\n\nYouth, large, lusty, loving—youth full of grace, force, fascination,\n"
     },
     {
@@ -2886,8 +2886,8 @@
         "heading": 1,
         "paragraph": 2
       },
-      "textSha1": "c827fd04e5515edb5919479798424ef1ca1a2389",
-      "sample": "BOOK XVII. BIRDS OF PASSAGE\n\nSong of the Universal\n\n1\n  Come said the Muse,\n  Sing me a song no poet"
+      "textSha1": "d7e054e71e1ea7684a88c96a0b97b03926d08827",
+      "sample": "BOOK XVII. BIRDS OF PASSAGE\n\nSong of the Universal\n\n     1\nCome said the Muse,\nSing me a song no poe"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-96.htm.html",
@@ -2896,8 +2896,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "4f2b9e2d96a12056b5ee5ad31243c37561b532f0",
-      "sample": "Pioneers! O Pioneers!\n\nCome my tan-faced children,\n  Follow well in order, get your weapons ready,\n "
+      "textSha1": "71f71ac897e93fc7b4216a2ee9ee2cd837398ff1",
+      "sample": "Pioneers! O Pioneers!\n\n     Come my tan-faced children,\nFollow well in order, get your weapons ready"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-97.htm.html",
@@ -2906,8 +2906,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "a1e5b90bb474f71d29e04e880906c396c8b44660",
-      "sample": "To You\n\nWhoever you are, I fear you are walking the walks of dreams,\n  I fear these supposed realiti"
+      "textSha1": "da60e5ba90b00379aa47b9b6fc4e85535d2a5295",
+      "sample": "To You\n\nWhoever you are, I fear you are walking the walks of dreams,\nI fear these supposed realities"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-98.htm.html",
@@ -2916,8 +2916,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "4f8953697aa7545b87f1395c159acacb8db5552e",
-      "sample": "France [the 18th Year of these States\n\nA great year and place\n  A harsh discordant natal scream out-"
+      "textSha1": "886eaf11f6a0f99c5d531069ce28fc18a99991fd",
+      "sample": "France [the 18th Year of these States\n\nA great year and place\nA harsh discordant natal scream out-so"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-99.htm.html",
@@ -2926,8 +2926,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "a488e4b8b15eececa66fdd50c3e89c68cda5ba50",
-      "sample": "Myself and Mine\n\nMyself and mine gymnastic ever,\n  To stand the cold or heat, to take good aim with "
+      "textSha1": "d8c8275cd439608be85879fefb0d563ef413c4e3",
+      "sample": "Myself and Mine\n\nMyself and mine gymnastic ever,\nTo stand the cold or heat, to take good aim with a "
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-100.htm.html",
@@ -2936,8 +2936,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "793d0454a24c8d3659a786f9aded884c9594c8ab",
-      "sample": "Year of Meteors [1859-60\n\nYear of meteors! brooding year!\n  I would bind in words retrospective some"
+      "textSha1": "219068af36a71b0938c83640d4c56d45d97f8a11",
+      "sample": "Year of Meteors [1859-60\n\nYear of meteors! brooding year!\nI would bind in words retrospective some o"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-101.htm.html",
@@ -2946,8 +2946,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "2c4a08134b4b223611417a2cdb9fd798bd9a20a8",
-      "sample": "With Antecedents\n\n1\n  With antecedents,\n  With my fathers and mothers and the accumulations of past "
+      "textSha1": "077f5a82a255edc39b9baaaec4081e6e54ba29f5",
+      "sample": "With Antecedents\n\n     1\nWith antecedents,\nWith my fathers and mothers and the accumulations of past"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-102.htm.html",
@@ -2956,8 +2956,8 @@
         "heading": 1,
         "paragraph": 3
       },
-      "textSha1": "58ca3b81db25a3b404575217f032538b0829f19f",
-      "sample": "BOOK XVIII\n\nA Broadway Pageant\n\n1\n  Over the Western sea hither from Niphon come,\n  Courteous, the s"
+      "textSha1": "78a3d6bcb65ca1d44ccb8b2a1a858ded78bd415c",
+      "sample": "BOOK XVIII\n\nA Broadway Pageant\n\n     1\nOver the Western sea hither from Niphon come,\nCourteous, the "
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-103.htm.html",
@@ -2966,8 +2966,8 @@
         "heading": 1,
         "paragraph": 2
       },
-      "textSha1": "ffa6a1d37a5db381ada01f655e7ec9f345e00f61",
-      "sample": "BOOK XIX. SEA-DRIFT\n\nOut of the Cradle Endlessly Rocking\n\nOut of the cradle endlessly rocking,\n  Out"
+      "textSha1": "a638b7790047c532aaf678f3fc556f4b94dc03e1",
+      "sample": "BOOK XIX. SEA-DRIFT\n\nOut of the Cradle Endlessly Rocking\n\nOut of the cradle endlessly rocking,\nOut o"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-104.htm.html",
@@ -2976,8 +2976,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "3981638392c8c46326030f574a00ec3dfe2c13c0",
-      "sample": "As I Ebb’d with the Ocean of Life\n\n1\n  As I ebb’d with the ocean of life,\n  As I wended the shores I"
+      "textSha1": "f11bcd7960a64ecc44513f2d5dc9189d21706086",
+      "sample": "As I Ebb’d with the Ocean of Life\n\n     1\nAs I ebb’d with the ocean of life,\nAs I wended the shores "
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-105.htm.html",
@@ -2986,8 +2986,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "0fe871c743123e0350a0c21483185fb71f5be12b",
-      "sample": "Tears\n\nTears! tears! tears!\n  In the night, in solitude, tears,\n  On the white shore dripping, dripp"
+      "textSha1": "6e932c32b0ab7df6fb5c80446f629691053be943",
+      "sample": "Tears\n\nTears! tears! tears!\nIn the night, in solitude, tears,\nOn the white shore dripping, dripping,"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-106.htm.html",
@@ -2996,8 +2996,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "3a11d0390d9593fa06a157ee9aed4ea3b3a2bb75",
-      "sample": "To the Man-of-War-Bird\n\nThou who hast slept all night upon the storm,\n  Waking renew’d on thy prodig"
+      "textSha1": "89ebfe2ef3c8576aa512b580c513db963af2d26c",
+      "sample": "To the Man-of-War-Bird\n\nThou who hast slept all night upon the storm,\nWaking renew’d on thy prodigio"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-107.htm.html",
@@ -3006,8 +3006,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "791c4f01ffd4fa31ae292578b04131483ab5fd77",
-      "sample": "Aboard at a Ship’s Helm\n\nAboard at a ship’s helm,\n  A young steersman steering with care.\n\n  Through"
+      "textSha1": "30f65cba657a0a2880d77237fc6d0c3b600ba8ed",
+      "sample": "Aboard at a Ship’s Helm\n\nAboard at a ship’s helm,\nA young steersman steering with care.\n\nThrough fog"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-108.htm.html",
@@ -3016,8 +3016,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "59355214cfa5a5474bfedce972150d5562a1e533",
-      "sample": "On the Beach at Night\n\nOn the beach at night,\n  Stands a child with her father,\n  Watching the east,"
+      "textSha1": "c450e4ae2c7228185bc2bad5ea6dfdf2244b8b21",
+      "sample": "On the Beach at Night\n\nOn the beach at night,\nStands a child with her father,\nWatching the east, the"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-109.htm.html",
@@ -3026,8 +3026,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "7ca8580d34f1790ff54063862d154a4cf0a9dc17",
-      "sample": "The World below the Brine\n\nThe world below the brine,\n  Forests at the bottom of the sea, the branch"
+      "textSha1": "145b3d3e1573d510b3e49b8bfd53d4d12d11031f",
+      "sample": "The World below the Brine\n\nThe world below the brine,\nForests at the bottom of the sea, the branches"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-110.htm.html",
@@ -3036,8 +3036,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "8c6be331672dfc39ec033bb6ed47a4f86ff59cff",
-      "sample": "On the Beach at Night Alone\n\nOn the beach at night alone,\n  As the old mother sways her to and fro s"
+      "textSha1": "db623f47355ed9f03b8612e7fd84cf7e145bc142",
+      "sample": "On the Beach at Night Alone\n\nOn the beach at night alone,\nAs the old mother sways her to and fro sin"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-111.htm.html",
@@ -3046,8 +3046,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "cea1b2d0a97db25dd2d631b5938dcda8f47c9cc6",
-      "sample": "Song for All Seas, All Ships\n\n1\n  To-day a rude brief recitative,\n  Of ships sailing the seas, each "
+      "textSha1": "9663d7272e705359f591beb9198868d5ad423bee",
+      "sample": "Song for All Seas, All Ships\n\n     1\nTo-day a rude brief recitative,\nOf ships sailing the seas, each"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-112.htm.html",
@@ -3056,8 +3056,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "863228c4204016ed829283f0fac04a978674fbf7",
-      "sample": "Patroling Barnegat\n\nWild, wild the storm, and the sea high running,\n  Steady the roar of the gale, w"
+      "textSha1": "33b3c98e29ab1fb79e8182b01a25c2fd6bde3da6",
+      "sample": "Patroling Barnegat\n\nWild, wild the storm, and the sea high running,\nSteady the roar of the gale, wit"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-113.htm.html",
@@ -3066,8 +3066,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "6b17b912a7321553eef8bb6e073db9b73af23ec0",
-      "sample": "After the Sea-Ship\n\nAfter the sea-ship, after the whistling winds,\n  After the white-gray sails taut"
+      "textSha1": "53c0ce80833e0ab38351899c13bb7b53956c0fc6",
+      "sample": "After the Sea-Ship\n\nAfter the sea-ship, after the whistling winds,\nAfter the white-gray sails taut t"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-114.htm.html",
@@ -3076,7 +3076,7 @@
         "heading": 1,
         "paragraph": 2
       },
-      "textSha1": "eceae12b85d80a1418e8056f4cd9f4212966a188",
+      "textSha1": "a175a98f96904592ae635ba1d7bafa7507e32795",
       "sample": "BOOK XX. BY THE ROADSIDE\n\nA Boston Ballad [1854]\n\nTo get betimes in Boston town I rose this morning "
     },
     {
@@ -3086,7 +3086,7 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "1e5f6b11bd4875619a43b359be5dd6330720d32c",
+      "textSha1": "c78f1d98034b06f7a50a7d6800f0f413581676d3",
       "sample": "Europe [The 72d and 73d Years of These States]\n\nSuddenly out of its stale and drowsy lair, the lair "
     },
     {
@@ -3096,8 +3096,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "f97a43d1c11fccf6adc1d1fba5383493b6814d21",
-      "sample": "A Hand-Mirror\n\nHold it up sternly—see this it sends back, (who is it? is it you?)\n  Outside fair cos"
+      "textSha1": "d3c430e318e98765eadae82eb90d49a9ab55a560",
+      "sample": "A Hand-Mirror\n\nHold it up sternly—see this it sends back, (who is it? is it you?)\nOutside fair costu"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-117.htm.html",
@@ -3106,8 +3106,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "d5eb8ac2e3e25da0a9851e3e3e69235362080ee2",
-      "sample": "Gods\n\nLover divine and perfect Comrade,\n  Waiting content, invisible yet, but certain,\n  Be thou my "
+      "textSha1": "628033d8ba4ad052fabd432e78241afd4df5d632",
+      "sample": "Gods\n\nLover divine and perfect Comrade,\nWaiting content, invisible yet, but certain,\nBe thou my God."
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-118.htm.html",
@@ -3116,8 +3116,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "864ab8927d980b4f5df683985f4e873d44f719ee",
-      "sample": "Germs\n\nForms, qualities, lives, humanity, language, thoughts,\n  The ones known, and the ones unknown"
+      "textSha1": "0bb454c286ae4328c507fe25885de619f4c52ecc",
+      "sample": "Germs\n\nForms, qualities, lives, humanity, language, thoughts,\nThe ones known, and the ones unknown, "
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-119.htm.html",
@@ -3126,8 +3126,8 @@
         "heading": 1,
         "paragraph": 3
       },
-      "textSha1": "722ff442aa138660d49ed162a708c04e572bfec8",
-      "sample": "Thoughts\n\nOf ownership—as if one fit to own things could not at pleasure enter\n      upon all, and i"
+      "textSha1": "86ea7bffe0259e641ed7a21e93e79949e927064a",
+      "sample": "Thoughts\n\nOf ownership—as if one fit to own things could not at pleasure enter\n    upon all, and inc"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-120.htm.html",
@@ -3136,8 +3136,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "438e6fc4d29ad7f0b62f9e26be1b85bdd896c328",
-      "sample": "Perfections\n\nOnly themselves understand themselves and the like of themselves,\n  As souls only under"
+      "textSha1": "871cdad25046205cee9a020f0504caa6ba1599d9",
+      "sample": "Perfections\n\nOnly themselves understand themselves and the like of themselves,\nAs souls only underst"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-121.htm.html",
@@ -3146,8 +3146,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "372eeea18a8afd81bddf2b3bfe68fd14bf163f30",
-      "sample": "O Me! O Life!\n\nO me! O life! of the questions of these recurring,\n  Of the endless trains of the fai"
+      "textSha1": "3e34e2cd202eae7683d1fb61c99a9ceaf311e77a",
+      "sample": "O Me! O Life!\n\nO me! O life! of the questions of these recurring,\nOf the endless trains of the faith"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-122.htm.html",
@@ -3156,8 +3156,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "94de73de11eced598e33d5bb4a9bfb0b15c2ac7c",
-      "sample": "To a President\n\nAll you are doing and saying is to America dangled mirages,\n  You have not learn’d o"
+      "textSha1": "31aba20187d711be8a7ff3a79f2197c9f65fa6e3",
+      "sample": "To a President\n\nAll you are doing and saying is to America dangled mirages,\nYou have not learn’d of "
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-123.htm.html",
@@ -3166,8 +3166,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "ebc27d4d50feb67fb8e908d51027d038c488dcb6",
-      "sample": "I Sit and Look Out\n\nI sit and look out upon all the sorrows of the world, and upon all\n      oppress"
+      "textSha1": "2243af364dfb75d8479310cdb9b98ef6f1a221c6",
+      "sample": "I Sit and Look Out\n\nI sit and look out upon all the sorrows of the world, and upon all\n    oppressio"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-124.htm.html",
@@ -3176,8 +3176,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "72f9a7c54f1912898503fc0f58dcd4d8f0e8962a",
-      "sample": "To Rich Givers\n\nWhat you give me I cheerfully accept,\n  A little sustenance, a hut and garden, a lit"
+      "textSha1": "6ae91f04c0a8d5cd5abc039769014ce0d3510942",
+      "sample": "To Rich Givers\n\nWhat you give me I cheerfully accept,\nA little sustenance, a hut and garden, a littl"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-125.htm.html",
@@ -3186,8 +3186,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "bd8a2919f6f731dd20af9abdbe7c584812afa398",
-      "sample": "The Dalliance of the Eagles\n\nSkirting the river road, (my forenoon walk, my rest,)\n  Skyward in air "
+      "textSha1": "0daa5cd8c32a255651c84342ffea4daf3541538c",
+      "sample": "The Dalliance of the Eagles\n\nSkirting the river road, (my forenoon walk, my rest,)\nSkyward in air a "
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-126.htm.html",
@@ -3196,7 +3196,7 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "1485347b48e070937cf4142404861af117bdb760",
+      "textSha1": "ecdd01c25b2affe708b27f44dfb04f4fd3a1f663",
       "sample": "Roaming in Thought [After reading Hegel]\n\nRoaming in thought over the Universe, I saw the little tha"
     },
     {
@@ -3206,8 +3206,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "128023e9b7c41f3665b0c0fc322a733378817393",
-      "sample": "A Farm Picture\n\nThrough the ample open door of the peaceful country barn,\n  A sunlit pasture field w"
+      "textSha1": "ae029a0cc43ed2fde3cc78342e997132d251a61f",
+      "sample": "A Farm Picture\n\nThrough the ample open door of the peaceful country barn,\nA sunlit pasture field wit"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-128.htm.html",
@@ -3216,8 +3216,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "021dc3d9276c5ba512f8ef1783f22201f98f3d76",
-      "sample": "A Child’s Amaze\n\nSilent and amazed even when a little boy,\n  I remember I heard the preacher every S"
+      "textSha1": "15d19091233e36e84819e0c5acc6914bb63bb851",
+      "sample": "A Child’s Amaze\n\nSilent and amazed even when a little boy,\nI remember I heard the preacher every Sun"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-129.htm.html",
@@ -3226,8 +3226,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "ab7f95db6aef734a8ceb085531d3af5b8e73ec64",
-      "sample": "The Runner\n\nOn a flat road runs the well-train’d runner,\n  He is lean and sinewy with muscular legs,"
+      "textSha1": "980eedb8ac9e0864b63137e037195601890c3872",
+      "sample": "The Runner\n\nOn a flat road runs the well-train’d runner,\nHe is lean and sinewy with muscular legs,\nH"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-130.htm.html",
@@ -3236,8 +3236,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "94a62809c5019485fd82f9d894ae072fe5c97acc",
-      "sample": "Beautiful Women\n\nWomen sit or move to and fro, some old, some young,\n  The young are beautiful—but t"
+      "textSha1": "0c691e5ef7f30a0350c44ba439ed4698679d19fc",
+      "sample": "Beautiful Women\n\nWomen sit or move to and fro, some old, some young,\nThe young are beautiful—but the"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-131.htm.html",
@@ -3246,8 +3246,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "c478279b0177c1626aa02187929856e5fdde54da",
-      "sample": "Mother and Babe\n\nI see the sleeping babe nestling the breast of its mother,\n  The sleeping mother an"
+      "textSha1": "0ee0b0a5876c4e89e97df76194c6eac85a26efb5",
+      "sample": "Mother and Babe\n\nI see the sleeping babe nestling the breast of its mother,\nThe sleeping mother and "
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-132.htm.html",
@@ -3256,8 +3256,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "e2d35bb1a9abea0503044568992ab841d733ecb0",
-      "sample": "Thought\n\nOf obedience, faith, adhesiveness;\n  As I stand aloof and look there is to me something pro"
+      "textSha1": "2b42e5ff64df0f9e2b29e0ab68e5b296220470bb",
+      "sample": "Thought\n\nOf obedience, faith, adhesiveness;\nAs I stand aloof and look there is to me something profo"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-133.htm.html",
@@ -3266,8 +3266,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "5f1845a8dcf57d907d9d4e52b1f2270875c08a22",
-      "sample": "Visor’d\n\nA mask, a perpetual natural disguiser of herself,\n  Concealing her face, concealing her for"
+      "textSha1": "20075a2c18739576915c410a1c8a52d28788f0ee",
+      "sample": "Visor’d\n\nA mask, a perpetual natural disguiser of herself,\nConcealing her face, concealing her form,"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-134.htm.html",
@@ -3276,8 +3276,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "41f582e15ebedb2c7af5b505bdb12189be42554c",
-      "sample": "Thought\n\nOf justice—as If could be any thing but the same ample law,\n      expounded by natural judg"
+      "textSha1": "07195d75989227a911ab488e99139229662d9013",
+      "sample": "Thought\n\nOf justice—as If could be any thing but the same ample law,\n    expounded by natural judges"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-135.htm.html",
@@ -3286,8 +3286,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "483e43eb52e26d57296672b2bd045f0b65467ace",
-      "sample": "Gliding O’er all\n\nGliding o’er all, through all,\n  Through Nature, Time, and Space,\n  As a ship on t"
+      "textSha1": "88d2c523ef97c0f041891e9dbd6db20ddf450302",
+      "sample": "Gliding O’er all\n\nGliding o’er all, through all,\nThrough Nature, Time, and Space,\nAs a ship on the w"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-136.htm.html",
@@ -3296,8 +3296,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "02d9db0c3e5df78f8330d61acd09a7b411ded4d5",
-      "sample": "Hast Never Come to Thee an Hour\n\nHast never come to thee an hour,\n  A sudden gleam divine, precipita"
+      "textSha1": "62fee94b3f5bdeedfe48f826a99bcd7b8c27efc4",
+      "sample": "Hast Never Come to Thee an Hour\n\nHast never come to thee an hour,\nA sudden gleam divine, precipitati"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-137.htm.html",
@@ -3306,8 +3306,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "9aa787138f047fa48f6fb02705e4429c5252d0c8",
-      "sample": "Thought\n\nOf Equality—as if it harm’d me, giving others the same chances and\n      rights as myself—a"
+      "textSha1": "786f332092de068ffa802b7d26789f8011bb5022",
+      "sample": "Thought\n\nOf Equality—as if it harm’d me, giving others the same chances and\n    rights as myself—as "
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-138.htm.html",
@@ -3316,8 +3316,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "7499eb55ceda5c6b0d9715ee012f36585c46e892",
-      "sample": "To Old Age\n\nI see in you the estuary that enlarges and spreads itself grandly as\n      it pours in t"
+      "textSha1": "8adaccac173b97fc4d92fb7b54f431be6cfd874c",
+      "sample": "To Old Age\n\nI see in you the estuary that enlarges and spreads itself grandly as\n    it pours in the"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-139.htm.html",
@@ -3326,8 +3326,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "97d57f29760451797bed89db187ebe9d943ca422",
-      "sample": "Locations and Times\n\nLocations and times—what is it in me that meets them all, whenever\n      and wh"
+      "textSha1": "0c9404fa323b68210872d9ba3377c6a2b8b7441d",
+      "sample": "Locations and Times\n\nLocations and times—what is it in me that meets them all, whenever\n    and wher"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-140.htm.html",
@@ -3336,8 +3336,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "fab8817b6e30766178b7736005409d4edcb0e363",
-      "sample": "Offerings\n\nA thousand perfect men and women appear,\n  Around each gathers a cluster of friends, and "
+      "textSha1": "57815724d21b2c5377cf6d491802e9863746940e",
+      "sample": "Offerings\n\nA thousand perfect men and women appear,\nAround each gathers a cluster of friends, and ga"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-141.htm.html",
@@ -3346,7 +3346,7 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "20401daccd7df78a0750c842a6c248d9d1f51d76",
+      "textSha1": "a400b3d53a4670b0280d759ec531c672fac884f0",
       "sample": "To The States [To Identify the 16th, 17th, or 18th Presidentiad]\n\nWhy reclining, interrogating? why "
     },
     {
@@ -3356,8 +3356,8 @@
         "heading": 1,
         "paragraph": 2
       },
-      "textSha1": "8f977eff7a2811965d610ee0e6e76f9c7afbb0cf",
-      "sample": "BOOK XXI. DRUM-TAPS\n\nFirst O Songs for a Prelude\n\nFirst O songs for a prelude,\n  Lightly strike on t"
+      "textSha1": "7083978fcc4ef51e6c42a08bbfdf95268177514f",
+      "sample": "BOOK XXI. DRUM-TAPS\n\nFirst O Songs for a Prelude\n\nFirst O songs for a prelude,\nLightly strike on the"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-143.htm.html",
@@ -3366,8 +3366,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "1f298a1c131176b6092f9ab85c5306cb9ff2f688",
-      "sample": "Eighteen Sixty-One\n\nArm’d year—year of the struggle,\n  No dainty rhymes or sentimental love verses f"
+      "textSha1": "a0182ff1e95eb546330f8bd6323e41515b39e51f",
+      "sample": "Eighteen Sixty-One\n\nArm’d year—year of the struggle,\nNo dainty rhymes or sentimental love verses for"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-144.htm.html",
@@ -3376,8 +3376,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "314f5ec194a99b5eb00faf44e5d29775baabffd8",
-      "sample": "Beat! Beat! Drums!\n\nBeat! beat! drums!—blow! bugles! blow!\n  Through the windows—through doors—burst"
+      "textSha1": "0d35ac0e8163a9d1693851a47f1fad8be9ce09cf",
+      "sample": "Beat! Beat! Drums!\n\nBeat! beat! drums!—blow! bugles! blow!\nThrough the windows—through doors—burst l"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-145.htm.html",
@@ -3386,8 +3386,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "635294ef9e1bc277f2c1634d56cb4b4c9b5d31e5",
-      "sample": "From Paumanok Starting I Fly Like a Bird\n\nFrom Paumanok starting I fly like a bird,\n  Around and aro"
+      "textSha1": "67747b050e7100857ddd228632f8d8ecb250695a",
+      "sample": "From Paumanok Starting I Fly Like a Bird\n\nFrom Paumanok starting I fly like a bird,\nAround and aroun"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-146.htm.html",
@@ -3396,8 +3396,8 @@
         "heading": 1,
         "paragraph": 2
       },
-      "textSha1": "896ec8baa291d2015b06635010a3f369b236a075",
-      "sample": "Song of the Banner at Daybreak\n\nPoet:\n  O A new song, a free song,\n  Flapping, flapping, flapping, f"
+      "textSha1": "154a16db8bd6bdd474f125262141d2853af113ab",
+      "sample": "Song of the Banner at Daybreak\n\n     Poet:\nO A new song, a free song,\nFlapping, flapping, flapping, "
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-147.htm.html",
@@ -3406,8 +3406,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "e839a2c150dceff013323860a73ac994968022c3",
-      "sample": "Rise O Days from Your Fathomless Deeps\n\n1\n  Rise O days from your fathomless deeps, till you loftier"
+      "textSha1": "c77d897187362017c492de36aaab312840b32562",
+      "sample": "Rise O Days from Your Fathomless Deeps\n\n     1\nRise O days from your fathomless deeps, till you loft"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-148.htm.html",
@@ -3416,8 +3416,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "33a3a3fd4de6c2f991a1578668780351c6715dab",
-      "sample": "Virginia—The West\n\nThe noble sire fallen on evil days,\n  I saw with hand uplifted, menacing, brandis"
+      "textSha1": "92b47dd9f863f1ec89e2e06e8d29e0d08ecf02a8",
+      "sample": "Virginia—The West\n\nThe noble sire fallen on evil days,\nI saw with hand uplifted, menacing, brandishi"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-149.htm.html",
@@ -3426,8 +3426,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "36f9aea3bbfec4167ca8a9b609caff07e86dd0a5",
-      "sample": "City of Ships\n\nCity of ships!\n  (O the black ships! O the fierce ships!\n  O the beautiful sharp-bow’"
+      "textSha1": "a97845825e25255c0691d9881a484e0942830591",
+      "sample": "City of Ships\n\nCity of ships!\n(O the black ships! O the fierce ships!\nO the beautiful sharp-bow’d st"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-150.htm.html",
@@ -3436,8 +3436,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "b126df3367081d4c746629d7e0c8f1f70ca43755",
-      "sample": "The Centenarian’s Story\n\n[Volunteer of 1861-2, at Washington Park, Brooklyn, assisting\n       the Ce"
+      "textSha1": "5eae98faf0fd2dcc2be94da237f018e6796a0912",
+      "sample": "The Centenarian’s Story\n\n     [Volunteer of 1861-2, at Washington Park, Brooklyn, assisting\n     the"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-151.htm.html",
@@ -3446,8 +3446,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "8f6ca0461a1a66b6c181c1a07217458d88a51d7f",
-      "sample": "Cavalry Crossing a Ford\n\nA line in long array where they wind betwixt green islands,\n  They take a s"
+      "textSha1": "5fa9a93c94e46101db4113880ddf10fe18479f58",
+      "sample": "Cavalry Crossing a Ford\n\nA line in long array where they wind betwixt green islands,\nThey take a ser"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-152.htm.html",
@@ -3456,8 +3456,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "25b92082b7fab6240f7def1a342171fdfa9cf555",
-      "sample": "Bivouac on a Mountain Side\n\nI see before me now a traveling army halting,\n  Below a fertile valley s"
+      "textSha1": "309537441aba8639aa1f9e83c3f1f9bda7180b6b",
+      "sample": "Bivouac on a Mountain Side\n\nI see before me now a traveling army halting,\nBelow a fertile valley spr"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-153.htm.html",
@@ -3466,8 +3466,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "48abe728b6162aacf59abd71d5f0cd30cc3656c7",
-      "sample": "An Army Corps on the March\n\nWith its cloud of skirmishers in advance,\n  With now the sound of a sing"
+      "textSha1": "8ea420d5dc7dd5d4ddafee5839f6ccdb7ed85fee",
+      "sample": "An Army Corps on the March\n\nWith its cloud of skirmishers in advance,\nWith now the sound of a single"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-154.htm.html",
@@ -3476,8 +3476,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "11112a09d3dbdb9d4e0b2eb4e3b467c569ecc222",
-      "sample": "By the Bivouac’s Fitful Flame\n\nBy the bivouac’s fitful flame,\n  A procession winding around me, sole"
+      "textSha1": "1da7238894076bb3759b5e290c99f6bc640fa3d9",
+      "sample": "By the Bivouac’s Fitful Flame\n\nBy the bivouac’s fitful flame,\nA procession winding around me, solemn"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-155.htm.html",
@@ -3486,8 +3486,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "c7141e36e37786d68e922d98d208009b1b5d95f4",
-      "sample": "Come Up from the Fields Father\n\nCome up from the fields father, here’s a letter from our Pete,\n  And"
+      "textSha1": "c0a113d46279f5fe285802c1acb6059e4c444401",
+      "sample": "Come Up from the Fields Father\n\nCome up from the fields father, here’s a letter from our Pete,\nAnd c"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-156.htm.html",
@@ -3496,8 +3496,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "1b7cd543b301190a2209e261ea7c80d722c57f97",
-      "sample": "Vigil Strange I Kept on the Field One Night\n\nVigil strange I kept on the field one night;\n  When you"
+      "textSha1": "fa0bf54ee16689f4fcb7625a458b054cda75cbf2",
+      "sample": "Vigil Strange I Kept on the Field One Night\n\nVigil strange I kept on the field one night;\nWhen you m"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-157.htm.html",
@@ -3506,7 +3506,7 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "cdd3357d09e5222f9a6673e094f060ea7563b077",
+      "textSha1": "fa0cc92c9924ad7b487390261efa4b0bd1f8e5cf",
       "sample": "A March in the Ranks Hard-Prest, and the Road Unknown\n\nA march in the ranks hard-prest, and the road"
     },
     {
@@ -3516,8 +3516,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "a53a277b1214ba54b872e65f01394c8964d49bd3",
-      "sample": "A Sight in Camp in the Daybreak Gray and Dim\n\nA sight in camp in the daybreak gray and dim,\n  As fro"
+      "textSha1": "6ff818f3cff0f602284251515b9e4616e9982bd6",
+      "sample": "A Sight in Camp in the Daybreak Gray and Dim\n\nA sight in camp in the daybreak gray and dim,\nAs from "
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-159.htm.html",
@@ -3526,8 +3526,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "eeeb98ab3c1ac68f5ffe324d3ff30f77190cb857",
-      "sample": "As Toilsome I Wander’d Virginia’s Woods\n\nAs toilsome I wander’d Virginia’s woods,\n  To the music of "
+      "textSha1": "0b9243b20e9bfdec8e8295a8e871244cd2496971",
+      "sample": "As Toilsome I Wander’d Virginia’s Woods\n\nAs toilsome I wander’d Virginia’s woods,\nTo the music of ru"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-160.htm.html",
@@ -3536,8 +3536,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "a9c331df59647e0f705b5e7065614a2e3206b486",
-      "sample": "Not the Pilot\n\nNot the pilot has charged himself to bring his ship into port,\n      though beaten ba"
+      "textSha1": "5b6dc5afaf5add3fcdf07a5c5022674ab9f01cba",
+      "sample": "Not the Pilot\n\nNot the pilot has charged himself to bring his ship into port,\n    though beaten back"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-161.htm.html",
@@ -3546,8 +3546,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "3ad5efde47789f2590ecd29f42ed05bb6e66847f",
-      "sample": "Year That Trembled and Reel’d Beneath Me\n\nYear that trembled and reel’d beneath me!\n  Your summer wi"
+      "textSha1": "a1f7da8d160673c6eec9f344ae49b859b3154d53",
+      "sample": "Year That Trembled and Reel’d Beneath Me\n\nYear that trembled and reel’d beneath me!\nYour summer wind"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-162.htm.html",
@@ -3556,8 +3556,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "0339c39e4887a9e5e83c4f2d5d6c0f9fe35bf363",
-      "sample": "The Wound-Dresser\n\n1\n  An old man bending I come among new faces,\n  Years looking backward resuming "
+      "textSha1": "6b2eaec6e4ed451eafd8cecb2a97669b4b614cc3",
+      "sample": "The Wound-Dresser\n\n     1\nAn old man bending I come among new faces,\nYears looking backward resuming"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-163.htm.html",
@@ -3566,8 +3566,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "af22c1335319d5a2b86429b66ad26e2157999cef",
-      "sample": "Long, Too Long America\n\nLong, too long America,\n  Traveling roads all even and peaceful you learn’d "
+      "textSha1": "587d0ff0b7f1085f3335b3b95c936ab055f7c4e4",
+      "sample": "Long, Too Long America\n\nLong, too long America,\nTraveling roads all even and peaceful you learn’d fr"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-164.htm.html",
@@ -3576,8 +3576,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "4697363b7c70bbf7bbe647d8e48da503b40f7050",
-      "sample": "Give Me the Splendid Silent Sun\n\n1\n  Give me the splendid silent sun with all his beams full-dazzlin"
+      "textSha1": "6110ed71d28079294c88373792e9e3d66463f3b4",
+      "sample": "Give Me the Splendid Silent Sun\n\n     1\nGive me the splendid silent sun with all his beams full-dazz"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-165.htm.html",
@@ -3586,8 +3586,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "20c7ac87f33a94496fbe1a94b56f0ae83ba8d109",
-      "sample": "Dirge for Two Veterans\n\nThe last sunbeam\n  Lightly falls from the finish’d Sabbath,\n  On the pavemen"
+      "textSha1": "42be9c0a40c05ec2ae65b202be95af2de2789875",
+      "sample": "Dirge for Two Veterans\n\n     The last sunbeam\nLightly falls from the finish’d Sabbath,\nOn the paveme"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-166.htm.html",
@@ -3596,8 +3596,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "78c2d0916d558c93b4f85d3ff3a9cf081595eaed",
-      "sample": "Over the Carnage Rose Prophetic a Voice\n\nOver the carnage rose prophetic a voice,\n  Be not dishearte"
+      "textSha1": "92ecdc50462d28666f8df4fe73b7b696cfa9156e",
+      "sample": "Over the Carnage Rose Prophetic a Voice\n\nOver the carnage rose prophetic a voice,\nBe not dishearten’"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-167.htm.html",
@@ -3606,8 +3606,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "7aa3c1ad255884d2c36f5ef4371a2f57cd501b62",
-      "sample": "I Saw Old General at Bay\n\nI saw old General at bay,\n  (Old as he was, his gray eyes yet shone out in"
+      "textSha1": "d866cea4c63e94b5bccc354bacc74ce6d7db8cda",
+      "sample": "I Saw Old General at Bay\n\nI saw old General at bay,\n(Old as he was, his gray eyes yet shone out in b"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-168.htm.html",
@@ -3616,8 +3616,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "66d5e0950e2069dfeae4d0aec6c5408c1cc94d2d",
-      "sample": "The Artilleryman’s Vision\n\nWhile my wife at my side lies slumbering, and the wars are over long,\n  A"
+      "textSha1": "792ab8359ff9094c3e68cd3a83512ec2f473401e",
+      "sample": "The Artilleryman’s Vision\n\nWhile my wife at my side lies slumbering, and the wars are over long,\nAnd"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-169.htm.html",
@@ -3626,8 +3626,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "c0ee4bc01017448b66344bce64b879bf171f27bd",
-      "sample": "Ethiopia Saluting the Colors\n\nWho are you dusky woman, so ancient hardly human,\n  With your woolly-w"
+      "textSha1": "e982223e26d9341ceae178a5ee779a748eb0c652",
+      "sample": "Ethiopia Saluting the Colors\n\nWho are you dusky woman, so ancient hardly human,\nWith your woolly-whi"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-170.htm.html",
@@ -3636,8 +3636,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "d8c560c756e65542a7a3454023d598b520c17c99",
-      "sample": "Not Youth Pertains to Me\n\nNot youth pertains to me,\n  Nor delicatesse, I cannot beguile the time wit"
+      "textSha1": "720e0e13ed8396da5fc3ae838253bbdc7763013b",
+      "sample": "Not Youth Pertains to Me\n\nNot youth pertains to me,\nNor delicatesse, I cannot beguile the time with "
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-171.htm.html",
@@ -3646,8 +3646,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "f260aad312a69101ac58da5bd378ad71f17ed4ea",
-      "sample": "Race of Veterans\n\nRace of veterans—race of victors!\n  Race of the soil, ready for conflict—race of t"
+      "textSha1": "0b33352e20c9dd9ba9bb03a54f127a58d1916358",
+      "sample": "Race of Veterans\n\nRace of veterans—race of victors!\nRace of the soil, ready for conflict—race of the"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-172.htm.html",
@@ -3656,8 +3656,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "48e9c9688e3cd2823465c5aa3087d40515c86f42",
-      "sample": "World Take Good Notice\n\nWorld take good notice, silver stars fading,\n  Milky hue ript, wet of white "
+      "textSha1": "37694b0f4e170de462cea6250344bb9db3c6a826",
+      "sample": "World Take Good Notice\n\nWorld take good notice, silver stars fading,\nMilky hue ript, wet of white de"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-173.htm.html",
@@ -3666,8 +3666,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "f67227c176b308eecd7ce0710b187136e5e93327",
-      "sample": "O Tan-Faced Prairie-Boy\n\nO tan-faced prairie-boy,\n  Before you came to camp came many a welcome gift"
+      "textSha1": "b9036bf6f0b5908195cf1e30792214e63427b82e",
+      "sample": "O Tan-Faced Prairie-Boy\n\nO tan-faced prairie-boy,\nBefore you came to camp came many a welcome gift,\n"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-174.htm.html",
@@ -3676,8 +3676,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "6d7a3c3dfc44cf69c16fac882057ad9288d54a2a",
-      "sample": "Look Down Fair Moon\n\nLook down fair moon and bathe this scene,\n  Pour softly down night’s nimbus flo"
+      "textSha1": "01b913ca5a62578e25159f44129a890f1f74d36f",
+      "sample": "Look Down Fair Moon\n\nLook down fair moon and bathe this scene,\nPour softly down night’s nimbus flood"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-175.htm.html",
@@ -3686,8 +3686,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "d91ac120f8d62f2835294ebef617779aab5d5ba5",
-      "sample": "Reconciliation\n\nWord over all, beautiful as the sky,\n  Beautiful that war and all its deeds of carna"
+      "textSha1": "c98f725540700966b5e31f997a12f23fbdaa820f",
+      "sample": "Reconciliation\n\nWord over all, beautiful as the sky,\nBeautiful that war and all its deeds of carnage"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-176.htm.html",
@@ -3696,8 +3696,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "e98e5885179be0cb3b11f0e726f65e10389b365f",
-      "sample": "How Solemn As One by One [Washington City, 1865]\n\nHow solemn as one by one,\n  As the ranks returning"
+      "textSha1": "26c1bd462bcaa02272321d30c718530c139a6af9",
+      "sample": "How Solemn As One by One [Washington City, 1865]\n\nHow solemn as one by one,\nAs the ranks returning w"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-177.htm.html",
@@ -3706,8 +3706,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "d1ce734d4ea3a85a24fa9c7604f12f16c995386d",
-      "sample": "As I Lay with My Head in Your Lap Camerado\n\nAs I lay with my head in your lap camerado,\n  The confes"
+      "textSha1": "9804507290da6e76442c4f3b555dc75ef00d57d1",
+      "sample": "As I Lay with My Head in Your Lap Camerado\n\nAs I lay with my head in your lap camerado,\nThe confessi"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-178.htm.html",
@@ -3716,8 +3716,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "54c3ae8651742765ff9bad16508943cd176ba0c2",
-      "sample": "Delicate Cluster\n\nDelicate cluster! flag of teeming life!\n  Covering all my lands—all my seashores l"
+      "textSha1": "290ed4200e2c85cb17c15006ef41d30be89e0d86",
+      "sample": "Delicate Cluster\n\nDelicate cluster! flag of teeming life!\nCovering all my lands—all my seashores lin"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-179.htm.html",
@@ -3726,8 +3726,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "a93f371ade43617e20f5fed8674c131751202efd",
-      "sample": "To a Certain Civilian\n\nDid you ask dulcet rhymes from me?\n  Did you seek the civilian’s peaceful and"
+      "textSha1": "ea245e7fe3cb149a468da29b27c68f91695b030b",
+      "sample": "To a Certain Civilian\n\nDid you ask dulcet rhymes from me?\nDid you seek the civilian’s peaceful and l"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-180.htm.html",
@@ -3736,8 +3736,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "0715e5ebbb2406169947bd702dca82845190aeed",
-      "sample": "Lo, Victress on the Peaks\n\nLo, Victress on the peaks,\n  Where thou with mighty brow regarding the wo"
+      "textSha1": "dc0458b25441b1e6925b590546a49579f0a20eb8",
+      "sample": "Lo, Victress on the Peaks\n\nLo, Victress on the peaks,\nWhere thou with mighty brow regarding the worl"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-181.htm.html",
@@ -3746,7 +3746,7 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "5c0421c68096faadfb95d1dd887462a662ea80c4",
+      "textSha1": "6ff9863a0cbf0a154f2fc94fa43333cc3532b1b9",
       "sample": "Spirit Whose Work Is Done [Washington City, 1865]\n\nSpirit whose work is done—spirit of dreadful hour"
     },
     {
@@ -3756,8 +3756,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "41bc6af40751761e72235a75129e0e0525b8f821",
-      "sample": "Adieu to a Soldier\n\nAdieu O soldier,\n  You of the rude campaigning, (which we shared,)\n  The rapid m"
+      "textSha1": "ddb73a269156c476248aec9560063af2e980e360",
+      "sample": "Adieu to a Soldier\n\nAdieu O soldier,\nYou of the rude campaigning, (which we shared,)\nThe rapid march"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-183.htm.html",
@@ -3766,8 +3766,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "ed55f8cd48ee456e598419d5ed85abcc124a1f36",
-      "sample": "Turn O Libertad\n\nTurn O Libertad, for the war is over,\n  From it and all henceforth expanding, doubt"
+      "textSha1": "2e9ba3654218234390258aed98ad242afde51f65",
+      "sample": "Turn O Libertad\n\nTurn O Libertad, for the war is over,\nFrom it and all henceforth expanding, doubtin"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-184.htm.html",
@@ -3776,8 +3776,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "0ed04dfe831012e9398bd37b1bd49b26664d1cfe",
-      "sample": "To the Leaven’d Soil They Trod\n\nTo the leaven’d soil they trod calling I sing for the last,\n  (Forth"
+      "textSha1": "c4afa304385ed82d1a1ea90a2776502277ae9fcf",
+      "sample": "To the Leaven’d Soil They Trod\n\nTo the leaven’d soil they trod calling I sing for the last,\n(Forth f"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-185.htm.html",
@@ -3786,8 +3786,8 @@
         "heading": 1,
         "paragraph": 3
       },
-      "textSha1": "1dae3142cf7a9b69755219a18f3c636991bea574",
-      "sample": "BOOK XXII. MEMORIES OF PRESIDENT LINCOLN\n\nWhen Lilacs Last in the Dooryard Bloom’d\n\n1\n  When lilacs "
+      "textSha1": "538be36326717e39aafe2a5f98c5662cc60a6034",
+      "sample": "BOOK XXII. MEMORIES OF PRESIDENT LINCOLN\n\nWhen Lilacs Last in the Dooryard Bloom’d\n\n     1\nWhen lila"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-186.htm.html",
@@ -3796,8 +3796,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "6f92d05fb611ec1874e242c59235679d3d406cbe",
-      "sample": "O Captain! My Captain!\n\nO Captain! my Captain! our fearful trip is done,\n  The ship has weather’d ev"
+      "textSha1": "7cc5a613c51c727da146f5d237de57d6daaf1c18",
+      "sample": "O Captain! My Captain!\n\nO Captain! my Captain! our fearful trip is done,\nThe ship has weather’d ever"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-187.htm.html",
@@ -3806,8 +3806,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "a4f4ddc1a924eb6f5b27ba876f868936e1263643",
-      "sample": "Hush’d Be the Camps To-Day [May 4, 1865\n\nHush’d be the camps to-day,\n  And soldiers let us drape our"
+      "textSha1": "c3d3eb4a5d3936c7e4fd7e816f548f401657b3b6",
+      "sample": "Hush’d Be the Camps To-Day [May 4, 1865\n\nHush’d be the camps to-day,\nAnd soldiers let us drape our w"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-188.htm.html",
@@ -3816,8 +3816,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "064efa912a70b728703f89f4d128a8fd21100817",
-      "sample": "This Dust Was Once the Man\n\nThis dust was once the man,\n  Gentle, plain, just and resolute, under wh"
+      "textSha1": "35f21e2d1b99481ef802b23346dd944ed39f5422",
+      "sample": "This Dust Was Once the Man\n\nThis dust was once the man,\nGentle, plain, just and resolute, under whos"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-189.htm.html",
@@ -3826,8 +3826,8 @@
         "heading": 1,
         "paragraph": 3
       },
-      "textSha1": "c21a7cdd3dceca42fff81d1339579540e4f38d2a",
-      "sample": "BOOK XXIII\n\nBy Blue Ontario’s Shore\n\nBy blue Ontario’s shore,\n  As I mused of these warlike days and"
+      "textSha1": "720e07aa93ad089e3e58e03a1e30ad88ff08f41e",
+      "sample": "BOOK XXIII\n\nBy Blue Ontario’s Shore\n\nBy blue Ontario’s shore,\nAs I mused of these warlike days and o"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-190.htm.html",
@@ -3836,8 +3836,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "9ee7cb939c8387381f08c36f5afaafb3350d9a43",
-      "sample": "Reversals\n\nLet that which stood in front go behind,\n  Let that which was behind advance to the front"
+      "textSha1": "8c92df46c60d04b05409a75905732e8a48ddb61c",
+      "sample": "Reversals\n\nLet that which stood in front go behind,\nLet that which was behind advance to the front,\n"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-191.htm.html",
@@ -3846,8 +3846,8 @@
         "heading": 1,
         "paragraph": 2
       },
-      "textSha1": "0dae4c0f5f8dc9968e07d405d6ce77d6b9def133",
-      "sample": "BOOK XXIV. AUTUMN RIVULETS\n\nAs Consequent, Etc.\n\nAs consequent from store of summer rains,\n  Or wayw"
+      "textSha1": "05d69ea06ada8e33208f9d740f4c59c2788c8b0d",
+      "sample": "BOOK XXIV. AUTUMN RIVULETS\n\nAs Consequent, Etc.\n\nAs consequent from store of summer rains,\nOr waywar"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-192.htm.html",
@@ -3856,8 +3856,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "22336f133358da7ec43d5eea6ec4cb9140fee033",
-      "sample": "The Return of the Heroes\n\n1\n  For the lands and for these passionate days and for myself,\n  Now I aw"
+      "textSha1": "93f75312f7b9c6a72ec0326d225ac0aa5477e5ac",
+      "sample": "The Return of the Heroes\n\n     1\nFor the lands and for these passionate days and for myself,\nNow I a"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-193.htm.html",
@@ -3866,8 +3866,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "5c1dc57c94109d35eae44dc8087dd95f21d93570",
-      "sample": "There Was a Child Went Forth\n\nThere was a child went forth every day,\n  And the first object he look"
+      "textSha1": "07f9816bf01773a077c626a843857da955eabf72",
+      "sample": "There Was a Child Went Forth\n\nThere was a child went forth every day,\nAnd the first object he look’d"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-194.htm.html",
@@ -3876,8 +3876,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "179b912bc24e76685e91ecfb1c5775ea78bae1f4",
-      "sample": "Old Ireland\n\nFar hence amid an isle of wondrous beauty,\n  Crouching over a grave an ancient sorrowfu"
+      "textSha1": "ee3df811b676133a2a5b0e25f5ba46b9992df12f",
+      "sample": "Old Ireland\n\nFar hence amid an isle of wondrous beauty,\nCrouching over a grave an ancient sorrowful "
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-195.htm.html",
@@ -3886,8 +3886,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "dc09d265ee5db0a771eeb613f72974884bb6563d",
-      "sample": "The City Dead-House\n\nBy the city dead-house by the gate,\n  As idly sauntering wending my way from th"
+      "textSha1": "be0925c39c5e0d9340e596673a76de46d6804ee5",
+      "sample": "The City Dead-House\n\nBy the city dead-house by the gate,\nAs idly sauntering wending my way from the "
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-196.htm.html",
@@ -3896,8 +3896,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "abaa15606aa315fdf25e484cc43bfe0c25907356",
-      "sample": "This Compost\n\n1\n  Something startles me where I thought I was safest,\n  I withdraw from the still wo"
+      "textSha1": "6293c29a95e3809bd909ce38a60a9d01766919f1",
+      "sample": "This Compost\n\n     1\nSomething startles me where I thought I was safest,\nI withdraw from the still w"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-197.htm.html",
@@ -3906,8 +3906,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "74129f0ce52e1d4d66b245ca8e01e6ad204b4a5c",
-      "sample": "To a Foil’d European Revolutionaire\n\nCourage yet, my brother or my sister!\n  Keep on—Liberty is to b"
+      "textSha1": "a8b102161188855dba9a704b8ee2a4e5988c6d85",
+      "sample": "To a Foil’d European Revolutionaire\n\nCourage yet, my brother or my sister!\nKeep on—Liberty is to be "
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-198.htm.html",
@@ -3916,8 +3916,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "ea7ee8493f4ae040cde969920ffdeec782ed1d46",
-      "sample": "Unnamed Land\n\nNations ten thousand years before these States, and many times ten\n      thousand year"
+      "textSha1": "b9ab6a6e32320ad4a5cc6383f75bdc4e45e8321f",
+      "sample": "Unnamed Land\n\nNations ten thousand years before these States, and many times ten\n    thousand years "
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-199.htm.html",
@@ -3926,8 +3926,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "0c5e4c2f0fef2697f7a549312e2556e389e3dec7",
-      "sample": "Song of Prudence\n\nManhattan’s streets I saunter’d pondering,\n  On Time, Space, Reality—on such as th"
+      "textSha1": "c79ba35b2aac2cc9ae3c7a6597e9df6068da59c0",
+      "sample": "Song of Prudence\n\nManhattan’s streets I saunter’d pondering,\nOn Time, Space, Reality—on such as thes"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-200.htm.html",
@@ -3936,8 +3936,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "378a14993d30f2a7b6b1a8ec4f894c109627664c",
-      "sample": "The Singer in the Prison\n\nO sight of pity, shame and dole!\n          O fearful thought—a convict sou"
+      "textSha1": "9ed7d711d3cdb88cda12e259af933befb4a4b4bc",
+      "sample": "The Singer in the Prison\n\n        O sight of pity, shame and dole!\n        O fearful thought—a convi"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-201.htm.html",
@@ -3946,8 +3946,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "fabd285a31efd3f7d30dc533a982348aaa00935f",
-      "sample": "Warble for Lilac-Time\n\nWarble me now for joy of lilac-time, (returning in reminiscence,)\n  Sort me O"
+      "textSha1": "f18421a2f1e0a68678cd81d7c980b2cec97bf7f8",
+      "sample": "Warble for Lilac-Time\n\nWarble me now for joy of lilac-time, (returning in reminiscence,)\nSort me O t"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-202.htm.html",
@@ -3956,8 +3956,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "22cf9935b5976f8c2a43de07663a9270f7461b64",
-      "sample": "Outlines for a Tomb [G. P., Buried 1870]\n\n1\n  What may we chant, O thou within this tomb?\n  What tab"
+      "textSha1": "3da42b25f788a37191cf6d3260169ece2656df19",
+      "sample": "Outlines for a Tomb [G. P., Buried 1870]\n\n     1\nWhat may we chant, O thou within this tomb?\nWhat ta"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-203.htm.html",
@@ -3966,8 +3966,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "d73facef5c50f7f3e03ce1c5d38564c2e1ddae22",
-      "sample": "Out from Behind This Mask [To Confront a Portrait]\n\n1\n  Out from behind this bending rough-cut mask,"
+      "textSha1": "ec2db8ea29d1bec7be8b01c01250650828dc68d7",
+      "sample": "Out from Behind This Mask [To Confront a Portrait]\n\n     1\nOut from behind this bending rough-cut ma"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-204.htm.html",
@@ -3976,8 +3976,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "0edc3c2420607828c6b20336c6f0c601fda47d37",
-      "sample": "Vocalism\n\n1\n  Vocalism, measure, concentration, determination, and the divine\n      power to speak w"
+      "textSha1": "a2e923c5fae9599cd383fd02a005479db34a1ac4",
+      "sample": "Vocalism\n\n     1\nVocalism, measure, concentration, determination, and the divine\n    power to speak "
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-205.htm.html",
@@ -3986,8 +3986,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "aff4a98b57925e7fb865b2ea66eff23e429325ae",
-      "sample": "To Him That Was Crucified\n\nMy spirit to yours dear brother,\n  Do not mind because many sounding your"
+      "textSha1": "97030873ceb7e429c1ddec1b3d7de97d8a05e53f",
+      "sample": "To Him That Was Crucified\n\nMy spirit to yours dear brother,\nDo not mind because many sounding your n"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-206.htm.html",
@@ -3996,8 +3996,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "4c4e674d1b20131e887c88b03aad543b280a98df",
-      "sample": "You Felons on Trial in Courts\n\nYou felons on trial in courts,\n  You convicts in prison-cells, you se"
+      "textSha1": "c823ae57b2d5069c46b6f8d6916eb493484326a9",
+      "sample": "You Felons on Trial in Courts\n\nYou felons on trial in courts,\nYou convicts in prison-cells, you sent"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-207.htm.html",
@@ -4006,8 +4006,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "e41b7854a4e3e018527e8607e47146e0bbb420b0",
-      "sample": "Laws for Creations\n\nLaws for creations,\n  For strong artists and leaders, for fresh broods of teache"
+      "textSha1": "de6e122863347e34d360a2291eea24f7133e4f76",
+      "sample": "Laws for Creations\n\nLaws for creations,\nFor strong artists and leaders, for fresh broods of teachers"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-208.htm.html",
@@ -4016,8 +4016,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "848a3b4fa18b677ce47d61f36fa224d12dd585aa",
-      "sample": "To a Common Prostitute\n\nBe composed—be at ease with me—I am Walt Whitman, liberal and\n      lusty as"
+      "textSha1": "7c9ef84e859f4291ef6dae5589bfe01d0f1bb215",
+      "sample": "To a Common Prostitute\n\nBe composed—be at ease with me—I am Walt Whitman, liberal and\n    lusty as N"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-209.htm.html",
@@ -4026,8 +4026,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "c7e04ad721632500914480ab9728240d4c186645",
-      "sample": "I Was Looking a Long While\n\nI was looking a long while for Intentions,\n  For a clew to the history o"
+      "textSha1": "f093bd138de16d61ac0c0c1464a9c5d0eb5e2aaa",
+      "sample": "I Was Looking a Long While\n\nI was looking a long while for Intentions,\nFor a clew to the history of "
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-210.htm.html",
@@ -4036,8 +4036,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "08ede0e58acba55ae0c7c22df8d675b839359376",
-      "sample": "Thought\n\nOf persons arrived at high positions, ceremonies, wealth,\n      scholarships, and the like;"
+      "textSha1": "042df9a8b3391d743b51fb068de24ef7594c695f",
+      "sample": "Thought\n\nOf persons arrived at high positions, ceremonies, wealth,\n    scholarships, and the like;\n("
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-211.htm.html",
@@ -4046,8 +4046,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "7fac2ed8608c80d24d67e62853a51d9247ce1afc",
-      "sample": "Miracles\n\nWhy, who makes much of a miracle?\n  As to me I know of nothing else but miracles,\n  Whethe"
+      "textSha1": "f5484e4927b31b5946344ead3e20a16140233279",
+      "sample": "Miracles\n\nWhy, who makes much of a miracle?\nAs to me I know of nothing else but miracles,\nWhether I "
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-212.htm.html",
@@ -4056,8 +4056,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "7bf0f78205031b8f5e80fb7af8d3acf1373bc3ea",
-      "sample": "Sparkles from the Wheel\n\nWhere the city’s ceaseless crowd moves on the livelong day,\n  Withdrawn I j"
+      "textSha1": "b63156b62e050db8e50041f93e6f070da765f58e",
+      "sample": "Sparkles from the Wheel\n\nWhere the city’s ceaseless crowd moves on the livelong day,\nWithdrawn I joi"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-213.htm.html",
@@ -4066,8 +4066,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "a3abc5ba2c988abcab2cdbb11f541914ea8cbbb4",
-      "sample": "To a Pupil\n\nIs reform needed? is it through you?\n  The greater the reform needed, the greater the Pe"
+      "textSha1": "d476cbba2f0e9e9b14cab6217b14f749877a7847",
+      "sample": "To a Pupil\n\nIs reform needed? is it through you?\nThe greater the reform needed, the greater the Pers"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-214.htm.html",
@@ -4076,8 +4076,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "be2b3d31987b06793aac1dc999926f19813cb70d",
-      "sample": "Unfolded out of the Folds\n\nUnfolded out of the folds of the woman man comes unfolded, and is\n      a"
+      "textSha1": "4eb17f296dbf67b2e4d41552694006b1d0002338",
+      "sample": "Unfolded out of the Folds\n\nUnfolded out of the folds of the woman man comes unfolded, and is\n    alw"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-215.htm.html",
@@ -4086,8 +4086,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "6687ec1e86c1162ea29c6a4684a3aa04b24b7c70",
-      "sample": "What Am I After All\n\nWhat am I after all but a child, pleas’d with the sound of my own\n      name? r"
+      "textSha1": "62e6d996c6d45a7debf761f11c872ddea4b31726",
+      "sample": "What Am I After All\n\nWhat am I after all but a child, pleas’d with the sound of my own\n    name? rep"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-216.htm.html",
@@ -4096,8 +4096,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "99a48b1534831a13c10f05dccc95c031bc1a4b5f",
-      "sample": "Kosmos\n\nWho includes diversity and is Nature,\n  Who is the amplitude of the earth, and the coarsenes"
+      "textSha1": "b84eb3a9665a76a9b08804b624eec020295991c0",
+      "sample": "Kosmos\n\nWho includes diversity and is Nature,\nWho is the amplitude of the earth, and the coarseness "
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-217.htm.html",
@@ -4106,8 +4106,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "f30b3f314786e9b533bcef920785c1dc9c682d8b",
-      "sample": "Others May Praise What They Like\n\nOthers may praise what they like;\n  But I, from the banks of the r"
+      "textSha1": "0b2102a504a9da8405a9546ed0e72a184a494eea",
+      "sample": "Others May Praise What They Like\n\nOthers may praise what they like;\nBut I, from the banks of the run"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-218.htm.html",
@@ -4116,8 +4116,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "e41e082354716e0c415d2a1de6983781c97f467d",
-      "sample": "Who Learns My Lesson Complete?\n\nWho learns my lesson complete?\n  Boss, journeyman, apprentice, churc"
+      "textSha1": "05ba731f041dba9af10ef46651e677956ff3b7c8",
+      "sample": "Who Learns My Lesson Complete?\n\nWho learns my lesson complete?\nBoss, journeyman, apprentice, churchm"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-219.htm.html",
@@ -4126,8 +4126,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "ac8440608e3921d913cbe7454d985650b29e1f16",
-      "sample": "Tests\n\nAll submit to them where they sit, inner, secure, unapproachable to\n      analysis in the sou"
+      "textSha1": "5421667b82c6f448fe050afec88cc2c0f7e57c83",
+      "sample": "Tests\n\nAll submit to them where they sit, inner, secure, unapproachable to\n    analysis in the soul,"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-220.htm.html",
@@ -4136,8 +4136,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "371238cf72068aaa84c3e2c2621fad55650faac2",
-      "sample": "The Torch\n\nOn my Northwest coast in the midst of the night a fishermen’s group\n      stands watching"
+      "textSha1": "3197d6866bcb20f6f85786f12a5b91721c36efa4",
+      "sample": "The Torch\n\nOn my Northwest coast in the midst of the night a fishermen’s group\n    stands watching,\n"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-221.htm.html",
@@ -4146,8 +4146,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "731a330aa95dc611d08194dd748d3fec482442ef",
-      "sample": "O Star of France [1870-71]\n\nO star of France,\n  The brightness of thy hope and strength and fame,\n  "
+      "textSha1": "65581811461c4ed28db39ba8cefcbbf68f3289a8",
+      "sample": "O Star of France [1870-71]\n\nO star of France,\nThe brightness of thy hope and strength and fame,\nLike"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-222.htm.html",
@@ -4156,8 +4156,8 @@
         "heading": 1,
         "paragraph": 2
       },
-      "textSha1": "f5b181267f738832af7ba62004eae7f0c52ea9b9",
-      "sample": "The Ox-Tamer\n\nIn a far-away northern county in the placid pastoral region,\n  Lives my farmer friend,"
+      "textSha1": "24616a1766e87f449f051eccc8b1719fa0853caa",
+      "sample": "The Ox-Tamer\n\nIn a far-away northern county in the placid pastoral region,\nLives my farmer friend, t"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-223.htm.html",
@@ -4166,8 +4166,8 @@
         "heading": 1,
         "paragraph": 2
       },
-      "textSha1": "4221ec4428ca79c417bf721402ebe0180dbc59c3",
-      "sample": "Wandering at Morn\n\nWandering at morn,\n  Emerging from the night from gloomy thoughts, thee in my tho"
+      "textSha1": "8bf8101961838947468d677c5867f8ec27d936e1",
+      "sample": "Wandering at Morn\n\nWandering at morn,\nEmerging from the night from gloomy thoughts, thee in my thoug"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-224.htm.html",
@@ -4176,8 +4176,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "0ce93cca92222ac4a96c0134fa2af254a4b039df",
-      "sample": "With All Thy Gifts\n\nWith all thy gifts America,\n  Standing secure, rapidly tending, overlooking the "
+      "textSha1": "07321badaf05f35fa09993fac93b1940aaf3dad3",
+      "sample": "With All Thy Gifts\n\nWith all thy gifts America,\nStanding secure, rapidly tending, overlooking the wo"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-225.htm.html",
@@ -4186,8 +4186,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "e353b24cffee7b3fdea818c2c7535e6e4298c34e",
-      "sample": "My Picture-Gallery\n\nIn a little house keep I pictures suspended, it is not a fix’d house,\n  It is ro"
+      "textSha1": "ef95f6de2c2a7e774be7f18b6dcfe695b37ae6f8",
+      "sample": "My Picture-Gallery\n\nIn a little house keep I pictures suspended, it is not a fix’d house,\nIt is roun"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-226.htm.html",
@@ -4196,8 +4196,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "13f187cfbf747ea46e5474f7521d76c0e229df23",
-      "sample": "The Prairie States\n\nA newer garden of creation, no primal solitude,\n  Dense, joyous, modern, populou"
+      "textSha1": "1392abe7084f19a19caae4258e1ffecf9662e105",
+      "sample": "The Prairie States\n\nA newer garden of creation, no primal solitude,\nDense, joyous, modern, populous "
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-227.htm.html",
@@ -4206,8 +4206,8 @@
         "heading": 1,
         "paragraph": 3
       },
-      "textSha1": "fe2e107c1151e83881ce434f391d34b15cecf4a6",
-      "sample": "BOOK XXV\n\nProud Music of the Storm\n\n1\n  Proud music of the storm,\n  Blast that careers so free, whis"
+      "textSha1": "b5e4273ef8c82ff37d6f74c79ebec509f7f10fae",
+      "sample": "BOOK XXV\n\nProud Music of the Storm\n\n     1\nProud music of the storm,\nBlast that careers so free, whi"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-228.htm.html",
@@ -4216,8 +4216,8 @@
         "heading": 1,
         "paragraph": 3
       },
-      "textSha1": "ed5476819ca9a8d45d2b03bddcd6e312220c4a91",
-      "sample": "BOOK XXVI\n\nPassage to India\n\n1\n  Singing my days,\n  Singing the great achievements of the present,\n "
+      "textSha1": "4f1ca28f266cd5a6fc87b788f2c8f958c8eb3147",
+      "sample": "BOOK XXVI\n\nPassage to India\n\n     1\nSinging my days,\nSinging the great achievements of the present,\n"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-229.htm.html",
@@ -4226,8 +4226,8 @@
         "heading": 1,
         "paragraph": 2
       },
-      "textSha1": "2166e91953465d4200ac1778cbe8517c9f8974dd",
-      "sample": "BOOK XXVII\n\nPrayer of Columbus\n\nA batter’d, wreck’d old man,\n  Thrown on this savage shore, far, far"
+      "textSha1": "a0cccb6cfdfa4d6b507be5392de97a98a925b159",
+      "sample": "BOOK XXVII\n\nPrayer of Columbus\n\nA batter’d, wreck’d old man,\nThrown on this savage shore, far, far f"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-230.htm.html",
@@ -4236,8 +4236,8 @@
         "heading": 1,
         "paragraph": 2
       },
-      "textSha1": "0de6b485b660d098e0b0b96cffb258c54fc46b9e",
-      "sample": "BOOK XXVIII\n\nThe Sleepers\n\n1\n  I wander all night in my vision,\n  Stepping with light feet, swiftly "
+      "textSha1": "0d30137fca0f20ecf144e8f3d9a5d3e81c6041da",
+      "sample": "BOOK XXVIII\n\nThe Sleepers\n\n     1\nI wander all night in my vision,\nStepping with light feet, swiftly"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-231.htm.html",
@@ -4246,8 +4246,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "0a60580f8c704fdd046ab54f59e76422991113b9",
-      "sample": "Transpositions\n\nLet the reformers descend from the stands where they are forever\n      bawling—let a"
+      "textSha1": "18904104f7bac297988bdf5bad4d3992387c9587",
+      "sample": "Transpositions\n\nLet the reformers descend from the stands where they are forever\n    bawling—let an "
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-232.htm.html",
@@ -4256,8 +4256,8 @@
         "heading": 1,
         "paragraph": 3
       },
-      "textSha1": "284784758684178f10b1769cb246bb5bdf766008",
-      "sample": "BOOK XXIX\n\nTo Think of Time\n\n1\n  To think of time—of all that retrospection,\n  To think of to-day, a"
+      "textSha1": "2e882e6af1915be6e8ca3567cec363dbb9266fbf",
+      "sample": "BOOK XXIX\n\nTo Think of Time\n\n    1\nTo think of time—of all that retrospection,\nTo think of to-day, a"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-233.htm.html",
@@ -4266,8 +4266,8 @@
         "heading": 1,
         "paragraph": 2
       },
-      "textSha1": "dcfaeab2492079ae6c804f72959c1bb7ebb48ee9",
-      "sample": "BOOK XXX. WHISPERS OF HEAVENLY DEATH\n\nDarest Thou Now O Soul\n\nDarest thou now O soul,\n  Walk out wit"
+      "textSha1": "5f2e4eb80ab8952655563ec14c176d3020746e98",
+      "sample": "BOOK XXX. WHISPERS OF HEAVENLY DEATH\n\nDarest Thou Now O Soul\n\nDarest thou now O soul,\nWalk out with "
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-234.htm.html",
@@ -4276,8 +4276,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "a1568de79b097e6f4e20bfa5636229ed926ec644",
-      "sample": "Whispers of Heavenly Death\n\nWhispers of heavenly death murmur’d I hear,\n  Labial gossip of night, si"
+      "textSha1": "1e97779551a5ddc5a76ca5250d00da0987cc0cde",
+      "sample": "Whispers of Heavenly Death\n\nWhispers of heavenly death murmur’d I hear,\nLabial gossip of night, sibi"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-235.htm.html",
@@ -4286,8 +4286,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "2158e05caa641762449be0452c0ff9f7559dbb22",
-      "sample": "Chanting the Square Deific\n\n1\n  Chanting the square deific, out of the One advancing, out of the sid"
+      "textSha1": "7e52912218313ebc81ea828e3aac00a3b960e04d",
+      "sample": "Chanting the Square Deific\n\n     1\nChanting the square deific, out of the One advancing, out of the "
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-236.htm.html",
@@ -4296,8 +4296,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "39a97d3744870cff0cda2198c7f14413f9139a0f",
-      "sample": "Of Him I Love Day and Night\n\nOf him I love day and night I dream’d I heard he was dead,\n  And I drea"
+      "textSha1": "55e45e9d37ba3c585f38962ec4cdaac27a462016",
+      "sample": "Of Him I Love Day and Night\n\nOf him I love day and night I dream’d I heard he was dead,\nAnd I dream’"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-237.htm.html",
@@ -4306,8 +4306,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "085651968db1991536d3233d77538cfcb4c12282",
-      "sample": "Yet, Yet, Ye Downcast Hours\n\nYet, yet, ye downcast hours, I know ye also,\n  Weights of lead, how ye "
+      "textSha1": "dbb394be64d89e31aaeaabd353703087eec2e54a",
+      "sample": "Yet, Yet, Ye Downcast Hours\n\nYet, yet, ye downcast hours, I know ye also,\nWeights of lead, how ye cl"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-238.htm.html",
@@ -4316,8 +4316,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "165231ee9c7771eb0b06c1ce09f38922acb2e335",
-      "sample": "As If a Phantom Caress’d Me\n\nAs if a phantom caress’d me,\n  I thought I was not alone walking here b"
+      "textSha1": "453eebe426c4c657ca35035851c54747799c3308",
+      "sample": "As If a Phantom Caress’d Me\n\nAs if a phantom caress’d me,\nI thought I was not alone walking here by "
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-239.htm.html",
@@ -4326,8 +4326,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "535ae0dad9eee789cffd7dfecbfeebb26c644f06",
-      "sample": "Assurances\n\nI need no assurances, I am a man who is preoccupied of his own soul;\n  I do not doubt th"
+      "textSha1": "6c6e99266b15557b065ec4f725fb2b467fcee4e2",
+      "sample": "Assurances\n\nI need no assurances, I am a man who is preoccupied of his own soul;\nI do not doubt that"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-240.htm.html",
@@ -4336,8 +4336,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "c1cd3ed35dadbdcb84937e610573b57251b25f04",
-      "sample": "Quicksand Years\n\nQuicksand years that whirl me I know not whither,\n  Your schemes, politics, fail, l"
+      "textSha1": "91a224642bdbcf31b9b33dbd3f7a18cd95049924",
+      "sample": "Quicksand Years\n\nQuicksand years that whirl me I know not whither,\nYour schemes, politics, fail, lin"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-241.htm.html",
@@ -4346,8 +4346,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "504b2a702bb47968708f10754ae02bf4051639a1",
-      "sample": "That Music Always Round Me\n\nThat music always round me, unceasing, unbeginning, yet long\n      untau"
+      "textSha1": "ac24af27bae034ed43ad74c979abdd25ad360f66",
+      "sample": "That Music Always Round Me\n\nThat music always round me, unceasing, unbeginning, yet long\n    untaugh"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-242.htm.html",
@@ -4356,8 +4356,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "a7db2d8781520dfc34e9cfe727de17d59d8f0a3e",
-      "sample": "What Ship Puzzled at Sea\n\nWhat ship puzzled at sea, cons for the true reckoning?\n  Or coming in, to "
+      "textSha1": "ca24feeb4d43fcdf6a021b5bfe164b280c08f2f9",
+      "sample": "What Ship Puzzled at Sea\n\nWhat ship puzzled at sea, cons for the true reckoning?\nOr coming in, to av"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-243.htm.html",
@@ -4366,8 +4366,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "928e3be385125388881ed6d35580b7879a6783e7",
-      "sample": "A Noiseless Patient Spider\n\nA noiseless patient spider,\n  I mark’d where on a little promontory it s"
+      "textSha1": "f46ced32d4c38611040af22cbd00d07ba7ab04a5",
+      "sample": "A Noiseless Patient Spider\n\nA noiseless patient spider,\nI mark’d where on a little promontory it sto"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-244.htm.html",
@@ -4376,8 +4376,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "e4562e20dfa2d75d9e13c7bf9866f904165372d7",
-      "sample": "O Living Always, Always Dying\n\nO living always, always dying!\n  O the burials of me past and present"
+      "textSha1": "b073b071a3d89381fcdac294757a4158abe5e376",
+      "sample": "O Living Always, Always Dying\n\nO living always, always dying!\nO the burials of me past and present,\n"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-245.htm.html",
@@ -4386,8 +4386,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "5a5c06406f968c49eeff1965322a8202f1aa3275",
-      "sample": "To One Shortly to Die\n\nFrom all the rest I single out you, having a message for you,\n  You are to di"
+      "textSha1": "7acdc9399a93b4a1522f51d8ea7ce605439a78ce",
+      "sample": "To One Shortly to Die\n\nFrom all the rest I single out you, having a message for you,\nYou are to die—"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-246.htm.html",
@@ -4396,8 +4396,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "82424b01334f6b9eefdddd28d83015a639e71529",
-      "sample": "Night on the Prairies\n\nNight on the prairies,\n  The supper is over, the fire on the ground burns low"
+      "textSha1": "58da17064d089838e0c16dc00f9e5ce669c01fae",
+      "sample": "Night on the Prairies\n\nNight on the prairies,\nThe supper is over, the fire on the ground burns low,\n"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-247.htm.html",
@@ -4406,8 +4406,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "f6576c994703106bcc5df024798f406db73fa47a",
-      "sample": "Thought\n\nAs I sit with others at a great feast, suddenly while the music is playing,\n  To my mind, ("
+      "textSha1": "966fc4d81caff8f8574be0d172bcaba4b14a4753",
+      "sample": "Thought\n\nAs I sit with others at a great feast, suddenly while the music is playing,\nTo my mind, (wh"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-248.htm.html",
@@ -4416,8 +4416,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "cae2cb7ec83c08de56317584c01db37e859131cb",
-      "sample": "The Last Invocation\n\nAt the last, tenderly,\n  From the walls of the powerful fortress’d house,\n  Fro"
+      "textSha1": "dbd3aa90402edcaf4f9250fcfcd16ed0d781485b",
+      "sample": "The Last Invocation\n\nAt the last, tenderly,\nFrom the walls of the powerful fortress’d house,\nFrom th"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-249.htm.html",
@@ -4426,8 +4426,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "fc22bb67b7fc7d7f351606dc330a50634e29f25d",
-      "sample": "As I Watch the Ploughman Ploughing\n\nAs I watch’d the ploughman ploughing,\n  Or the sower sowing in t"
+      "textSha1": "25771aa2359128727340eda8d6fae67f4615dc63",
+      "sample": "As I Watch the Ploughman Ploughing\n\nAs I watch’d the ploughman ploughing,\nOr the sower sowing in the"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-250.htm.html",
@@ -4436,8 +4436,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "16918acd2aa55a7550926e9a866c72e95bd7b532",
-      "sample": "Pensive and Faltering\n\nPensive and faltering,\n  The words the Dead I write,\n  For living are the Dea"
+      "textSha1": "1e229ab189b68c37634a0d1f73018a215ed82cb1",
+      "sample": "Pensive and Faltering\n\nPensive and faltering,\nThe words the Dead I write,\nFor living are the Dead,\n("
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-251.htm.html",
@@ -4446,8 +4446,8 @@
         "heading": 1,
         "paragraph": 2
       },
-      "textSha1": "414b580adaaa13e4d92b9d7b1f4a51091875c86e",
-      "sample": "BOOK XXXI\n\nThou Mother with Thy Equal Brood\n\n1\n  Thou Mother with thy equal brood,\n  Thou varied cha"
+      "textSha1": "2cdea6be23c1a7fccbb9dc2615923f5dc40ec4f5",
+      "sample": "BOOK XXXI\n\nThou Mother with Thy Equal Brood\n\n     1\nThou Mother with thy equal brood,\nThou varied ch"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-252.htm.html",
@@ -4456,8 +4456,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "640d7d79ffc8ced06f2986e65a77004fa280d911",
-      "sample": "A Paumanok Picture\n\nTwo boats with nets lying off the sea-beach, quite still,\n  Ten fishermen waitin"
+      "textSha1": "bf6472603fafa876aa22ffe27573e79854086e77",
+      "sample": "A Paumanok Picture\n\nTwo boats with nets lying off the sea-beach, quite still,\nTen fishermen waiting—"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-253.htm.html",
@@ -4466,7 +4466,7 @@
         "heading": 1,
         "paragraph": 2
       },
-      "textSha1": "6e9ccd4c1c880c670fcf2a0d26ce1665d34cd6af",
+      "textSha1": "5ea87cffd1aacda531cd3aa3849acdfb8c6d838b",
       "sample": "BOOK XXXII. FROM NOON TO STARRY NIGHT\n\nThou Orb Aloft Full-Dazzling\n\nThou orb aloft full-dazzling! t"
     },
     {
@@ -4476,8 +4476,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "f99fea525cb5ac0a6910b2ff6ab36b06b2d3d361",
-      "sample": "Faces\n\n1\n  Sauntering the pavement or riding the country by-road, faces!\n  Faces of friendship, prec"
+      "textSha1": "88f7af13bf07f9b32c6dddaf43aacb66b0b12636",
+      "sample": "Faces\n\n     1\nSauntering the pavement or riding the country by-road, faces!\nFaces of friendship, pre"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-255.htm.html",
@@ -4486,8 +4486,8 @@
         "heading": 1,
         "paragraph": 2
       },
-      "textSha1": "84f169a1e4e7aeee9db1efb58613f89f9905f3f3",
-      "sample": "The Mystic Trumpeter\n\n1\n  Hark, some wild trumpeter, some strange musician,\n  Hovering unseen in air"
+      "textSha1": "24a34d44025dbd77807c84496a421ac1f82eb2ca",
+      "sample": "The Mystic Trumpeter\n\n     1\nHark, some wild trumpeter, some strange musician,\nHovering unseen in ai"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-256.htm.html",
@@ -4496,8 +4496,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "2aa344fd78f538eaf1091b2b1212aa3a8d72bbce",
-      "sample": "To a Locomotive in Winter\n\nThee for my recitative,\n  Thee in the driving storm even as now, the snow"
+      "textSha1": "5b3dda1807a3748408a43f397c6eb49ee353c743",
+      "sample": "To a Locomotive in Winter\n\nThee for my recitative,\nThee in the driving storm even as now, the snow, "
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-257.htm.html",
@@ -4506,8 +4506,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "0fc4ab08e114fe57ce2d3a4b201afd0ee2990e3f",
-      "sample": "O Magnet-South\n\nO magnet-south! O glistening perfumed South! my South!\n  O quick mettle, rich blood,"
+      "textSha1": "5c7240b627b68b2ca199c387116427c21be59c7f",
+      "sample": "O Magnet-South\n\nO magnet-south! O glistening perfumed South! my South!\nO quick mettle, rich blood, i"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-258.htm.html",
@@ -4516,8 +4516,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "80277107aa7c1215548d030cf156f66eda926820",
-      "sample": "Mannahatta\n\nI was asking for something specific and perfect for my city,\n  Whereupon lo! upsprang th"
+      "textSha1": "d42c297630d6fb42866b9075de990f6a5ae8d3d4",
+      "sample": "Mannahatta\n\nI was asking for something specific and perfect for my city,\nWhereupon lo! upsprang the "
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-259.htm.html",
@@ -4526,8 +4526,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "018e3a8481a0c335631bf5406438b0e9239d89cb",
-      "sample": "All Is Truth\n\nO me, man of slack faith so long,\n  Standing aloof, denying portions so long,\n  Only a"
+      "textSha1": "2696dbc5b39dd420af90594824f97471abd206fd",
+      "sample": "All Is Truth\n\nO me, man of slack faith so long,\nStanding aloof, denying portions so long,\nOnly aware"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-260.htm.html",
@@ -4536,8 +4536,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "d33650bebd9af61e1e8e6b3b828d5ed359aeca9d",
-      "sample": "A Riddle Song\n\nThat which eludes this verse and any verse,\n  Unheard by sharpest ear, unform’d in cl"
+      "textSha1": "eb2ab972cbe42cdd9824a885dd9bc566319d11f5",
+      "sample": "A Riddle Song\n\nThat which eludes this verse and any verse,\nUnheard by sharpest ear, unform’d in clea"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-261.htm.html",
@@ -4546,8 +4546,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "4bc9df44f1ffaae8c1263437ddca2407b2b6d4b2",
-      "sample": "Excelsior\n\nWho has gone farthest? for I would go farther,\n  And who has been just? for I would be th"
+      "textSha1": "a228b357265f09f27f6a7c87b63e7e4a929b560a",
+      "sample": "Excelsior\n\nWho has gone farthest? for I would go farther,\nAnd who has been just? for I would be the "
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-262.htm.html",
@@ -4556,8 +4556,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "b205704465acbd4794e582631e1d4856d45e15a1",
-      "sample": "Ah Poverties, Wincings, and Sulky Retreats\n\nAh poverties, wincings, and sulky retreats,\n  Ah you foe"
+      "textSha1": "3abea1b8b8745302ff0239ec59d1ace6baa8ba61",
+      "sample": "Ah Poverties, Wincings, and Sulky Retreats\n\nAh poverties, wincings, and sulky retreats,\nAh you foes "
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-263.htm.html",
@@ -4566,8 +4566,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "a8643b1d9e929f453d7bc83d25a1f8d9275bc66c",
-      "sample": "Thoughts\n\nOf public opinion,\n  Of a calm and cool fiat sooner or later, (how impassive! how certain\n"
+      "textSha1": "93c84b1aad12e5086450ca23084c5874273b1966",
+      "sample": "Thoughts\n\nOf public opinion,\nOf a calm and cool fiat sooner or later, (how impassive! how certain\n  "
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-264.htm.html",
@@ -4576,8 +4576,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "05c21092ea9f100c67d9315b5d761614b42ddd6b",
-      "sample": "Mediums\n\nThey shall arise in the States,\n  They shall report Nature, laws, physiology, and happiness"
+      "textSha1": "10a94052f0de60f4149804fce31e28dadada2ec4",
+      "sample": "Mediums\n\nThey shall arise in the States,\nThey shall report Nature, laws, physiology, and happiness,\n"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-265.htm.html",
@@ -4586,8 +4586,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "605d9ca69b55c55b40ed5814cb05d3222a686b0e",
-      "sample": "Weave in, My Hardy Life\n\nWeave in, weave in, my hardy life,\n  Weave yet a soldier strong and full fo"
+      "textSha1": "869afec8231d3c9db2b032e3d09d5e797a01bd2e",
+      "sample": "Weave in, My Hardy Life\n\nWeave in, weave in, my hardy life,\nWeave yet a soldier strong and full for "
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-266.htm.html",
@@ -4596,8 +4596,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "2706d897dca1c28c81ccf0e20108497af3f50395",
-      "sample": "Spain, 1873-74\n\nOut of the murk of heaviest clouds,\n  Out of the feudal wrecks and heap’d-up skeleto"
+      "textSha1": "8ef0dd76ed7f3e03b09b0810795536d49db70d65",
+      "sample": "Spain, 1873-74\n\nOut of the murk of heaviest clouds,\nOut of the feudal wrecks and heap’d-up skeletons"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-267.htm.html",
@@ -4606,8 +4606,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "9177c2e67d69a6e29e470a04917be45004067532",
-      "sample": "By Broad Potomac’s Shore\n\nBy broad Potomac’s shore, again old tongue,\n  (Still uttering, still ejacu"
+      "textSha1": "03abbb0dac6a4cf6a440a5d5e86b295aa91d04ad",
+      "sample": "By Broad Potomac’s Shore\n\nBy broad Potomac’s shore, again old tongue,\n(Still uttering, still ejacula"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-268.htm.html",
@@ -4616,8 +4616,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "314be9e3ef1e180c9d7f3444c1322c6e01cbbe81",
-      "sample": "From Far Dakota’s Canyons [June 25, 1876]\n\nFrom far Dakota’s canyons,\n  Lands of the wild ravine, th"
+      "textSha1": "1fbb754edcbb1974599e5d5cfbcbebc13fd0a0b2",
+      "sample": "From Far Dakota’s Canyons [June 25, 1876]\n\nFrom far Dakota’s canyons,\nLands of the wild ravine, the "
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-269.htm.html",
@@ -4626,8 +4626,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "5d6ab794d6a786b8ab79737104d1f6e64a51d5d1",
-      "sample": "Old War-Dreams\n\nIn midnight sleep of many a face of anguish,\n  Of the look at first of the mortally "
+      "textSha1": "ff31b21e6804f64bd2cc2347ea122884f566f829",
+      "sample": "Old War-Dreams\n\nIn midnight sleep of many a face of anguish,\nOf the look at first of the mortally wo"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-270.htm.html",
@@ -4636,8 +4636,8 @@
         "heading": 1,
         "paragraph": 3
       },
-      "textSha1": "c2d2873c4d2407274faee4546ea8109a72d4ce7a",
-      "sample": "Thick-Sprinkled Bunting\n\nThick-sprinkled bunting! flag of stars!\n  Long yet your road, fateful flag—"
+      "textSha1": "c534396221252a1a965c01faffd15b0906ae5da4",
+      "sample": "Thick-Sprinkled Bunting\n\nThick-sprinkled bunting! flag of stars!\nLong yet your road, fateful flag—lo"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-271.htm.html",
@@ -4646,8 +4646,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "2481c6a49d782a711c6f126e141037d2fa748eec",
-      "sample": "As I Walk These Broad Majestic Days\n\nAs I walk these broad majestic days of peace,\n  (For the war, t"
+      "textSha1": "a83ca6254feb8998a33c067bf777c24dfe110f4b",
+      "sample": "As I Walk These Broad Majestic Days\n\nAs I walk these broad majestic days of peace,\n(For the war, the"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-272.htm.html",
@@ -4656,8 +4656,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "9384303352c5455c0f1af571e96e28dc038b430a",
-      "sample": "A Clear Midnight\n\nThis is thy hour O Soul, thy free flight into the wordless,\n  Away from books, awa"
+      "textSha1": "03c3b5b99bda4d291455422d2a916677552b38a4",
+      "sample": "A Clear Midnight\n\nThis is thy hour O Soul, thy free flight into the wordless,\nAway from books, away "
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-273.htm.html",
@@ -4666,8 +4666,8 @@
         "heading": 1,
         "paragraph": 2
       },
-      "textSha1": "30154f29750869b70424eb8e864f5ff35dfb0eb6",
-      "sample": "BOOK XXXIII. SONGS OF PARTING\n\nAs the Time Draws Nigh\n\nAs the time draws nigh glooming a cloud,\n  A "
+      "textSha1": "7bb94285335b6d018b13a8459b504260546db6ce",
+      "sample": "BOOK XXXIII. SONGS OF PARTING\n\nAs the Time Draws Nigh\n\nAs the time draws nigh glooming a cloud,\nA dr"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-274.htm.html",
@@ -4676,8 +4676,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "6ae6150c04bd553e3a1b640539aaa3fa42d56b4e",
-      "sample": "Years of the Modern\n\nYears of the modern! years of the unperform’d!\n  Your horizon rises, I see it p"
+      "textSha1": "c1be17134e1568d4e74170a224dc023b0d54dda0",
+      "sample": "Years of the Modern\n\nYears of the modern! years of the unperform’d!\nYour horizon rises, I see it par"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-275.htm.html",
@@ -4686,8 +4686,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "9680e97fdd97f27b23471231dc4eae9febec9972",
-      "sample": "Ashes of Soldiers\n\nAshes of soldiers South or North,\n  As I muse retrospective murmuring a chant in "
+      "textSha1": "40b8bd213a91ed2ab1f32ca9d51b1feafddac1fe",
+      "sample": "Ashes of Soldiers\n\nAshes of soldiers South or North,\nAs I muse retrospective murmuring a chant in th"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-276.htm.html",
@@ -4696,8 +4696,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "8a2888fcd2943f8b4f6d025b9495c4ccac7003c0",
-      "sample": "Thoughts\n\n1\n  Of these years I sing,\n  How they pass and have pass’d through convuls’d pains, as thr"
+      "textSha1": "055a9fd4fe746423e246c05145dcf4b426b473a4",
+      "sample": "Thoughts\n\n     1\nOf these years I sing,\nHow they pass and have pass’d through convuls’d pains, as th"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-277.htm.html",
@@ -4706,8 +4706,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "a1aff297f7cdd19c86e03afb7ea967222738a325",
-      "sample": "Song at Sunset\n\nSplendor of ended day floating and filling me,\n  Hour prophetic, hour resuming the p"
+      "textSha1": "4d877f2ba2fc494aae0d731f3ca1fb37db208cda",
+      "sample": "Song at Sunset\n\nSplendor of ended day floating and filling me,\nHour prophetic, hour resuming the pas"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-278.htm.html",
@@ -4716,8 +4716,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "128b0653490ea07de1727a820ef59db9c7777856",
-      "sample": "As at Thy Portals Also Death\n\nAs at thy portals also death,\n  Entering thy sovereign, dim, illimitab"
+      "textSha1": "4f9c06d7ee5b8cd0ecbdea2e5a8afabd7545df4a",
+      "sample": "As at Thy Portals Also Death\n\nAs at thy portals also death,\nEntering thy sovereign, dim, illimitable"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-279.htm.html",
@@ -4726,8 +4726,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "0e4d826cd411bfccb1d734ce3be16d53d31c80c5",
-      "sample": "My Legacy\n\nThe business man the acquirer vast,\n  After assiduous years surveying results, preparing "
+      "textSha1": "3b67f58120685e7126f1e6bddc5eb11a8d9b528c",
+      "sample": "My Legacy\n\nThe business man the acquirer vast,\nAfter assiduous years surveying results, preparing fo"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-280.htm.html",
@@ -4736,8 +4736,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "b705f8c6a779db20e9000f3bfa09bbc1b78d42c8",
-      "sample": "Pensive on Her Dead Gazing\n\nPensive on her dead gazing I heard the Mother of All,\n  Desperate on the"
+      "textSha1": "2bee8e5b2a4f56122e28f190e0797df16e874efd",
+      "sample": "Pensive on Her Dead Gazing\n\nPensive on her dead gazing I heard the Mother of All,\nDesperate on the t"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-281.htm.html",
@@ -4746,8 +4746,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "3dd745ded734a9fc2c34b79c593250c1ec28a15b",
-      "sample": "Camps of Green\n\nNor alone those camps of white, old comrades of the wars,\n  When as order’d forward,"
+      "textSha1": "e191b547b18dae5642eeec5ef3c22c2dad96f5b0",
+      "sample": "Camps of Green\n\nNor alone those camps of white, old comrades of the wars,\nWhen as order’d forward, a"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-282.htm.html",
@@ -4756,7 +4756,7 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "06ad60460bd4d7f986d06680763f784d9168402e",
+      "textSha1": "ff771e533e3c3c1ce7a349f2ddcf457f138d6af6",
       "sample": "The Sobbing of the Bells [Midnight, Sept. 19-20, 1881]\n\nThe sobbing of the bells, the sudden death-n"
     },
     {
@@ -4766,8 +4766,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "45833c4d64fffc3c5cdba6b21ff58f9b49a7344b",
-      "sample": "As They Draw to a Close\n\nAs they draw to a close,\n  Of what underlies the precedent songs—of my aims"
+      "textSha1": "4795a19103703c9bca07266d7418d456611c1989",
+      "sample": "As They Draw to a Close\n\nAs they draw to a close,\nOf what underlies the precedent songs—of my aims i"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-284.htm.html",
@@ -4776,8 +4776,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "9d45721417cac6edc3e0b82d3f050ca343054e1e",
-      "sample": "Joy, Shipmate, Joy!\n\nJoy, shipmate, Joy!\n  (Pleas’d to my soul at death I cry,)\n  Our life is closed"
+      "textSha1": "0fece1abc4a174d896cd313b0e06f61bfd977485",
+      "sample": "Joy, Shipmate, Joy!\n\nJoy, shipmate, Joy!\n(Pleas’d to my soul at death I cry,)\nOur life is closed, ou"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-285.htm.html",
@@ -4786,8 +4786,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "5ea5882d48ac4041315bbe1634c8dad875767d30",
-      "sample": "The Untold Want\n\nThe untold want by life and land ne’er granted,\n  Now voyager sail thou forth to se"
+      "textSha1": "0054d5a400cb8913827dcbd273332205aacc121e",
+      "sample": "The Untold Want\n\nThe untold want by life and land ne’er granted,\nNow voyager sail thou forth to seek"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-286.htm.html",
@@ -4796,8 +4796,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "7b9f374760e6e9bdb29a8ce191a2dfccda96411f",
-      "sample": "Portals\n\nWhat are those of the known but to ascend and enter the Unknown?\n  And what are those of li"
+      "textSha1": "182ec54e8d58d0fde4fb78b0f55ffca0810885e9",
+      "sample": "Portals\n\nWhat are those of the known but to ascend and enter the Unknown?\nAnd what are those of life"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-287.htm.html",
@@ -4806,8 +4806,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "edd92a8362e5e0ee2c79f55dd6f882e253114525",
-      "sample": "These Carols\n\nThese carols sung to cheer my passage through the world I see,\n  For completion I dedi"
+      "textSha1": "4c2aa1a052800ecd496764b810f1552e42ff54c8",
+      "sample": "These Carols\n\nThese carols sung to cheer my passage through the world I see,\nFor completion I dedica"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-288.htm.html",
@@ -4816,8 +4816,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "c84ac5f51c6f5dc5fc69fa71c56fbf1ec75627e9",
-      "sample": "Now Finale to the Shore\n\nNow finale to the shore,\n  Now land and life finale and farewell,\n  Now Voy"
+      "textSha1": "87f7cfa002fbc71042223c9eb00e04aafb944732",
+      "sample": "Now Finale to the Shore\n\nNow finale to the shore,\nNow land and life finale and farewell,\nNow Voyager"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-289.htm.html",
@@ -4826,8 +4826,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "35eb6a373d2147ceb4a00912a4f6e5809a7ad10c",
-      "sample": "So Long!\n\nTo conclude, I announce what comes after me.\n\n  I remember I said before my leaves sprang "
+      "textSha1": "bfdb4c9b61698cd54398c00346e062590c60a750",
+      "sample": "So Long!\n\nTo conclude, I announce what comes after me.\n\nI remember I said before my leaves sprang at"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-290.htm.html",
@@ -4836,8 +4836,8 @@
         "heading": 1,
         "paragraph": 2
       },
-      "textSha1": "997bb243404372e01477a6d42b3c2799b7bc2e6b",
-      "sample": "BOOK XXXIV. SANDS AT SEVENTY\n\nMannahatta\n\nMy city’s fit and noble name resumed,\n  Choice aboriginal "
+      "textSha1": "c1691d2b0be048cc7a55dc20521a2228b8b81f23",
+      "sample": "BOOK XXXIV. SANDS AT SEVENTY\n\nMannahatta\n\nMy city’s fit and noble name resumed,\nChoice aboriginal na"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-291.htm.html",
@@ -4846,8 +4846,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "b0c16547c9c8ab2b379edef24495fedbeb4a6536",
-      "sample": "Paumanok\n\nSea-beauty! stretch’d and basking!\n  One side thy inland ocean laving, broad, with copious"
+      "textSha1": "30910d3e9e7e69b351791130b9af9479e08aed1b",
+      "sample": "Paumanok\n\nSea-beauty! stretch’d and basking!\nOne side thy inland ocean laving, broad, with copious c"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-292.htm.html",
@@ -4856,8 +4856,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "be5ddfe04fd0dc56c9e3921423660655899b1029",
-      "sample": "From Montauk Point\n\nI stand as on some mighty eagle’s beak,\n  Eastward the sea absorbing, viewing, ("
+      "textSha1": "53a51894dc2a3f6fbbd9339cd9a4e51f6e949fd4",
+      "sample": "From Montauk Point\n\nI stand as on some mighty eagle’s beak,\nEastward the sea absorbing, viewing, (no"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-293.htm.html",
@@ -4866,8 +4866,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "4b8995ab40c82056a5d87c184a203fe95e09e94a",
-      "sample": "To Those Who’ve Fail’d\n\nTo those who’ve fail’d, in aspiration vast,\n  To unnam’d soldiers fallen in "
+      "textSha1": "7b8340c66279f607aecef364b3758aa5b632894e",
+      "sample": "To Those Who’ve Fail’d\n\nTo those who’ve fail’d, in aspiration vast,\nTo unnam’d soldiers fallen in fr"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-294.htm.html",
@@ -4876,8 +4876,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "9148dda7ee9f3236c83ebfde111d22908a781f70",
-      "sample": "A Carol Closing Sixty-Nine\n\nA carol closing sixty-nine—a resume—a repetition,\n  My lines in joy and "
+      "textSha1": "c7f91b12303a013ce40b382ff685dfbab5607b2a",
+      "sample": "A Carol Closing Sixty-Nine\n\nA carol closing sixty-nine—a resume—a repetition,\nMy lines in joy and ho"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-295.htm.html",
@@ -4886,8 +4886,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "7e97e4a996bcfeabc090ae9fa7d43305a1a972ee",
-      "sample": "The Bravest Soldiers\n\nBrave, brave were the soldiers (high named to-day) who lived through\n      the"
+      "textSha1": "4dfbd95083735984307c4c698055a2e86b0e6219",
+      "sample": "The Bravest Soldiers\n\nBrave, brave were the soldiers (high named to-day) who lived through\n    the f"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-296.htm.html",
@@ -4896,8 +4896,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "f6336fd26e9521dfc8a266f1ca63abecb918e850",
-      "sample": "A Font of Type\n\nThis latent mine—these unlaunch’d voices—passionate powers,\n  Wrath, argument, or pr"
+      "textSha1": "6bc4654d80b3ead062b9761ea2bdfdd122d13c66",
+      "sample": "A Font of Type\n\nThis latent mine—these unlaunch’d voices—passionate powers,\nWrath, argument, or prai"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-297.htm.html",
@@ -4906,8 +4906,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "f64fd9d6b766dfa33e6a59e12a8023bbe7011977",
-      "sample": "As I Sit Writing Here\n\nAs I sit writing here, sick and grown old,\n  Not my least burden is that duln"
+      "textSha1": "bf309b6a8622c5bcd118594bcb516fd24ffedcd3",
+      "sample": "As I Sit Writing Here\n\nAs I sit writing here, sick and grown old,\nNot my least burden is that dulnes"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-298.htm.html",
@@ -4916,8 +4916,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "ac3b2c2dfbf7ad6fcf061af5ead0ba3ab20a9d24",
-      "sample": "My Canary Bird\n\nDid we count great, O soul, to penetrate the themes of mighty books,\n  Absorbing dee"
+      "textSha1": "65d4bce08dc6e554b1c766673f3131ed109e1c55",
+      "sample": "My Canary Bird\n\nDid we count great, O soul, to penetrate the themes of mighty books,\nAbsorbing deep "
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-299.htm.html",
@@ -4926,8 +4926,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "1fc91b112058a0e77d982d81fa1dd38e8dca7201",
-      "sample": "Queries to My Seventieth Year\n\nApproaching, nearing, curious,\n  Thou dim, uncertain spectre—bringest"
+      "textSha1": "8d32b07f0bf4edf0f9e8f4e15768d8797df4196c",
+      "sample": "Queries to My Seventieth Year\n\nApproaching, nearing, curious,\nThou dim, uncertain spectre—bringest t"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-300.htm.html",
@@ -4936,8 +4936,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "f8e44b353e078c67bedebf0c1daa8bdd85933699",
-      "sample": "The Wallabout Martyrs\n\nGreater than memory of Achilles or Ulysses,\n  More, more by far to thee than "
+      "textSha1": "6ea29ae992af3dbc2ec171b0d23403776249712a",
+      "sample": "The Wallabout Martyrs\n\nGreater than memory of Achilles or Ulysses,\nMore, more by far to thee than to"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-301.htm.html",
@@ -4946,8 +4946,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "d1f5fbd5905a7ceb6f40ea44f9108565447989c4",
-      "sample": "The First Dandelion\n\nSimple and fresh and fair from winter’s close emerging,\n  As if no artifice of "
+      "textSha1": "158a2e5a94124b1484ee668d51354c37ea48154f",
+      "sample": "The First Dandelion\n\nSimple and fresh and fair from winter’s close emerging,\nAs if no artifice of fa"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-302.htm.html",
@@ -4956,8 +4956,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "0347a95d27a34c7a58709185e87143e427601d1b",
-      "sample": "America\n\nCentre of equal daughters, equal sons,\n  All, all alike endear’d, grown, ungrown, young or "
+      "textSha1": "c988b6cf0d006f061c96d8abacafb2a99f6eeca2",
+      "sample": "America\n\nCentre of equal daughters, equal sons,\nAll, all alike endear’d, grown, ungrown, young or ol"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-303.htm.html",
@@ -4966,8 +4966,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "ba50e9a8477f994e3056d4a08f3e09af7d364942",
-      "sample": "Memories\n\nHow sweet the silent backward tracings!\n  The wanderings as in dreams—the meditation of ol"
+      "textSha1": "25a83e9cdc3d11679cf13b294abaf87efc3d8e4f",
+      "sample": "Memories\n\nHow sweet the silent backward tracings!\nThe wanderings as in dreams—the meditation of old "
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-304.htm.html",
@@ -4976,8 +4976,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "d1bab51f6c0f1357f20bfb0dcab169d69267f928",
-      "sample": "To-Day and Thee\n\nThe appointed winners in a long-stretch’d game;\n  The course of Time and nations—Eg"
+      "textSha1": "173c181bc206d0062976780820f43f244bb6059c",
+      "sample": "To-Day and Thee\n\nThe appointed winners in a long-stretch’d game;\nThe course of Time and nations—Egyp"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-305.htm.html",
@@ -4986,8 +4986,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "1120a248583bcf12e6e0f775beafddb7a87e18c9",
-      "sample": "After the Dazzle of Day\n\nAfter the dazzle of day is gone,\n  Only the dark, dark night shows to my ey"
+      "textSha1": "32f04bd5797f3b0ee93757bf043e7b7029f8f183",
+      "sample": "After the Dazzle of Day\n\nAfter the dazzle of day is gone,\nOnly the dark, dark night shows to my eyes"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-306.htm.html",
@@ -4996,7 +4996,7 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "a5012d64fac0e7ed6490261fb0beb3d7ea2e4bf6",
+      "textSha1": "28a3c5dd50099ab20f75643430c3888b77564b38",
       "sample": "Abraham Lincoln, Born Feb. 12, 1809\n\nTo-day, from each and all, a breath of prayer—a pulse of though"
     },
     {
@@ -5006,8 +5006,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "585482779d1e20e8d8ded78f3b9a4cbe0959d2e2",
-      "sample": "Out of May’s Shows Selected\n\nApple orchards, the trees all cover’d with blossoms;\n  Wheat fields car"
+      "textSha1": "4f7839d71353ead2d7deb07938c76718d147a888",
+      "sample": "Out of May’s Shows Selected\n\nApple orchards, the trees all cover’d with blossoms;\nWheat fields carpe"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-308.htm.html",
@@ -5016,8 +5016,8 @@
         "heading": 1,
         "paragraph": 10
       },
-      "textSha1": "d48efc074cb1bd4c77e823f2d82d416de8cb0659",
-      "sample": "Halcyon Days\n\nNot from successful love alone,\n  Nor wealth, nor honor’d middle age, nor victories of"
+      "textSha1": "4f8bfeb5cf078045733cc0724bd90ae31354dc8e",
+      "sample": "Halcyon Days\n\nNot from successful love alone,\nNor wealth, nor honor’d middle age, nor victories of p"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-309.htm.html",
@@ -5026,7 +5026,7 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "cdda34d8cc8027b21ed07fb617c90bce6249b8bf",
+      "textSha1": "1d43254f03c2cb40d2e19871bc5f705c73df3d81",
       "sample": "Election Day, November, 1884\n\nIf I should need to name, O Western World, your powerfulest scene and "
     },
     {
@@ -5036,8 +5036,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "93240f9225b177e18a578e371e31c8e971a70af4",
-      "sample": "With Husky-Haughty Lips, O Sea!\n\nWith husky-haughty lips, O sea!\n  Where day and night I wend thy su"
+      "textSha1": "9166e896414ce42d42026e6a0ce23c9e61ef95e9",
+      "sample": "With Husky-Haughty Lips, O Sea!\n\nWith husky-haughty lips, O sea!\nWhere day and night I wend thy surf"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-311.htm.html",
@@ -5046,8 +5046,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "2bf048a6cb7fa0a410e5057d406291947187c125",
-      "sample": "Death of General Grant\n\nAs one by one withdraw the lofty actors,\n  From that great play on history’s"
+      "textSha1": "31dbe34aba96c391472a607c1d26d82c4225e57c",
+      "sample": "Death of General Grant\n\nAs one by one withdraw the lofty actors,\nFrom that great play on history’s s"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-312.htm.html",
@@ -5056,8 +5056,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "f98f985e3e08691265a72b97b9d80f9301b73bd4",
-      "sample": "Red Jacket (From Aloft)\n\nUpon this scene, this show,\n  Yielded to-day by fashion, learning, wealth,\n"
+      "textSha1": "dd91bdfc59097be8190b6432a128f751aefd1b27",
+      "sample": "Red Jacket (From Aloft)\n\nUpon this scene, this show,\nYielded to-day by fashion, learning, wealth,\n(N"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-313.htm.html",
@@ -5066,8 +5066,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "77bfbddfc1beb406f51ebc0c489cddd06e5dc7ed",
-      "sample": "Washington’s Monument February, 1885\n\nAh, not this marble, dead and cold:\n  Far from its base and sh"
+      "textSha1": "440a01a7bf48a06e9c2c24506513e0fe9f00f6b4",
+      "sample": "Washington’s Monument February, 1885\n\nAh, not this marble, dead and cold:\nFar from its base and shaf"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-314.htm.html",
@@ -5076,8 +5076,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "575ab5a7ddd35e7251f77064e258e9dc74f72e76",
-      "sample": "Of That Blithe Throat of Thine\n\nOf that blithe throat of thine from arctic bleak and blank,\n  I’ll m"
+      "textSha1": "0bbab198ec032413c4b3276d4f9ee6ddc967f6f7",
+      "sample": "Of That Blithe Throat of Thine\n\nOf that blithe throat of thine from arctic bleak and blank,\nI’ll min"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-315.htm.html",
@@ -5086,8 +5086,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "11a2183fdf6ac65ace1af7e5bacb1fd3716d7292",
-      "sample": "Broadway\n\nWhat hurrying human tides, or day or night!\n  What passions, winnings, losses, ardors, swi"
+      "textSha1": "4b254585d0e69a726befb29dd5ca221101756394",
+      "sample": "Broadway\n\nWhat hurrying human tides, or day or night!\nWhat passions, winnings, losses, ardors, swim "
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-316.htm.html",
@@ -5096,8 +5096,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "8cf4b51f8fdd4da7ecde056ffe02a753e12b0661",
-      "sample": "To Get the Final Lilt of Songs\n\nTo get the final lilt of songs,\n  To penetrate the inmost lore of po"
+      "textSha1": "f9f6c2051ef2257db01d841f92bf89cd0e34edde",
+      "sample": "To Get the Final Lilt of Songs\n\nTo get the final lilt of songs,\nTo penetrate the inmost lore of poet"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-317.htm.html",
@@ -5106,8 +5106,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "45ec76c91f5e2d2e7cb8ef49007abe4033b4cf4c",
-      "sample": "Old Salt Kossabone\n\nFar back, related on my mother’s side,\n  Old Salt Kossabone, I’ll tell you how h"
+      "textSha1": "995e48902ae6b7199aa2ece88b5051a26e393343",
+      "sample": "Old Salt Kossabone\n\nFar back, related on my mother’s side,\nOld Salt Kossabone, I’ll tell you how he "
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-318.htm.html",
@@ -5116,8 +5116,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "066d797a008247741d1b009fbcf3b22b270fd538",
-      "sample": "The Dead Tenor\n\nAs down the stage again,\n  With Spanish hat and plumes, and gait inimitable,\n  Back "
+      "textSha1": "6bdb4fda88889c3bffa7e9fcab11923cf63c696a",
+      "sample": "The Dead Tenor\n\nAs down the stage again,\nWith Spanish hat and plumes, and gait inimitable,\nBack from"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-319.htm.html",
@@ -5126,8 +5126,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "12144213b856344dad0e8d06982d1344e5a12491",
-      "sample": "Continuities\n\nNothing is ever really lost, or can be lost,\n  No birth, identity, form—no object of t"
+      "textSha1": "62d269916c4dbdb418105466ec1582c39893188a",
+      "sample": "Continuities\n\nNothing is ever really lost, or can be lost,\nNo birth, identity, form—no object of the"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-320.htm.html",
@@ -5136,8 +5136,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "8e4bb577209d13fb0b7f35aa6cdc7731f5de9e2c",
-      "sample": "Yonnondio\n\nA song, a poem of itself—the word itself a dirge,\n  Amid the wilds, the rocks, the storm "
+      "textSha1": "3cb9c076ae7b3f9967eb819f3f74691c7f29afd5",
+      "sample": "Yonnondio\n\nA song, a poem of itself—the word itself a dirge,\nAmid the wilds, the rocks, the storm an"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-321.htm.html",
@@ -5146,8 +5146,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "576f6f5f013ffda2762a48ddf5f39a2d448685da",
-      "sample": "Life\n\nEver the undiscouraged, resolute, struggling soul of man;\n  (Have former armies fail’d? then w"
+      "textSha1": "b2f02b784b17c7f77bfe35d3cb7262af4e9768de",
+      "sample": "Life\n\nEver the undiscouraged, resolute, struggling soul of man;\n(Have former armies fail’d? then we "
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-322.htm.html",
@@ -5156,8 +5156,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "c410b6b349dc526b697e0ba339bdfc98f3ea1746",
-      "sample": "“Going Somewhere”\n\nMy science-friend, my noblest woman-friend,\n  (Now buried in an English grave—and"
+      "textSha1": "6123fbc7910b2a89b9d8a98d68921cacb1af7cd1",
+      "sample": "“Going Somewhere”\n\nMy science-friend, my noblest woman-friend,\n(Now buried in an English grave—and t"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-323.htm.html",
@@ -5166,8 +5166,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "9f91de92c07f2c7457fd36be972d5bab5fd7ffe7",
-      "sample": "Small the Theme of My Chant\n\nSmall the theme of my Chant, yet the greatest—namely, One’s-Self—\n     "
+      "textSha1": "cd6d47ea369278a796f4bdf8fa0bce5f45aa943d",
+      "sample": "Small the Theme of My Chant\n\nSmall the theme of my Chant, yet the greatest—namely, One’s-Self—\n    a"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-324.htm.html",
@@ -5176,8 +5176,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "e44eb16c6d149268110e06b579e57a811e556d1e",
-      "sample": "True Conquerors\n\nOld farmers, travelers, workmen (no matter how crippled or bent,)\n  Old sailors, ou"
+      "textSha1": "a12752af666f10e5fc86034ff5d13b2f1a38509a",
+      "sample": "True Conquerors\n\nOld farmers, travelers, workmen (no matter how crippled or bent,)\nOld sailors, out "
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-325.htm.html",
@@ -5186,7 +5186,7 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "0a05632b4824abc4e31f067543a28226ee643b80",
+      "textSha1": "78bbb760be1b74067cdc488ffeac5922dae5e6e9",
       "sample": "The United States to Old World Critics\n\nHere first the duties of to-day, the lessons of the concrete"
     },
     {
@@ -5196,8 +5196,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "bcda84c9adb5daa6283e9877df47413c076a4756",
-      "sample": "The Calming Thought of All\n\nThat coursing on, whate’er men’s speculations,\n  Amid the changing schoo"
+      "textSha1": "3a7c261664cc77df06a011c76be7b2dc909f4155",
+      "sample": "The Calming Thought of All\n\nThat coursing on, whate’er men’s speculations,\nAmid the changing schools"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-327.htm.html",
@@ -5206,8 +5206,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "576558b943c81cac448ff23293ca86f94239164c",
-      "sample": "Thanks in Old Age\n\nThanks in old age—thanks ere I go,\n  For health, the midday sun, the impalpable a"
+      "textSha1": "98b68689b07c3ee722954377a0362e3982afafab",
+      "sample": "Thanks in Old Age\n\nThanks in old age—thanks ere I go,\nFor health, the midday sun, the impalpable air"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-328.htm.html",
@@ -5216,8 +5216,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "39b446f058c9312a91c185a1d037628a3c627dc1",
-      "sample": "Life and Death\n\nThe two old, simple problems ever intertwined,\n  Close home, elusive, present, baffl"
+      "textSha1": "1ff83b72df43b7cfe568e26da568abe6b5863f6e",
+      "sample": "Life and Death\n\nThe two old, simple problems ever intertwined,\nClose home, elusive, present, baffled"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-329.htm.html",
@@ -5226,8 +5226,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "240b91c21433fb5e2a7f6088928cea7ff92c6550",
-      "sample": "The Voice of the Rain\n\nAnd who art thou? said I to the soft-falling shower,\n  Which, strange to tell"
+      "textSha1": "7c075d39b7115dd758ede17b752b4f16b984e407",
+      "sample": "The Voice of the Rain\n\nAnd who art thou? said I to the soft-falling shower,\nWhich, strange to tell, "
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-330.htm.html",
@@ -5236,8 +5236,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "9072221c0a0a6e745737398d46c7b2a240940cbd",
-      "sample": "Soon Shall the Winter’s Foil Be Here\n\nSoon shall the winter’s foil be here;\n  Soon shall these icy l"
+      "textSha1": "2f8b9ccf0d5bce360306f045a65488c73f31d413",
+      "sample": "Soon Shall the Winter’s Foil Be Here\n\nSoon shall the winter’s foil be here;\nSoon shall these icy lig"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-331.htm.html",
@@ -5246,8 +5246,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "ba14ef8351f04b99dbf3b95ffd354c571fad47aa",
-      "sample": "While Not the Past Forgetting\n\nWhile not the past forgetting,\n  To-day, at least, contention sunk en"
+      "textSha1": "cad239e39aa34f4eac5b93b293be0323cc537a91",
+      "sample": "While Not the Past Forgetting\n\nWhile not the past forgetting,\nTo-day, at least, contention sunk enti"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-332.htm.html",
@@ -5256,8 +5256,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "521e6518f6656eb86f5c7b22d19eb0454e6cfa22",
-      "sample": "The Dying Veteran\n\nAmid these days of order, ease, prosperity,\n  Amid the current songs of beauty, p"
+      "textSha1": "71eb396f1562e27e8c9fd99892b33d2a024359e8",
+      "sample": "The Dying Veteran\n\nAmid these days of order, ease, prosperity,\nAmid the current songs of beauty, pea"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-333.htm.html",
@@ -5266,8 +5266,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "ee42278e8b1b2f13ed8966961e6b327d4ad66dee",
-      "sample": "Stronger Lessons\n\nHave you learn’d lessons only of those who admired you, and were\n      tender with"
+      "textSha1": "1228a0c91795d2d11592de271019cb023b18620d",
+      "sample": "Stronger Lessons\n\nHave you learn’d lessons only of those who admired you, and were\n    tender with y"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-334.htm.html",
@@ -5276,8 +5276,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "bb11d2d85d576f5d8d8c56f8926882c6641cd7c9",
-      "sample": "A Prairie Sunset\n\nShot gold, maroon and violet, dazzling silver, emerald, fawn,\n  The earth’s whole "
+      "textSha1": "9daefdc1d54afc6d69531d64edb09bde6433f2e3",
+      "sample": "A Prairie Sunset\n\nShot gold, maroon and violet, dazzling silver, emerald, fawn,\nThe earth’s whole am"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-335.htm.html",
@@ -5286,8 +5286,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "f5ab93ae025bfb3747896afd33fec3835c200d30",
-      "sample": "Twenty Years\n\nDown on the ancient wharf, the sand, I sit, with a new-comer chatting:\n  He shipp’d as"
+      "textSha1": "8e7b6e92b5b6536650fb947f0bbd8667c3777165",
+      "sample": "Twenty Years\n\nDown on the ancient wharf, the sand, I sit, with a new-comer chatting:\nHe shipp’d as g"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-336.htm.html",
@@ -5296,8 +5296,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "03c4471a886f1af3f51b35b95ba21b3c7efec104",
-      "sample": "Orange Buds by Mail from Florida\n\nA lesser proof than old Voltaire’s, yet greater,\n  Proof of this p"
+      "textSha1": "b7f39ac59eb5c5b890de7ea646e541969f1fcafc",
+      "sample": "Orange Buds by Mail from Florida\n\nA lesser proof than old Voltaire’s, yet greater,\nProof of this pre"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-337.htm.html",
@@ -5306,8 +5306,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "5b1654e0c387090d7ae2ed3d165d9ee756519698",
-      "sample": "Twilight\n\nThe soft voluptuous opiate shades,\n  The sun just gone, the eager light dispell’d—(I too w"
+      "textSha1": "de2be0b9d82a0ebd9c30f2565682474a1599d9dd",
+      "sample": "Twilight\n\nThe soft voluptuous opiate shades,\nThe sun just gone, the eager light dispell’d—(I too wil"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-338.htm.html",
@@ -5316,8 +5316,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "337b35293b9464f8d425765341c81613a75fa634",
-      "sample": "You Lingering Sparse Leaves of Me\n\nYou lingering sparse leaves of me on winter-nearing boughs,\n  And"
+      "textSha1": "9c88ba791401babe273ded2cf2993906947a30a5",
+      "sample": "You Lingering Sparse Leaves of Me\n\nYou lingering sparse leaves of me on winter-nearing boughs,\nAnd I"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-339.htm.html",
@@ -5326,7 +5326,7 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "617586fea068b55183605e1d9b4a7eb969928f59",
+      "textSha1": "0a3c3901f54282d201081a5ea26ca45f6a9617d2",
       "sample": "Not Meagre, Latent Boughs Alone\n\nNot meagre, latent boughs alone, O songs! (scaly and bare, like\n   "
     },
     {
@@ -5336,8 +5336,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "487458c6f197d3618a2383d65cbebb6af109d457",
-      "sample": "The Dead Emperor\n\nTo-day, with bending head and eyes, thou, too, Columbia,\n  Less for the mighty cro"
+      "textSha1": "be0f3c16ef8f28c7da95fdbb036d3dd71179d577",
+      "sample": "The Dead Emperor\n\nTo-day, with bending head and eyes, thou, too, Columbia,\nLess for the mighty crown"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-341.htm.html",
@@ -5346,8 +5346,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "243e532501c08547f452a906da57edb5d43aa113",
-      "sample": "As the Greek’s Signal Flame\n\nAs the Greek’s signal flame, by antique records told,\n  Rose from the h"
+      "textSha1": "d39f173b1b7ee2d1e50753d5f75316ba2d7b9ea2",
+      "sample": "As the Greek’s Signal Flame\n\nAs the Greek’s signal flame, by antique records told,\nRose from the hil"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-342.htm.html",
@@ -5356,8 +5356,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "38be6b9193c07f5bdb1cb789f58021d059f82a68",
-      "sample": "The Dismantled Ship\n\nIn some unused lagoon, some nameless bay,\n  On sluggish, lonesome waters, ancho"
+      "textSha1": "6ca9c866143dd7420a14d3afff5c3dabadb741f4",
+      "sample": "The Dismantled Ship\n\nIn some unused lagoon, some nameless bay,\nOn sluggish, lonesome waters, anchor’"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-343.htm.html",
@@ -5366,8 +5366,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "9d3911875e2d70371cdd3fbe6ab24172059b8f3d",
-      "sample": "Now Precedent Songs, Farewell\n\nNow precedent songs, farewell—by every name farewell,\n  (Trains of a "
+      "textSha1": "916585d41a16211c6370df7b45a5a9ad21fef7b0",
+      "sample": "Now Precedent Songs, Farewell\n\nNow precedent songs, farewell—by every name farewell,\n(Trains of a st"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-344.htm.html",
@@ -5376,8 +5376,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "08caf014677e774b610199b35c12b24352af6c2f",
-      "sample": "An Evening Lull\n\nAfter a week of physical anguish,\n  Unrest and pain, and feverish heat,\n  Toward th"
+      "textSha1": "5813b7e8d41997fe74ea8fa96d27cd1709399614",
+      "sample": "An Evening Lull\n\nAfter a week of physical anguish,\nUnrest and pain, and feverish heat,\nToward the en"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-345.htm.html",
@@ -5386,8 +5386,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "2b35a90029f60b19428e811e1d229a2987141060",
-      "sample": "Old Age’s Lambent Peaks\n\nThe touch of flame—the illuminating fire—the loftiest look at last,\n  O’er "
+      "textSha1": "b57404e658c2ded9dabed39ce533a7881b511f0d",
+      "sample": "Old Age’s Lambent Peaks\n\nThe touch of flame—the illuminating fire—the loftiest look at last,\nO’er ci"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-346.htm.html",
@@ -5396,8 +5396,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "995f920fcb8402406cec0a07e6c65de4576cfd98",
-      "sample": "After the Supper and Talk\n\nAfter the supper and talk—after the day is done,\n  As a friend from frien"
+      "textSha1": "fcb33e185c5c3caf3f53d0815a86fad44d53c8ba",
+      "sample": "After the Supper and Talk\n\nAfter the supper and talk—after the day is done,\nAs a friend from friends"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-347.htm.html",
@@ -5406,8 +5406,8 @@
         "heading": 1,
         "paragraph": 2
       },
-      "textSha1": "bfcece6b32512e08bb79f598854a0d2cdb8211c1",
-      "sample": "BOOKXXXV. GOOD-BYE MY FANCY\n\nSail out for Good, Eidolon Yacht!\n\nHeave the anchor short!\n  Raise main"
+      "textSha1": "2129cd51ec9bd2db96b0c87909ebb37f34b8ae76",
+      "sample": "BOOKXXXV. GOOD-BYE MY FANCY\n\nSail out for Good, Eidolon Yacht!\n\nHeave the anchor short!\nRaise main-s"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-348.htm.html",
@@ -5416,8 +5416,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "7f651aab47e3d37e5e6e4a78d0833c6e6fdec849",
-      "sample": "Lingering Last Drops\n\nAnd whence and why come you?\n\n  We know not whence, (was the answer,)\n  We onl"
+      "textSha1": "88f6cee0f4454f3c9fd028618f600a800171eb12",
+      "sample": "Lingering Last Drops\n\nAnd whence and why come you?\n\nWe know not whence, (was the answer,)\nWe only kn"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-349.htm.html",
@@ -5426,8 +5426,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "1bc885b39018c392a4f6a3c32912e95b22428d13",
-      "sample": "Good-Bye My Fancy\n\nGood-bye my fancy—(I had a word to say,\n  But ’tis not quite the time—The best of"
+      "textSha1": "cda48c8c354057a16a86aaa84380fd217ad562c4",
+      "sample": "Good-Bye My Fancy\n\nGood-bye my fancy—(I had a word to say,\nBut ’tis not quite the time—The best of a"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-350.htm.html",
@@ -5436,8 +5436,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "8d90401d751f8220d86a63abd83e946c95e5e5eb",
-      "sample": "On, on the Same, Ye Jocund Twain!\n\nOn, on the same, ye jocund twain!\n  My life and recitative, conta"
+      "textSha1": "d39c969c4c452df9d804a28d54b611735c60fd8d",
+      "sample": "On, on the Same, Ye Jocund Twain!\n\nOn, on the same, ye jocund twain!\nMy life and recitative, contain"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-351.htm.html",
@@ -5446,8 +5446,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "4a34d6ed1db4da35490a9807b985e19e5284ef1c",
-      "sample": "MY 71st Year\n\nAfter surmounting three-score and ten,\n  With all their chances, changes, losses, sorr"
+      "textSha1": "04a60e4af7dcb1a7cee056847d2fac105328c886",
+      "sample": "MY 71st Year\n\nAfter surmounting three-score and ten,\nWith all their chances, changes, losses, sorrow"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-352.htm.html",
@@ -5456,8 +5456,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "285a8bf1c29501449fafb248f62c891950350927",
-      "sample": "Apparitions\n\nA vague mist hanging ’round half the pages:\n  (Sometimes how strange and clear to the s"
+      "textSha1": "c3958506599a45acbb86c570c9946d1b7059b0e2",
+      "sample": "Apparitions\n\nA vague mist hanging ’round half the pages:\n(Sometimes how strange and clear to the sou"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-353.htm.html",
@@ -5466,8 +5466,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "2ff3acc5adf0625e32083d05deaa775340c01626",
-      "sample": "The Pallid Wreath\n\nSomehow I cannot let it go yet, funeral though it is,\n  Let it remain back there "
+      "textSha1": "33c89a3ec381f846dc32ddcc75bdb37a35b41fa1",
+      "sample": "The Pallid Wreath\n\nSomehow I cannot let it go yet, funeral though it is,\nLet it remain back there on"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-354.htm.html",
@@ -5476,8 +5476,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "07d389e431a9cb56d6998c218dc168546a7db609",
-      "sample": "An Ended Day\n\nThe soothing sanity and blitheness of completion,\n  The pomp and hurried contest-glare"
+      "textSha1": "7e8c6d13e053246441ba3b190d25532952f303bf",
+      "sample": "An Ended Day\n\nThe soothing sanity and blitheness of completion,\nThe pomp and hurried contest-glare a"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-355.htm.html",
@@ -5486,8 +5486,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "cc1038fd364c56fa277c8f6f5fbc8ef1e65030ec",
-      "sample": "Old Age’s Ship & Crafty Death’s\n\nFrom east and west across the horizon’s edge,\n  Two mighty masterfu"
+      "textSha1": "7269a55cd2110f60638cf2570c4b440b579d2399",
+      "sample": "Old Age’s Ship & Crafty Death’s\n\nFrom east and west across the horizon’s edge,\nTwo mighty masterful "
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-356.htm.html",
@@ -5496,8 +5496,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "54f1bd94d3bb8eb265dcf3177281753042ed8203",
-      "sample": "To the Pending Year\n\nHave I no weapon-word for thee—some message brief and fierce?\n  (Have I fought "
+      "textSha1": "3f43407e0554aa5da8731a92761527d985b895e8",
+      "sample": "To the Pending Year\n\nHave I no weapon-word for thee—some message brief and fierce?\n(Have I fought ou"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-357.htm.html",
@@ -5506,8 +5506,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "14cacada7747da77f0e6fa08bd90a9307fdda931",
-      "sample": "Shakspere-Bacon’s Cipher\n\nI doubt it not—then more, far more;\n  In each old song bequeath’d—in every"
+      "textSha1": "2b9297031f96d12048db719abfef6f27ea290d8a",
+      "sample": "Shakspere-Bacon’s Cipher\n\nI doubt it not—then more, far more;\nIn each old song bequeath’d—in every n"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-358.htm.html",
@@ -5516,8 +5516,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "33f98f22efa8e31f2b9b6accccda2a27a3532ee9",
-      "sample": "Long, Long Hence\n\nAfter a long, long course, hundreds of years, denials,\n  Accumulations, rous’d lov"
+      "textSha1": "07d115791f0a94b1434f1276097cd0e6713b424e",
+      "sample": "Long, Long Hence\n\nAfter a long, long course, hundreds of years, denials,\nAccumulations, rous’d love "
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-359.htm.html",
@@ -5526,8 +5526,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "a32c3ba6e691bedcbda31e615a4cb621dc789c8e",
-      "sample": "Bravo, Paris Exposition!\n\nAdd to your show, before you close it, France,\n  With all the rest, visibl"
+      "textSha1": "7d5ba098ce6624485061f407cc64d27f36993357",
+      "sample": "Bravo, Paris Exposition!\n\nAdd to your show, before you close it, France,\nWith all the rest, visible,"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-360.htm.html",
@@ -5536,8 +5536,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "e2d8cf7633a5605034583fe60dae15b5f4fda8a8",
-      "sample": "Interpolation Sounds\n\nOver and through the burial chant,\n  Organ and solemn service, sermon, bending"
+      "textSha1": "f413b4b338bb4fe8a4077695aac26362569ed781",
+      "sample": "Interpolation Sounds\n\nOver and through the burial chant,\nOrgan and solemn service, sermon, bending p"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-361.htm.html",
@@ -5546,8 +5546,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "696d5c43c7d9808d16a5e33221b548946318b3f8",
-      "sample": "To the Sun-Set Breeze\n\nAh, whispering, something again, unseen,\n  Where late this heated day thou en"
+      "textSha1": "400312da001b729723b06dddec33eb5b2f1c20fa",
+      "sample": "To the Sun-Set Breeze\n\nAh, whispering, something again, unseen,\nWhere late this heated day thou ente"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-362.htm.html",
@@ -5556,8 +5556,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "80ef96916541e427e53df2934fa77481b5955f4a",
-      "sample": "Old Chants\n\nAn ancient song, reciting, ending,\n  Once gazing toward thee, Mother of All,\n  Musing, s"
+      "textSha1": "642e7ecc5b9eeb74ddc1152196cc1776cf59c2b9",
+      "sample": "Old Chants\n\nAn ancient song, reciting, ending,\nOnce gazing toward thee, Mother of All,\nMusing, seeki"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-363.htm.html",
@@ -5566,8 +5566,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "69011c51cdafed431318c8631f3af6b84cf0c4db",
-      "sample": "A Christmas Greeting\n\nWelcome, Brazilian brother—thy ample place is ready;\n  A loving hand—a smile f"
+      "textSha1": "01c28ac2ad4204d3b20583897c6b6bcc45b91268",
+      "sample": "A Christmas Greeting\n\nWelcome, Brazilian brother—thy ample place is ready;\nA loving hand—a smile fro"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-364.htm.html",
@@ -5576,8 +5576,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "6518d568854ff790b958cababa99ba1c71229784",
-      "sample": "Sounds of the Winter\n\nSounds of the winter too,\n  Sunshine upon the mountains—many a distant strain\n"
+      "textSha1": "18834457134424aef106f2fe425db05c36d440e0",
+      "sample": "Sounds of the Winter\n\nSounds of the winter too,\nSunshine upon the mountains—many a distant strain\nFr"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-365.htm.html",
@@ -5586,8 +5586,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "8c78419447015ddfb938a9bac04de3eeba4a97ff",
-      "sample": "A Twilight Song\n\nAs I sit in twilight late alone by the flickering oak-flame,\n  Musing on long-pass’"
+      "textSha1": "33bb949ddf09dd2cfdb8f894fab26329aab4a727",
+      "sample": "A Twilight Song\n\nAs I sit in twilight late alone by the flickering oak-flame,\nMusing on long-pass’d "
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-366.htm.html",
@@ -5596,8 +5596,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "933c1bb36ff5fbdd7051b9c394c32577c2240fad",
-      "sample": "When the Full-Grown Poet Came\n\nWhen the full-grown poet came,\n  Out spake pleased Nature (the round "
+      "textSha1": "4538ecce9c4546f6de92283ab9b772874111314c",
+      "sample": "When the Full-Grown Poet Came\n\nWhen the full-grown poet came,\nOut spake pleased Nature (the round im"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-367.htm.html",
@@ -5606,8 +5606,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "9796058fae39f244862eb4f71272ecb8d39f3168",
-      "sample": "Osceola\n\nWhen his hour for death had come,\n  He slowly rais’d himself from the bed on the floor,\n  D"
+      "textSha1": "0c02d350059aebc3e6b7a945f44f94df4cd9ab02",
+      "sample": "Osceola\n\nWhen his hour for death had come,\nHe slowly rais’d himself from the bed on the floor,\nDrew "
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-368.htm.html",
@@ -5616,8 +5616,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "465ac9e27213419016dbb4d5ffbd07ed16a01157",
-      "sample": "A Voice from Death\n\nA voice from Death, solemn and strange, in all his sweep and power,\n  With sudde"
+      "textSha1": "6a051814940d482cecddd7852958a2c8ba21118a",
+      "sample": "A Voice from Death\n\nA voice from Death, solemn and strange, in all his sweep and power,\nWith sudden,"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-369.htm.html",
@@ -5626,8 +5626,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "c2ec5bb93a1b4771d6e4d17aa3b9d9620aaf914f",
-      "sample": "A Persian Lesson\n\nFor his o’erarching and last lesson the greybeard sufi,\n  In the fresh scent of th"
+      "textSha1": "26e2940e4a16acd222fade7d61240510454a324b",
+      "sample": "A Persian Lesson\n\nFor his o’erarching and last lesson the greybeard sufi,\nIn the fresh scent of the "
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-370.htm.html",
@@ -5636,8 +5636,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "782f5b9b557e8e28f45c4a417abfd012a2209ab2",
-      "sample": "The Commonplace\n\nThe commonplace I sing;\n  How cheap is health! how cheap nobility!\n  Abstinence, no"
+      "textSha1": "75e2e4e0a9402b1bc2ccbcc47ba4d3f6745e1103",
+      "sample": "The Commonplace\n\nThe commonplace I sing;\nHow cheap is health! how cheap nobility!\nAbstinence, no fal"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-371.htm.html",
@@ -5646,8 +5646,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "b49581b14052b5c4baf110cb893642c448fefa35",
-      "sample": "“The Rounded Catalogue Divine Complete”\n\nThe devilish and the dark, the dying and diseas’d,\n  The co"
+      "textSha1": "b2ced5901644fb60933e9452726c5a1645238462",
+      "sample": "“The Rounded Catalogue Divine Complete”\n\nThe devilish and the dark, the dying and diseas’d,\nThe coun"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-372.htm.html",
@@ -5656,8 +5656,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "b8144d31857dbf03f08b897418e11489a4b7c12d",
-      "sample": "Mirages\n\nMore experiences and sights, stranger, than you’d think for;\n  Times again, now mostly just"
+      "textSha1": "959433f453ddcdc08c839893ef68b69e19efd0d7",
+      "sample": "Mirages\n\nMore experiences and sights, stranger, than you’d think for;\nTimes again, now mostly just a"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-373.htm.html",
@@ -5666,8 +5666,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "bd582fbdbeec6bb063258807b8a1a93516c8d70f",
-      "sample": "L. of G.’s Purport\n\nNot to exclude or demarcate, or pick out evils from their formidable\n      masse"
+      "textSha1": "b5545f86b3996b233bb78f902082a9721a08b91a",
+      "sample": "L. of G.’s Purport\n\nNot to exclude or demarcate, or pick out evils from their formidable\n    masses "
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-374.htm.html",
@@ -5676,8 +5676,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "002c731dbe8e464d745c8993bc97470acee80731",
-      "sample": "The Unexpress’d\n\nHow dare one say it?\n  After the cycles, poems, singers, plays,\n  Vaunted Ionia’s, "
+      "textSha1": "336f4ff87ac794d7a911fab123432ddc1a406370",
+      "sample": "The Unexpress’d\n\nHow dare one say it?\nAfter the cycles, poems, singers, plays,\nVaunted Ionia’s, Indi"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-375.htm.html",
@@ -5686,8 +5686,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "815178d20ed5c94d115f4a9055b935f7acf4d74a",
-      "sample": "Grand Is the Seen\n\nGrand is the seen, the light, to me—grand are the sky and stars,\n  Grand is the e"
+      "textSha1": "143bcb0b63fa593180667014dd8674aaa001f4dc",
+      "sample": "Grand Is the Seen\n\nGrand is the seen, the light, to me—grand are the sky and stars,\nGrand is the ear"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-376.htm.html",
@@ -5696,8 +5696,8 @@
         "heading": 1,
         "paragraph": 1
       },
-      "textSha1": "581cbbf68f5f1d9e2cec259fbdc2b56398c6d888",
-      "sample": "Unseen Buds\n\nUnseen buds, infinite, hidden well,\n  Under the snow and ice, under the darkness, in ev"
+      "textSha1": "2082db96de6d7d6ad69fc7258c15c318442897c7",
+      "sample": "Unseen Buds\n\nUnseen buds, infinite, hidden well,\nUnder the snow and ice, under the darkness, in ever"
     },
     {
       "href": "OEBPS/4415953213239441802_1322-h-377.htm.html",
@@ -5708,8 +5708,8 @@
         "blockquote": 1,
         "list_item": 4
       },
-      "textSha1": "73883b72c069e6485eee449fc852b5c44bef5d49",
-      "sample": "Good-Bye My Fancy!\n\nGood-bye my Fancy!\n  Farewell dear mate, dear love!\n  I’m going away, I know not"
+      "textSha1": "23634d07958d75f08134a6e7479601b12b3993ee",
+      "sample": "Good-Bye My Fancy!\n\nGood-bye my Fancy!\nFarewell dear mate, dear love!\nI’m going away, I know not whe"
     }
   ]
 }

@@ -5,6 +5,8 @@ import { parse } from '@abfcode/spine'
 const book = parse(epubBytes) // Uint8Array or ArrayBuffer
 ```
 
+The [guide](GUIDE.md) shows how to build a reader, bookmarks, search, and an editor with it.
+
 ## Environment
 
 No DOM, no setup: parsing runs on an in-tree streaming tokenizer
@@ -22,7 +24,7 @@ turns one (X)HTML document into blocks without an EPUB around it,
 
 What semver covers, exactly. During 0.x, breaking changes land at MINOR
 versions and are called out in the CHANGELOG; from 1.0 on, this section is
-the compatibility promise for all three subpaths (`.`, `/write`, `/text`).
+the compatibility promise for all four subpaths (`.`, `/write`, `/text`, `/kindle`).
 
 **Contract (breaking changes are major):**
 
@@ -97,7 +99,8 @@ interface FallbackPolicy {
   scanArchive: boolean     // no/broken container.xml, or it names a missing OPF: scan for *.opf / *.xhtml
   inferSpine: boolean      // no usable spine: use HTML manifest items in path order
   generateToc: boolean     // empty TOC: derive one from heading blocks
-  generateMetadata: boolean // missing title/cover: pull from the first document
+  generateMetadata: boolean // missing title/cover: pull from the first document, with a warning.
+                            // When off, `cover()` gives only a cover that the book declares
 }
 ```
 
@@ -137,9 +140,9 @@ Kindle functions hand theirs to `onWarning`.
 | code | what it is about |
 | --- | --- |
 | `container`, `opf` | the files that describe the package: missing, damaged, or several |
-| `spine` | the reading order: entries without a file, repeats, or none at all |
+| `spine` | the reading order: entries without a file, repeats, or none at all. Known as soon as `parse` returns |
 | `toc` | the contents list, landmarks, and page list; when writing, entries that lead nowhere and chapters that are not listed |
-| `metadata` | a missing title; when writing, dates that are none, and what the EPUB version has no place for |
+| `metadata` | a missing title or cover, and what was taken for it; when writing, dates that are none, and what the EPUB version has no place for |
 | `content` | a page: missing, damaged, wrongly encoded, rebuilt, or linking to a file that is not there; and fields of a chapter that have no effect |
 | `entity` | names such as `&foo;` that nobody defines, left in the text |
 | `resource` | pictures, stylesheets, and other files: missing, added, replaced, or left out |
@@ -169,6 +172,7 @@ degrade to the fallback scaffolding.
 | `warnings` | non-fatal issues, see [Warnings](#warnings) |
 | `blocks(spineIndex)` | structured `Block[]` for one document. Kept, and shared by every caller: copy the array before changing it |
 | `blocksByHref(href)` | same, by archive path |
+| `pageInfo(spineIndex)` | `{ language?, dir? }`, what the page says of all its text in `<html>` and `<body>`; blocks do not repeat it |
 | `chunks(opts?)` | flat `Chunk[]` across the book, kept and shared per set of options |
 | `chapters(opts?)` / `iterChapters(opts?)` | chapter objects (see below) |
 | `resolveAnchor(href)` | where an internal href leads: `{ href, spineIndex, blockIndex, id? }` for `path#id`, `path`, or `#id` (searched for in reading order). No `id` on the result means the document has no such id, and the position is its start |
@@ -238,7 +242,7 @@ type BlockKind = 'paragraph' | 'heading' | 'list_item' | 'blockquote'
 
 interface Block {
   kind: BlockKind
-  level?: number          // headings (1-6); nesting depth of quotes and list items (from 1)
+  level?: number          // headings (1-6); nesting depth of quotes and list items (1-100)
   ordered?: boolean       // list items
   listIndex?: number
   table?: Table           // rows -> cells: { inlines, header?, colspan?, rowspan?, tables?, tablesAt? }
@@ -283,16 +287,25 @@ internal link `href` values are already archive-relative
 `isExternalHref(href)` is the supported way to tell the two apart.
 (`parseXhtmlBlocks(source)` without a `baseHref` leaves references raw.)
 
-**Links are untrusted**: an external href is whatever the book says, including
-`javascript:`. Allow only the schemes you mean to support (`https:`, `http:`,
-`mailto:`) before putting one in a page.
+**Links and pictures are untrusted**: an external `href` or `src` is whatever the book says,
+including `javascript:`. Allow only the schemes you mean to support (`https:`, `http:`,
+`mailto:`) before putting a link in a page. A picture from the web tells its owner who
+reads the book; `isExternalHref(src)` finds those.
+
+**One link, several inlines**: `<a href="x">l <em>e</em> m</a>` is three inlines with the
+same `href`. Put neighbours with one `href` into one element.
+
+**Lists and quotations are flat**: each item, and each paragraph of a quotation, is a block
+with a `level`. The [guide](GUIDE.md#a-reader) has the code that nests them again.
 
 **Unmodeled content (defined behavior)**: MathML, SVG, and audio/video are
 not modeled — their text content (math identifiers/operators, SVG labels,
 media fallback prose) extracts as plain text runs and the structures are
 dropped. A picture inside an SVG drawing is an image inline like an `<img>`; the
 `<title>`, `<desc>`, and `aria-label` of the drawing are its `alt`. Ruby `<rt>`/`<rp>` annotations are dropped by design (base text
-survives). Underline/strike styling is dropped. `writing-mode` (vertical
+survives). Underline/strike styling is dropped. A `<q>` gets no quotation marks: the books
+that use it mostly hide them in their stylesheet. A mark for a printed page is an anchor of
+the block it is in, not a place in its text. `writing-mode` (vertical
 text) is CSS-layer and unmodeled; `book.pageProgression` is modeled.
 
 **epub:type**: blocks carry the nearest enclosing `epub:type`
@@ -303,8 +316,10 @@ that the result has an `id`, and render that block inline. A note of several
 paragraphs is several blocks: go on with those after it that have the same `epubType`
 and no `anchors`, since an anchor starts the next note.
 
-**Reading direction**: `book.pageProgression` is `'rtl'` for right-to-left
-books (manga, Arabic, Hebrew), `'ltr'` when declared, `'default'` otherwise.
+**Reading direction**: `book.pageProgression` says which way pages turn: `'rtl'` or `'ltr'` where
+the book says so, as manga and many Arabic and Hebrew books do, else `'default'`. The direction
+of the text is in `book.pageInfo(i).dir`, and in `attrs.dir` of single blocks; many books say it
+only in their stylesheet.
 
 **Cache invalidation**: the package exports `VERSION`; store it alongside
 parsed output and re-parse when it changes.
@@ -324,7 +339,8 @@ and tables in the order they are shown. `colspan` /
 **Element attributes (opt-in)**: with `parse(bytes, { blockAttributes: true })`,
 each block carries `attrs` (`class`, `lang`/`xml:lang`, `dir`, `style`) from its
 element — for publisher-styling heuristics, per-element TTS language, and
-RTL runs. Off by default to keep payloads lean.
+RTL runs. `lang` and `dir` also come from an element around the block, but not from
+`<html>` and `<body>`: those are in `pageInfo`. Off by default to keep payloads lean.
 
 ## Text extraction
 
@@ -359,8 +375,11 @@ Like a chapter, a chunk has `index`, `text`, `href`, `start`, and `end`; it also
 
 `maxChars` is a true limit in either mode, counted in characters
 (`string.length`), blank lines between blocks included. A paragraph longer than
-that is split after a sentence, else a comma or the like, else a word; its chunks share one range. Chunks
-never span two documents.
+that is split after a sentence, else a comma or the like, else a word; its chunks share one range,
+and `textRange` (`{ blockIndex, start, end }`) says which block of the document each is from,
+and which part of `blockToText(block, options.text)`. Chunks
+never span two documents, but may hold the end of one chapter and the start of the next in a
+document with several; `splitAtChapters: true` cuts them there.
 
 Ids are unique across books, so chunks from many books can share one index.
 Chunking the same book the same way with the same package version gives the same
@@ -467,7 +486,9 @@ undetermined, unless you set it, and readers choose fonts, hyphenation, and voic
 Chapter content accepts canonical `Block[]`, an XHTML document or fragment via
 `{ xhtml }` or `{ bytes }`, or blank-line-separated plain text via `{ text }`. XHTML is written as
 it is, a fragment inside a page made from the chapter's fields; a fragment that is
-not well-formed is rebuilt from its blocks, with a warning. On a complete document
+not well-formed XML (`<br>` for `<br/>`), or that has what EPUB2 does not know when that is the
+`target`, is rebuilt from its blocks, with a warning that says why. Inside XHTML, `src` and `href`
+start from the page, as in any HTML. On a complete document
 those fields have no effect, and a warning names those that differ from it. Hrefs in
 the spec use the parser's archive-root-relative convention. Stylesheets and
 images are supplied as resources:
@@ -536,7 +557,9 @@ entries are collapsed. Specs written by hand get no such leniency; `writeEpub`
 throws on a dangling stylesheet or duplicate path.
 
 The generated contents document takes the source's path (`spec.navHref`), so
-links to it keep working. If a chapter occupies that path, as when a visible
+links to it keep working. The package file stands in the same folder, where epub.js needs it, if
+all files of the book are in that folder.
+Both are made anew: ids in the package change, and labels in the contents become plain text. If a chapter occupies that path, as when a visible
 contents page is part of the reading order, the generated one is renamed.
 
 Such a spec has its own `toc`, taken from the book, which decides the contents list:
@@ -617,12 +640,12 @@ book shows the new one too. The file keeps its name, even if that says `.png` an
 the new picture is a JPEG: readers go by the type in the manifest, though
 EPUBCheck gives a warning. A `resource` warning reports the replacement. With an `href` of your own the old picture stays
 in the book. The place is `spec.coverHref`; without one, a cover goes to
-`images/cover.<ext>` and replaces a picture there.
+`images/cover.<ext>`, in the folder of the contents page if all of the book is there, and
+replaces a picture there.
 
 For a complete file-based example, see
-`scripts/text-dir-to-epub.mjs`. Generated releases are checked with
-epubcheck; the manual reader procedure is in
-`docs/write-release-checklist.md`.
+[`scripts/text-dir-to-epub.mjs`](https://github.com/ABFCode/spine-ts/blob/main/scripts/text-dir-to-epub.mjs).
+Releases are checked with EPUBCheck.
 
 ## Text ingestion
 
@@ -637,7 +660,7 @@ something, and code fences, so that a `#` comment is not a chapter. Emphasis, li
 lists, and pictures stay in the text as typed: `**bold**` reads as `**bold**`, and each
 `- item` of a list is a paragraph of its own that begins with a dash. To turn
 Markdown into a book, convert it to HTML with a Markdown library and give each chapter
-to `writeEpub` as `{ xhtml }`.
+to `writeEpub` as `{ xhtml }`; the library must write XML (`<br/>`; in markdown-it, `xhtmlOut`).
 
 ```ts
 import { textToSpec, textToEpub, textToBook } from '@abfcode/spine/text'
@@ -740,9 +763,15 @@ const bytes = textToEpub(txtBytes, { metadata: { title: 'My Rip' }, chapters })
 - Use the same input and the same `encoding`, `decode`, and `stripBoilerplate`:
   `line` counts in the resulting text. A list that does not fit the text is
   refused with `invalid_input`, checked against `heading`.
-- To add a chapter, only `title` and `line` are needed (and `part` for several
-  inputs). The title replaces the line; `lines: 0` starts a chapter before the line
-  and keeps it. Leave `heading` out when you move an entry to another line.
+- To add a chapter, `title`, `line`, and `lines: 0` are enough (and `part` for several
+  inputs): it starts before that line. Without `lines` the title takes the place of the
+  line, whose words are then no longer in the text. Leave `heading` out when you move an
+  entry to another line.
+- `line` counts from 1. `\n`, `\r\n`, `\r`, a vertical tab, U+0085, U+2028, and U+2029 each
+  end a line, and a form feed within a line ends two. To show people the lines, decode the text yourself,
+  make them all `\n`, and pass the string.
+- Text above the first chapter becomes a page of its own at the start, which the list does
+  not show. It has the title of the book.
 - Pass `metadata.title`, or a markdown `# My Book` at the top becomes the book
   title instead of the chapter the list shows. A heading you renamed stays a chapter.
 - It works for the modes that look for headings (`'heuristic'`, `'headings'`,
@@ -759,14 +788,18 @@ derivation or defaulting. A heading that announces a chapter (`# Chapter 1`,
 `options.lineBreaks` controls paragraphs: `'space'` (default) rejoins
 hard-wrapped lines, but keeps one paragraph per line in text that is written so,
 where nearly every line ends like a sentence; `'preserve'` keeps line breaks as
-`<br/>` — for poetry and verse. `options.stripBoilerplate` removes Project Gutenberg
+`<br/>` and how far a line is set in, as no-break spaces: for poetry and verse. `options.stripBoilerplate` removes Project Gutenberg
 START/END sentinel boilerplate (opt-in, warned per removed span, once per book
 in a file that joins several, and it refuses to classify a whole body as
 license text).
 
+The metadata of an ingested book has the mark `spine:chapters` in `namedMeta`. It tells
+`chapters()` that these are its chapters, and not to look for others; keep it when you
+replace the metadata.
+
 Ingested books pass epubcheck warning-free and are covered by a dedicated
-two-layer golden corpus (`test/fixtures-text/`). For a complete file-based
-example, see `scripts/text-dir-to-epub.mjs`.
+two-layer golden corpus (`test/fixtures-text/`). For a complete file-based example, see
+[`scripts/text-dir-to-epub.mjs`](https://github.com/ABFCode/spine-ts/blob/main/scripts/text-dir-to-epub.mjs).
 
 ## Kindle files
 
@@ -791,6 +824,13 @@ the cover, tables, the contents list with its levels, the metadata, and of the n
 format also stylesheets and fonts. The older format is one long HTML text of its own
 kind; its pages are cut at its page breaks and written as well-formed XHTML, with the old
 attributes as CSS.
+
+`spec.chapters` are these pages. The chapters of the book are the entries of `spec.toc`, which
+lead to places in them; see [changing a book](GUIDE.md#changing-a-book). Leave `target` at
+EPUB3: the pages of neither format are valid in EPUB2. Of 350 files, all but 23 give an EPUB without any
+EPUBCheck message; the others have markup that was wrong in the file already.
+`bookToSpec(kindleToBook(bytes), { documents: 'rebuild' })` gives clean pages for either version
+of EPUB, without the look of the book.
 
 ```ts
 interface KindleOptions {
@@ -827,6 +867,7 @@ fails if an export is missing from this file).
 | --- | --- |
 | `parse`, `Book`, `ParseOptions`, `FallbackPolicy` | the parser entry and its knobs |
 | `VERSION` | package version — key persisted parses to it |
+| `PageInfo` | language and direction of a page, from `book.pageInfo()` |
 | `Metadata`, `MetaValue`, `Refinement`, `RefinedProperty`, `Identifier`, `Collection`, `MetadataLink`, `NamedMeta`, `Cover`, `CoverInfo` | metadata model (simple fields + refined arrays) |
 | `ManifestItem`, `SpineItem`, `TocItem`, `FlatTocItem`, `AnchorRef` | package structure; `flattenToc(items)` flattens with depth/parent |
 | `Warning`, `WarningCode` | non-fatal issues; typed code union |

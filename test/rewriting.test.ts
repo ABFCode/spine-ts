@@ -51,7 +51,8 @@ function rewrite(bytes: Uint8Array, edit?: (spec: EpubSpec) => void, opts?: Book
   edit?.(spec)
   const bytesOut = writeEpub(spec, { onWarning })
   const files = Object.fromEntries(Object.entries(unzipSync(bytesOut)).map(([k, v]) => [k, strFromU8(v)]))
-  return { files, opf: files['content.opf'], book: parse(bytesOut), messages: warnings.map((w) => w.message) }
+  const book = parse(bytesOut)
+  return { files, opf: files[book.rootfilePath], book, messages: warnings.map((w) => w.message) }
 }
 
 const count = (text: string, needle: string) => text.split(needle).length - 1
@@ -147,6 +148,60 @@ describe('links and ids', () => {
       'contents entry "Two" points to OEBPS/c2.xhtml, which is not in the book',
       '"One" links to OEBPS/c2.xhtml, which is not in the book',
     ])
+  })
+})
+
+describe('where the package stands', () => {
+  const spec = (more: Partial<EpubSpec>): EpubSpec => ({
+    metadata: { title: 'T' },
+    chapters: [{ title: 'One', href: 'OEBPS/text/one.xhtml', content: { xhtml: '<p id="a">One.</p>' } }],
+    toc: [{ label: 'One', href: 'OEBPS/text/one.xhtml#a' }],
+    resources: [{ href: 'OEBPS/a.css', bytes: new Uint8Array([60]), mediaType: 'text/css' }],
+    navHref: 'OEBPS/toc.xhtml',
+    ...more,
+  })
+  const write = (more: Partial<EpubSpec> = {}) => {
+    const book = parse(writeEpub(spec(more)))
+    const read = (name: string) => book.openTextResource(book.rootfilePath.replace('content.opf', name)) ?? ''
+    return { book, opf: read('content.opf'), ncx: read('toc.ncx') }
+  }
+
+  it('is beside the contents page, and names the pages as that does', () => {
+    // epub.js looks for the page of a contents entry by the very words of its link
+    const { book, opf, ncx } = write()
+    expect(book.rootfilePath).toBe('OEBPS/content.opf')
+    expect(opf).toContain('href="toc.xhtml"')
+    expect(opf).toContain('<item id="ch1" href="text/one.xhtml"')
+    expect(ncx).toContain('src="text/one.xhtml#a"')
+    expect(book.openTextResource('OEBPS/toc.xhtml')).toContain('href="text/one.xhtml#a"')
+    expect(book.toc[0].href).toBe('OEBPS/text/one.xhtml#a')
+    expect(writeEpub(bookToSpec(book))).toEqual(writeEpub(bookToSpec(parse(writeEpub(bookToSpec(book))))))
+  })
+
+  it('is at the top if a file of the book is elsewhere, or the name of the folder is escaped', () => {
+    const { book, opf } = write({ navHref: 'OEBPS/text/toc.xhtml' })
+    expect(book.rootfilePath).toBe('content.opf')
+    expect(opf).toContain('href="OEBPS/text/one.xhtml"')
+    const chapters = [{ title: 'One', href: 'No%20%231/one.xhtml', content: { text: 'One.' } }]
+    expect(write({ navHref: 'No%20%231/toc.xhtml', chapters, toc: undefined, resources: [] }).book.rootfilePath).toBe('content.opf')
+    expect(write({ target: 'epub2' }).book.rootfilePath).toBe('content.opf')
+  })
+
+  it('stays there when the book gets its first cover, and tells names apart as file systems do', () => {
+    const cover = { bytes: new Uint8Array([0x89, 0x50, 0x4e, 0x47]) }
+    const { book, opf } = write({ cover })
+    expect([book.rootfilePath, book.metadata.coverHref]).toEqual(['OEBPS/content.opf', 'OEBPS/images/cover.png'])
+    expect(opf).toContain('href="images/cover.png"')
+    expect(write({ cover, navHref: undefined }).book.metadata.coverHref).toBe('images/cover.png')
+    const resources = [{ href: 'OEBPS/Content.OPF', bytes: new Uint8Array([60]), mediaType: 'text/plain' }]
+    expect(write({ resources }).book.rootfilePath).toBe('OEBPS/content-1.opf')
+  })
+
+  it('gives way to a file of the book', () => {
+    const resources = ['OEBPS/content.opf', 'OEBPS/toc.ncx'].map((href) => ({ href, bytes: new Uint8Array([60]), mediaType: 'text/plain' }))
+    const { book } = write({ resources })
+    expect(book.rootfilePath).toBe('OEBPS/content-1.opf')
+    expect(book.openResource('OEBPS/content.opf')).toEqual(new Uint8Array([60]))
   })
 })
 
@@ -346,8 +401,8 @@ describe('readable but sloppy books', () => {
     const { files, opf, messages } = rewrite(input, undefined, REBUILD)
     expect(files['OEBPS/c1.xhtml']).not.toContain('gone.css')
     expect(files['OEBPS/c1.xhtml']).toContain('href="kept.css"')
-    expect(opf).toContain('href="OEBPS/kept.css" media-type="text/css"')
-    expect(opf).toContain('href="OEBPS/pic.png" media-type="image/png"')
+    expect(opf).toContain('href="kept.css" media-type="text/css"')
+    expect(opf).toContain('href="pic.png" media-type="image/png"')
     expect(messages).toEqual([
       'OEBPS/pic.png is used by OEBPS/c1.xhtml but missing from the manifest; added',
       'OEBPS/c1.xhtml links OEBPS/gone.css, which is not in the archive; dropped',
@@ -356,7 +411,7 @@ describe('readable but sloppy books', () => {
     // a page kept as it is gets the same help, except that its links stay
     const kept = rewrite(input)
     expect(kept.files['OEBPS/c1.xhtml']).toContain('gone.css')
-    expect(kept.opf).toContain('href="OEBPS/pic.png" media-type="image/png"')
+    expect(kept.opf).toContain('href="pic.png" media-type="image/png"')
     expect(kept.messages).toEqual([
       messages[0],
       'OEBPS/c1.xhtml links OEBPS/gone.css, which is not in the archive',
@@ -401,7 +456,7 @@ describe('readable but sloppy books', () => {
       source({ manifest: item('cover', 'old.bin', 'application/octet-stream', 'properties="cover-image"'), files: { 'OEBPS/old.bin': new Uint8Array([1]) } }),
       (spec) => (spec.cover = { bytes: new Uint8Array([2]), mediaType: 'image/jpeg' }),
     )
-    expect(book.cover()).toMatchObject({ href: 'images/cover.jpg', bytes: new Uint8Array([2]) })
+    expect(book.cover()).toMatchObject({ href: 'OEBPS/images/cover.jpg', bytes: new Uint8Array([2]) })
   })
 
   it('survives a cover swap that removes the image documents use as an icon', () => {
@@ -457,8 +512,8 @@ describe('readable but sloppy books', () => {
       }),
     )
     expect(files['OEBPS/map.svg']).toBe(svg)
-    expect(opf).toContain('href="OEBPS/map.svg" media-type="image/svg+xml"')
-    expect(opf).toContain(`href="OEBPS/c3.xml" media-type="${X}"`)
+    expect(opf).toContain('href="map.svg" media-type="image/svg+xml"')
+    expect(opf).toContain(`href="c3.xml" media-type="${X}"`)
     expect(book.chapters({ granularity: 'spine' }).at(-1)!.text).toBe('Third.')
   })
 

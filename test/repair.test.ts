@@ -43,7 +43,7 @@ describe('repairing a page', () => {
   it('keeps formulas, drawings, and scripts, with the letters of their names', () => {
     const kept = '<math xmlns="http://www.w3.org/1998/Math/MathML"><mi>x</mi></math><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><linearGradient id="g"/><path d="M0 0"/></svg>'
     expect(bodyOf(page(`<p>a<br>${kept}</p>`))).toBe(`<p>a<br/>${kept}</p>`)
-    expect(repairDocument(page('<p>a<br></p>', '<title>T</title><style>/*<![CDATA[*/ a > b {} /*]]>*/</style>'), 'a.xhtml', false)).toContain('<style>/**/ a &gt; b {} /**/</style>')
+    expect(repairDocument(page('<p>a<br></p>', '<title>T</title><style>/*<![CDATA[*/ a > b {} /*]]>*/</style>'), 'a.xhtml', false)).toContain('<style>/**/ a > b {} /**/</style>')
   })
 
   it('leaves alone what it cannot put right, for the page to be rebuilt', () => {
@@ -236,7 +236,7 @@ describe('a picture in a drawing', () => {
 describe('paths with backslashes', () => {
   it('lead to the files', () => {
     const windows = book({ 'OEBPS/text/a.xhtml': page('<p>a<img src="..\\images\\p.png"/></p>') }, (xml) => xml.replace('text/a.xhtml', 'text\\a.xhtml'))
-    expect(windows.warnings).toEqual([])
+    expect(windows.warnings.map(({ message }) => message)).toEqual([expect.stringContaining('names no cover')])
     expect(windows.blocks(0)[0].inlines).toMatchObject([{ text: 'a' }, { src: 'OEBPS/images/p.png' }])
     expect(parse(writeEpub(bookToSpec(windows))).spine[0].href).toBe('OEBPS/text/a.xhtml')
   })

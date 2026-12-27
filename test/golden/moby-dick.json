@@ -20,7 +20,7 @@
       "CHAPTER 2. The Carpet-Bag.",
       "CHAPTER 3. The Spouter-Inn."
     ],
-    "textSha1": "f7116d5df2a182e887a15cac4fda2631be9d7f4c"
+    "textSha1": "9c4faff7e1679e1a09dd830a3803463135a357af"
   },
   "warnings": [],
   "spineLength": 28,
@@ -757,7 +757,7 @@
     }
   ],
   "chunkCount": 2854,
-  "fullTextSha1": "f7116d5df2a182e887a15cac4fda2631be9d7f4c",
+  "fullTextSha1": "9c4faff7e1679e1a09dd830a3803463135a357af",
   "sections": [
     {
       "href": "OEBPS/wrap0000.html",
@@ -778,7 +778,7 @@
         "blockquote": 141,
         "table": 1
       },
-      "textSha1": "ebd96aebc7171fdc06cbcf21b5157ec77ffe2bc9",
+      "textSha1": "8d57b17d7be8e474716bd6497b0adb6eb7c8a7e6",
       "sample": "The Project Gutenberg eBook of Moby Dick; Or, The Whale\n\nThis eBook is for the use of anyone anywher"
     },
     {
@@ -798,7 +798,7 @@
         "paragraph": 77,
         "heading": 6
       },
-      "textSha1": "3e1aec7bb51edd0c129a1851593cc7da19989156",
+      "textSha1": "15ef71fc91b8937354e308dc69c13584ddf76935",
       "sample": "CHAPTER 4. The Counterpane.\n\nUpon waking next morning about daylight, I found Queequeg’s arm thrown "
     },
     {
@@ -848,7 +848,7 @@
         "paragraph": 90,
         "heading": 4
       },
-      "textSha1": "6cbc166dcdf8ec2d348930c6032e90d10ca10b77",
+      "textSha1": "eecc1533d6ecbfb592bac6bb32a0189d6a61aaef",
       "sample": "CHAPTER 33. The Specksnyder.\n\nConcerning the officers of the whale-craft, this seems as good a place"
     },
     {
@@ -858,7 +858,7 @@
         "paragraph": 132,
         "heading": 6
       },
-      "textSha1": "3988eb47bba8e37710a89db1b12167816580caf7",
+      "textSha1": "284aa4d5fd85fae3d10aa022eccfb53a80030636",
       "sample": "CHAPTER 37. Sunset.\n\nThe cabin; by the stern windows; Ahab sitting alone, and gazing out.\n\nI leave a"
     },
     {
@@ -868,7 +868,7 @@
         "paragraph": 80,
         "heading": 5
       },
-      "textSha1": "130c900c6e7939ef8e64364a47ac1c0cf4e93f08",
+      "textSha1": "be0c7506ab929274164478c2cb0d633f30b1cac4",
       "sample": "CHAPTER 43. Hark!\n\n“HIST! Did you hear that noise, Cabaco?”\n\nIt was the middle-watch: a fair moonlig"
     },
     {
@@ -998,7 +998,7 @@
         "paragraph": 134,
         "heading": 7
       },
-      "textSha1": "1c33b63f75e17b28a62679eb9e277c02f567f52c",
+      "textSha1": "ddba12cb03313b9dfd47c006cf8e7db16cc79a6c",
       "sample": "CHAPTER 113. The Forge.\n\nWith matted beard, and swathed in a bristling shark-skin apron, about mid-d"
     },
     {

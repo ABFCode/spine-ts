@@ -112,7 +112,9 @@ export function findHeadings(
     if (re.sticky) re.lastIndex = 0 // stays anchored to the line start; a caller's own may be frozen
     return line.match(re)
   }
-  const eachLine = (lines: string[], visit: (trimmed: string, i: number, blankAbove: boolean, opens: boolean) => void) => {
+  /** The lines that can hold a heading. */
+  const candidates = (lines: string[]) => {
+    const found: { trimmed: string; line: number; blankAbove: boolean; opens: boolean }[] = []
     let blankAbove = true // the start of a part counts as a blank line above
     let opens = true
     const code = codeBlocks(lines)
@@ -127,11 +129,12 @@ export function findHeadings(
       }
       const trimmed = lines[i].trim()
       if (trimmed !== '') {
-        visit(trimmed, i, blankAbove, opens)
+        found.push({ trimmed, line: i, blankAbove, opens })
         opens = false
       }
       blankAbove = trimmed === ''
     }
+    return found
   }
 
   // Lines each weak rule matches, whether or not a stronger rule claims them:
@@ -141,34 +144,38 @@ export function findHeadings(
   const bump = (counts: Map<HeadingRule, number>, rule: HeadingRule) => counts.set(rule, (counts.get(rule) ?? 0) + 1)
   const documents = parts.map((part) => {
     const lines = part.text.split('\n')
+    const visited = candidates(lines)
     const matches = new Map<HeadingRule, number>()
-    eachLine(lines, (trimmed, _i, blankAbove, opens) => {
+    for (const { trimmed, blankAbove, opens } of visited) {
       for (const candidate of weakRules) {
         if (!matchRule(candidate, trimmed, blankAbove)) continue
         bump(matches, candidate.rule)
         if (opens) bump(openers, candidate.rule)
       }
-    })
+    }
     // where all is indented, that says nothing
-    let [hasHeading, hasText] = [false, false]
-    eachLine(lines, (_trimmed, i) => {
-      if (MD_HEADING_RULE.match.test(lines[i])) hasHeading = true
-      else if (!CODE_INDENT.test(lines[i])) hasText = true
-    })
-    const hasCode = (hasHeading && hasText) || lines.filter((line) => CODE_INDENT.test(line)).length < lines.filter((line) => line.trim() !== '').length / 2
-    return { path: part.name, lines, matches, hasCode }
+    let indented = 0
+    let filled = 0
+    for (const line of lines) {
+      if (CODE_INDENT.test(line)) indented++
+      if (/\S/.test(line)) filled++
+    }
+    const isHeading = ({ line }: { line: number }) => MD_HEADING_RULE.match.test(lines[line])
+    const hasCode = indented < filled / 2 || (visited.some(isHeading) && visited.some((at) => !CODE_INDENT.test(lines[at.line]) && !isHeading(at)))
+    return { path: part.name, lines, visited, matches, hasCode }
   })
 
   const overused = new Set<HeadingRule>()
   const isOpener = (rule: HeadingRule, opens: boolean) => opens && (openers.get(rule) ?? 0) >= (rule.minMatches ?? 1)
   const claimBreaks = () =>
-    documents.map(({ lines, matches, hasCode }) => {
+    documents.map(({ lines, visited, matches, hasCode }) => {
       const breaks: (Omit<Heading, 'rule'> & { rule: HeadingRule })[] = []
-      eachLine(lines, (trimmed, line, blankAbove, opens) => {
-        for (const candidate of compiled) {
+      const usable = compiled.filter(({ rule }) => !overused.has(rule))
+      const enough = usable.filter(({ rule }) => (rule.minMatches ?? 1) <= 1 || (matches.get(rule) ?? 0) >= rule.minMatches!)
+      for (const { trimmed, line, blankAbove, opens } of visited) {
+        for (const candidate of opens ? usable : enough) {
           const { rule } = candidate
-          const enough = (rule.minMatches ?? 1) <= 1 || (matches.get(rule) ?? 0) >= rule.minMatches!
-          if (overused.has(rule) || (!enough && !isOpener(rule, opens))) continue
+          if (opens && !enough.includes(candidate) && !isOpener(rule, opens)) continue
           const m = matchRule(candidate, trimmed, blankAbove, hasCode && CODE_INDENT.test(lines[line]))
           if (!m) continue
           const raw: unknown = rule.title ? rule.title(trimmed, m) : trimmed
@@ -181,7 +188,7 @@ export function findHeadings(
           breaks.push({ line, end: line + 1, rule, title, level, authored: !isGuess(rule), opens })
           break // first rule wins
         }
-      })
+      }
       return breaks
     })
 

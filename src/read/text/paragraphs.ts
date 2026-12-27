@@ -25,8 +25,7 @@ const NO_WRAP = 200
 export function hasLineParagraphs(texts: readonly string[]): boolean {
   let breaks = 0
   let ended = 0 // like a sentence
-  let several = 0 // lines of more than one sentence
-  const lengths: number[] = []
+  const joinedLines: string[] = []
   for (const text of texts) {
     const lines = text.trim().split('\n')
     lines.forEach((raw, i) => {
@@ -36,24 +35,23 @@ export function hasLineParagraphs(texts: readonly string[]): boolean {
         breaks++
         return
       }
-      lengths.push(line.length)
-      if (/[.!?…。！？।॥۔؟~♥][\p{Pe}\p{Pf}"'*]*$|[」』”"]$/u.test(line)) ended++
-      if (SEVERAL.test(line)) several++
+      joinedLines.push(line)
+      if (!/[\p{L}\p{N},;:]/u.test(line.slice(-1)) && /[.!?…。！？।॥۔؟~♥][\p{Pe}\p{Pf}"'*]*$|[」』”"]$/u.test(line)) ended++
     })
   }
-  const joined = lengths.length
+  const joined = joinedLines.length
   if (joined < 4) return false
-  lengths.sort((a, b) => a - b)
+  const lengths = Uint32Array.from(joinedLines, (line) => line.length).sort()
   if (lengths[joined >> 1] >= NO_WRAP) return true
   // With blank lines too, one line may be one sentence of a paragraph.
   const hasBreaks = joined < (joined + breaks) * 0.93
-  if (ended >= joined * 0.75) return !hasBreaks || (joined >= 20 && several >= joined * 0.1)
+  if (ended >= joined * 0.75) return !hasBreaks || (joined >= 20 && joinedLines.filter((line) => SEVERAL.test(line)).length >= joined * 0.1)
   return !hasBreaks && joined >= 20 && !isWrapped(lengths)
 }
 
 /** Are many lines about as long as each other, or near the longest? Two tests,
  *  since a book may hold a table or licence that is wider than its text. */
-function isWrapped(sorted: readonly number[]): boolean {
+function isWrapped(sorted: Uint32Array): boolean {
   const many = sorted.length * 0.4
   const full = sorted[Math.floor(sorted.length * 0.95)] * 0.75
   if (sorted.filter((n) => n >= full).length >= many) return true
@@ -92,14 +90,16 @@ const ITEM = /^\s*(?:([-*•–—])|(\d{1,3})[.)])\s+\S/
 
 /** How wide the lines are where the text was wrapped, or Infinity where it was not. */
 function wrapWidth(texts: readonly string[]): number {
-  const lengths: number[] = []
+  const found: number[] = []
   for (const text of texts) {
-    const lines = text.split('\n')
-    lines.forEach((line, i) => {
-      if (line.trim() !== '' && lines[i + 1]?.trim()) lengths.push(line.trimEnd().length)
-    })
+    let above = '' // unless it is empty
+    for (const line of text.split('\n')) {
+      const hasText = /\S/.test(line)
+      if (hasText && above !== '') found.push(above.trimEnd().length)
+      above = hasText ? line : ''
+    }
   }
-  lengths.sort((a, b) => a - b)
+  const lengths = Uint32Array.from(found).sort()
   return lengths.length >= 20 && isWrapped(lengths) ? lengths[Math.floor(lengths.length * 0.9)] : Infinity
 }
 
@@ -109,7 +109,7 @@ function wrapWidth(texts: readonly string[]): number {
 function separateItems(text: string, width: number): string {
   const lines = text.split('\n')
   const items = lines.map((line) => ITEM.exec(line))
-  const isBlank = (i: number): boolean => !lines[i] || lines[i].trim() === ''
+  const isBlank = (i: number): boolean => !/\S/.test(lines[i] ?? '')
   const goesOn = (a: number, b: number): boolean => {
     const [one, two] = [items[a], items[b]]
     return !!one && !!two && (one[1] !== undefined ? one[1] === two[1] : Number(two[2]) === Number(one[2]) + 1)
@@ -129,9 +129,9 @@ function separateItems(text: string, width: number): string {
   }
   let last = -1 // the item above in this paragraph
   let count = 0 // of items up to it
-  return lines.flatMap((line, i) => {
-    if (isBlank(i)) last = -1
-    if (!items[i]) return [line]
+  return lines.map((line, i) => {
+    if (last >= 0 && isBlank(i)) last = -1
+    if (!items[i]) return line
     const isFirst = i === 0 || isBlank(i - 1)
     const above = isFirst ? '' : lines[i - 1].trimEnd()
     const word = /^\S+(?:\s+\S+)?/.exec(line.trim())![0] // with the dash or number
@@ -148,7 +148,7 @@ function separateItems(text: string, width: number): string {
       count = goesOn(last, i) ? count + 1 : 1
       last = i
     }
-    return isItem && !isFirst ? ['', line] : [line]
+    return isItem && !isFirst ? `\n${line}` : line
   }).join('\n')
 }
 
@@ -163,14 +163,21 @@ export function withItems(texts: readonly string[]): (text: string) => string {
 /** Blank lines between the lines, so that they stay paragraphs. */
 export const separateLines = (text: string): string => text.replace(/\n/g, '\n\n')
 
+/** How far a line of verse is set in; a tab counts as four spaces. */
+const indentOf = (line: string): number => /^[ \t]*/.exec(line)![0].replace(/\t/g, '    ').length
+/** More is a line set to the right or in the middle, not verse, and stays at the side. */
+const MAX_INDENT = 24
+
 export function textToBlocks(text: string, lineBreaks: LineBreaks): Block[] {
   if (lineBreaks !== 'preserve') return textToParagraphBlocks(text)
   const blocks: Block[] = []
+  const all = text.split('\n').filter((line) => /\S/.test(line)).map(indentOf)
+  const usual = all.reduce((least, indent) => Math.min(least, indent), Infinity) // of a poem that is set in as a whole
   for (const para of text.split(/\n\s*\n/)) {
     const lines = para
       .split('\n')
-      .map((line) => line.replace(/[ \t\f\v]+/g, ' ').trim())
-      .filter((line) => line !== '')
+      .filter((line) => /\S/.test(line))
+      .map((line) => '\u00a0'.repeat(indentOf(line) - usual > MAX_INDENT ? 0 : indentOf(line) - usual) + line.replace(/[ \t\f\v]+/g, ' ').trim())
     if (lines.length === 0) continue
     const inlines: Inline[] = []
     for (let i = 0; i < lines.length; i++) {

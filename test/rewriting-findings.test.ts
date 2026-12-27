@@ -22,7 +22,7 @@ function rewrite(bytes: Uint8Array, options?: BookToSpecOptions) {
   const onWarning = ({ message }: { message: string }) => messages.push(message)
   const written = writeEpub(bookToSpec(parse(bytes), { ...options, onWarning }), { onWarning })
   const book = parse(written)
-  return { written, book, messages, opf: book.openTextResource('content.opf')! }
+  return { written, book, messages, opf: book.openTextResource(book.rootfilePath)! }
 }
 const body = (html: string, version?: string) => source({ version, pages: { 'a.xhtml': html } })
 const textOf = (bytes: Uint8Array) => blocksToText(parse(bytes).blocks(0))

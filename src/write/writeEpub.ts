@@ -1,10 +1,12 @@
 // Orchestration: EpubSpec -> Uint8Array (a valid EPUB3 archive).
 import { zipSync, strToU8, type Zippable, type ZipOptions } from 'fflate'
 import { blocksToXhtml, documentXhtml, textToParagraphBlocks } from './xhtmlWriter'
-import { buildOpf, OPF_PATH } from './opfWriter'
+import { buildOpf } from './opfWriter'
 import { buildTocEntries, buildNavDoc, buildNcx } from './navWriter'
-import { canonicalJson, resolveSpec, XHTML_TYPE, type ChapterSpec, type EpubSpec, type EpubTarget, type ResolvedChapter, type WriteOptions } from './model'
+import { canonicalJson, resolveSpec } from './resolveSpec'
+import { XHTML_TYPE, type ChapterSpec, type EpubSpec, type EpubTarget, type ResolvedChapter, type WriteOptions } from './model'
 import { asUtf8, extractDocumentMetadata, type DocumentMetadata } from './documentMetadata'
+import { escapeAttr } from './escape'
 import { isWellFormed } from './wellFormed'
 import { decodeText } from '../container'
 import { attr, elementsByLocal, parseXmlLenient } from '../minidom'
@@ -15,10 +17,10 @@ import { isExternalHref, resolvePath } from '../util'
 import { blockInlines } from '../chunk'
 import type { Block } from '../types'
 
-const CONTAINER_XML = `<?xml version="1.0" encoding="UTF-8"?>
+const containerXml = (opfHref: string) => `<?xml version="1.0" encoding="UTF-8"?>
 <container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
   <rootfiles>
-    <rootfile full-path="${OPF_PATH}" media-type="application/oebps-package+xml"/>
+    <rootfile full-path="${escapeAttr(opfHref)}" media-type="application/oebps-package+xml"/>
   </rootfiles>
 </container>
 `
@@ -42,34 +44,43 @@ const XHTML1_TAGS = new Set(
 const XHTML1_ATTRIBUTES =
   /^(?:id|class|title|style|dir|lang|xml:lang|xml:space|xmlns|href|hreflang|rel|rev|charset|type|media|src|alt|longdesc|width|height|usemap|ismap|shape|coords|nohref|accesskey|tabindex|cite|datetime|abbr|axis|headers|scope|align|char|charoff|valign|span|colspan|rowspan|border|frame|rules|cellpadding|cellspacing|summary|data|codebase|classid|codetype|archive|standby|declare|value|valuetype|defer|on[a-z]+)$/
 
-/** Has it only what EPUB2 allows? Drawings have elements of their own. */
-function isXhtml1(body: string): boolean {
-  let isOk = true
+/** What it has that EPUB2 does not allow. Drawings have elements of their own. */
+function notXhtml1(body: string): string | undefined {
+  let found: string | undefined
   let drawings = 0
   walkHtml(body, {
     onStart(tag, attrs) {
       if (tag === 'svg') drawings++
       if (drawings > 0) return
       const isNamed = tag === 'map' || tag === 'object' || tag === 'param'
-      if (!XHTML1_TAGS.has(tag) || Object.keys(attrs).some((name) => !XHTML1_ATTRIBUTES.test(name) && !(isNamed && name === 'name'))) isOk = false
+      if (!XHTML1_TAGS.has(tag)) found ??= `<${tag}>`
+      for (const name of Object.keys(attrs)) if (!XHTML1_ATTRIBUTES.test(name) && !(isNamed && name === 'name')) found ??= `${name} on <${tag}>`
     },
     onEnd(tag) {
       if (tag === 'svg') drawings--
     },
     onText() {},
   })
-  return isOk
+  return found
 }
 
-/** The fragment as it can stand in a body, or undefined if it cannot. */
-function fragment(xhtml: string, target: string): string | undefined {
+const insideBody = (page: string): string => {
+  const inside = page.slice(page.indexOf('>', page.search(/<body[\s>]/i)) + 1)
+  const end = inside.toLowerCase().lastIndexOf('</body')
+  return end < 0 ? inside : inside.slice(0, end)
+}
+
+/** The fragment as it can stand in a body, or why it cannot. */
+function fragment(xhtml: string, target: string): { body: string } | { why: string } {
   // XML knows only five names
   const body = xhtml.includes('<![CDATA[')
     ? xhtml
     : xhtml.replace(/&([A-Za-z][A-Za-z0-9]*);/g, (entity, name) => (/^(?:amp|lt|gt|quot|apos)$/.test(name) ? entity : decodeEntities(entity)))
-  if (/<(?:head|body)[\s/>]/i.test(body) || (target === 'epub2' && !isXhtml1(body))) return undefined
+  if (/<(?:head|body)[\s/>]/i.test(body)) return { why: 'it has a head or body without <html>' }
+  const foreign = target === 'epub2' ? notXhtml1(body) : undefined
+  if (foreign) return { why: `EPUB2 has no ${foreign}` }
   const page = `<body xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops">${body}</body>`
-  return isWellFormed(page, false) ? body : undefined
+  return isWellFormed(page, false) ? { body } : { why: 'it is not well-formed XML, as with <br> for <br/>' }
 }
 
 function chapterXhtml(
@@ -103,8 +114,8 @@ function chapterXhtml(
   // Accept either a complete document (used verbatim — including any
   // viewport meta, which is the caller's responsibility) or a fragment.
   if (/<html[\s>]/i.test(xhtml)) return xhtml
-  const body = fragment(xhtml, target)
-  if (body !== undefined) return documentXhtml(body, opts)
+  const usable = fragment(xhtml, target)
+  if ('body' in usable) return documentXhtml(usable.body, opts)
   return blocksToXhtml(parseXhtmlBlocks(xhtml, { baseHref: chapter.href, blockAttributes: true }), opts)
 }
 
@@ -216,9 +227,18 @@ export function writeEpub(input: EpubSpec, options: WriteOptions = {}): Uint8Arr
     }
     wasEpub3 ||= hasNav === true
     if (spec.target === 'epub2' ? legacyXhtml === false : legacyXhtml) misfits.push(ch.href)
-    if (!Array.isArray(ch.content) && 'xhtml' in ch.content && !/<html[\s>]/i.test(ch.content.xhtml) && fragment(ch.content.xhtml, spec.target) === undefined) {
+    // a page given as text is no page of an EPUB2 book that was read
+    const text = !Array.isArray(ch.content) && 'xhtml' in ch.content ? ch.content.xhtml : undefined
+    if (legacyXhtml === false && text !== undefined) wasEpub3 = true
+    if (spec.target === 'epub2' && page && legacyXhtml === undefined && text !== undefined && notXhtml1(insideBody(text))) {
+      misfits.push(ch.href)
+      wasEpub3 = true
+    }
+    const isFragment = !Array.isArray(ch.content) && 'xhtml' in ch.content && !/<html[\s>]/i.test(ch.content.xhtml)
+    const usable = isFragment ? fragment((ch.content as { xhtml: string }).xhtml, spec.target) : undefined
+    if (usable && 'why' in usable) {
       const lost = unmodeledFeatures?.length ? `, without ${unmodeledFeatures.join(', ')}` : ''
-      spec.warn('content', `the XHTML of "${ch.title}" cannot be used as it is; rebuilt from its blocks${lost}`, ch.href)
+      spec.warn('content', `the XHTML of "${ch.title}" cannot be used as it is (${usable.why}); rebuilt from its blocks${lost}`, ch.href)
     }
     for (const path of missing(mediaHrefs)) {
       spec.warn('resource', `image ${path} referenced by "${ch.title}" is not among resources`, ch.href)
@@ -248,7 +268,7 @@ export function writeEpub(input: EpubSpec, options: WriteOptions = {}): Uint8Arr
   const files: Zippable = {
     // MUST be first and stored (uncompressed), per OCF
     mimetype: [strToU8('application/epub+zip'), { level: 0, mtime }],
-    'META-INF/container.xml': entry(strToU8(CONTAINER_XML)),
+    'META-INF/container.xml': entry(strToU8(containerXml(spec.opfHref))),
   }
   if (spec.encryptionXml) {
     files['META-INF/encryption.xml'] = entry(spec.encryptionXml)
@@ -256,7 +276,7 @@ export function writeEpub(input: EpubSpec, options: WriteOptions = {}): Uint8Arr
   for (const item of [...spec.containerEntries].sort((a, b) => (a.href < b.href ? -1 : 1))) {
     files[item.href] = entry(item.bytes)
   }
-  files[OPF_PATH] = entry(strToU8(buildOpf(spec)))
+  files[spec.opfHref] = entry(strToU8(buildOpf(spec)))
   if (spec.target !== 'epub2') {
     files[entryName(spec.navHref)] = entry(strToU8(buildNavDoc(spec, toc)))
   }

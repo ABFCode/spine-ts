@@ -1,5 +1,62 @@
 # Changelog
 
+## Unreleased
+
+Rewritten books work in web readers built on epub.js. Found by opening 2,078 books, before
+and after rewriting, in KOReader, foliate-js, and epub.js, and by building four small apps
+with nothing but the documentation.
+
+Results change a little. Parse stored books again, or keep what you stored with the
+`VERSION` it came from: some chapters of imported text; the text and chunk ids of verse that
+is set in with no-break spaces, which 69 of 1,418 books have; and `book.warnings`, which says
+more.
+
+### Added
+
+- A [guide](docs/GUIDE.md): a reader, bookmarks that last, search, and changing a book, with
+  tested code in `examples/`. The package has it, and the API reference.
+- `book.pageInfo(i)`: the language and direction that a page says for all its text. A page in
+  Hebrew or Arabic whose package does not say so could not be known before.
+- With `blockAttributes: true`, a block also has the `lang` and `dir` of an element around it.
+- `chunks()`: `textRange` says from where in which block the piece of a long paragraph is, and
+  `splitAtChapters` begins a chunk at each chapter.
+- Warnings when a title or cover is taken from the first page because the book names none,
+  and as soon as a book is opened when pages of it are not in the file.
+
+### Changed
+
+- `writeEpub` puts the package file and the NCX beside the contents page, where all files of
+  the book are in that folder, and not at the top of the archive.
+- `blocksToXhtml` writes blocks of one `epubType` in one `<section>`, and the blocks of a note in
+  one `<div>` with its id, so that reading apps show all of a note. The type was on each block
+  before.
+- A new cover for a book without one goes into the folder of the book, not to the top.
+- Text import: `lineBreaks: 'preserve'` keeps how far a line is set in, as no-break spaces.
+- The warning for XHTML that has to be rebuilt says why.
+
+### Fixed
+
+- The contents list of a rewritten book did not work in epub.js, which many web readers use:
+  of 1,428 books this broke 879. It finds the page of an entry only if the contents page and
+  the package name it alike.
+- Text import: a number and its title that the contents page of the book lists on two lines
+  ("CHAPTER II", "The Farm") are one chapter, and not one without text and another; and the
+  first chapter keeps its number.
+- Text import takes no longer than in 0.21.0: the third that 0.22.0 added is gone.
+- EPUBs made from Kindle files: of 350 books, 119 had messages from EPUBCheck, and now 23.
+  Attributes of Kindle's own, numbers on the items of bullet lists, and blocks inside a
+  `<span>` are put right, and `<font>` and `bgcolor` become CSS.
+- Pages that are put right keep the `>` in their stylesheets. Some reading apps, such as
+  KOReader, do not take `&gt;` for it.
+- A cover whose media type is none (`media-type="cover"`) is found.
+- In the text of verse, the first line of a block lost its indent and the others kept theirs.
+  Now what all lines are set in by is left out, and the rest stays.
+- Wrapped lines of Japanese are joined without a space also where one ends or begins with
+  `ー`, `・`, `…`, or a dash.
+- `extractDocumentMetadata` and the warnings of `writeEpub` know the pictures of a `srcset`.
+- A target of EPUB2 for pages in HTML5, such as those of newer Kindle files, gives a warning.
+- `level` is 100 at most: a page of 5,000 nested quotations made readers nest as many.
+
 ## 0.22.0 - 2026-12-26
 
 Spine reads Kindle files. Text import names the chapters it finds, and finds more; chunks

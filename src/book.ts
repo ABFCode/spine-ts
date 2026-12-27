@@ -21,6 +21,7 @@ import {
   selectRootfile,
   fallbackManifestFromArchive,
   fallbackSpineFromManifest,
+  scanPageInfo,
   scanXhtmlForFallbacks,
 } from './fallback'
 import { invalidInput, renamed, SpineError } from './errors'
@@ -35,6 +36,7 @@ import type {
   Cover,
   ManifestItem,
   Metadata,
+  PageInfo,
   Position,
   SpineItem,
   TocItem,
@@ -153,6 +155,14 @@ export class Book {
     return item ? this.blocksByHref(item.href) : []
   }
 
+  /** The language and direction of a page as a whole, which its blocks do not repeat.
+   *  The book has `metadata.language` and `pageProgression`. */
+  pageInfo(spineIndex: number): PageInfo {
+    const item = this.spine[spineIndex] as SpineItem | undefined
+    const path = item && this.cleanHref(item.href)
+    return path && this.archive.has(path) && this.pageKind(path) === 'document' ? scanPageInfo(this.archive.text(path) ?? '') : {}
+  }
+
   /** The same by archive path, also for documents outside the reading order. */
   blocksByHref(href: string): Block[] {
     const clean = this.cleanHref(href)
@@ -232,11 +242,11 @@ export class Book {
    *  each set of options and shared: copy it before changing it. */
   chunks(options?: ChunkingOptions): Chunk[] {
     const opts = options ?? {}
-    const cacheKey = `${opts.mode}:${opts.maxChars}:${JSON.stringify(opts.text ?? {})}`
+    const cacheKey = `${opts.mode}:${opts.maxChars}:${JSON.stringify(opts.text ?? {})}:${opts.splitAtChapters}`
     let chunks = this.chunksCache.get(cacheKey)
     if (!chunks) {
       const identity = [this.uniqueIdentifier || this.metadata.identifiers[0]?.value, this.metadata.title].join('\n')
-      chunks = chunkBook({ identity, spine: this.spine, blocks: (i) => this.blocks(i) }, opts)
+      chunks = chunkBook({ identity, spine: this.spine, blocks: (i) => this.blocks(i), chapterStarts: () => this.chapters().map(({ start }) => start) }, opts)
       this.chunksCache.set(cacheKey, chunks)
     }
     return chunks
@@ -353,10 +363,16 @@ export class Book {
     const kind = this.archive.has(first) ? this.pageKind(first) : 'foreign'
     const text = kind === 'document' ? (this.archive.text(first) ?? '') : ''
     const { title, heading, img } = scanXhtmlForFallbacks(text)
-    if (!this.metadata.coverHref && kind === 'image') this.metadata.coverHref = first
+    const foundCover = (path: string) => {
+      this.metadata.coverHref = path
+      // older books name the page of the cover, or its picture, in the guide
+      const isNamed = this.landmarks.some(({ epubType, href }) => /\bcover\b/i.test(epubType ?? '') && [path, first].includes(this.cleanHref(href)))
+      if (!isNamed) this.warn('metadata', 'the book names no cover; took the first picture of its first page', path)
+    }
+    if (!this.metadata.coverHref && kind === 'image') foundCover(first)
     if (!this.metadata.title) {
-      if (title) this.metadata.title = title
-      else if (heading) this.metadata.title = heading
+      this.metadata.title = title || heading
+      if (this.metadata.title) this.warn('metadata', 'missing title; took that of the first page', this.spine[0].href)
       else {
         this.metadata.title = 'Unknown'
         this.warn('metadata', 'missing title', this.spine[0].href)
@@ -375,7 +391,7 @@ export class Book {
     }
     if (!this.metadata.coverHref && img) {
       const path = resolvePath(posixDir(this.spine[0].href), img)
-      if (!isExternalHref(path) && this.archive.has(path)) this.metadata.coverHref = path
+      if (!isExternalHref(path) && this.archive.has(path)) foundCover(path)
     }
   }
 }
@@ -535,6 +551,8 @@ export function parse(input: Uint8Array | ArrayBuffer, options?: ParseOptions): 
     warn('spine', `reading order names ${lost.length} item(s) the manifest does not have: ${lost.slice(0, 5).map((s) => s.idRef).join(', ')}`, rootfilePath)
     book.spine = book.spine.filter((s) => s.href)
   }
+  const gone = [...new Set(book.spine.map((s) => s.href.split('#')[0]))].filter((href) => !isExternalHref(href) && !archive.has(href))
+  if (gone.length > 0) warn('spine', `${gone.length} page(s) of the reading order are not in the file: ${gone.slice(0, 5).join(', ')}`, rootfilePath)
   // A book may show a page again. Thousands of copies cost a file nothing, though.
   const page = (s: SpineItem) => archive.identity(s.href.split('#')[0])
   const pages = new Set(book.spine.map(page))
@@ -558,7 +576,6 @@ export function parse(input: Uint8Array | ArrayBuffer, options?: ParseOptions): 
 
   const cover = resolveCover(book.manifest, opf.coverId)
   if (cover) book.metadata.coverHref = cover
-  if (fallbacks.generateMetadata) book.fillMissingMetadata()
 
   // An NCX stands in for a nav that is missing or empty, and for its page list.
   for (const path of [resolveNavPath(book.manifest), resolveNcxPath(book.manifest, opf.spineToc)]) {
@@ -578,6 +595,7 @@ export function parse(input: Uint8Array | ArrayBuffer, options?: ParseOptions): 
     resolveTocHrefs(opf.guide, rootfilePath)
     book.landmarks = opf.guide
   }
+  if (fallbacks.generateMetadata) book.fillMissingMetadata()
   if (book.toc.length === 0 && fallbacks.generateToc) {
     book.toc = book.deriveTocFromHeadings()
   }

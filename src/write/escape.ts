@@ -20,6 +20,11 @@ export function escapeText(s: string): string {
   return stripIllegalXml(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 }
 
+/** CSS or a script inside XHTML: `>` stays, as in `a > b`. XML reads both alike, but some
+ *  reading apps, such as KOReader, take what stands there as it is. */
+export const escapeCss = (css: string): string =>
+  stripIllegalXml(css).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\]\]>/g, ']]&gt;')
+
 export function escapeAttr(s: string): string {
   if (!/[&<>"\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/.test(s)) return s
   return stripIllegalXml(s)

@@ -147,7 +147,7 @@ const chunks = book.chunks({ mode: 'size', maxChars: 2000 })
 ```ts
 const blocks = book.blocks(spineIndex)
 // Inline texts carry their own separator spaces: concatenate directly.
-// See docs/API.md for the full Block/Inline model and whitespace contract.
+// examples/render.ts turns blocks into elements; see the guide.
 ```
 
 ### Off the main thread
@@ -211,6 +211,7 @@ current Chrome 149 / Node 24 run, Worker heavy-extraction times were
 
 ## Documentation
 
+- [Guide](docs/GUIDE.md): a reader, bookmarks, search, and changing a book, with code to copy
 - [API reference](docs/API.md)
 - [Roadmap](ROADMAP.md)
 - [Changelog](CHANGELOG.md)

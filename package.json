@@ -59,7 +59,10 @@
   },
   "files": [
     "dist",
-    "!dist/metafile-esm.json"
+    "!dist/metafile-esm.json",
+    "docs/API.md",
+    "docs/GUIDE.md",
+    "examples"
   ],
   "sideEffects": false,
   "scripts": {
