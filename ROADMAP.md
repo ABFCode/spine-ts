@@ -231,6 +231,7 @@ preview ergonomics continue after this release.
 
 - [ ] Go through the small mutations that no test notices, the last piece of the
       [plan after 0.21.0](docs/PLAN-2027-H1.md).
+- [ ] The rest of the [plan after 0.22.0](docs/PLAN-2027-readers.md): tests, then simpler code.
 - [ ] 1.0, once apps have used 0.20.0 for a while without needing a break.
 - [ ] Execute the [post-0.12 product quality, performance, and 1.0 evidence
       plan](docs/PLAN-post-0.12.md): performance tracking, release verification,
