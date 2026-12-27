@@ -343,9 +343,9 @@ describe('a table inside a table cell', () => {
     expect(table?.rows[0].cells[0]).not.toHaveProperty('tablesAt')
   })
 
-  it('survives being written', () => {
+  it('survives being written', async () => {
     const piece = fc.constantFrom('a', ' b ', '<br/>', '<p>c</p>', '<b>d</b>', '<i> e</i>', inner, '<img src="x" alt="y"/>', '\u00a0', '<table><caption>k</caption><tr><td>l<table><tr><td>m</td></tr></table>n</td></tr></table>')
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(piece, { maxLength: 7 }), (pieces) => {
         const blocks = cell(pieces.join(''))
         expect(parseXhtmlBlocks(blocksToXhtml(blocks))).toEqual(blocks)
@@ -461,7 +461,7 @@ describe('review of 0.19.0', () => {
       '', '&amp;&#233;&#xE9;', '<!-- < & - -->', '<![CDATA[ <<< & ]]>', '<?php echo "<p>" ?>', "<p a='>' b = \"'\" />", '<a:b xmlns:a="u" a:c="d"/>',
       '<a:b xmlns:a="u"><a:c/></a:b>', '<é/>', '<p xml:lang="en"/>', '<br  />',
     ]
-    it('agrees with a strict XML parser', () => {
+    it('agrees with a strict XML parser', async () => {
       const strict = (source: string) => {
         let ok = true
         const parser = new SaxesParser({ xmlns: true })
@@ -474,7 +474,7 @@ describe('review of 0.19.0', () => {
       const piece = fc.constantFrom(
         ...refused, ...accepted, 'text', '<b>', '</b>', '<i>', '</i>', '<', '>', '"', "'", '--', '-->', '/', '=', ' ', ' a="1"', '<a:b>', '</a:b>', ' xmlns:a="u"',
       )
-      fc.assert(
+      await fc.assert(
         fc.property(fc.array(piece, { maxLength: 8 }), fc.constantFrom('', '<?xml version="1.0"?>', ' ', '<!--x-->', 'x'), fc.constantFrom('', '\n', '<!--x-->', 'x', '<b/>'), (parts, before, after) => {
           const source = `${before}<html>${parts.join('')}</html>${after}`
           expect(isWellFormed(source, false)).toBe(strict(source))
