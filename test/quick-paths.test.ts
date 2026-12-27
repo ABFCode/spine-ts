@@ -7,6 +7,7 @@ import { parse } from '../src'
 import { Archive } from '../src/container'
 import { collapseSpacesAroundNewlines, globalId, posixClean, resolvePath, stableId } from '../src/util'
 import { canonicalJson } from '../src/write/resolveSpec'
+import { firstWord, words } from '../src/read/text/contents'
 import { collapseWhitespace } from '../src/xhtml'
 import { readCentralDirectory, readEntry } from '../src/zip'
 
@@ -53,6 +54,18 @@ describe('text', () => {
 
   it('loses the same spaces around line ends', async () => {
     await fc.assert(fc.property(space, (s) => void expect(collapseSpacesAroundNewlines(s)).toBe(s.replace(/ *\n */g, '\n'))), { numRuns: 3000 })
+  })
+
+  it('has the same first word, and the same words as with the rule for all letters', async () => {
+    const line = from(' ', '  ', '’', "'", '1', '1.5', '-', '–', '.', 'a', 'Bc', '“', '…', 'É', 'ﬁ', '²', '第', 'word '.repeat(6))
+    await fc.assert(
+      fc.property(line, (s) => {
+        const all = s.toLowerCase().normalize('NFKC').replace(/['’]/g, '').match(/\p{N}+(?:[.–-]\p{N}+)+|[\p{L}\p{N}]+/gu) ?? []
+        expect(words(s)).toEqual([...all])
+        expect(firstWord(s)).toBe(all[0])
+      }),
+      { numRuns: 5000 },
+    )
   })
 
   it('gets the ids it always had', () => {

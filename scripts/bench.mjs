@@ -1,8 +1,9 @@
-// Is this build faster or slower than a published release? Both run in one process, in
-// turns, so whatever else the computer does slows both. Each turn gives a pair of times;
-// the middle of their ratios is the answer, and no stored number from another machine or
-// day is needed.
+// How long does each thing an app does take, and is this build faster or slower than a
+// published release? To compare, both run in one process, in turns, so whatever else the
+// computer does slows both. Each turn gives a pair of times; the middle of their ratios is
+// the answer, and no stored number from another machine or day is needed.
 //
+//   pnpm bench                               # this build alone: the middle time of each
 //   pnpm bench:compare                       # against the releases in corpus/perf-reference.json
 //   pnpm bench:compare --against 0.12.0      # any version on npm, or a folder with a dist
 //   pnpm bench:compare --task open,blocks --book moby
@@ -19,6 +20,7 @@ const out = join(root, '.bench-fixtures')
 const { values: args } = parseArgs({
   allowPositionals: true,
   options: {
+    compare: { type: 'boolean', default: false },
     against: { type: 'string' },
     task: { type: 'string' },
     book: { type: 'string' },
@@ -54,7 +56,8 @@ const now = await load(join(root, 'dist'))
 
 // ── the books ────────────────────────────────────────────────────────────────
 const epubs = readdirSync(join(root, 'test/fixtures')).filter((name) => name.endsWith('.epub')).sort().map((name) => [name.replace('.epub', ''), read('test/fixtures', name)])
-epubs.push(['webnovel-3000', new Uint8Array(generateScaleFixture(out).bytes)])
+const scale = generateScaleFixture(out)
+epubs.push(['webnovel-3000', new Uint8Array(scale.bytes)])
 const plainText = (name) => {
   const chapters = now.parse(epubs.find(([book]) => book === name)[1]).chapters()
   return new TextEncoder().encode(chapters.map(({ text }) => text).join('\n\n\n'))
@@ -106,12 +109,31 @@ function compare(before, after, budget) {
   return { before: Math.min(...pairs.map(([a]) => a)), after: Math.min(...pairs.map(([, b]) => b)), ratio: middle(pairs.map(([a, b]) => b / a)) }
 }
 
+/** The middle of the times of one build. */
+function measure(run, budget) {
+  run(); run()
+  const times = []
+  const end = performance.now() + budget
+  while (times.length < 7 || (performance.now() < end && times.length < 1000)) times.push(time(run))
+  return middle(times)
+}
+
 const reference = JSON.parse(readFileSync(join(root, 'corpus/perf-reference.json'), 'utf8'))
-const against = args.against ? [{ version: args.against, slowest: Infinity }] : reference.releases
+const against = !args.compare && !args.against && !args.gate ? [] : args.against ? [{ version: args.against, slowest: Infinity }] : reference.releases
 const wanted = (list, name) => !list || list.split(',').some((part) => name.includes(part))
 const format = (ms) => (ms >= 100 ? ms.toFixed(0) : ms >= 10 ? ms.toFixed(1) : ms.toFixed(2))
 const results = {}
 let failures = 0
+if (against.length === 0) {
+  console.log(`${now.VERSION} on Node ${process.version}: middle time in ms`)
+  results[now.VERSION] = {}
+  for (const [task, [books, run]] of Object.entries(TASKS)) {
+    if (!wanted(args.task, task)) continue
+    const rows = books.filter(([book]) => wanted(args.book, book)).map(([book, bytes]) => [book, measure(() => run(now, bytes), Number(args.ms))])
+    results[now.VERSION][task] = Object.fromEntries(rows)
+    console.log(`${task.padEnd(9)} ${rows.map(([book, ms]) => `${book} ${format(ms)}`).join('  ')}`)
+  }
+}
 for (const { version, slowest, tasks: limits = {} } of against) {
   const old = await load(existsSync(version) ? join(resolve(version), 'dist') : published(version))
   console.log(`\nthis build (${now.VERSION}) against ${version}${old.VERSION && old.VERSION !== version ? ` (${old.VERSION})` : ''}: time before → now, and now as a part of before`)
@@ -131,7 +153,7 @@ for (const { version, slowest, tasks: limits = {} } of against) {
     ;(results[version] ??= {})[task] = { mean, books: Object.fromEntries(rows) }
   }
 }
-if (args.json) writeFileSync(args.json, JSON.stringify({ version: now.VERSION, node: process.version, results }, null, 2) + '\n')
+if (args.json) writeFileSync(args.json, JSON.stringify({ version: now.VERSION, node: process.version, platform: process.platform, arch: process.arch, scale: scale.manifest, results }, null, 2) + '\n')
 if (args.gate && failures > 0) {
   console.error(`\nperf: ${failures} task(s) slower than allowed; see corpus/perf-reference.json`)
   process.exit(1)

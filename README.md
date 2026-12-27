@@ -26,8 +26,8 @@ npm install @abfcode/spine
   `DOMParser` doesn't exist there.
 - **Fast at every scale.** Metadata remains millisecond-scale (lazy zip —
   images you don't ask for are never inflated); Moby-Dick fully extracts in
-  about 40ms on the current reference run; a 3,000-chapter / ~14MB-text web
-  novel in about 480ms, scaling approximately linearly. Verified in-browser,
+  about 15ms on the current reference run; a 3,000-chapter / ~14MB-text web
+  novel in about 110ms, scaling approximately linearly. Verified in-browser,
   not just in Node — see [Performance](#performance).
 - **One runtime dependency** (`fflate`). Tokenizer, entities, zip directory,
   XML handling: all in-tree, purpose-built for ebooks.
@@ -181,33 +181,31 @@ try {
 
 ## Performance
 
-Full pipeline (parse + every block + fixed-size chunks), median from a quiet
-WSL2 reference run on this development machine with Node 24.11.1. These are
-machine measurements, not cross-hardware guarantees:
+The fastest of many runs on one development machine (WSL2, Node 24.18), the release
+of July 2026 and this one taking turns. Machine measurements, not guarantees:
 
-| book | size | time |
-| --- | --- | --- |
-| Alice in Wonderland | 135 KB | 7.4 ms |
-| Frankenstein | 349 KB | 13.6 ms |
-| Moby-Dick | 711 KB | 40.1 ms |
-| Leaves of Grass (379 spine files) | 680 KB | 75.3 ms |
-| War and Peace | 1.8 MB | 137.2 ms |
-| Complete Works of Shakespeare | 2.8 MB | 407.2 ms |
-| Synthetic web novel (3,000 chapters, 13,971,369 text chars) | 2.8 MB | 480.5 ms |
+| book | size | open: metadata and contents | read it all, in chunks | the same in 0.12.0 |
+| --- | --- | --- | --- | --- |
+| Alice in Wonderland | 135 KB | 0.08 ms | 3.1 ms | 6.6 ms |
+| Frankenstein | 349 KB | 0.13 ms | 5.4 ms | 14.3 ms |
+| Moby-Dick | 711 KB | 0.27 ms | 15.3 ms | 39.1 ms |
+| Leaves of Grass (379 spine files) | 680 KB | 1.3 ms | 34.5 ms | 87.5 ms |
+| War and Peace | 1.8 MB | 1.2 ms | 52.5 ms | 133 ms |
+| Complete Works of Shakespeare | 2.8 MB | 2.5 ms | 197 ms | 387 ms |
+| Synthetic web novel (3,000 chapters, 13,971,369 text chars) | 2.8 MB | 6.3 ms | 108 ms | 561 ms |
 
-Metadata + TOC only: 0.2–9.3 ms in that run. Scaling is approximately linear
-in book size — a 6,000-chapter novel takes ~2× the 3,000-chapter one. Run
-`pnpm bench` to reproduce. It generates the canonical scale EPUB plus a
-manifest containing its size and SHA-256, then records full sample statistics
-under the gitignored `.bench-fixtures/` directory. `pnpm verify:scale` is the
-regression gate: it fails if doubling chapter count approaches quadratic
-growth.
-
-The numbers hold in the primary deployment environment, not just Node:
-`pnpm bench:browser` runs the same files in a module Worker inside real
-headless Chromium and writes its own hash-linked JSON record. Across the
-current Chrome 149 / Node 24 run, Worker heavy-extraction times were
-~1.03–1.57× Node; the canonical scale book was ~1.10× Node.
+- `pnpm bench` times all of what an app does: also chapters, one page, writing,
+  rewriting, text import, and Kindle files. The first run of a program is slower, until
+  the engine has compiled the code.
+- `pnpm bench:compare --against 0.23.0` compares with any published version, in turns, so
+  that a busy computer does not matter. `pnpm verify:perf` fails when a task takes longer than
+  [its limit](corpus/perf-reference.json), and `pnpm verify:scale` when twice the chapters take
+  much more than twice the time.
+- `pnpm bench:browser` runs in a module Worker inside real headless Chromium. Reading
+  takes 1.04 to 1.5 times as long as in Node, which unpacks files with its own unzipper.
+- `pnpm bench:others` runs four other EPUB libraries for Node on the same books. Spine opens a
+  book three times as fast as the quickest of them, or more. Reading all pages takes about as long as
+  the quickest on short books and half as long on a long one; the others give HTML, not blocks.
 
 ## Documentation
 
@@ -232,7 +230,8 @@ current Chrome 149 / Node 24 run, Worker heavy-extraction times were
   CI alongside the build and fast suite.
 - `UPDATE_GOLDEN=1 pnpm test` — regenerate golden snapshots after an
   intentional change (review the diff!)
-- `pnpm bench` / `pnpm bench:browser` — corpus benchmarks (Node / worker)
+- `pnpm bench` / `bench:compare` / `bench:browser` / `bench:others` — benchmarks (Node, against
+  published versions, in a worker, against other libraries)
 - `pnpm build` — emit `dist/` (ESM + `.d.ts`)
 
 ## Verification

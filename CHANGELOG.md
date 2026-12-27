@@ -1,5 +1,37 @@
 # Changelog
 
+## Unreleased
+
+Reading is more than twice as fast as in 0.23.0, and gives the same: of 2,062 books, all blocks,
+chapters, chunks, ids, warnings, and rewritten files are identical. The API stays as it is.
+
+| | time, of what 0.23.0 took | of what 0.12.0 took |
+| --- | --- | --- |
+| Open a book | 55% | 65% |
+| Read all pages | 41% | 39% |
+| Chapters | 43% | 43% |
+| Chunks | 43% | 39% |
+| Rewrite a book | 74% | 60% |
+| Write a book from blocks | 91% | 95% |
+| Import a text | 90% | 133%, but it finds the right chapters |
+| Import a Kindle file | 95% | |
+
+### Changed
+
+- Files are unpacked by the unzipper of Node, Bun, or Deno where there is one, without an import,
+  so that browsers are not affected.
+- A book keeps less in memory: the unpacked bytes of a page go once its blocks are made. For a
+  novel of 3,000 chapters that is 16 MB of 45.
+- The NCX of a book that also has an EPUB3 contents page is read only if it has a page list. A
+  flaw in one without is no longer a warning.
+
+### For contributors
+
+- `pnpm bench` works again (its options were gone from Vitest 5) and covers every task. New are
+  `bench:compare`, against any published version, and `bench:others`, against other libraries.
+- `pnpm verify:perf` compares with published releases. Before, it compared books with each other, and
+  did not notice that everything had become slower since 0.12.0.
+
 ## 0.23.0 - 2026-12-27
 
 Rewritten books work in web readers built on epub.js: write books again whose contents list

@@ -1,7 +1,16 @@
 {
-  "note": "Releases that every task is compared with, in turns on one machine; slowest: how much of their time a task may take",
+  "note": "Releases that every task is compared with by `pnpm verify:perf`, in turns on one machine. `slowest` is how much of that release's time a task may take; `tasks` holds the exceptions. Measured on 2026-12-27: 0.35 to 0.95 of 0.23.0. After a release, put it first and keep 0.12.0: many small steps add up.",
   "releases": [
-    { "version": "0.23.0", "slowest": 1.1 },
-    { "version": "0.12.0", "slowest": 1.0 }
+    {
+      "version": "0.23.0",
+      "slowest": 0.6,
+      "tasks": { "open": 0.7, "page": 0.7, "rewrite": 0.9, "write": 1.1, "text": 1.05, "kindle": 1.1 }
+    },
+    {
+      "version": "0.12.0",
+      "slowest": 0.65,
+      "tasks": { "open": 0.85, "page": 0.8, "rewrite": 0.8, "write": 1.15, "text": 1.5 },
+      "why": "0.12.0 reads a text in half the time, but cuts War and Peace into 780 chapters instead of 383"
+    }
   ]
 }
