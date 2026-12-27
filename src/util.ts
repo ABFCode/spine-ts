@@ -137,23 +137,39 @@ export function anchorKey(href: string, id: string): string {
 // chance; at 53 bits it is negligible. Parts are NUL-joined so ('ab','c')
 // and ('a','bc') hash differently.
 export function stableId(...parts: string[]): string {
-  return 'id_' + hash53(parts.join(String.fromCharCode(0)), 0)
+  return 'id_' + hash53(parts.join(String.fromCharCode(0)))
 }
 
 /** An id that must stay unique across many books: 106 bits, not 53. */
 export function globalId(...parts: string[]): string {
   const str = parts.join(String.fromCharCode(0))
-  return hash53(str, 0) + hash53(str, 1)
+  // two of the above with different seeds, in one pass: this is the whole text
+  let [a1, a2, b1, b2] = [SEED_1, SEED_2, SEED_1 ^ 1, SEED_2 ^ 1]
+  for (let i = 0; i < str.length; i++) {
+    const ch = str.charCodeAt(i)
+    a1 = Math.imul(a1 ^ ch, 2654435761)
+    a2 = Math.imul(a2 ^ ch, 1597334677)
+    b1 = Math.imul(b1 ^ ch, 2654435761)
+    b2 = Math.imul(b2 ^ ch, 1597334677)
+  }
+  return finish53(a1, a2) + finish53(b1, b2)
 }
 
-function hash53(str: string, seed: number): string {
-  let h1 = 0xdeadbeef ^ seed
-  let h2 = 0x41c6ce57 ^ seed
+const SEED_1 = 0xdeadbeef | 0
+const SEED_2 = 0x41c6ce57
+
+function hash53(str: string): string {
+  let h1 = SEED_1
+  let h2 = SEED_2
   for (let i = 0; i < str.length; i++) {
     const ch = str.charCodeAt(i)
     h1 = Math.imul(h1 ^ ch, 2654435761)
     h2 = Math.imul(h2 ^ ch, 1597334677)
   }
+  return finish53(h1, h2)
+}
+
+function finish53(h1: number, h2: number): string {
   h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507)
   h1 ^= Math.imul(h2 ^ (h2 >>> 13), 3266489909)
   h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507)
@@ -196,36 +212,18 @@ export function trimTrailing(s: string, set: string): string {
 
 // Collapse literal spaces adjacent to a newline down to the newline itself —
 // the linear equivalent of the ` *\n *` global replace (a block comment can't
-// hold that pattern: its slash-star closes the comment). Single pass, no
-// backtracking.
+// hold that pattern: its slash-star closes the comment).
 export function collapseSpacesAroundNewlines(s: string): string {
-  if (s.indexOf('\n') === -1) return s
-  const n = s.length
-  let out = ''
-  let i = 0
-  while (i < n) {
-    const c = s[i]
-    if (c === '\n') {
-      out += '\n'
-      i++
-      while (i < n && s[i] === ' ') i++
-    } else if (c === ' ') {
-      let j = i
-      while (j < n && s[j] === ' ') j++
-      if (j < n && s[j] === '\n') {
-        out += '\n'
-        j++
-        while (j < n && s[j] === ' ') j++
-      } else {
-        out += s.slice(i, j)
-      }
-      i = j
-    } else {
-      out += c
-      i++
-    }
-  }
-  return out
+  if (!s.includes(' \n') && !s.includes('\n ')) return s
+  const lines = s.split('\n')
+  return lines
+    .map((line, i) => {
+      let from = 0
+      if (i > 0) while (line.charCodeAt(from) === 32) from++
+      const rest = from === 0 ? line : line.slice(from)
+      return i < lines.length - 1 ? trimTrailing(rest, ' ') : rest
+    })
+    .join('\n')
 }
 
 /** What the `epub:type` attribute may be called: `<html>` can bind other prefixes. */

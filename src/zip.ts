@@ -146,13 +146,30 @@ export function readCentralDirectory(data: Uint8Array): ZipEntry[] {
   return entries
 }
 
-/** The quick way, for an entry that is as large as it says and cannot be a bomb:
- *  one buffer of the right size instead of one that grows. */
-function inflateExactly(raw: Uint8Array, size: number, maxInflated: number): Uint8Array<ArrayBuffer> | undefined {
-  if (size === 0 || size > maxInflated || raw.length * MAX_DEFLATE_RATIO > maxInflated || size > raw.length * MAX_DEFLATE_RATIO) return undefined
+type NativeInflate = (raw: Uint8Array, options: { maxOutputLength: number; chunkSize: number }) => Uint8Array
+
+/** The one of Node, Bun and Deno, three times as fast. Asked for at run time:
+ *  an import would break browsers. */
+let nativeInflate: NativeInflate | null | undefined
+function findNativeInflate(): NativeInflate | null {
   try {
-    // the byte too many shows when there is more
-    const out = inflateSync(raw, { out: new Uint8Array(size + 1) })
+    const { process } = globalThis as { process?: { getBuiltinModule?(name: string): { inflateRawSync?: NativeInflate } | undefined } }
+    return process?.getBuiltinModule?.('node:zlib')?.inflateRawSync ?? null
+  } catch {
+    return null
+  }
+}
+
+/** The quick way, for an entry that is as large as it says: one buffer of the
+ *  right size instead of one that grows. Undefined if it is not, or is damaged. */
+function inflateExactly(raw: Uint8Array, size: number, maxInflated: number): Uint8Array<ArrayBuffer> | undefined {
+  if (size === 0 || size > maxInflated || size > raw.length * MAX_DEFLATE_RATIO) return undefined
+  nativeInflate ??= findNativeInflate()
+  // fflate goes through all of a bomb, whatever the size of the buffer
+  if (!nativeInflate && raw.length * MAX_DEFLATE_RATIO > maxInflated) return undefined
+  try {
+    const room = size + 1 // the byte too many shows when there is more
+    const out = nativeInflate ? nativeInflate(raw, { maxOutputLength: room, chunkSize: Math.max(64, room) }) : inflateSync(raw, { out: new Uint8Array(room) })
     return out.length === size ? new Uint8Array(out) : undefined
   } catch {
     return undefined

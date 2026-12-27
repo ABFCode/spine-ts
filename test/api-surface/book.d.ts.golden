@@ -307,8 +307,11 @@ declare class Archive {
     private maxInflatedBytes?;
 
     private entryByClean;
+    private entries;
 
-    private entryByCanonical;
+    private hasEscapes;
+
+    private entryByCanonical?;
 
     private entryByComposed?;
 
@@ -317,6 +320,7 @@ declare class Archive {
 
     constructor(bytes: Uint8Array, maxInflatedBytes?: number, maxText?: number);
     private entry;
+    private byCanonical;
 
     private composed;
     private key;

@@ -8,7 +8,7 @@
 //   A TOC of no use, with nearly the whole book in one entry, is replaced by
 //   what the book itself shows (recoverChapters.ts).
 // - 'spine': one chapter per spine document.
-import { blocksToText, blockToText, resolveTextOptions } from './chunk'
+import { blockToText, extractAll, resolveTextOptions, type ResolvedTextOptions } from './chunk'
 import { recoverCuts } from './recoverChapters'
 import { flattenToc } from './toc'
 import { isExternalHref, posixClean, posixExt, splitHrefAnchor } from './util'
@@ -181,7 +181,7 @@ function tocTitlesBySpine(src: ChapterSource): Map<number, string> {
 
 function* spineChapters(
   src: ChapterSource,
-  textOpts: TextOptions,
+  textOpts: ResolvedTextOptions,
   titleSource: ChapterTitleSource,
   fallback: string,
 ): Generator<Chapter, void, undefined> {
@@ -203,7 +203,7 @@ function* spineChapters(
       parent: -1,
       start: { spineIndex: i, blockIndex: 0 },
       end: { spineIndex: i + 1, blockIndex: 0 },
-      text: blocksToText(blocks, textOpts),
+      text: extractAll(blocks, textOpts),
     }
   }
 }
@@ -271,7 +271,7 @@ function* chaptersOf(src: ChapterSource, opts: ChapterOptions): Generator<Chapte
       parent,
       start: { spineIndex: start.spineIndex, blockIndex: start.blockIndex },
       end,
-      text: blocksToText(rangeBlocks, textOpts),
+      text: extractAll(rangeBlocks, textOpts),
     }
   }
 }
