@@ -1,9 +1,8 @@
-// Port of container.go + the zip layer (Go's zip.Reader/indexZipFiles/openZipPath),
-// backed by fflate.
-import { strFromU8 } from 'fflate'
+// Port of container.go + the zip layer (Go's zip.Reader/indexZipFiles/openZipPath).
 import { canonicalEntryPath, posixClean } from './util'
 import { parseXmlLenient, elementsByLocal, attr } from './minidom'
 import { MAX_INFLATED_BYTES, readCentralDirectory, readEntry, rememberOrigin, type ZipEntry } from './zip'
+import { decodeUtf8 } from './utf8'
 import type { WarningCode } from './types'
 import { SpineError } from './errors'
 
@@ -87,19 +86,6 @@ function isUtf8(b: Uint8Array, text: string): boolean {
   let letters = 0
   for (const c of text) if (c > '\u007f' && c !== '\ufffd') letters++
   return letters > flaws
-}
-
-/** fflate's own decoder, for runtimes without TextDecoder, throws when a file is
- *  cut in the middle of a letter. */
-export function decodeUtf8(b: Uint8Array): string {
-  for (let cut = 0; cut < 4; cut++) {
-    try {
-      return strFromU8(cut === 0 ? b : b.subarray(0, b.length - cut)) + (cut === 0 ? '' : '\ufffd')
-    } catch {
-      // try with one byte less
-    }
-  }
-  return strFromU8(b, true)
 }
 
 /** Is this file in an older encoding that it names? Many name one they do not use. */

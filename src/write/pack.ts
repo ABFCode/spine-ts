@@ -1,6 +1,7 @@
 // The zip around the files of a book. What came out of another archive and is still the
 // same goes in as it was packed there: most of the time of a rewrite was packing it again.
-import { strToU8, zipSync, type ZipOptions } from 'fflate'
+import { SpineError } from '../errors'
+import { encodeUtf8 } from '../utf8'
 import { findZlib, originOf } from '../zip'
 import { deflate } from './deflate'
 
@@ -47,8 +48,6 @@ const END = 22
 /** A zip of these files, in this order; of two with one name, the last. */
 export function pack(files: readonly FileToPack[]): Uint8Array<ArrayBuffer> {
   const byName = new Map(files.map((file) => [file[0], file]))
-  // the headers of larger ones have another form
-  if (byName.size > 65535 || files.reduce((sum, [, bytes]) => sum + bytes.length + 1000, 0) > 0xffffffff) return packLarge(files)
   const checksum = findZlib()?.crc32 ?? crc32
   let size = END
   const entries = Array.from(byName.values(), ([name, bytes, level]) => {
@@ -59,12 +58,14 @@ export function pack(files: readonly FileToPack[]): Uint8Array<ArrayBuffer> {
     const isStored = !packed && (level === 0 || (level === undefined && IS_PACKED.test(name) && isDense(bytes)))
     const method = isStored ? 0 : 8
     const data = packed ?? (isStored ? bytes : deflate(bytes, level))
-    const id = strToU8(name)
+    const id = encodeUtf8(name)
     size += LOCAL + CENTRAL + id.length * 2 + data.length
     return { id, isUnicode: id.length !== name.length, method, crc, data, size: bytes.length, at: 0 }
   })
 
-  const zip = new Uint8Array(size)
+  if (size > 0xfffffffe) throw new SpineError('invalid_spec', 'invalid epub spec: the book is larger than 4 GB')
+  const isMany = entries.length >= 0xffff // the usual end cannot count them
+  const zip = new Uint8Array(size + (isMany ? 76 : 0))
   const view = new DataView(zip.buffer)
   let at = 0
   const u16 = (value: number) => {
@@ -108,18 +109,29 @@ export function pack(files: readonly FileToPack[]): Uint8Array<ArrayBuffer> {
     put(entry.id)
   }
   const length = at - start
+  if (isMany) {
+    const end = at
+    u32(0x06064b50) // zip64: the end again, with room for larger numbers
+    u32(44)
+    at += 4
+    u16(45)
+    u16(45)
+    at += 8
+    for (const value of [entries.length, entries.length, length, start]) {
+      u32(value)
+      at += 4
+    }
+    u32(0x07064b50) // and where that is
+    at += 4
+    u32(end)
+    at += 4
+    u32(1)
+  }
   u32(0x06054b50)
   u32(0)
-  u16(entries.length)
-  u16(entries.length)
+  u16(Math.min(entries.length, 0xffff))
+  u16(Math.min(entries.length, 0xffff))
   u32(length)
   u32(start)
   return zip
-}
-
-function packLarge(files: readonly FileToPack[]): Uint8Array<ArrayBuffer> {
-  const mtime = new Date(2000, 0, 1)
-  // fflate's typings predate generic typed arrays; zipSync's output is
-  // freshly allocated (ArrayBuffer-backed).
-  return zipSync(Object.fromEntries(files.map(([name, bytes, level = 6]) => [name, [bytes, { level: level as ZipOptions['level'], mtime }]]))) as Uint8Array<ArrayBuffer>
 }

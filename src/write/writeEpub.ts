@@ -1,5 +1,5 @@
 // Orchestration: EpubSpec -> Uint8Array (a valid EPUB3 archive).
-import { strToU8 } from 'fflate'
+import { encodeUtf8 } from '../utf8'
 import { blocksToXhtml, documentXhtml, textToParagraphBlocks } from './xhtmlWriter'
 import { buildOpf } from './opfWriter'
 import { buildTocEntries, buildNavDoc, buildNcx } from './navWriter'
@@ -127,7 +127,7 @@ function chapterBytes(
   if (!Array.isArray(chapter.content) && 'bytes' in chapter.content) {
     return chapter.content.bytes
   }
-  return strToU8(chapterXhtml(chapter, bookTitle, language, pretty, viewport, target))
+  return encodeUtf8(chapterXhtml(chapter, bookTitle, language, pretty, viewport, target))
 }
 
 interface References {
@@ -260,16 +260,16 @@ export function writeEpub(input: EpubSpec, options: WriteOptions = {}): Uint8Arr
   }
 
   // MUST be first and stored (uncompressed), per OCF
-  const files: FileToPack[] = [['mimetype', strToU8('application/epub+zip'), 0]]
+  const files: FileToPack[] = [['mimetype', encodeUtf8('application/epub+zip'), 0]]
   const add = (name: string, bytes: Uint8Array) => files.push([name, bytes, spec.compressionLevel])
-  add('META-INF/container.xml', strToU8(containerXml(spec.opfHref)))
+  add('META-INF/container.xml', encodeUtf8(containerXml(spec.opfHref)))
   if (spec.encryptionXml) add('META-INF/encryption.xml', spec.encryptionXml)
   for (const item of [...spec.containerEntries].sort((a, b) => (a.href < b.href ? -1 : 1))) {
     add(item.href, item.bytes)
   }
-  add(spec.opfHref, strToU8(buildOpf(spec)))
-  if (spec.target !== 'epub2') add(entryName(spec.navHref), strToU8(buildNavDoc(spec, toc)))
-  if (spec.target !== 'epub3') add(spec.ncxHref, strToU8(buildNcx(spec, toc)))
+  add(spec.opfHref, encodeUtf8(buildOpf(spec)))
+  if (spec.target !== 'epub2') add(entryName(spec.navHref), encodeUtf8(buildNavDoc(spec, toc)))
+  if (spec.target !== 'epub3') add(spec.ncxHref, encodeUtf8(buildNcx(spec, toc)))
   for (const ch of spec.chapters) {
     add(entryName(ch.href), chapterBytes(ch, spec.metadata.title, spec.metadata.language, spec.prettyPrint, spec.viewport, spec.target))
   }

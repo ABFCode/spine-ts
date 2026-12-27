@@ -1,8 +1,7 @@
 // The way from the bytes of a file to its pages: archive, encoding, package, contents
 // lists, and blocks. Rare forms that files really have, and damage that must stay small.
 import { deflateRawSync } from 'node:zlib'
-import { inflateSync as realInflateSync } from 'fflate'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { blockInlines, parse, type Block, type Inline, type TocItem } from '../src'
 import { Archive, decodeText, isLegacyEncoded, parseContainer } from '../src/container'
 import { parseXmlLenient } from '../src/minidom'
@@ -214,40 +213,6 @@ describe('the encoding of a file', () => {
     expect(isLegacyEncoded(bytes('<?xml version="1.0" encoding="windows-1251"?><p>', cyrillic))).toBe(true)
     expect(isLegacyEncoded(bytes('<?xml version="1.0" encoding="windows-1251"?><p>', inUtf8))).toBe(false)
     expect(isLegacyEncoded(bytes('<p>', cyrillic))).toBe(false)
-  })
-})
-
-describe('where the runtime lends no help, as in a browser or an app', () => {
-  /** A module with `fflate` replaced, and one global missing. */
-  const load = async <T>(global: string, value: unknown, fflate: () => Promise<object>, module: () => Promise<T>, use: (m: T) => void) => {
-    vi.resetModules()
-    vi.stubGlobal(global, value)
-    vi.doMock('fflate', fflate)
-    try {
-      use(await module())
-    } finally {
-      vi.unstubAllGlobals()
-      vi.doUnmock('fflate')
-      vi.resetModules()
-    }
-  }
-
-  it('UTF-8 is read without its mark, and up to where the file is cut', () =>
-    // a copy of fflate that looks for a TextDecoder again
-    load('TextDecoder', undefined, () => import(/* @vite-ignore */ `${import.meta.resolve('fflate')}?plain`), () => import('../src/container'), ({ decodeText }) => {
-      expect(decodeText(bytes([0xef, 0xbb, 0xbf], '<p>Привет</p>'))).toBe('<p>Привет</p>')
-      for (const cut of [1, 2, 3]) expect(decodeText(bytes('Smile 😀').slice(0, -cut))).toBe('Smile \ufffd')
-    }))
-
-  it('a file that could unpack to more than the limit is not unpacked in one go', async () => {
-    const inflateSync = vi.fn(realInflateSync)
-    await load('process', { ...process, getBuiltinModule: undefined }, async () => ({ ...(await vi.importActual<object>('fflate')), inflateSync }), () => import('../src/zip'), (zip) => {
-      const [small, bomb] = ['Text.', '\0'.repeat(500_000)].map((text) => zipOf([{ text, claims: { full: 5 } }]))
-      expect(zip.readEntry(small, zip.readCentralDirectory(small)[0], 100_000)).toHaveLength(5)
-      expect(inflateSync).toHaveBeenCalledTimes(1)
-      expect(zip.readEntry(bomb, zip.readCentralDirectory(bomb)[0], 100_000)).toBeUndefined()
-      expect(inflateSync).toHaveBeenCalledTimes(1)
-    })
   })
 })
 

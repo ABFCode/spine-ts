@@ -1,6 +1,6 @@
 // From the bytes of a Kindle file to characters. Places in the text are counted
 // in bytes, so the text is first worked on with one character for each byte.
-import { decodeUtf8 } from '../../container'
+import { decodeUtf8 } from '../../utf8'
 import { invalidInput } from '../../errors'
 import { stripIllegalXml } from '../../write/escape'
 

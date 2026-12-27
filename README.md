@@ -29,8 +29,8 @@ npm install @abfcode/spine
   about 15ms on the current reference run; a 3,000-chapter / ~14MB-text web
   novel in about 110ms, scaling approximately linearly. Verified in-browser,
   not just in Node — see [Performance](#performance).
-- **One runtime dependency** (`fflate`). Tokenizer, entities, zip directory,
-  XML handling: all in-tree, purpose-built for ebooks.
+- **No dependencies.** Tokenizer, entities, XML, and zip: all in-tree, purpose-built
+  for ebooks.
 - **Hard to break.** Malformed XML recovers with warnings, missing
   containers/spines/TOCs fall back to archive scanning, DRM surfaces as a
   typed error instead of garbage, and a fuzz suite guarantees termination.

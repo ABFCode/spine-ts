@@ -13,5 +13,4 @@ export default defineConfig({
   sourcemap: false,
   treeshake: true,
   report: false,
-  deps: { neverBundle: ['fflate'] },
 })

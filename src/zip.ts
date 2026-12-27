@@ -1,10 +1,10 @@
 // Minimal zip central-directory reader. The archive is indexed exactly once
 // (O(entries)), and each entry inflates directly from its recorded offset —
 // unlike repeated unzipSync(filter) calls, which rescan the whole directory
-// per access and turn many-file books quadratic. fflate is used only for
-// the DEFLATE bitstream itself.
-import { Inflate, inflateSync, strFromU8 } from 'fflate'
+// per access and turn many-file books quadratic.
 import { SpineError } from './errors'
+import { inflate } from './inflate'
+import { decodeUtf8 } from './utf8'
 
 export interface ZipEntry {
   name: string
@@ -28,8 +28,6 @@ export const MAX_INFLATED_BYTES = 256 * 1024 * 1024
 // DEFLATE cannot expand its input further than this (258 bytes per 2 bits).
 const MAX_DEFLATE_RATIO = 1032
 
-// No TextDecoder: Hermes (React Native) and other minimal runtimes lack it,
-// and "runs anywhere" is the brand. strFromU8 (fflate) has its own fallback.
 function decodeLatin1(b: Uint8Array): string {
   let s = ''
   for (let i = 0; i < b.length; i += 4096) {
@@ -41,13 +39,8 @@ function decodeLatin1(b: Uint8Array): string {
 // Entry names are UTF-8 in any valid EPUB, but some zip tools forget to set
 // the flag that says so. Bytes that are not UTF-8 are read as Latin-1.
 function decodeName(b: Uint8Array): string {
-  try {
-    const name = strFromU8(b)
-    if (!name.includes('\ufffd')) return name
-  } catch {
-    // fflate's own decoder, used without a TextDecoder, throws on a cut-off sequence
-  }
-  return decodeLatin1(b)
+  const name = decodeUtf8(b)
+  return name.includes('\ufffd') ? decodeLatin1(b) : name
 }
 
 function u16(b: Uint8Array, o: number): number {
@@ -171,24 +164,6 @@ const damaged = new WeakSet<Uint8Array>()
 /** So much is held by that one. */
 const MAX_CHUNK = 1024 * 1024
 
-/** The quick way, for an entry that is as large as it says: one buffer of the
- *  right size instead of one that grows. Undefined if it is not, or is damaged. */
-function inflateExactly(data: Uint8Array, raw: Uint8Array, size: number, maxInflated: number): Uint8Array<ArrayBuffer> | undefined {
-  if (damaged.has(data) || size === 0 || size > maxInflated || size > raw.length * MAX_DEFLATE_RATIO) return undefined
-  const native = (nativeInflate ??= findZlib()?.inflateRawSync ?? null)
-  // fflate goes through all of a bomb, whatever the size of the buffer
-  if (!native && raw.length * MAX_DEFLATE_RATIO > maxInflated) return undefined
-  const room = size + 1 // the byte too many shows when there is more
-  try {
-    const out = native ? native(raw, { maxOutputLength: room, chunkSize: Math.min(MAX_CHUNK, Math.max(64, room)) }) : inflateSync(raw, { out: new Uint8Array(room) })
-    if (out.length === size) return new Uint8Array(out)
-  } catch {
-    // the careful way says what is wrong with it
-  }
-  damaged.add(data)
-  return undefined
-}
-
 /** Where the bytes of an entry lie in the archive, as they were packed. */
 function packedBytes(data: Uint8Array, { offset: p, compressedSize }: ZipEntry): Uint8Array | undefined {
   if (p + 30 > data.length || u32(data, p) !== LOCAL_SIG) return undefined
@@ -217,47 +192,19 @@ export function readEntry(
   if (!raw) return undefined
   if (entry.method === 0) return new Uint8Array(raw) // not slice(): a Buffer's is a view
   if (entry.method !== 8) return undefined
-  const exact = inflateExactly(data, raw, entry.declaredSize, maxInflated)
-  if (exact) return exact
-  // Streaming inflation with a hard output cap: unbounded inflation turns a
-  // DEFLATE bomb (a small entry expanding toward gigabytes) into a memory
-  // attack. The cap is enforced on the actual decompressed stream — no
-  // reliance on the (untrustworthy) declared size. fflate expands everything
-  // it is given before calling back, so an entry large enough to overrun is
-  // fed in slices and abandoned after the one that does.
-  const slice =
-    raw.length * MAX_DEFLATE_RATIO <= maxInflated
-      ? raw.length
-      : Math.min(65536, Math.max(4096, Math.floor(maxInflated / MAX_DEFLATE_RATIO)))
-  const parts: Uint8Array<ArrayBuffer>[] = []
-  let total = 0
-  let overflow = false
-  try {
-    const inflate = new Inflate((chunk) => {
-      total += chunk.length
-      if (total > maxInflated) {
-        overflow = true
-        return
-      }
-      // fflate's typings predate generic typed arrays; its chunks are
-      // freshly allocated (ArrayBuffer-backed).
-      parts.push(chunk as Uint8Array<ArrayBuffer>)
-    })
-    let at = 0
-    do {
-      inflate.push(raw.subarray(at, at + slice), at + slice >= raw.length)
-      at += slice
-    } while (at < raw.length && !overflow)
-  } catch {
-    return undefined // corrupt bitstream
+  const size = entry.declaredSize
+  const native = (nativeInflate ??= findZlib()?.inflateRawSync ?? null)
+  if (native && !damaged.has(data) && size > 0 && size <= maxInflated && size <= raw.length * MAX_DEFLATE_RATIO) {
+    const room = size + 1 // the byte too many shows when there is more
+    try {
+      const out = native(raw, { maxOutputLength: room, chunkSize: Math.min(MAX_CHUNK, Math.max(64, room)) })
+      if (out.length === size) return new Uint8Array(out)
+    } catch {
+      // the careful way decides
+    }
+    damaged.add(data)
   }
-  if (overflow) return undefined // DEFLATE bomb: over the cap, treated as corrupt
-  if (parts.length === 1) return parts[0]
-  const out = new Uint8Array(total)
-  let o = 0
-  for (const part of parts) {
-    out.set(part, o)
-    o += part.length
-  }
-  return out
+  // The said size only helps: this stops at the limit, whatever a file says of itself.
+  // Without that, a small one that expands toward gigabytes would fill the memory.
+  return inflate(raw, maxInflated, size > 0 && size <= raw.length * 32 ? size : undefined)
 }

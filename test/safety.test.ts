@@ -1,8 +1,8 @@
 // Regressions from the December 2026 review: hostile, damaged, and merely odd
 // input must stay within its limits and fail in the documented way.
 import { deflateRawSync } from 'node:zlib'
-import { describe, it, expect } from 'vitest'
-import { Inflate, strToU8, zipSync } from 'fflate'
+import { describe, it, expect, vi } from 'vitest'
+import { strToU8, zipSync } from 'fflate'
 import { parse } from '../src/book'
 import { parseXmlLenient, elementsByLocal, textOf } from '../src/minidom'
 import { blocksToText } from '../src/chunk'
@@ -44,27 +44,24 @@ describe('the inflation cap', () => {
   it('stops while inflating, not after', async () => {
     const { readCentralDirectory, readEntry } = await import('../src/zip')
     const zip = deflated(new Uint8Array(deflateRawSync(Buffer.alloc(64 * MB))))
-    let expanded = 0
-    const push = Inflate.prototype.push
-    Inflate.prototype.push = function (this: Inflate, chunk: Uint8Array, final?: boolean) {
-      const { ondata } = this
-      this.ondata = (data, last) => {
-        expanded += data.length
-        ondata(data, last)
+    let taken = 0
+    const Plain = Uint8Array
+    vi.stubGlobal('Uint8Array', class extends Plain {
+      constructor(...args: [number]) {
+        super(...args)
+        if (typeof args[0] === 'number') taken += args[0]
       }
-      push.call(this, chunk, final)
-      this.ondata = ondata
-    }
+    })
     try {
       expect(readEntry(zip, readCentralDirectory(zip)[0], MB)).toBeUndefined()
     } finally {
-      Inflate.prototype.push = push
+      vi.unstubAllGlobals()
     }
-    expect(expanded).toBeGreaterThan(MB)
-    expect(expanded).toBeLessThan(8 * MB)
+    expect(taken).toBeGreaterThan(0)
+    expect(taken).toBeLessThan(4 * MB)
   })
 
-  it('returns identical bytes whether or not the entry was fed in slices', async () => {
+  it('returns identical bytes whatever the limit', async () => {
     const { readCentralDirectory, readEntry } = await import('../src/zip')
     const data = new Uint8Array(3 * MB)
     for (let i = 0, x = 1; i < data.length; i++) data[i] = (x = (x * 48271) % 2147483647) & 63

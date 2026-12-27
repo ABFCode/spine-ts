@@ -12,7 +12,7 @@ The [guide](GUIDE.md) shows how to build a reader, bookmarks, search, and an edi
 No DOM, no setup: parsing runs on an in-tree streaming tokenizer
 (html5lib-conformance-tested), so the package works identically in Node,
 browsers, Web Workers, Electron renderer/main, Bun, Deno, and edge runtimes.
-The only runtime dependency is `fflate`.
+It has no dependencies.
 
 Lower-level entry points are exported for advanced use: `parseXhtmlBlocks(source)`
 turns one (X)HTML document into blocks without an EPUB around it,
