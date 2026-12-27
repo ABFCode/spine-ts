@@ -1,5 +1,54 @@
 # Changelog
 
+## Unreleased
+
+Some 800 new tests, and the faults that writing them brought to light. They come from 26,000 small
+deliberate mistakes in the source, one at a time: what no test noticed, but a real book did, has a test now.
+
+Few results change. Of 1,412 EPUBs, four come out different from 0.24.0; of 350 Kindle files, 20; of
+300 texts of Project Gutenberg read whole, 42.
+
+### Fixed
+
+Text import:
+
+- Project Gutenberg's "\*\*\* START OF…" and "\*\*\* END OF…" were chapters in 42 of 300 texts read
+  without `stripBoilerplate`.
+- The first part ("PART ONE") was lost below a contents list without a heading.
+- Lines in capitals were chapters in a text that begins with its first title.
+- `**Name** - Chapter 1: **Title**` lost two of its asterisks.
+
+Reading:
+
+- Bold and the like that is never closed in a table cell ends with the cell, as in browsers, and not
+  with the page. An end tag in a cell does not end what is on around the table.
+- An id at the very end of a page was lost if ids stood in front of it.
+- A `<pre>` in a table cell keeps the indent of its first line.
+- Labels in a drawing without a picture ran together.
+- An empty `<code id>` made an empty paragraph.
+- A page that names a 16-bit encoding (`ISO-10646-UCS-2`, `csUnicode`), but is not in one, was garbage.
+- A heading that is only a picture without words gave the title "[image]".
+- The cover of a book that names none was not found if its address had a `#` or `?`.
+
+Writing:
+
+- EPUB2: no `opf:file-as` and `opf:role` but on people, no language or direction of the package, no
+  tables and figures without content, and no `<meta>` that XHTML 1.1 does not know. A warning names
+  what is lost.
+- A warning for file names with a character that EPUB does not allow, such as `*`.
+- No warning about `headLinks` that nobody gave.
+- `prettyPrint: false` leaves out the indent of the contents pages as well.
+- A link in the head of a page follows a page that got another path.
+
+Kindle files:
+
+- `<font size="+1">` in the newer format was the smallest size, not one larger.
+- Cells directly in `<thead>` or `<tbody>` stay there.
+- Tables in the middle of the page stay there, and pictures keep their place in the line.
+- A border of a picture is CSS: EPUBCheck refuses the attribute.
+- The name of a page is its first heading with words, not a picture above it.
+- The title of a plain-text Kindle file was cut if a letter ended in the byte A0.
+
 ## 0.24.0 - 2026-12-27
 
 Reading is on average more than twice as fast as in 0.23.0, and gives the same: of 2,062 books,
