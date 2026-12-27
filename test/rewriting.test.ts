@@ -187,6 +187,16 @@ describe('where the package stands', () => {
     expect(write({ target: 'epub2' }).book.rootfilePath).toBe('content.opf')
   })
 
+  it('stays there when the book gets its first cover, and tells names apart as file systems do', () => {
+    const cover = { bytes: new Uint8Array([0x89, 0x50, 0x4e, 0x47]) }
+    const { book, opf } = write({ cover })
+    expect([book.rootfilePath, book.metadata.coverHref]).toEqual(['OEBPS/content.opf', 'OEBPS/images/cover.png'])
+    expect(opf).toContain('href="images/cover.png"')
+    expect(write({ cover, navHref: undefined }).book.metadata.coverHref).toBe('images/cover.png')
+    const resources = [{ href: 'OEBPS/Content.OPF', bytes: new Uint8Array([60]), mediaType: 'text/plain' }]
+    expect(write({ resources }).book.rootfilePath).toBe('OEBPS/content-1.opf')
+  })
+
   it('gives way to a file of the book', () => {
     const resources = ['OEBPS/content.opf', 'OEBPS/toc.ncx'].map((href) => ({ href, bytes: new Uint8Array([60]), mediaType: 'text/plain' }))
     const { book } = write({ resources })
@@ -446,7 +456,7 @@ describe('readable but sloppy books', () => {
       source({ manifest: item('cover', 'old.bin', 'application/octet-stream', 'properties="cover-image"'), files: { 'OEBPS/old.bin': new Uint8Array([1]) } }),
       (spec) => (spec.cover = { bytes: new Uint8Array([2]), mediaType: 'image/jpeg' }),
     )
-    expect(book.cover()).toMatchObject({ href: 'images/cover.jpg', bytes: new Uint8Array([2]) })
+    expect(book.cover()).toMatchObject({ href: 'OEBPS/images/cover.jpg', bytes: new Uint8Array([2]) })
   })
 
   it('survives a cover swap that removes the image documents use as an icon', () => {

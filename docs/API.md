@@ -640,7 +640,8 @@ book shows the new one too. The file keeps its name, even if that says `.png` an
 the new picture is a JPEG: readers go by the type in the manifest, though
 EPUBCheck gives a warning. A `resource` warning reports the replacement. With an `href` of your own the old picture stays
 in the book. The place is `spec.coverHref`; without one, a cover goes to
-`images/cover.<ext>` and replaces a picture there.
+`images/cover.<ext>`, in the folder of the contents page if all of the book is there, and
+replaces a picture there.
 
 For a complete file-based example, see
 [`scripts/text-dir-to-epub.mjs`](https://github.com/ABFCode/spine-ts/blob/main/scripts/text-dir-to-epub.mjs).

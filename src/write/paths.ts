@@ -93,8 +93,9 @@ export class Paths {
     const dot = href.lastIndexOf('.')
     const stem = openedPath(href.slice(0, dot))
     const extension = openedPath(href.slice(dot))
+    const taken = new Set([...this.taken].map((path) => path.toLowerCase())) // as many file systems see them
     let suffix = ''
-    for (let i = 1; this.taken.has(stem + suffix + extension); i++) suffix = `-${i}`
+    for (let i = 1; taken.has((stem + suffix + extension).toLowerCase()); i++) suffix = `-${i}`
     this.taken.add(stem + suffix + extension)
     return href.slice(0, dot) + suffix + href.slice(dot)
   }

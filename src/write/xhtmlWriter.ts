@@ -418,7 +418,8 @@ function serializeQuotes(blocks: Block[], ctx: Ctx): string {
   return out.join(sep)
 }
 
-/** Reading apps show these beside the text, by the id of the element with the type. */
+/** Reading apps show these beside the text, by the id of the element with the type. An
+ *  `<aside>` they would hide in its place, and what a page showed has to stay. */
 const NOTE = /(?:^|\s)(?:footnote|endnote|rearnote|note)(?:\s|$)/
 
 /** The blocks from `from` on that were in one element with an `epub:type`. If that can
@@ -433,7 +434,7 @@ function typeRun(blocks: Block[], from: number, ctx: Ctx): { to: number; togethe
   const run = blocks.slice(from, to)
   // a list or quotation is not cut in two
   const isCut = (at: number) => /^(?:list_item|blockquote)$/.test(blocks[at]?.kind) && blocks[at].kind === blocks[at - 1]?.kind
-  const isPlain = run.every(({ kind }) => kind === 'list_item') || (run.length === 1 && !isNote)
+  const isPlain = run.length === 1 || run.every(({ kind }) => kind === 'list_item')
   return { to, together: !isPlain && !isCut(from) && !isCut(to) }
 }
 
@@ -444,7 +445,7 @@ function serializeTyped(blocks: Block[], ctx: Ctx): string {
   const type = first.epubType!
   const isNote = NOTE.test(type)
   const [id, ...anchors] = isNote ? (first.anchors ?? []) : []
-  const tag = isNote ? 'aside' : 'section'
+  const tag = isNote ? 'div' : 'section'
   const inside = serializeBlocksCtx([isNote ? { ...first, anchors } : first, ...rest], { ...ctx, within: type })
   return `<${tag}${attrs([['id', id], ['epub:type', type]])}>${sep}${inside}${sep}</${tag}>`
 }

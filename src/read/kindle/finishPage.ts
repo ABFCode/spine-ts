@@ -21,9 +21,14 @@ const ATTRIBUTES = new Set(
     'srcset sizes usemap ismap shape coords target download hreflang http-equiv high low max min optimum open for').split(' '),
 )
 const isKnown = (name: string): boolean => ATTRIBUTES.has(name) || /^(?:aria-|data-|xmlns|xml:|epub:)/.test(name)
+/** What has attributes of its own; the name may have a prefix. */
+const DRAWN = /^(?:[^:]+:)?(?:svg|math)$/
 /** Lines of text with their marks, in which no block may stand, and what holds both. */
 const HOLDS_BLOCKS = new Set(['body', 'div', 'blockquote', 'section', 'article', 'aside', 'header', 'footer', 'nav', 'main', 'figure', 'figcaption', 'li', 'dd', 'td', 'th'])
 const BLOCKS = new Set(['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'hr', 'pre', 'ul', 'ol', 'dl', 'table', ...HOLDS_BLOCKS])
+
+/** Of `<font size>`, 1 to 7 */
+const SIZES = ['x-small', 'small', 'medium', 'large', 'x-large', 'xx-large', '300%']
 
 /** Attributes that HTML no longer has: as CSS where they show, and gone where not. */
 function modernize(tag: string, attrs: Record<string, string>): void {
@@ -57,6 +62,19 @@ function modernize(tag: string, attrs: Record<string, string>): void {
     else delete attrs.border
   }
   if (tag === 'table' && take('cellspacing') === '0') css.push('border-spacing: 0')
+  const color = (name: string, property: string) => {
+    const value = attrs[name] === undefined ? undefined : take(name)
+    if (value !== undefined && /^(?:#[\da-f]{3}|#[\da-f]{6}|[a-z]{3,20})$/.test(value)) css.push(`${property}: ${value}`)
+  }
+  if (/^(?:table|tr|t[dh])$/.test(tag)) color('bgcolor', 'background-color')
+  if (/^t[dh]$/.test(tag) && take('nowrap') !== undefined) css.push('white-space: nowrap')
+  if (tag === 'font') {
+    color('color', 'color')
+    const size = SIZES[Number(take('size')) - 1]
+    if (size) css.push(`font-size: ${size}`)
+    const face = attrs.face?.replace(/[^\p{L}\p{N} ,'-]/gu, '').trim()
+    if (face) css.push(`font-family: ${face}`)
+  }
   if (tag === 'body') for (const name of ['link', 'vlink', 'alink', 'text', 'bgcolor', 'background']) delete attrs[name]
   if (tag === 'meta') delete attrs.scheme
   if (attrs.value !== undefined && !/^(?:li|input|button|option|param|data|meter|progress)$/.test(tag)) delete attrs.value
@@ -70,7 +88,11 @@ const HEAD = new Set(['title', 'meta', 'link', 'style', 'base'])
 export function finishPage(source: string, title: string, size?: { width: number; height: number }): string {
   const out: string[] = []
   /** The elements that are open, and where in `out` each begins. */
-  const open: { tag: string; name: string; at: number }[] = []
+  const open: { tag: string; name: string; at: number; isFixed?: boolean }[] = []
+  /** How many of each tag are open: most end tags and items need no search. */
+  const counts = new Map<string, number>()
+  /** The lists that are open, innermost last. */
+  const lists: string[] = []
   let drawings = 0 // that are open
   let isInside = false // of the root
   let above = '' // the words before it
@@ -121,6 +143,7 @@ export function finishPage(source: string, title: string, size?: { width: number
     if (id !== undefined) out.push('</a>')
   }
   const lastOpen = (...tags: string[]): number => {
+    if (!tags.some((tag) => counts.get(tag))) return -1
     let at = open.length - 1
     while (at >= 0 && !tags.includes(open[at].tag)) at--
     return at
@@ -128,8 +151,11 @@ export function finishPage(source: string, title: string, size?: { width: number
   /** A block in a `<span>` that could be a `<div>` makes it one: it looks the same. */
   const makeRoom = () => {
     let from = open.length
-    while (from > 0 && open[from - 1].name.toLowerCase() === 'span') from--
-    if (from > 0 && !HOLDS_BLOCKS.has(open[from - 1].name.toLowerCase())) return
+    while (from > 0 && !open[from - 1].isFixed && open[from - 1].name.toLowerCase() === 'span') from--
+    if (from > 0 && (open[from - 1].isFixed || !HOLDS_BLOCKS.has(open[from - 1].name.toLowerCase()))) {
+      for (let at = from; at < open.length; at++) open[at].isFixed = true // looked at once
+      return
+    }
     for (const element of open.slice(from)) {
       out[element.at] = out[element.at].replace(/^<span/i, '<div')
       element.name = 'div'
@@ -185,7 +211,7 @@ export function finishPage(source: string, title: string, size?: { width: number
         }
 
         modernize(tag, attrs)
-        if (drawings === 0 && tag !== 'svg' && tag !== 'math') for (const key of Object.keys(attrs)) if (!isKnown(key.toLowerCase())) delete attrs[key]
+        if (drawings === 0 && !DRAWN.test(tag)) for (const key of Object.keys(attrs)) if (!isKnown(key.toLowerCase())) delete attrs[key]
 
         if (tag === 'body') return openBody(attrs)
         if (tag === 'a' && attrs.href !== undefined && !isAlive(attrs.href)) delete attrs.href
@@ -209,12 +235,17 @@ export function finishPage(source: string, title: string, size?: { width: number
         }
         isStyle = tag === 'style' && !isClosed
         const isEmpty = isClosed || EMPTY.has(tag)
-        if (tag === 'svg' || tag === 'math') drawings += isEmpty ? 0 : 1
+        if (tag === 'font') name = 'span'
+        if (DRAWN.test(tag)) drawings += isEmpty ? 0 : 1
         else if (drawings === 0) {
-          if (tag === 'li' && attrs.value !== undefined && open[lastOpen('ul', 'ol')]?.tag !== 'ol') delete attrs.value
+          if (tag === 'li' && attrs.value !== undefined && lists[lists.length - 1] !== 'ol') delete attrs.value
           if (BLOCKS.has(tag)) makeRoom()
         }
-        if (!isEmpty) open.push({ tag, name, at: out.length })
+        if (!isEmpty) {
+          open.push({ tag, name, at: out.length })
+          counts.set(tag, (counts.get(tag) ?? 0) + 1)
+          if (tag === 'ul' || tag === 'ol') lists.push(tag)
+        }
         write(name, attrs, isEmpty)
       },
       endTag(name) {
@@ -230,10 +261,15 @@ export function finishPage(source: string, title: string, size?: { width: number
           documentTitle = undefined
         } else if (tag === 'image' && droppedDrawings > 0) droppedDrawings--
         else if (hasBody || isStyle) {
-          if ((tag === 'svg' || tag === 'math') && drawings > 0) drawings--
+          if (DRAWN.test(tag) && drawings > 0) drawings--
           const at = lastOpen(tag)
           out.push(`</${open[at]?.name ?? name}>`)
-          if (at >= 0) open.length = at
+          if (at >= 0) {
+            for (const element of open.splice(at)) {
+              counts.set(element.tag, counts.get(element.tag)! - 1)
+              if (element.tag === 'ul' || element.tag === 'ol') lists.pop()
+            }
+          }
         }
         if (tag === 'style') isStyle = false
       },

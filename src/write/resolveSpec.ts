@@ -230,7 +230,7 @@ function resolveContainer(spec: EpubSpec, paths: Paths): ContainerEntrySpec[] {
 }
 
 /** Puts the cover among the resources, or finds it there; its path. */
-function placeCover({ cover, coverHref: oldHref }: EpubSpec, resources: PackagedResource[], paths: Paths, warn: Warn): string | undefined {
+function placeCover({ cover, coverHref: oldHref }: EpubSpec, folder: string, resources: PackagedResource[], paths: Paths, warn: Warn): string | undefined {
   if (!cover) return undefined
   const { bytes } = cover
   if (!bytes) {
@@ -248,7 +248,7 @@ function placeCover({ cover, coverHref: oldHref }: EpubSpec, resources: Packaged
   const pictureAt = (href: string) => resources.findIndex((r) => openedPath(r.href) === openedPath(href) && (r.mediaType ?? '').toLowerCase().startsWith('image/'))
   // The pages show the old cover by its path, so the new one goes there.
   const isFree = oldHref !== undefined && (!paths.has(oldHref) || pictureAt(oldHref) >= 0)
-  const href = cover.href ?? (isFree ? oldHref : `images/cover.${ext}`)
+  const href = cover.href ?? (isFree ? oldHref : `${folder}images/cover.${ext}`)
   paths.check(href, 'cover')
   const at = pictureAt(href)
   if (at < 0) {
@@ -266,6 +266,12 @@ function placeCover({ cover, coverHref: oldHref }: EpubSpec, resources: Packaged
   return resources[at].href
 }
 
+/** The folder of the contents page, if all files of the book are in it. */
+function commonFolder(navHref: string, files: readonly { href: string }[]): string {
+  const folder = navHref.slice(0, navHref.lastIndexOf('/') + 1)
+  return !folder.includes('%') && files.every(({ href }) => href.startsWith(folder)) ? folder : ''
+}
+
 /** Where the package, contents page, and NCX go. */
 function placeNavigation({ navHref }: EpubSpec, target: EpubTarget, files: readonly { href: string }[], paths: Paths): Pick<ResolvedSpec, 'opfHref' | 'navHref' | 'ncxHref'> {
   if (navHref !== undefined) {
@@ -275,8 +281,7 @@ function placeNavigation({ navHref }: EpubSpec, target: EpubTarget, files: reado
   const nav = target === 'epub2' ? '' : paths.free(navHref ?? 'nav.xhtml')
   // epub.js finds the page of a contents entry only if the package names it alike, so the
   // package stands beside the contents page, unless its paths would need `../` or escapes
-  const beside = nav.slice(0, nav.lastIndexOf('/') + 1)
-  const folder = !beside.includes('%') && files.every(({ href }) => href.startsWith(beside)) ? beside : ''
+  const folder = commonFolder(nav, files)
   return {
     navHref: nav,
     opfHref: folder ? paths.free(`${folder}content.opf`) : 'content.opf',
@@ -388,7 +393,8 @@ export function resolveSpec(input: EpubSpec, options: WriteOptions = {}): Resolv
   const { resources, remoteResources } = resolveResources(spec, paths)
   const containerEntries = resolveContainer(spec, paths)
   paths.warnOfTwins(warn)
-  const coverHref = placeCover(spec, resources, paths, warn)
+  const folder = target === 'epub2' ? '' : commonFolder(spec.navHref ?? '', [...chapters, ...resources])
+  const coverHref = placeCover(spec, folder, resources, paths, warn)
   const places = placeNavigation(spec, target, [...chapters, ...resources], paths)
 
   const files = new Set([...chapters, ...resources].map((item) => item.href))

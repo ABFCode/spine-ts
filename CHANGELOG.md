@@ -27,8 +27,10 @@ more.
 
 - `writeEpub` puts the package file and the NCX beside the contents page, where all files of
   the book are in that folder, and not at the top of the archive.
-- `blocksToXhtml` writes blocks of one `epubType` in one `<section>`, and notes in an `<aside>`
-  with their id, so that reading apps show all of a note. The type was on each block before.
+- `blocksToXhtml` writes blocks of one `epubType` in one `<section>`, and the blocks of a note in
+  one `<div>` with its id, so that reading apps show all of a note. The type was on each block
+  before.
+- A new cover for a book without one goes into the folder of the book, not to the top.
 - Text import: `lineBreaks: 'preserve'` keeps how far a line is set in, as no-break spaces.
 - The warning for XHTML that has to be rebuilt says why.
 
@@ -43,7 +45,7 @@ more.
 - Text import takes no longer than in 0.21.0: the third that 0.22.0 added is gone.
 - EPUBs made from Kindle files: of 350 books, 119 had messages from EPUBCheck, and now 23.
   Attributes of Kindle's own, numbers on the items of bullet lists, and blocks inside a
-  `<span>` are put right.
+  `<span>` are put right, and `<font>` and `bgcolor` become CSS.
 - Pages that are put right keep the `>` in their stylesheets. Some reading apps, such as
   KOReader, do not take `&gt;` for it.
 - A cover whose media type is none (`media-type="cover"`) is found.

@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { blocksToText, blockToText, indexAt, parse, parseXhtmlBlocks } from '../src/index'
 import { kindleToSpec } from '../src/read/kindle'
+import { finishPage } from '../src/read/kindle/finishPage'
 import { findChapters, textToSpec } from '../src/read/text'
 import { blocksToXhtml, bookToSpec, extractDocumentMetadata, textToParagraphBlocks, writeEpub, type EpubSpec } from '../src/write'
 import { isWellFormed } from '../src/write/wellFormed'
@@ -78,6 +79,10 @@ describe('writing', () => {
   it('knows the pictures of a srcset', () => {
     const { mediaHrefs } = extractDocumentMetadata('<p><img src="a.png" srcset="a2.png 2x, a3.png 3x"/></p><picture><source srcset="s.png"/><img src="data:image/png;base64,AA=="/></picture>', 'text/c.xhtml')
     expect(mediaHrefs).toEqual(expect.arrayContaining(['text/a.png', 'text/a2.png', 'text/a3.png', 'text/s.png']))
+    const files = (srcset: string) => extractDocumentMetadata(`<img srcset="${srcset}"/>`).mediaHrefs
+    expect([files('a.png 1x,b.png 2x'), files('a.png ,b.png 2x,'), files(' a,b.png 100w , c.png'), files(' , '), files('a.png'), files('data:image/png;base64,AA== 1x, d.png')]).toEqual([
+      ['a.png', 'b.png'], ['a.png', 'b.png'], ['a,b.png', 'c.png'], [], ['a.png'], ['data:image/png;base64,AA==', 'd.png'],
+    ])
     const warnings: string[] = []
     writeEpub(spec({ content: { xhtml: '<p><img alt="" src="a.png" srcset="a2.png 2x"/></p>' }, href: 'c.xhtml' }, { resources: [{ href: 'a.png', bytes: PNG }] }), { onWarning: ({ message }) => warnings.push(message) })
     expect(warnings).toEqual([expect.stringContaining('a2.png')])
@@ -104,6 +109,20 @@ describe('pages of Kindle files', () => {
     expect(page).toContain('<table border="1" style="border-spacing: 0"><tr><td>b</td></tr></table>')
     expect(page).not.toContain('made by')
     expect(page).toContain('<meta name="author" content="A"/>')
+  })
+
+  it('have CSS for the looks that HTML no longer has, and all of a drawing whose names have a prefix', () => {
+    const page = newer('<table bgcolor="#FFFF00"><tr><td bgcolor="red" nowrap="nowrap">a</td></tr></table><p><font color="red" size="5" face="Arial;x">b</font></p>')
+    expect(page).toContain('<table style="background-color: #ffff00"><tr><td style="background-color: red; white-space: nowrap">a</td></tr></table><p><span style="color: red; font-size: x-large; font-family: Arialx">b</span></p>')
+    const drawing = '<svg:svg xmlns:svg="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><svg:path d="M0" fill="red"/></svg:svg>'
+    expect(newer(`<div>${drawing}<p cid="1">c</p></div>`)).toContain(`<div>${drawing}<p>c</p></div>`)
+  })
+
+  it('take no time for nesting without end', () => {
+    const n = 40_000
+    const start = performance.now()
+    for (const body of [`<p>${'<span>'.repeat(n)}${'<hr/>'.repeat(n)}`, '<span>'.repeat(n) + '</b>'.repeat(n), '<i>'.repeat(n) + '<li value="1"/>'.repeat(n)]) finishPage(`<html><body>${body}</body></html>`, 't')
+    expect(performance.now() - start).toBeLessThan(5000)
   })
 
   it('number only the items of numbered lists', () => {
@@ -204,8 +223,9 @@ describe('elements with an epub:type', () => {
   const again = (html: string) => blocksToXhtml(parseXhtmlBlocks(html), { bodyOnly: true, prettyPrint: false })
 
   it('are written once, not on each block in them', () => {
+    // not as an aside, which reading apps hide in its place
     const notes = '<aside id="n1" epub:type="footnote"><p>a</p><p>b</p></aside><aside id="n2" epub:type="footnote"><p>c</p></aside>'
-    expect(again(notes)).toBe(notes)
+    expect(again(notes)).toBe('<div id="n1" epub:type="footnote"><p>a</p><p>b</p></div><p id="n2" epub:type="footnote">c</p>')
     expect(again('<section id="c" epub:type="chapter"><h3>I</h3><p>a</p><ul><li>b</li></ul><p id="x">c</p></section><p>d</p>')).toBe('<section epub:type="chapter"><h3 id="c">I</h3><p>a</p><ul><li>b</li></ul><p id="x">c</p></section><p>d</p>')
     expect(again('<p epub:type="epigraph">a</p><ol epub:type="endnotes"><li id="e1">b</li><li id="e2">c</li></ol>')).toBe('<p epub:type="epigraph">a</p><ol><li id="e1" epub:type="endnotes">b</li><li id="e2" epub:type="endnotes">c</li></ol>')
   })
@@ -238,5 +258,8 @@ it('says why a fragment is rebuilt, and that pages of HTML5 do not fit EPUB2', (
   expect(messages('<section><p>a</p></section>', 'epub2')).toContain('(EPUB2 has no <section>); rebuilt')
   expect(messages('<p role="note">a</p>', 'epub2')).toContain('(EPUB2 has no role on <p>); rebuilt')
   expect(messages('<p>a</p>', 'epub2')).toBe('')
+  const whole = (body: string) => `<html xmlns="http://www.w3.org/1999/xhtml"><head><title>t</title></head><body class="b">${body}</body></html>`
+  expect(messages(whole('<section><p>a</p></section>'), 'epub2')).toContain('1 page(s) are HTML5')
+  expect(messages(whole('<p>a</p>'), 'epub2')).toBe('')
   expect(messages('<!DOCTYPE html><html xmlns="http://www.w3.org/1999/xhtml"><head><title>t</title></head><body><p>a</p></body></html>', 'epub2')).toContain('1 page(s) are HTML5')
 })

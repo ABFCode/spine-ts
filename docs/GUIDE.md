@@ -396,7 +396,9 @@ const content: Block[] = [
 writeEpub({ metadata: { title: '…' }, chapters: [{ title: 'One', href: 'text/one.xhtml', content }] })
 ```
 
-The chapter needs the `href` that the link names. EPUB2 has no such types: there the note is a
+The chapter needs the `href` that the link names. The note also stays where it is on the page. To
+have reading apps show it only on a click, give the chapter as `{ xhtml }` with the note in an
+`<aside epub:type="footnote" id="n1">`. EPUB2 has no such types: there the note is a
 plain paragraph.
 
 ## Errors in plain words

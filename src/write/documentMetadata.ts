@@ -5,7 +5,7 @@ import { metaCharset } from '../container'
 import { decodeEntities } from '../entities'
 import { walkHtml } from '../tokenizer'
 import { XML_ATTRIBUTE } from './escape'
-import { isExternalHref, posixDir, resolvePath } from '../util'
+import { isExternalHref, posixDir, resolvePath, trimTrailing } from '../util'
 import { doctypeEnd } from './wellFormed'
 import type { DocumentMetaSpec } from './model'
 
@@ -111,6 +111,21 @@ export function cssOf(raw: string): string {
   }, decode(before))
 }
 
+/** The files of "a.png 1x, b.png 2x": a name may hold a comma, but not end with one. */
+function srcsetFiles(srcset: string): string[] {
+  const files: string[] = []
+  let isSize = false // of the last file, which goes on to the next comma
+  for (const word of srcset.split(/\s+/)) {
+    if (isSize && !word.includes(',')) continue
+    let from = isSize ? word.indexOf(',') : 0
+    while (word[from] === ',') from++
+    const name = trimTrailing(word.slice(from), ',')
+    if (name !== '') files.push(name)
+    isSize = name !== '' && !word.endsWith(',')
+  }
+  return files
+}
+
 export function extractDocumentMetadata(source: string, baseHref = ''): DocumentMetadata {
   const baseDir = baseHref ? posixDir(baseHref) : ''
   const linkRefs: DocumentMetadata['headLinks'] = []
@@ -157,10 +172,7 @@ export function extractDocumentMetadata(source: string, baseHref = ''): Document
     onStart(tag, attrs) {
       if (unmodeledTags.has(tag) || tag.includes(':')) unmodeled.add(tag)
       for (const name of ['src', 'poster', 'data']) if (attrs[name]) mediaRefs.add(attrs[name])
-      for (const candidate of (attrs.srcset ?? '').split(/,\s/)) {
-        const [file] = candidate.trim().split(/\s/)
-        if (file) mediaRefs.add(file)
-      }
+      for (const file of srcsetFiles(attrs.srcset ?? '')) mediaRefs.add(file)
       const target = attrs.href ?? attrs['xlink:href']
       if (target && (tag === 'image' || tag === 'use')) mediaRefs.add(target)
       if (target && (tag === 'a' || tag === 'area' || tag === 'link')) linkOutRefs.add(target)

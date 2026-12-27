@@ -64,6 +64,12 @@ function notXhtml1(body: string): string | undefined {
   return found
 }
 
+const insideBody = (page: string): string => {
+  const inside = page.slice(page.indexOf('>', page.search(/<body[\s>]/i)) + 1)
+  const end = inside.toLowerCase().lastIndexOf('</body')
+  return end < 0 ? inside : inside.slice(0, end)
+}
+
 /** The fragment as it can stand in a body, or why it cannot. */
 function fragment(xhtml: string, target: string): { body: string } | { why: string } {
   // XML knows only five names
@@ -222,7 +228,12 @@ export function writeEpub(input: EpubSpec, options: WriteOptions = {}): Uint8Arr
     wasEpub3 ||= hasNav === true
     if (spec.target === 'epub2' ? legacyXhtml === false : legacyXhtml) misfits.push(ch.href)
     // a page given as text is no page of an EPUB2 book that was read
-    if (legacyXhtml === false && !Array.isArray(ch.content) && 'xhtml' in ch.content) wasEpub3 = true
+    const text = !Array.isArray(ch.content) && 'xhtml' in ch.content ? ch.content.xhtml : undefined
+    if (legacyXhtml === false && text !== undefined) wasEpub3 = true
+    if (spec.target === 'epub2' && page && legacyXhtml === undefined && text !== undefined && notXhtml1(insideBody(text))) {
+      misfits.push(ch.href)
+      wasEpub3 = true
+    }
     const isFragment = !Array.isArray(ch.content) && 'xhtml' in ch.content && !/<html[\s>]/i.test(ch.content.xhtml)
     const usable = isFragment ? fragment((ch.content as { xhtml: string }).xhtml, spec.target) : undefined
     if (usable && 'why' in usable) {
