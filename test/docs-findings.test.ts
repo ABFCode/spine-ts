@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { blocksToText, blockToText, indexAt, parse, parseXhtmlBlocks } from '../src/index'
 import { kindleToSpec } from '../src/read/kindle'
 import { findChapters, textToSpec } from '../src/read/text'
-import { bookToSpec, extractDocumentMetadata, textToParagraphBlocks, writeEpub, type EpubSpec } from '../src/write'
+import { blocksToXhtml, bookToSpec, extractDocumentMetadata, textToParagraphBlocks, writeEpub, type EpubSpec } from '../src/write'
 import { isWellFormed } from '../src/write/wellFormed'
 import { CONTAINER_XML, makeZip } from './helpers'
 import { newBook, oldBook } from './kindle-file'
@@ -160,4 +160,45 @@ describe('text import', () => {
     const book = parse(writeEpub(textToSpec(poem, { lineBreaks: 'preserve', metadata: { title: 'P' } })))
     expect(book.blocks(0)[0].inlines?.[2].text).toBe('\u00a0\u00a0\u00a0\u00a0the tide goes out;')
   })
+})
+
+describe('elements with an epub:type', () => {
+  const again = (html: string) => blocksToXhtml(parseXhtmlBlocks(html), { bodyOnly: true, prettyPrint: false })
+
+  it('are written once, not on each block in them', () => {
+    const notes = '<aside id="n1" epub:type="footnote"><p>a</p><p>b</p></aside><aside id="n2" epub:type="footnote"><p>c</p></aside>'
+    expect(again(notes)).toBe(notes)
+    expect(again('<section id="c" epub:type="chapter"><h3>I</h3><p>a</p><ul><li>b</li></ul><p id="x">c</p></section><p>d</p>')).toBe('<section epub:type="chapter"><h3 id="c">I</h3><p>a</p><ul><li>b</li></ul><p id="x">c</p></section><p>d</p>')
+    expect(again('<p epub:type="epigraph">a</p><ol epub:type="endnotes"><li id="e1">b</li><li id="e2">c</li></ol>')).toBe('<p epub:type="epigraph">a</p><ol><li id="e1" epub:type="endnotes">b</li><li id="e2" epub:type="endnotes">c</li></ol>')
+  })
+
+  it('do not cut a list or a quotation', () => {
+    for (const html of [
+      '<blockquote><p>a</p></blockquote><section epub:type="x"><blockquote><p>b</p></blockquote><p>c</p></section>',
+      '<ul><li>a</li></ul><section epub:type="x"><p>b</p><ul><li>c</li></ul></section><ul><li>d</li></ul>',
+    ]) {
+      const blocks = parseXhtmlBlocks(html)
+      expect(parseXhtmlBlocks(blocksToXhtml(blocks, { bodyOnly: true }))).toEqual(blocks)
+    }
+  })
+
+  it('stay on the blocks of EPUB2 as nothing, and take no time in a long page', () => {
+    expect(blocksToXhtml(parseXhtmlBlocks('<aside id="n" epub:type="footnote"><p>a</p><p>b</p></aside>'), { bodyOnly: true, target: 'epub2', prettyPrint: false })).toBe('<p id="n">a</p><p>b</p>')
+    const start = performance.now()
+    blocksToXhtml(parseXhtmlBlocks(`<ul><li>x</li></ul><section epub:type="x"><ul><li>y</li></ul>${'<p>a</p>'.repeat(40_000)}</section>`))
+    expect(performance.now() - start).toBeLessThan(4000)
+  })
+})
+
+it('says why a fragment is rebuilt, and that pages of HTML5 do not fit EPUB2', () => {
+  const messages = (xhtml: string, target: EpubSpec['target']) => {
+    const all: string[] = []
+    writeEpub(spec({ content: { xhtml }, href: 'a.xhtml' }, { target }), { onWarning: ({ message }) => all.push(message) })
+    return all.join('\n')
+  }
+  expect(messages('<p>a<br>b</p>', 'epub3')).toContain('(it is not well-formed XML, as with <br> for <br/>); rebuilt')
+  expect(messages('<section><p>a</p></section>', 'epub2')).toContain('(EPUB2 has no <section>); rebuilt')
+  expect(messages('<p role="note">a</p>', 'epub2')).toContain('(EPUB2 has no role on <p>); rebuilt')
+  expect(messages('<p>a</p>', 'epub2')).toBe('')
+  expect(messages('<!DOCTYPE html><html xmlns="http://www.w3.org/1999/xhtml"><head><title>t</title></head><body><p>a</p></body></html>', 'epub2')).toContain('1 page(s) are HTML5')
 })

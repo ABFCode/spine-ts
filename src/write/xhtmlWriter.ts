@@ -121,6 +121,8 @@ interface Ctx {
   pretty: boolean
   rel: (href: string) => string
   epub2: boolean
+  /** `epub:type` of the element that these blocks are written into. */
+  within?: string
 }
 
 function extraAttrs(values: Record<string, string> | undefined, owned: string[] = []): string {
@@ -198,7 +200,7 @@ function blockAttrPairs(block: Block, ctx: Ctx): [string, string | undefined][] 
   const { id } = anchorParts(block.anchors)
   return [
     ['id', id],
-    ['epub:type', ctx.epub2 ? undefined : block.epubType],
+    ['epub:type', ctx.epub2 || block.epubType === ctx.within ? undefined : block.epubType],
     ['class', block.attrs?.class],
     ['lang', block.attrs?.lang],
     ['xml:lang', block.attrs?.lang],
@@ -416,9 +418,50 @@ function serializeQuotes(blocks: Block[], ctx: Ctx): string {
   return out.join(sep)
 }
 
+/** Reading apps show these beside the text, by the id of the element with the type. */
+const NOTE = /(?:^|\s)(?:footnote|endnote|rearnote|note)(?:\s|$)/
+
+/** The blocks from `from` on that were in one element with an `epub:type`. If that can
+ *  only be written on each of them, they are not `together`. */
+function typeRun(blocks: Block[], from: number, ctx: Ctx): { to: number; together: boolean } {
+  const type = blocks[from].epubType
+  if (!type || type === ctx.within || ctx.epub2) return { to: from + 1, together: false }
+  const isNote = NOTE.test(type)
+  let to = from + 1
+  // the id of the next note begins it
+  while (to < blocks.length && blocks[to].epubType === type && !(isNote && blocks[to].anchors?.length)) to++
+  const run = blocks.slice(from, to)
+  // a list or quotation is not cut in two
+  const isCut = (at: number) => /^(?:list_item|blockquote)$/.test(blocks[at]?.kind) && blocks[at].kind === blocks[at - 1]?.kind
+  const isPlain = run.every(({ kind }) => kind === 'list_item') || (run.length === 1 && !isNote)
+  return { to, together: !isPlain && !isCut(from) && !isCut(to) }
+}
+
+/** Blocks of one type in an element that has it. */
+function serializeTyped(blocks: Block[], ctx: Ctx): string {
+  const sep = ctx.pretty ? '\n' : ''
+  const [first, ...rest] = blocks
+  const type = first.epubType!
+  const isNote = NOTE.test(type)
+  const [id, ...anchors] = isNote ? (first.anchors ?? []) : []
+  const tag = isNote ? 'aside' : 'section'
+  const inside = serializeBlocksCtx([isNote ? { ...first, anchors } : first, ...rest], { ...ctx, within: type })
+  return `<${tag}${attrs([['id', id], ['epub:type', type]])}>${sep}${inside}${sep}</${tag}>`
+}
+
 function serializeBlocksCtx(blocks: Block[], ctx: Ctx): string {
   const out: string[] = []
+  let known = 0 // up to here the types have been looked at
   for (let i = 0; i < blocks.length; ) {
+    if (i >= known) {
+      const { to, together } = typeRun(blocks, i, ctx)
+      known = to
+      if (together) {
+        out.push(serializeTyped(blocks.slice(i, to), ctx))
+        i = to
+        continue
+      }
+    }
     const { kind } = blocks[i]
     const grouped = kind === 'list_item' ? serializeLists : kind === 'blockquote' ? serializeQuotes : undefined
     const end = kind === 'list_item' && ctx.epub2 ? listEnd(blocks, i) : grouped ? runEnd(blocks, i) : i + 1
