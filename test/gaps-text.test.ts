@@ -1087,12 +1087,14 @@ describe('what stands beside the chapters', () => {
   })
 
   it('does not depend on empty lines above the first title', () => {
-    const book = page(...NAMES.flatMap((name): [number, string][] => [[4, name], [1, prose(900)], [1, 'ALL RIGHTS KEPT'], [1, prose(900)]]))
-    expect(titles(book)).toEqual(titles('\n\n\n\n' + book))
+    const shouts = ['ALL RIGHTS KEPT', 'NO ENTRY HERE', 'KEEP OUT', 'WAY IN']
+    const book = page(...NAMES.flatMap((name, i): [number, string][] => [[4, name], [1, prose(2500)], ...(i < 4 ? [[1, shouts[i]], [1, prose(500)]] satisfies [number, string][] : [])]))
+    expect(titles(book)).toEqual(NAMES)
+    expect(titles('\n\n\n\n\n' + book)).toEqual(NAMES)
   })
 
   it('has marks that belong to words within a title', () => {
-    expect(titles(range(6).map((i) => `**Moon Inn** - Chapter ${i}: **The Guest ${'abcdef'[i - 1]}**\n\n${prose(1500)}`).join('\n\n')).every((title) => (title.match(/\*\*/g) ?? []).length % 2 === 0)).toBe(true)
+    expect(titles(range(6).map((i) => `**Moon Inn** - Chapter ${i}: **The Guest**\n\n${prose(1500)}`).join('\n\n'))).toEqual(range(6).map((i) => `**Moon Inn** - Chapter ${i}: **The Guest**`))
   })
 })
 
