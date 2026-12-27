@@ -19,7 +19,7 @@ const unsupported = (what: string): never => {
 
 export class PalmDatabase {
   readonly type: string
-  /** Up to 31 letters, where the title of a plain text stands. */
+  /** Up to 31 bytes, where the title of a plain text stands. */
   readonly name: string
   private offsets: number[] = []
 
@@ -30,7 +30,7 @@ export class PalmDatabase {
     if (start.startsWith('CONT') || start.startsWith('\xeaDRMION')) unsupported('KFX files are not supported')
     if (start.startsWith('TPZ')) unsupported('Topaz files are not supported')
     this.type = ascii(data, 60, 68)
-    this.name = ascii(data, 0, 31).split('\0')[0].trim()
+    this.name = ascii(data, 0, 31).split('\0')[0]
     const count = u16(data, 76)
     if (data.length < 78 + count * 8 || count === 0 || (this.type !== 'BOOKMOBI' && this.type !== 'TEXtREAd')) unsupported('not a Kindle or Mobipocket file')
     // In a damaged file the offsets may run backwards or past the end. Kept in order,

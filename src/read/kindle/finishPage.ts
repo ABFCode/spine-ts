@@ -2,7 +2,7 @@
 // This writes one again, tag by tag, as an EPUB page has to be.
 import { tokenize } from '../../tokenizer'
 import { escapeAttr, escapeText, XML_ATTRIBUTE } from '../../write/escape'
-import { idOf, isWebHref, withoutEnd } from './pages'
+import { CENTERED, fontSize, idOf, isWebHref, withoutEnd } from './pages'
 
 /** What a link to a flow or picture that is not there becomes. */
 export const MISSING = '../missing'
@@ -27,9 +27,6 @@ const DRAWN = /^(?:[^:]+:)?(?:svg|math)$/
 const HOLDS_BLOCKS = new Set(['body', 'div', 'blockquote', 'section', 'article', 'aside', 'header', 'footer', 'nav', 'main', 'figure', 'figcaption', 'li', 'dd', 'td', 'th'])
 const BLOCKS = new Set(['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'hr', 'pre', 'ul', 'ol', 'dl', 'table', ...HOLDS_BLOCKS])
 
-/** Of `<font size>`, 1 to 7 */
-const SIZES = ['x-small', 'small', 'medium', 'large', 'x-large', 'xx-large', '300%']
-
 /** Attributes that HTML no longer has: as CSS where they show, and gone where not. */
 function modernize(tag: string, attrs: Record<string, string>): void {
   const css: string[] = []
@@ -42,6 +39,8 @@ function modernize(tag: string, attrs: Record<string, string>): void {
     const align = take('align')!
     if (tag === 'img' || tag === 'table') {
       if (/^(?:left|right)$/.test(align)) css.push(`float: ${align}`)
+      else if (tag === 'table' && align === 'center') css.push(CENTERED)
+      else if (tag === 'img' && /^(?:top|middle|bottom)$/.test(align)) css.push(`vertical-align: ${align}`)
     } else if (/^(?:left|right|center|justify)$/.test(align)) css.push(`text-align: ${align}`)
   }
   if (attrs.valign !== undefined) {
@@ -61,6 +60,10 @@ function modernize(tag: string, attrs: Record<string, string>): void {
     if (/^[1-9]/.test(attrs.border)) attrs.border = '1'
     else delete attrs.border
   }
+  if (tag === 'img' && attrs.border !== undefined && attrs.border !== '0') {
+    const border = take('border')!
+    if (/^\d{1,2}$/.test(border)) css.push(`border: ${border}px solid`)
+  }
   if (tag === 'table' && take('cellspacing') === '0') css.push('border-spacing: 0')
   const color = (name: string, property: string) => {
     const value = attrs[name] === undefined ? undefined : take(name)
@@ -70,7 +73,7 @@ function modernize(tag: string, attrs: Record<string, string>): void {
   if (/^t[dh]$/.test(tag) && take('nowrap') !== undefined) css.push('white-space: nowrap')
   if (tag === 'font') {
     color('color', 'color')
-    const size = SIZES[Number(take('size')) - 1]
+    const size = fontSize(take('size'))
     if (size) css.push(`font-size: ${size}`)
     const face = attrs.face?.replace(/[^\p{L}\p{N} ,'-]/gu, '').trim()
     if (face) css.push(`font-family: ${face}`)
@@ -196,7 +199,7 @@ export function finishPage(source: string, title: string, size?: { width: number
         } else if (tag !== 'body') openBody()
 
         for (const key of Object.keys(attrs)) {
-          if (key === 'aid' || /^data-amzn|u0003a|^on[a-z]+$/i.test(key) || /^\s*(?:javascript|vbscript):/i.test(attrs[key]) || (attrs[key] === MISSING && tag !== 'img')) delete attrs[key]
+          if (key === 'aid' || /^data-amzn|u0003a|^on[a-z]+$/i.test(key) || /^\s*(?:javascript|vbscript):/i.test(attrs[key]) || attrs[key] === MISSING) delete attrs[key]
         }
         if (attrs.id !== undefined) {
           attrs.id = idOf(attrs.id)

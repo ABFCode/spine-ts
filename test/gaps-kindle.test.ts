@@ -219,6 +219,13 @@ describe('metadata', () => {
     for (const name of ['publisher', 'description', 'subjects', 'contributors', 'rights', 'dublinCore', 'identifiers', 'date']) expect(bare).not.toHaveProperty(name)
   })
 
+  it('has the whole title of a plain text, whatever bytes its letters end in', () => {
+    const file = palmFile([headerRecord({ textLength: 4, codepage: 65001 }), bytesOf('Text')], { type: 'TEXtREAd' })
+    file.fill(0, 0, 32)
+    file.set(new TextEncoder().encode('La Verità'))
+    expect(kindleToSpec(file).metadata.title).toBe('La Verità')
+  })
+
   it('names each number once, and only a store number as one', () => {
     expect(metadataOf([[113, 'B00ABCDEFG'], [104, '9780000000002'], [104, '9780000000002']]).identifiers).toHaveLength(2)
     for (const other of ['3f2504e0-4f89', 'XB00ABCDEFG', 'B00ABCDEFGH']) expect(metadataOf([[113, other]]).identifiers).toEqual([{ value: other }])
@@ -353,6 +360,8 @@ describe('the older format', () => {
     ['colors by name or number', '<p><font color="red">a</font><font color="#f00">b</font><font color="1 2">c</font></p>', '<p><span style="color: red">a</span><span style="color: #f00">b</span><span>c</span></p>'],
     ['large text', '<p><big>a</big></p>', '<p><span style="font-size: large">a</span></p>'],
     ['classes', '<p class="x"><span class="y">a</span></p>', '<p class="x"><span class="y">a</span></p>'],
+    ['a table in the middle', '<table align="center"><tr><td>a</td></tr></table>', '<table style="margin-left: auto; margin-right: auto"><tr><td>a</td></tr></table>'],
+    ['cells without a row where they stand', '<table><thead><th>a</th></thead><tbody><td>b</td></tbody></table>', '<table><thead><tr><th>a</th></tr></thead><tbody><tr><td>b</td></tr></tbody></table>'],
     ['numbers of lists, and only numbers', '<ol start="10"><li value="12">a</li></ol><ol start="1a"><li value="a1">b</li><li value="1a">b</li></ol><ol start="-1"><li>c</li></ol>', '<ol start="10"><li value="12">a</li></ol><ol><li>b</li><li>b</li></ol><ol><li>c</li></ol>'],
     ['numbers on items only where the list has them', '<ul><li value="5">a</li></ul>', '<ul><li>a</li></ul>'],
     ['cells that span others', '<table><tr><th colspan="12">a</th><td colspan="0">b</td><td rowspan="2x">c</td></tr></table>', '<table><tr><th colspan="12">a</th><td>b</td><td>c</td></tr></table>'],
@@ -442,6 +451,11 @@ describe.each([
     expect(titlesOf(book)).toEqual(['One', 'Two', 'Section 3'])
   })
 
+  it('names a page by its first heading with words', () => {
+    const page = '<h1>{1}<img src="kindle:embed:0001" recindex="00001"/></h1><h2>Two</h2>'
+    expect(tocOf(make([page], { toc: [{ at: '1' }], pictures: [GIF] }))).toEqual([['Two', file('1')]])
+  })
+
   it('names an entry without a name by the heading of its page, or its number', () => {
     expect(tocOf(make(['<h1>{1}Start</h1>', '<p>{2}a</p>'], { toc: [{ at: '1' }, { at: '2' }] }))).toEqual([['Start', file('1')], ['Section 2', file('2')]])
   })
@@ -485,6 +499,10 @@ describe('the guide of the older format', () => {
 })
 
 describe('the guide of the newer format', () => {
+  it('is not needed: a page has the name of its large heading, not of a small one above', () => {
+    expect(kindleToSpec(newer([html('<h4>by Bo Li</h4><h2>Three</h2>')])).chapters[0].title).toBe('Three')
+  })
+
   const contents = [{ kind: 'toc', label: 'Contents', at: '1' }]
 
   it('names places by their kind in EPUB', () => {
@@ -639,11 +657,16 @@ describe('a page of the newer format', () => {
     ['the space and colors of cells', '<table cellspacing="0" bgcolor="#FFF"><tr bgcolor="silver"><td bgcolor="#a1b2c3" nowrap="nowrap">a</td><td bgcolor="1,2,3">b</td></tr></table>', '<table style="border-spacing: 0; background-color: #fff"><tr style="background-color: silver"><td style="background-color: #a1b2c3; white-space: nowrap">a</td><td>b</td></tr></table>'],
     ['the size, color, and face of letters', '<p><font size="5" color="red" face=" Arial; &quot;x&quot; ">a</font><font face="">b</font><font>c</font></p>', '<p><span style="color: red; font-size: x-large; font-family: Arial x">a</span><span>b</span><span>c</span></p>'],
     ['a style it had', '<p align="center" style="margin: 0;">a</p>', '<p style="margin: 0; text-align: center">a</p>'],
+    ['sizes that are steps from the usual one', '<p><font size="+1">a</font><font size="-1">b</font><font size="+9">c</font><font size="x">d</font></p>', '<p><span style="font-size: large">a</span><span style="font-size: small">b</span><span style="font-size: xx-large">c</span><span>d</span></p>'],
+    ['a table in the middle', '<table align="center"><tr><td>a</td></tr></table>', '<table style="margin-left: auto; margin-right: auto"><tr><td>a</td></tr></table>'],
+    ['the place of a picture in its line', '<p>a<img src="https://example.org/a.png" align="middle"/></p>', '<p>a<img src="https://example.org/a.png" style="vertical-align: middle"/></p>'],
     ['only what is not of others in `epub:type`', '<p epub:type=" toc   z3998:x  index ">a</p><p epub:type="z3998:x">b</p>', '<p epub:type="toc index">a</p><p>b</p>'],
     ['the parts of a table', '<table><thead><tr><th>a</th></tr></thead><tbody><tr><td>b</td></tr></tbody></table>', '<table><thead><tr><th>a</th></tr></thead><tbody><tr><td>b</td></tr></tbody></table>'],
     ['a link target of a word processor', '<p><o:p id="x">a</o:p><o:p>b</o:p></p>', '<p><a id="x"></a>ab</p>'],
     ['marks in marks', '<div><span><b>a</b></span></div>', '<div><span><b>a</b></span></div>'],
     ['that a linked picture has no border', '<p><a href="https://example.org/"><img src="https://example.org/a.png" border="0"/></a></p>', '<p><a href="https://example.org/"><img src="https://example.org/a.png" border="0"/></a></p>'],
+    // HTML has none but "0"
+    ['the border of a picture', '<p><img src="https://example.org/a.png" border="2"/><img src="https://example.org/b.png" border="x"/></p>', '<p><img src="https://example.org/a.png" style="border: 2px solid"/><img src="https://example.org/b.png"/></p>'],
     ['marks around blocks as blocks', '<div>a<br/><span class="x"><p>b</p></span></div>', '<div>a<br/><div class="x"><p>b</p></div></div>'],
   ])('keeps %s', (_, source, result) => {
     expect(body(source)).toBe(result)
