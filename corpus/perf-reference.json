@@ -1,0 +1,7 @@
+{
+  "note": "Releases that every task is compared with, in turns on one machine; slowest: how much of their time a task may take",
+  "releases": [
+    { "version": "0.23.0", "slowest": 1.1 },
+    { "version": "0.12.0", "slowest": 1.0 }
+  ]
+}

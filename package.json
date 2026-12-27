@@ -75,6 +75,7 @@
     "bench": "pnpm build && node scripts/gen-scale-epub.mjs && vitest bench --run --outputJson .bench-fixtures/node-bench.json && node scripts/annotate-node-benchmark.mjs",
     "prepublishOnly": "npm run build",
     "bench:browser": "pnpm build && node scripts/bench-browser.mjs",
+    "bench:compare": "pnpm build >/dev/null && node scripts/perf-compare.mjs",
     "verify:redos": "node scripts/redos-audit.mjs",
     "corpus:fetch": "node scripts/corpus-fetch.mjs",
     "verify:corpus": "tsx scripts/corpus-run.ts",
