@@ -414,7 +414,7 @@ describe('a book with everything', () => {
   it('says the same without line breaks with prettyPrint off', () => {
     const both = written()
     const { files } = write(RICH, { prettyPrint: false })
-    for (const name of ['content.opf', 'nav.xhtml', 'toc.ncx', 'text/noon.xhtml']) expect(files[name].replace(/(?<=>) +(?=<)/g, '')).toBe(oneLine(both.files[name]))
+    for (const name of ['content.opf', 'nav.xhtml', 'toc.ncx', 'text/noon.xhtml']) expect(files[name]).toBe(oneLine(both.files[name]))
     expect(files['text/dawn.xhtml'].replace('a\n  b', 'ab')).toBe(oneLine(DAWN3))
   })
 })
@@ -637,6 +637,14 @@ describe('the metadata of a spec', () => {
     for (const modified of ['2020-05-05 10:00', '2020-05-05T25:00Z', '2020-02-30']) expect(opfOf({ modified })).toContain('dcterms:modified">2000-01-01T00:00:00Z<')
     const messages = write(book({ target: 'epub2' }, { modified: 'May', dates: ['2020-02', { value: '5/2020' }] })).warnings.map((w) => w.message)
     expect(messages).toEqual([expect.stringMatching(/^date is not/), 'EPUB2 has no place for metadata.modified; left out'])
+  })
+
+  it('leaves out of EPUB 2 what only people have there, and what a package has not, and says so', () => {
+    const { opf, warnings } = write(book({ target: 'epub2', packageLanguage: 'en', packageDir: 'rtl' }, { titles: [{ value: 'The T', fileAs: 'T, The' }], publishers: [{ value: 'P', role: 'pbl' }], authors: [{ name: 'Bo Li', fileAs: 'Li, Bo', role: 'aut' }] }))
+    expect(opf.match(/ opf:[a-z-]+="[^"]*"/g)?.sort()).toEqual([' opf:file-as="Li, Bo"', ' opf:role="aut"'])
+    expect(/<package[^>]*>/.exec(opf)?.[0]).not.toMatch(/ (?:xml:lang|dir)=/)
+    expect(warnings).toMatchObject([{ message: 'EPUB2 has no place for fileAs, role, packageLanguage, packageDir; left out' }])
+    expect(write(book({ target: 'epub2' }, { authors: [{ name: 'Bo Li', fileAs: 'Li, Bo', role: 'aut' }] })).warnings).toEqual([])
   })
 
   it('names what EPUB 2 has no place for, and only that', () => {
@@ -910,7 +918,7 @@ describe('blocks as XHTML', () => {
   it('refuse attributes that would break the page, or stand there twice', () => {
     const refuses = (options: Partial<ChapterSpec>, message: string) => {
       const refusal = expect.objectContaining({ code: 'invalid_spec', message: expect.stringContaining(message) })
-      expect(() => blocksToXhtml([], { ...options, target: 'epub2' })).toThrow(refusal)
+      if (!options.headMetadata) expect(() => blocksToXhtml([], { ...options, target: 'epub2' })).toThrow(refusal)
       expect(() => writeEpub(withPage(options, { resources: [{ href: 'a', bytes: PNG }] }))).toThrow(refusal)
     }
     refuses({ htmlAttributes: { 'a:b': 'x' } }, 'not safe XML: a:b')
@@ -920,6 +928,19 @@ describe('blocks as XHTML', () => {
     for (const name of ['name', 'property', 'http-equiv', 'content', 'refines', 'scheme']) refuses({ headMetadata: [{ content: 'a', attributes: { [name]: 'x' } }] }, name)
     for (const name of ['href', 'rel', 'media', 'type', 'title']) refuses({ headLinks: [{ href: 'a', attributes: { [name]: 'x' } }] }, name)
     for (const name of ['media', 'type', 'title']) refuses({ inlineStyles: [{ css: '', attributes: { [name]: 'x' } }] }, name)
+  })
+})
+
+describe('a page of EPUB 2', () => {
+  it('has no table or figure without content', () => {
+    const empty: Block[] = [{ kind: 'table' }, { kind: 'table', table: { rows: [] } }, { kind: 'figure', anchors: ['f'] }]
+    expect(body(empty, { target: 'epub2' })).toBe('<div id="f"></div>')
+    expect(body([{ kind: 'table', inlines: [t('Words')], anchors: ['x'] }], { target: 'epub2' })).toBe('<div id="x">Words</div>')
+  })
+
+  it('has only the meta elements that XHTML 1.1 knows', () => {
+    const headMetadata: ChapterSpec['headMetadata'] = [{ name: 'a', content: 'b', scheme: 'c' }, { name: 'x', attributes: { value: 'y' } }, { property: 'og:title', content: 'z' }, { httpEquiv: 'refresh', content: '5', attributes: { media: 'all' } }]
+    expect(blocksToXhtml([], { target: 'epub2', headMetadata }).match(/<meta[^>]*>/g)).toEqual(['<meta name="a" content="b" scheme="c"/>', '<meta http-equiv="refresh" content="5"/>'])
   })
 })
 
@@ -949,6 +970,12 @@ describe('plain text', () => {
 })
 
 describe('a page given as XHTML', () => {
+  it('is not said to lack links that nobody asked for', () => {
+    const xhtml = '<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html><html xmlns="http://www.w3.org/1999/xhtml"><head><title>T</title><link rel="stylesheet" href="../a.css"/><link rel="icon" href="../i.png"/></head><body><p>a</p></body></html>'
+    const { warnings } = write(withPage({ content: { xhtml }, cssHrefs: ['a.css'] }, { resources: [{ href: 'a.css', bytes: PNG }, { href: 'i.png', bytes: PNG }] }))
+    expect(warnings).toEqual([])
+  })
+
   const whole = (inside: string, head = '') => `<html xmlns="http://www.w3.org/1999/xhtml"><head><title>P</title>${head}</head><body>${inside}</body></html>`
   const messages = (page: Partial<ChapterSpec>, more: Partial<EpubSpec> = {}) => write(withPage(page, more)).warnings.map((w) => w.message)
 
@@ -1094,6 +1121,11 @@ describe('the files of a book', () => {
     for (const [problem, hrefs] of Object.entries(cases)) {
       for (const href of hrefs) expect(one(href), href).toThrow(`invalid epub spec: resource path ${problem}: `)
     }
+  })
+
+  it('are reported where EPUB does not allow a character in them', () => {
+    const { warnings } = write(book({ resources: ['a*b.css', 'a|b.css', 'q%3Fb.css', 'x/a%3Ab.css', 'fine (1), ok!.css'].map((href) => ({ href, bytes: PNG })) }))
+    expect(warnings.map(({ code, path }) => [code, path])).toEqual(['a*b.css', 'a|b.css', 'q?b.css', 'x/a:b.css'].map((path) => ['resource', path]))
   })
 
   it('are the same if a reader opens them by the same name', () => {

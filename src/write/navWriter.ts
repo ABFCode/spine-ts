@@ -55,7 +55,7 @@ function olOf(entries: NavEntry[], pad: string, nl: string, isLandmarks: boolean
   if (entries.length === 0) return ''
   const lis = entries
     .map((e) => {
-      const children = olOf(e.children, pad + '  ', nl, isLandmarks, navHref)
+      const children = olOf(e.children, nl && pad + '  ', nl, isLandmarks, navHref)
       // the landmarks nav REQUIRES epub:type on each anchor (epubcheck RSC-005)
       const type = isLandmarks ? ` epub:type="${escapeAttr(e.epubType ?? 'bodymatter')}"` : ''
       const label = e.href
@@ -72,7 +72,7 @@ function navSection(type: string, heading: string, entries: NavEntry[], nl: stri
   return (
     `<nav epub:type="${type}"${type === 'toc' ? ' id="toc"' : ''}>${nl}` +
     `<h1>${escapeText(heading)}</h1>${nl}` +
-    olOf(entries, '  ', nl, type === 'landmarks', navHref) +
+    olOf(entries, nl && '  ', nl, type === 'landmarks', navHref) +
     `${nl}</nav>`
   )
 }
@@ -138,11 +138,12 @@ export function buildNcx(spec: ResolvedSpec, toc: NavEntry[]): string {
     entries
       .map((e) => {
         const id = ++counter // capture BEFORE recursing into children
-        const children = points(e.children, pad + '  ')
+        const inner = nl && pad + '  '
+        const children = points(e.children, inner)
         return (
           `${pad}<navPoint id="np${id}">${nl}` +
-          `${pad}  <navLabel><text>${escapeText(e.label)}</text></navLabel>${nl}` +
-          `${pad}  <content src="${local(target(e))}"/>` +
+          `${inner}<navLabel><text>${escapeText(e.label)}</text></navLabel>${nl}` +
+          `${inner}<content src="${local(target(e))}"/>` +
           (children ? nl + children : '') +
           `${nl}${pad}</navPoint>`
         )

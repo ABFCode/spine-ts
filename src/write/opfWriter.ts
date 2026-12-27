@@ -73,8 +73,7 @@ export function buildOpf(spec: ResolvedSpec): string {
   titles.forEach((t, i) => {
     const id = `title${i + 1}`
     const lang = t.language ? ` xml:lang="${escapeAttr(t.language)}"` : ''
-    const fileAs = epub2 && t.fileAs ? ` opf:file-as="${escapeAttr(t.fileAs)}"` : ''
-    push(`<dc:title id="${id}"${lang}${fileAs}>${escapeText(t.value)}</dc:title>`)
+    push(`<dc:title id="${id}"${lang}>${escapeText(t.value)}</dc:title>`)
     refine(id, 'title-type', t.type)
     refine(id, 'file-as', t.fileAs)
     refine(id, 'display-seq', t.displaySeq)
@@ -110,13 +109,11 @@ export function buildOpf(spec: ResolvedSpec): string {
       const value = metaValue(raw)
       const id = `${tag}${i + 1}`
       const lang = value.language ? ` xml:lang="${escapeAttr(value.language)}"` : ''
-      const fileAs = epub2 && value.fileAs ? ` opf:file-as="${escapeAttr(value.fileAs)}"` : ''
-      const role = epub2 && value.role ? ` opf:role="${escapeAttr(value.role)}"` : ''
       if (tag === 'date' && i > 0 && !epub2) {
         push(`<meta property="dcterms:date" id="${id}"${lang}>${escapeText(value.value)}</meta>`)
       } else {
         const event = tag === 'date' && epub2 && value.type ? ` opf:event="${escapeAttr(value.type)}"` : ''
-        push(`<dc:${tag} id="${id}"${lang}${fileAs}${role}${event}>${escapeText(value.value)}</dc:${tag}>`)
+        push(`<dc:${tag} id="${id}"${lang}${event}>${escapeText(value.value)}</dc:${tag}>`)
       }
       refine(id, 'file-as', value.fileAs)
       for (const role of [value.role, ...(value.otherRoles ?? [])]) refine(id, 'role', role, 'marc:relators')
@@ -271,7 +268,7 @@ export function buildOpf(spec: ResolvedSpec): string {
   const opfNamespace = epub2 ? ' xmlns:opf="http://www.idpf.org/2007/opf"' : ''
   return (
     `<?xml version="1.0" encoding="UTF-8"?>${nl}` +
-    `<package xmlns="http://www.idpf.org/2007/opf" xmlns:dc="http://purl.org/dc/elements/1.1/"${opfNamespace} version="${version}" unique-identifier="uid"${!epub2 && spec.packagePrefix ? ` prefix="${escapeAttr(spec.packagePrefix)}"` : ''}${spec.packageLanguage ? ` xml:lang="${escapeAttr(spec.packageLanguage)}"` : ''}${spec.packageDir ? ` dir="${escapeAttr(spec.packageDir)}"` : ''}>${nl}` +
+    `<package xmlns="http://www.idpf.org/2007/opf" xmlns:dc="http://purl.org/dc/elements/1.1/"${opfNamespace} version="${version}" unique-identifier="uid"${!epub2 && spec.packagePrefix ? ` prefix="${escapeAttr(spec.packagePrefix)}"` : ''}${!epub2 && spec.packageLanguage ? ` xml:lang="${escapeAttr(spec.packageLanguage)}"` : ''}${!epub2 && spec.packageDir ? ` dir="${escapeAttr(spec.packageDir)}"` : ''}>${nl}` +
     `${pad}<metadata>${nl}${metadataXml}${nl}${pad}</metadata>${nl}` +
     `${pad}<manifest>${nl}${indent(manifest)}${nl}${pad}</manifest>${nl}` +
     `${pad}<spine${spineAttrs}>${nl}${indent(spine)}${nl}${pad}</spine>${nl}` +

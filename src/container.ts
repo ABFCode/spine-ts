@@ -51,7 +51,7 @@ function legacyDecoder(b: Uint8Array): TextDecoder | undefined {
     /^\s*<\?xml\s[^>]*\sencoding\s*=\s*["']([\w.:-]+)/i.exec(head)?.[1] ??
     (meta && head.slice(...meta)) ??
     /^@charset "([\w.:-]+)"/i.exec(head)?.[1]
-  if (label === undefined || /^(?:utf|unicode|ucs|x-user)/i.test(label)) return undefined
+  if (label === undefined || /^(?:utf|(?:cs)?unicode|ucs|iso-10646|x-user)/i.test(label)) return undefined
   try {
     return new TextDecoder(label)
   } catch {

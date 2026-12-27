@@ -37,7 +37,7 @@ function decodeLatin1(b: Uint8Array): string {
 }
 
 // Entry names are UTF-8 in any valid EPUB, but some zip tools forget to set
-// the flag that says so. Bytes that are not UTF-8 fall back to the zip default.
+// the flag that says so. Bytes that are not UTF-8 are read as Latin-1.
 function decodeName(b: Uint8Array): string {
   try {
     const name = strFromU8(b)

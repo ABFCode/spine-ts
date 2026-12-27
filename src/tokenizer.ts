@@ -49,6 +49,8 @@ function isLetter(c: number): boolean {
   return (c >= 65 && c <= 90) || (c >= 97 && c <= 122)
 }
 
+const COMMENT_END = /--!?>/g
+
 export function tokenize(source: string, sink: TokenSink, opts?: TokenizeOptions): void {
   const xml = opts?.xml === true
   const keepCase = xml || opts?.keepCase === true
@@ -248,119 +250,18 @@ export function tokenize(source: string, sink: TokenSink, opts?: TokenizeOptions
     return readBogus(from + 2)
   }
 
-  // WHATWG comment states. `from` points just past '<!--'.
+  // `from` points just past '<!--'. What the WHATWG comment states come to.
   function readComment(from: number): number {
-    let data = ''
-    let j = from
-    const emit = () => sink.comment?.(fixNul(data))
-
-    // comment-start / comment-start-dash
-    if (j < n && source.charCodeAt(j) === 62) {
-      emit()
-      return j + 1
+    const emit = (data: string) => sink.comment?.(fixNul(data))
+    const empty = source.startsWith('>', from) ? 1 : source.startsWith('->', from) ? 2 : 0
+    if (empty > 0) {
+      emit('')
+      return from + empty
     }
-    let state: 'comment' | 'ltbang' | 'ltbangdash' | 'endDash' | 'end' | 'endBang' = 'comment'
-    if (j < n && source.charCodeAt(j) === 45) {
-      const c2 = j + 1 < n ? source.charCodeAt(j + 1) : -1
-      if (c2 === 62) {
-        emit()
-        return j + 2
-      }
-      if (c2 === -1) {
-        emit()
-        return n
-      }
-      if (c2 === 45) {
-        state = 'end'
-        j += 2
-      } else {
-        data += '-'
-        j += 1
-      }
-    }
-
-    let lt = false // saw '<' immediately before (comment-less-than-sign)
-    while (j < n) {
-      const c = source.charCodeAt(j)
-      switch (state) {
-        case 'comment':
-          if (c === 45) {
-            state = 'endDash'
-          } else if (c === 60) {
-            data += '<'
-            lt = true
-            j++
-            if (j < n && source.charCodeAt(j) === 33) {
-              data += '!'
-              state = 'ltbang'
-            } else {
-              lt = false
-              continue
-            }
-          } else {
-            data += source[j]
-          }
-          j++
-          break
-        case 'ltbang':
-          if (c === 45) {
-            state = 'ltbangdash'
-            j++
-          } else {
-            state = 'comment'
-          }
-          break
-        case 'ltbangdash':
-          if (c === 45) {
-            // '<!--' inside a comment behaves like '--'
-            state = 'end'
-            j++
-          } else {
-            state = 'endDash'
-          }
-          break
-        case 'endDash':
-          if (c === 45) {
-            state = 'end'
-            j++
-          } else {
-            data += '-'
-            state = 'comment'
-          }
-          break
-        case 'end':
-          if (c === 62) {
-            emit()
-            return j + 1
-          } else if (c === 33) {
-            state = 'endBang'
-            j++
-          } else if (c === 45) {
-            data += '-'
-            j++
-          } else {
-            data += '--'
-            state = 'comment'
-          }
-          break
-        case 'endBang':
-          if (c === 45) {
-            data += '--!'
-            state = 'endDash'
-            j++
-          } else if (c === 62) {
-            emit()
-            return j + 1
-          } else {
-            data += '--!'
-            state = 'comment'
-          }
-          break
-      }
-    }
-    void lt
-    emit() // EOF in comment
-    return n
+    COMMENT_END.lastIndex = from
+    const end = COMMENT_END.exec(source)
+    emit(end ? source.slice(from, end.index) : source.slice(from).replace(/--?$|--!$/, ''))
+    return end ? COMMENT_END.lastIndex : n
   }
 
   // WHATWG doctype states. `from` points just past 'doctype'.

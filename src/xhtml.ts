@@ -225,11 +225,13 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
 
   // Drop boundary spaces at the edges of an inline run. Only plain ' ' is
   // trimmed (never '\n' from <br> or preserved pre whitespace), so this only
-  // removes separators introduced by collapseWhitespaceNoTrim.
+  // removes separators introduced by collapseWhitespaceNoTrim. The first line of
+  // a <pre> in a cell keeps its indent.
+  const verbatim = new WeakSet<Inline>()
   const trimEdgeSpaces = (inlines: Inline[]) => {
     while (inlines.length > 0) {
       const first = inlines[0]
-      if (first.kind === 'image' || (first.kind === 'link' && !first.text)) break
+      if (first.kind === 'image' || (first.kind === 'link' && !first.text) || verbatim.has(first)) break
       const t = first.text?.startsWith(' ') ? first.text.replace(/^ +/, '') : (first.text ?? '')
       if (t === '') {
         inlines.shift()
@@ -502,6 +504,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
       inline.href = link.href
       if (link.epubType) inline.epubType = link.epubType
     }
+    if (preserve && cur?.kind !== 'pre') verbatim.add(inline)
     addInline(inline)
   }
 
@@ -525,6 +528,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
       if (word.trim() !== '') ensureBlock()
       else if (!cur) continue
       addInlineText(word, preDepth > 0)
+      if (word.trim() !== '') addInlineText(' ', false) // the next is another thing
     }
   }
   const endPicture = () => {
@@ -698,7 +702,6 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
         break
       case 'code':
         styleDepth.code++
-        ensureBlock()
         break
       case 'hr':
         if (!contained) blocks.push({ kind: 'hr' })
@@ -946,6 +949,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
         // nothing follows
         for (const id of moved.ids) moved.block.anchors!.push(id)
         pendingAnchors = pendingAnchors.slice(moved.ids.length)
+        moved = null
       }
       if (pendingAnchors.length > 0) {
         openBlock('paragraph')
