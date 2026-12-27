@@ -138,6 +138,25 @@ describe('a damaged file', () => {
     }
   })
 
+  it('takes no more room than it has letters, also if what is missing could be read as more of them', () => {
+    // where the bits 0000… are a letter, a cut file would go on up to the limit
+    const packed = deflateRawSync(LONG.subarray(0, 3000).map((letter, i) => (i % 7 ? 0 : letter)), { strategy: constants.Z_HUFFMAN_ONLY })
+    let largest = 0
+    const Plain = Uint8Array
+    vi.stubGlobal('Uint8Array', class extends Plain {
+      constructor(...args: [number]) {
+        super(...args)
+        if (typeof args[0] === 'number') largest = Math.max(largest, args[0])
+      }
+    })
+    try {
+      for (let cut = 1; cut < packed.length; cut++) expect(inflate(packed.subarray(0, cut), 1_000_000)).toBeUndefined()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+    expect(largest).toBeLessThan(50_000)
+  })
+
   it('is refused if a part that is not packed has a wrong length', () => {
     const stored = (...bytes: number[]) => inflate(Uint8Array.from([1, ...bytes]), PLENTY)
     expect(stored(2, 0, 0xfd, 0xff, 65, 66)).toEqual(Uint8Array.of(65, 66))

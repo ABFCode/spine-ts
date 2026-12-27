@@ -193,8 +193,10 @@ class Unpacker {
     let { at, hold, have, out, written } = this
     let room = out.length
     for (;;) {
-      // at least 16 bits: a code has 15 at most. Behind the end stand zeros, and are counted.
+      // at least 16 bits: a code has 15 at most. Behind the end stand zeros, but not for long:
+      // they may be a letter, again and again.
       if (have < 16) {
+        if (at > size + 4) fail()
         hold |= ((at < size ? data[at] : 0) | (at + 1 < size ? data[at + 1] << 8 : 0)) << have
         at += 2
         have += 16
@@ -252,7 +254,7 @@ class Unpacker {
       const distance = (entry >> 10) + (hold & ((1 << extra) - 1))
       hold >>>= extra
       have -= extra
-      if (distance > written || at > size + 4) fail()
+      if (distance > written) fail()
       if (written + length > room) {
         this.written = written
         this.grow(length)

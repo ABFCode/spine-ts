@@ -9,6 +9,8 @@ const MAX_MATCH = 258
 /** A block has codes of its own, for this many letters and matches at most. */
 const MAX_TOKENS = 32768
 const END_OF_BLOCK = 256
+/** The most memory for a result that waits for the next file. */
+const KEPT = 1024 * 1024
 
 /** By level: how many earlier places to try, from which length to try fewer, up to which
  *  to look one letter further, and which is good enough. */
@@ -135,11 +137,15 @@ export class Packer {
     }
     const room = size + (size >> 3) + 1024
     if (this.out.length < room) this.out = new Uint8Array(room)
+    // an error may end a file early: nothing of it may count for the next
+    this.letters.frequency.fill(0)
+    this.distances.frequency.fill(0)
     this.at = this.bits = this.bitCount = 0
 
     const { head, previous, tokens, letters, distances } = this
     const [chain, good, lazy, nice] = EFFORT[level]
     const start = this.place
+    this.place += size + WINDOW
     const lastWord = size - 4
     let count = 0 // of tokens
     let from = 0 // of the block
@@ -219,9 +225,10 @@ export class Packer {
     }
     // no match is held here: each is longer than one letter, so another letter followed
     this.writeBlock(data.subarray(from), count, true)
-    this.place = start + size + WINDOW
     this.endByte()
-    return this.out.slice(0, this.at)
+    const packed = this.out.slice(0, this.at)
+    if (this.out.length > KEPT) this.out = new Uint8Array(65536)
+    return packed
   }
 
   /** Writes `data`, the text of the first `count` tokens, and forgets them. */

@@ -67,10 +67,21 @@ describe('a rewritten book', () => {
     expect(textOf(zip, 'OEBPS/a.xhtml')).toBe(files['OEBPS/a.xhtml'])
   })
 
+  it('stays right when the app uses the memory of the source for something else', () => {
+    const right = writeEpub(specOf())
+    const [filled, given] = [source.slice(), source.slice()]
+    const specs = [specOf(filled), specOf(given)]
+    filled.fill(7)
+    structuredClone(given, { transfer: [given.buffer] })
+    for (const spec of specs) expect(Buffer.compare(writeEpub(spec), right)).toBe(0)
+  })
+
   it('is packed anew where a level is asked for', () => {
     const [was, best, none] = [packedOf(source), packedOf(writeEpub(specOf(), { compressionLevel: 9 })), packedOf(writeEpub(specOf(), { compressionLevel: 0 }))]
     expect(best['OEBPS/a.xhtml'].bytes.length).toBeLessThan(was['OEBPS/a.xhtml'].bytes.length)
     expect(none['OEBPS/a.xhtml'].method).toBe(0)
+    // JSON says null where nothing is asked for
+    expect(Buffer.compare(writeEpub(specOf(), JSON.parse('{"compressionLevel":null}') as object), writeEpub(specOf()))).toBe(0)
   })
 
   it('is the same without the checksum of the runtime, as in a browser', () => {

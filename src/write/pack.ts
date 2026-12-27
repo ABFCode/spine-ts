@@ -44,6 +44,10 @@ const DATE = (20 << 25) | (1 << 21) | (1 << 16)
 const LOCAL = 30
 const CENTRAL = 46
 const END = 22
+const MAX_SIZE = 0xfffffffe
+const tooLarge = (): never => {
+  throw new SpineError('invalid_spec', 'invalid epub spec: the book is larger than 4 GB')
+}
 
 /** A zip of these files, in this order; of two with one name, the last. */
 export function pack(files: readonly FileToPack[]): Uint8Array<ArrayBuffer> {
@@ -59,11 +63,12 @@ export function pack(files: readonly FileToPack[]): Uint8Array<ArrayBuffer> {
     const method = isStored ? 0 : 8
     const data = packed ?? (isStored ? bytes : deflate(bytes, level))
     const id = encodeUtf8(name)
+    if (bytes.length > MAX_SIZE) tooLarge()
     size += LOCAL + CENTRAL + id.length * 2 + data.length
     return { id, isUnicode: id.length !== name.length, method, crc, data, size: bytes.length, at: 0 }
   })
 
-  if (size > 0xfffffffe) throw new SpineError('invalid_spec', 'invalid epub spec: the book is larger than 4 GB')
+  if (size > MAX_SIZE) tooLarge()
   const isMany = entries.length >= 0xffff // the usual end cannot count them
   const zip = new Uint8Array(size + (isMany ? 76 : 0))
   const view = new DataView(zip.buffer)

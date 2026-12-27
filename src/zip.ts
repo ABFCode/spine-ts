@@ -179,13 +179,17 @@ function packedBytes(data: Uint8Array, { offset: p, compressedSize }: ZipEntry):
   return start + compressedSize > data.length ? undefined : data.subarray(start, start + compressedSize)
 }
 
-/** Files as they were packed in the archive they came from, by their unpacked bytes. */
+/** Files as they were packed in the archive they came from, by their unpacked bytes. A copy:
+ *  what is made of a book has to stay right when the app uses the memory of the source for
+ *  something else, or hands it to a worker. */
 const origins = new WeakMap<Uint8Array, { packed: Uint8Array; crc: number }>()
 /** A writer need not pack again what is still the same: `crc` tells. */
 export const originOf = (bytes: Uint8Array): { packed: Uint8Array; crc: number } | undefined => origins.get(bytes)
+/** Pages and pictures are smaller; what is not, takes little time to look at again. */
+const MAX_ORIGIN = 8 * 1024 * 1024
 export function rememberOrigin(bytes: Uint8Array, data: Uint8Array, entry: ZipEntry): void {
-  const packed = entry.method === 8 ? packedBytes(data, entry) : undefined
-  if (packed) origins.set(bytes, { packed, crc: entry.crc })
+  const packed = entry.method === 8 && entry.compressedSize <= MAX_ORIGIN ? packedBytes(data, entry) : undefined
+  if (packed) origins.set(bytes, { packed: new Uint8Array(packed), crc: entry.crc })
 }
 
 /** Inflate one entry from its local header. Undefined for unsupported/corrupt

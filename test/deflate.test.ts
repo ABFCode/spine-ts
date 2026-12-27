@@ -150,6 +150,15 @@ it('places start again before their numbers are too large, as in a server that r
   }
 })
 
+it('no large memory is kept after a large file, and an error leaves nothing behind', () => {
+  const packer = new Packer()
+  packer.pack(new Uint8Array(5_000_000), 6)
+  expect((packer as unknown as { out: Uint8Array }).out.length).toBeLessThan(2_000_000)
+  const broken = new Proxy(LONG, { get: (data, key) => (key === '9000' ? expect.unreachable('read') : key === 'length' ? data.length : Reflect.get(data, key)) })
+  expect(() => packer.pack(broken, 6)).toThrow()
+  expect(isSame(packer.pack(LONG, 6), deflate(LONG))).toBe(true)
+})
+
 it('the result does not depend on what was packed before', () => {
   const first = deflate(LONG)
   for (const other of [new Uint8Array(70_000).fill(7), LONG.subarray(5, 900), LONG]) deflate(other)
