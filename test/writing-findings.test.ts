@@ -29,7 +29,8 @@ function write(spec: EpubSpec) {
   const warnings: Warning[] = []
   const bytes = writeEpub(spec, { onWarning: (w) => warnings.push(w) })
   const files = Object.fromEntries(Object.entries(unzipSync(bytes)).map(([name, data]) => [name, strFromU8(data)]))
-  return { files, book: parse(bytes), messages: warnings.map((w) => w.message), opf: files['content.opf'] }
+  const book = parse(bytes)
+  return { files, book, messages: warnings.map((w) => w.message), opf: files[book.rootfilePath] }
 }
 const book = (chapters: EpubSpec['chapters'], more: Partial<EpubSpec> = {}): EpubSpec => ({ metadata: { title: 'T' }, chapters, ...more })
 

@@ -321,7 +321,7 @@ it('writes dates, vendor landmarks, brackets, and custom columns so that they ar
   })
   const { book } = rewrite(source)
   const opf = book.openTextResource(book.rootfilePath) ?? ''
-  expect(opf).toContain('href="OEBPS/c%5B1%5D.xhtml"')
+  expect(opf).toContain('href="c%5B1%5D.xhtml"')
   expect(opf).not.toContain('date-type')
   expect(book.metadata.dates).toMatchObject([{ value: '2017-01-20', type: 'modification' }])
   expect(book.metadata.properties['calibre:user_metadata']).toEqual([column])

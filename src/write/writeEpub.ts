@@ -1,10 +1,11 @@
 // Orchestration: EpubSpec -> Uint8Array (a valid EPUB3 archive).
 import { zipSync, strToU8, type Zippable, type ZipOptions } from 'fflate'
 import { blocksToXhtml, documentXhtml, textToParagraphBlocks } from './xhtmlWriter'
-import { buildOpf, OPF_PATH } from './opfWriter'
+import { buildOpf } from './opfWriter'
 import { buildTocEntries, buildNavDoc, buildNcx } from './navWriter'
 import { canonicalJson, resolveSpec, XHTML_TYPE, type ChapterSpec, type EpubSpec, type EpubTarget, type ResolvedChapter, type WriteOptions } from './model'
 import { asUtf8, extractDocumentMetadata, type DocumentMetadata } from './documentMetadata'
+import { escapeAttr } from './escape'
 import { isWellFormed } from './wellFormed'
 import { decodeText } from '../container'
 import { attr, elementsByLocal, parseXmlLenient } from '../minidom'
@@ -15,10 +16,10 @@ import { isExternalHref, resolvePath } from '../util'
 import { blockInlines } from '../chunk'
 import type { Block } from '../types'
 
-const CONTAINER_XML = `<?xml version="1.0" encoding="UTF-8"?>
+const containerXml = (opfHref: string) => `<?xml version="1.0" encoding="UTF-8"?>
 <container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
   <rootfiles>
-    <rootfile full-path="${OPF_PATH}" media-type="application/oebps-package+xml"/>
+    <rootfile full-path="${escapeAttr(opfHref)}" media-type="application/oebps-package+xml"/>
   </rootfiles>
 </container>
 `
@@ -248,7 +249,7 @@ export function writeEpub(input: EpubSpec, options: WriteOptions = {}): Uint8Arr
   const files: Zippable = {
     // MUST be first and stored (uncompressed), per OCF
     mimetype: [strToU8('application/epub+zip'), { level: 0, mtime }],
-    'META-INF/container.xml': entry(strToU8(CONTAINER_XML)),
+    'META-INF/container.xml': entry(strToU8(containerXml(spec.opfHref))),
   }
   if (spec.encryptionXml) {
     files['META-INF/encryption.xml'] = entry(spec.encryptionXml)
@@ -256,7 +257,7 @@ export function writeEpub(input: EpubSpec, options: WriteOptions = {}): Uint8Arr
   for (const item of [...spec.containerEntries].sort((a, b) => (a.href < b.href ? -1 : 1))) {
     files[item.href] = entry(item.bytes)
   }
-  files[OPF_PATH] = entry(strToU8(buildOpf(spec)))
+  files[spec.opfHref] = entry(strToU8(buildOpf(spec)))
   if (spec.target !== 'epub2') {
     files[entryName(spec.navHref)] = entry(strToU8(buildNavDoc(spec, toc)))
   }

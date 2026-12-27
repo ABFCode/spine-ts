@@ -285,7 +285,8 @@ export interface EpubSpec {
   landmarks?: TocEntrySpec[]
   pageList?: TocEntrySpec[]
   /** Archive path of the generated EPUB3 nav document; default nav.xhtml.
-   *  `bookToSpec` keeps the source's path so links to it still work. */
+   *  `bookToSpec` keeps the source's path so links to it still work. The package
+   *  document stands in the same folder if all files of the book are in it. */
   navHref?: string
   /** Raw EPUB3 package `prefix` declaration for custom property vocabularies. */
   packagePrefix?: string
@@ -346,6 +347,7 @@ export interface ResolvedSpec {
   /** Manifest entries for files that live outside the archive. */
   remoteResources: ResourceSpec[]
   coverHref?: string
+  opfHref: string
   navHref: string
   ncxHref: string
   toc?: TocEntrySpec[]
@@ -888,7 +890,12 @@ export function resolveSpec(input: EpubSpec, options: WriteOptions = {}): Resolv
     if (!/\.x?html?$/i.test(spec.navHref)) invalid(`navHref must end in .xhtml/.html/.htm: ${spec.navHref}`)
   }
   const navHref = target === 'epub2' ? '' : free(spec.navHref ?? 'nav.xhtml')
-  const ncxHref = target === 'epub3' ? '' : free('toc.ncx')
+  // epub.js finds the page of a contents entry only if the package names it alike, so the
+  // package stands beside the contents page, unless its paths would need `../` or escapes
+  const beside = navHref.slice(0, navHref.lastIndexOf('/') + 1)
+  const folder = !beside.includes('%') && [...flat, ...resources].every(({ href }) => href.startsWith(beside)) ? beside : ''
+  const opfHref = folder ? free(`${folder}content.opf`) : 'content.opf'
+  const ncxHref = target === 'epub3' ? '' : free(`${folder}toc.ncx`)
 
   // A navigation entry pointing at a file that is not in the book is an error
   // in every reader; one with children is still a useful heading.
@@ -1063,6 +1070,7 @@ export function resolveSpec(input: EpubSpec, options: WriteOptions = {}): Resolv
     remoteResources,
     coverHref,
     navHref,
+    opfHref,
     ncxHref,
     toc,
     landmarks: liveEntries(spec.landmarks ?? [], 'landmark'),

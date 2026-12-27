@@ -131,6 +131,7 @@ export function buildNavDoc(spec: ResolvedSpec, toc: NavEntry[]): string {
 export function buildNcx(spec: ResolvedSpec, toc: NavEntry[]): string {
   const nl = spec.prettyPrint ? '\n' : ''
   let counter = 0
+  const local = (href: string) => escapeAttr(encodeHref(relativizeHref(href, spec.ncxHref)))
   // an NCX entry must have a target: a heading borrows its first child's
   const target = (e: NavEntry): string => e.href || (e.children.length > 0 ? target(e.children[0]) : '')
   const points = (entries: NavEntry[], pad: string): string =>
@@ -141,7 +142,7 @@ export function buildNcx(spec: ResolvedSpec, toc: NavEntry[]): string {
         return (
           `${pad}<navPoint id="np${id}">${nl}` +
           `${pad}  <navLabel><text>${escapeText(e.label)}</text></navLabel>${nl}` +
-          `${pad}  <content src="${escapeAttr(encodeHref(target(e)))}"/>` +
+          `${pad}  <content src="${local(target(e))}"/>` +
           (children ? nl + children : '') +
           `${nl}${pad}</navPoint>`
         )
@@ -158,7 +159,7 @@ export function buildNcx(spec: ResolvedSpec, toc: NavEntry[]): string {
     const type = numbers[i] > 0 ? 'normal' : /^[ivxlcdm]+$/i.test(p.label) ? 'front' : 'special'
     return (
       `<pageTarget id="page${i + 1}" type="${type}"${numbers[i] > 0 ? ` value="${numbers[i]}"` : ''}>` +
-      `<navLabel><text>${escapeText(p.label)}</text></navLabel><content src="${escapeAttr(encodeHref(p.href))}"/></pageTarget>`
+      `<navLabel><text>${escapeText(p.label)}</text></navLabel><content src="${local(p.href)}"/></pageTarget>`
     )
   })
   return (

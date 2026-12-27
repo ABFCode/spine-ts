@@ -1,14 +1,10 @@
 // ResolvedSpec -> OPF package document (EPUB3 with EPUB2 compat metadata).
 import { encodeHref, escapeText, escapeAttr } from './escape'
+import { relativizeHref } from './xhtmlWriter'
 import { mediaTypeFromHref } from '../util'
 import { metaValue } from './model'
 import type { Refinement } from '../types'
 import type { DublinCoreElement, ResolvedSpec, WriteMetaValue, WritePerson } from './model'
-
-// The OPF lives at the archive ROOT so manifest hrefs are
-// archive-root-relative — exactly the convention of spec hrefs and of the
-// paths the parser emits. No path translation anywhere.
-export const OPF_PATH = 'content.opf'
 
 // EPUB3 landmark types → the EPUB2 guide's closed list; others become `other.*`.
 const GUIDE_TYPES: Record<string, string> = {
@@ -32,6 +28,7 @@ export function buildOpf(spec: ResolvedSpec): string {
   const pad = spec.prettyPrint ? '  ' : ''
   const lines: string[] = []
   const push = (s: string) => lines.push(pad + pad + s)
+  const local = (href: string) => escapeAttr(encodeHref(relativizeHref(href, spec.opfHref)))
 
   // ── metadata ──
   let refineId = 0
@@ -203,9 +200,9 @@ export function buildOpf(spec: ResolvedSpec): string {
 
   // ── manifest ──
   const manifest: string[] = []
-  if (!epub2) manifest.push(`<item id="nav" href="${escapeAttr(encodeHref(spec.navHref))}" media-type="application/xhtml+xml" properties="nav"/>`)
+  if (!epub2) manifest.push(`<item id="nav" href="${local(spec.navHref)}" media-type="application/xhtml+xml" properties="nav"/>`)
   if (spec.target !== 'epub3') {
-    manifest.push(`<item id="ncx" href="${escapeAttr(encodeHref(spec.ncxHref))}" media-type="application/x-dtbncx+xml"/>`)
+    manifest.push(`<item id="ncx" href="${local(spec.ncxHref)}" media-type="application/x-dtbncx+xml"/>`)
   }
   const idByHref = new Map<string, string>()
   if (!epub2) idByHref.set(spec.navHref, 'nav')
@@ -229,7 +226,7 @@ export function buildOpf(spec: ResolvedSpec): string {
         ? ` properties="${escapeAttr(ch.manifestProperties.join(' '))}"`
         : ''
     manifest.push(
-      `<item id="ch${i + 1}" href="${escapeAttr(encodeHref(ch.href))}" media-type="${escapeAttr(ch.mediaType)}"${propAttr}${relationshipAttrs(ch)}/>`,
+      `<item id="ch${i + 1}" href="${local(ch.href)}" media-type="${escapeAttr(ch.mediaType)}"${propAttr}${relationshipAttrs(ch)}/>`,
     )
   })
   spec.resources.forEach((r, i) => {
@@ -239,7 +236,7 @@ export function buildOpf(spec: ResolvedSpec): string {
     const propAttr = !epub2 && props.length > 0 ? ` properties="${escapeAttr(props.join(' '))}"` : ''
     const mediaType = r.mediaType || mediaTypeFromHref(r.href) || 'application/octet-stream'
     manifest.push(
-      `<item id="${id}" href="${escapeAttr(encodeHref(r.href))}" media-type="${escapeAttr(mediaType)}"${propAttr}${relationshipAttrs(r)}/>`,
+      `<item id="${id}" href="${local(r.href)}" media-type="${escapeAttr(mediaType)}"${propAttr}${relationshipAttrs(r)}/>`,
     )
   })
 
@@ -255,7 +252,7 @@ export function buildOpf(spec: ResolvedSpec): string {
     ? spec.landmarks.map((l) => {
         const name = l.epubType ?? 'bodymatter'
         const type = (Object.hasOwn(GUIDE_TYPES, name) ? GUIDE_TYPES[name] : undefined) ?? (name.startsWith('other.') ? name : `other.${name}`)
-        return `<reference type="${escapeAttr(type)}" title="${escapeAttr(l.label)}" href="${escapeAttr(encodeHref(l.href))}"/>`
+        return `<reference type="${escapeAttr(type)}" title="${escapeAttr(l.label)}" href="${local(l.href)}"/>`
       })
     : []
 
