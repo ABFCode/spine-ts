@@ -183,16 +183,17 @@ function cutPoint(text: string, from: number, max: number): number {
   return !splitsPair ? limit : max > 1 ? limit - 1 : limit + 1
 }
 
-function splitText(text: string, max: number): string[] {
-  const pieces: string[] = []
+/** Where to cut a text into pieces of at most `max` characters. */
+function splitText(text: string, max: number): { start: number; end: number }[] {
+  const pieces: { start: number; end: number }[] = []
   let from = 0
   while (text.length - from > max) {
     const to = cutPoint(text, from, max)
-    pieces.push(text.slice(from, to))
+    pieces.push({ start: from, end: to })
     from = to
     while (/\s/.test(text[from] ?? '')) from++
   }
-  if (from < text.length) pieces.push(text.slice(from))
+  if (from < text.length) pieces.push({ start: from, end: text.length })
   return pieces
 }
 
@@ -201,6 +202,8 @@ interface ChunkSource {
   identity: string
   spine: SpineItem[]
   blocks(spineIndex: number): Block[]
+  /** Where the chapters of the book start. */
+  chapterStarts(): Position[]
 }
 
 const SEPARATOR = '\n\n'
@@ -210,6 +213,8 @@ export function chunkBook(src: ChunkSource, opts: ChunkingOptions): Chunk[] {
   oneOf('mode', mode, ['paragraph', 'size'])
   const max = opts.maxChars ?? (mode === 'size' ? 4000 : Infinity)
   atLeastOne('maxChars', max)
+  if (opts.splitAtChapters != null && typeof opts.splitAtChapters !== 'boolean') invalidInput('splitAtChapters must be a boolean')
+  const starts = new Set(opts.splitAtChapters && mode === 'size' ? src.chapterStarts().map(({ spineIndex, blockIndex }) => `${spineIndex}:${blockIndex}`) : [])
   const textOpts = resolveTextOptions(opts.text)
   const out: Chunk[] = []
 
@@ -222,7 +227,7 @@ export function chunkBook(src: ChunkSource, opts: ChunkingOptions): Chunk[] {
     let from = 0 // first block of the chunk being filled
     let filled = 0 // end of its last block with text
     let text = ''
-    const emit = (to: number, body: string) => {
+    const emit = (to: number, body: string, textRange?: Chunk['textRange']) => {
       const index = out.length
       out.push({
         id: globalId(src.identity, String(spineIndex), href, String(from), String(index - firstChunk), body),
@@ -231,23 +236,25 @@ export function chunkBook(src: ChunkSource, opts: ChunkingOptions): Chunk[] {
         href,
         start: position(from),
         end: position(to),
+        ...(textRange && { textRange }),
         anchors: blocks.slice(from, to).flatMap((b) => b.anchors ?? []),
       })
     }
-    const flush = () => {
+    const flush = (to = filled) => {
       if (text === '') return
-      emit(filled, text)
-      from = filled
+      emit(to, text)
+      from = to
       text = ''
     }
 
     blocks.forEach((block, i) => {
+      if (starts.has(`${spineIndex}:${i}`)) flush(i)
       const own = extract(block, textOpts)
       // A block without text (an anchor, a dropped image) joins the next one.
       if (own === '') return
       if (mode === 'paragraph' || text.length + SEPARATOR.length + own.length > max) flush()
       if (own.length > max) {
-        for (const piece of splitText(own, max)) emit(i + 1, piece)
+        for (const range of splitText(own, max)) emit(i + 1, own.slice(range.start, range.end), range)
         from = i + 1
       } else {
         text = text === '' ? own : text + SEPARATOR + own

@@ -242,11 +242,11 @@ export class Book {
    *  each set of options and shared: copy it before changing it. */
   chunks(options?: ChunkingOptions): Chunk[] {
     const opts = options ?? {}
-    const cacheKey = `${opts.mode}:${opts.maxChars}:${JSON.stringify(opts.text ?? {})}`
+    const cacheKey = `${opts.mode}:${opts.maxChars}:${JSON.stringify(opts.text ?? {})}:${opts.splitAtChapters}`
     let chunks = this.chunksCache.get(cacheKey)
     if (!chunks) {
       const identity = [this.uniqueIdentifier || this.metadata.identifiers[0]?.value, this.metadata.title].join('\n')
-      chunks = chunkBook({ identity, spine: this.spine, blocks: (i) => this.blocks(i) }, opts)
+      chunks = chunkBook({ identity, spine: this.spine, blocks: (i) => this.blocks(i), chapterStarts: () => this.chapters().map(({ start }) => start) }, opts)
       this.chunksCache.set(cacheKey, chunks)
     }
     return chunks

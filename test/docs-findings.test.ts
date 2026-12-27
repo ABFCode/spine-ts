@@ -1,6 +1,6 @@
 // Found by building small apps with nothing but the documentation.
 import { describe, expect, it } from 'vitest'
-import { blocksToText, parse, parseXhtmlBlocks } from '../src/index'
+import { blocksToText, blockToText, indexAt, parse, parseXhtmlBlocks } from '../src/index'
 import { kindleToSpec } from '../src/read/kindle'
 import { bookToSpec, extractDocumentMetadata, textToParagraphBlocks, writeEpub, type EpubSpec } from '../src/write'
 import { isWellFormed } from '../src/write/wellFormed'
@@ -107,4 +107,30 @@ describe('pages of Kindle files', () => {
 it('a rewritten book keeps the direction of its pages', () => {
   const source = writeEpub(spec({ content: { xhtml: '<html xmlns="http://www.w3.org/1999/xhtml" lang="he"><head><title>T</title></head><body dir="rtl"><p>x</p></body></html>' } }))
   for (const documents of ['repair', 'rebuild'] as const) expect(parse(writeEpub(bookToSpec(parse(source), { documents }))).pageInfo(0)).toEqual({ language: 'he', dir: 'rtl' })
+})
+
+describe('chunks', () => {
+  const sentence = 'The road went on over the hill. '
+  const page = `<h2 id="one">One</h2><p>${sentence.repeat(3)}</p><p id="mark"></p><h2 id="two">Two</h2><p>${sentence.repeat(40)}</p><p>Short.</p>`
+  const book = parse(writeEpub(spec({ content: { xhtml: page }, href: 'a.xhtml' }, { toc: [{ label: 'One', href: 'a.xhtml#one' }, { label: 'Two', href: 'a.xhtml#two' }] })))
+
+  it('tell where the piece of a long paragraph stands in it', () => {
+    const chunks = book.chunks({ mode: 'size', maxChars: 300 })
+    const pieces = chunks.filter(({ textRange }) => textRange)
+    expect(pieces.length).toBeGreaterThan(3)
+    for (const { text, start, textRange } of pieces) expect(blockToText(book.blocks(start.spineIndex)[start.blockIndex]).slice(textRange!.start, textRange!.end)).toBe(text)
+    for (const chunk of chunks) expect('textRange' in chunk).toBe(pieces.includes(chunk))
+  })
+
+  it('have text of one chapter if asked', () => {
+    const chapters = book.chapters()
+    const mixed = (splitAtChapters?: boolean) => book.chunks({ mode: 'size', maxChars: 2000, splitAtChapters }).filter(({ text }) => text.includes('One') && text.includes('Two')).length
+    expect([mixed(), mixed(false), mixed(true)]).toEqual([1, 1, 0])
+    const chunks = book.chunks({ mode: 'size', maxChars: 2000, splitAtChapters: true })
+    expect(chunks.map(({ start }) => indexAt(chapters, start))).toEqual([0, 1])
+    expect(chunks[0].end).toEqual(chapters[1].start)
+    // still every block once
+    expect(blocksToText(chunks.flatMap(({ start, end }) => book.blocksInRange(start, end)))).toBe(blocksToText(book.blocks(0)))
+    expect(() => book.chunks({ mode: 'size', splitAtChapters: 'yes' as never })).toThrow('splitAtChapters must be a boolean')
+  })
 })
