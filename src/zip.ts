@@ -3,7 +3,7 @@
 // unlike repeated unzipSync(filter) calls, which rescan the whole directory
 // per access and turn many-file books quadratic. fflate is used only for
 // the DEFLATE bitstream itself.
-import { Inflate, strFromU8 } from 'fflate'
+import { Inflate, inflateSync, strFromU8 } from 'fflate'
 import { SpineError } from './errors'
 
 export interface ZipEntry {
@@ -11,6 +11,8 @@ export interface ZipEntry {
   offset: number
   compressedSize: number
   method: number
+  /** As the archive says: 0 if it does not, and it may be wrong. */
+  declaredSize: number
 }
 
 // Hard per-entry inflated-output ceiling. Well above any real EPUB entry
@@ -138,10 +140,23 @@ export function readCentralDirectory(data: Uint8Array): ZipEntry[] {
       }
     }
 
-    entries.push({ name, offset, compressedSize, method })
+    entries.push({ name, offset, compressedSize, method, declaredSize: uncompressedRaw })
     p += 46 + nameLen + extraLen + commentLen
   }
   return entries
+}
+
+/** The quick way, for an entry that is as large as it says and cannot be a bomb:
+ *  one buffer of the right size instead of one that grows. */
+function inflateExactly(raw: Uint8Array, size: number, maxInflated: number): Uint8Array<ArrayBuffer> | undefined {
+  if (size === 0 || size > maxInflated || raw.length * MAX_DEFLATE_RATIO > maxInflated || size > raw.length * MAX_DEFLATE_RATIO) return undefined
+  try {
+    // the byte too many shows when there is more
+    const out = inflateSync(raw, { out: new Uint8Array(size + 1) })
+    return out.length === size ? new Uint8Array(out) : undefined
+  } catch {
+    return undefined
+  }
 }
 
 /** Inflate one entry from its local header. Undefined for unsupported/corrupt
@@ -161,6 +176,8 @@ export function readEntry(
   const raw = data.subarray(start, start + entry.compressedSize)
   if (entry.method === 0) return new Uint8Array(raw) // not slice(): a Buffer's is a view
   if (entry.method !== 8) return undefined
+  const exact = inflateExactly(raw, entry.declaredSize, maxInflated)
+  if (exact) return exact
   // Streaming inflation with a hard output cap: unbounded inflation turns a
   // DEFLATE bomb (a small entry expanding toward gigabytes) into a memory
   // attack. The cap is enforced on the actual decompressed stream — no

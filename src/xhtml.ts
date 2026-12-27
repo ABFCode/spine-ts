@@ -24,16 +24,24 @@ export interface BlockParserOptions {
 
 /** Collapse the 5 ASCII whitespace chars to single spaces + trim (matches Go collapseWhitespace). */
 export function collapseWhitespace(s: string): string {
-  // most labels need nothing but the check
-  return (/[\t\n\r\f]| {2}/.test(s) ? s.replace(/[\t\n\r\f ]+/g, ' ') : s).trim()
+  return collapseWhitespaceNoTrim(s).trim()
 }
 
 // Collapse without trimming: a text run's leading/trailing whitespace is the
 // separator between it and an adjacent inline element (`what <em>are</em> you`),
 // so it must survive collapsing. Boundary spaces are dropped later — at block
 // start (addInlineText) and block end (flush).
+// Only what has to change is matched: single spaces are most of a text.
 function collapseWhitespaceNoTrim(s: string): string {
-  return s.replace(/[\t\n\r\f ]+/g, ' ')
+  return s.replace(/[\t\n\r\f][\t\n\r\f ]*| [\t\n\r\f ]+/g, ' ')
+}
+
+const isSpace = (letter: string | undefined): boolean => letter !== undefined && ' \t\n\r\f'.includes(letter)
+
+/** Nothing but white space: what `trim` leaves empty, mostly known from the first letter. */
+function isBlank(s: string): boolean {
+  const first = s.charCodeAt(0)
+  return !(first > 32 && first < 128) && s.trim() === ''
 }
 
 // Block/sectioning tags whose start or end ends any open ruby scope. Ruby is
@@ -70,6 +78,13 @@ const MAX_LEVEL = 100
 
 /** Elements whose text is not shown. */
 const HIDDEN_TAGS = new Set(['script', 'style', 'noscript', 'iframe', 'epub:case'])
+
+// All of these in one table: every tag of a book is looked up, twice.
+const [IS_BLOCK, IS_GENERIC, IS_HIDDEN, IS_BREAKOUT] = [1, 2, 4, 8]
+const TAG_KINDS = new Map<string, number>()
+for (const [kind, tags] of [[IS_BLOCK, BLOCK_TAGS], [IS_GENERIC, GENERIC_BLOCK_TAGS], [IS_HIDDEN, HIDDEN_TAGS], [IS_BREAKOUT, FIGURE_BREAKOUT_TAGS]] as const) {
+  for (const tag of tags) TAG_KINDS.set(tag, (TAG_KINDS.get(tag) ?? 0) | kind)
+}
 
 function atoiSafe(v: string): number {
   let n = 0
@@ -151,6 +166,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
   let rubyDepth = 0
   let rubyAnnotation = false
   const updateRuby = (tag: string, start: boolean) => {
+    if (rubyDepth === 0 && !rubyAnnotation && tag !== 'ruby') return
     if (RUBY_RESET_TAGS.has(tag)) {
       rubyDepth = 0
       rubyAnnotation = false
@@ -212,7 +228,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
     while (inlines.length > 0) {
       const first = inlines[0]
       if (first.kind === 'image' || (first.kind === 'link' && !first.text)) break
-      const t = (first.text ?? '').replace(/^ +/, '')
+      const t = first.text?.startsWith(' ') ? first.text.replace(/^ +/, '') : (first.text ?? '')
       if (t === '') {
         inlines.shift()
         continue
@@ -342,8 +358,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
     if (figureDepth > 0 && figureSuspended === 0) openFigure()
     else {
       openBlock(blockQuoteDepth > 0 ? 'blockquote' : 'paragraph')
-      const container = containers[containers.length - 1]
-      if (container) applyBlockAttrs(container.attrs)
+      if (containers.length > 0) applyBlockAttrs(containers[containers.length - 1].attrs)
     }
   }
 
@@ -358,9 +373,9 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
    * something that cannot be split; returns true in that case, meaning the
    * tag must not open a block of its own.
    */
-  const boundary = (tag: string, start: boolean): boolean => {
+  const boundary = (tag: string, kind: number, start: boolean): boolean => {
     const inTable = tableStack.length > 0
-    const breakout = figureDepth > 0 && !inFigcaption && !inTable && FIGURE_BREAKOUT_TAGS.has(tag)
+    const breakout = figureDepth > 0 && !inFigcaption && !inTable && (kind & IS_BREAKOUT) !== 0
     if (inTable || (currentFigure && !breakout)) {
       pendingBreak = true
       return true
@@ -372,7 +387,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
       return false
     }
     const blank = cur?.inlines?.length === 0
-    if (cur && GENERIC_BLOCK_TAGS.has(tag)) {
+    if (cur && kind & IS_GENERIC) {
       // `<li><p>` and `<h1><p>`: the item or heading is the block
       if (blank && (cur.kind === 'list_item' || cur.kind === 'heading')) return true
       // a <p> after heading text means the heading was never closed
@@ -434,8 +449,9 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
   const addInline = (inline: Inline) => {
     const link = topLink()
     if (link?.href) link.hadContent = true
-    if (inline.kind === 'image' || inline.text === '\n' || inline.text?.trim()) hasContent = true
-    if (inline.kind === 'image' || inline.text?.trim()) closingAnchors = 0
+    const isShown = inline.kind === 'image' || !isBlank(inline.text ?? '')
+    if (isShown || inline.text === '\n') hasContent = true
+    if (isShown) closingAnchors = 0
     if (currentFigure && inline.kind === 'image' && !inFigcaption && tableStack.length === 0) {
       currentFigure.images.push(inline)
       return
@@ -459,8 +475,8 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
       if (clean.startsWith('\n')) pendingBreak = false
     } else {
       clean = collapseWhitespaceNoTrim(text)
-      if (pendingBreak && clean.startsWith(' ')) clean = clean.slice(1)
-      if (clean.startsWith(' ')) {
+      if (pendingBreak && clean.charCodeAt(0) === 32) clean = clean.slice(1)
+      if (clean.charCodeAt(0) === 32) {
         // A leading space only separates this run from a previous inline: drop
         // it at the start of a run, or when the previous inline already ends
         // with whitespace (including the '\n' emitted for <br>).
@@ -468,7 +484,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
         const prev = target && target.length > 0 ? target[target.length - 1] : undefined
         if (!prev) {
           clean = clean.slice(1)
-        } else if (prev.kind !== 'image' && /[ \t\n\r\f]$/.test(prev.text ?? '')) {
+        } else if (prev.kind !== 'image' && isSpace((prev.text ?? '').at(-1))) {
           clean = clean.slice(1)
         }
       }
@@ -561,30 +577,32 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
   }
 
   const onStart = (tag: string, attrs: Record<string, string>) => {
+    const kind = TAG_KINDS.get(tag) ?? 0
+    const isBlock = (kind & IS_BLOCK) !== 0
     if (tag === 'html') typeNames = epubTypeNames(attrs)
     if (tag === 'head' && !inBody) inHead = true
-    if (skipDepth === 0 && (tag === 'body' || tag === 'svg' || BLOCK_TAGS.has(tag))) {
+    if (skipDepth === 0 && (isBlock || tag === 'body' || tag === 'svg')) {
       // `</head>` may be missing
       inBody = true
       inHead = false
     }
-    if (HIDDEN_TAGS.has(tag) || (tag === 'title' && !inBody)) {
+    if (kind & IS_HIDDEN || (tag === 'title' && !inBody)) {
       if (tag === 'iframe' && skipDepth === 0 && !inHead && attrs['id']) addAnchor(attrs['id'])
       skipDepth++
       return
     }
     if (skipDepth > 0 || inHead) return
     startInDrawing(tag, attrs)
-    if (BLOCK_TAGS.has(tag)) {
-      if (tag === 'p' && raised.at(-1)?.tag === 'p') endRaised('p')
+    if (isBlock) {
+      if (tag === 'p' && raised.length > 0 && raised[raised.length - 1].tag === 'p') endRaised('p')
       raised.push({ tag, sub: styleDepth.sub, sup: styleDepth.sup })
     }
     updateRuby(tag, true)
     // Before the ids: an id on this element names what follows, not the block
     // that was still open.
-    const contained = BLOCK_TAGS.has(tag) && boundary(tag, true)
+    const contained = isBlock && boundary(tag, kind, true)
 
-    if (keepAttrs && (tag === 'blockquote' || GENERIC_BLOCK_TAGS.has(tag)) && tag !== 'p') containers.push({ tag, attrs })
+    if (keepAttrs && (tag === 'blockquote' || kind & IS_GENERIC) && tag !== 'p') containers.push({ tag, attrs })
     // text that stands in a list itself has no class of it
     if (keepAttrs && (tag === 'ul' || tag === 'ol')) containers.push({ tag, attrs: { ...(attrs['lang'] !== undefined && { lang: attrs['lang'] }), ...(attrs['xml:lang'] !== undefined && { 'xml:lang': attrs['xml:lang'] }), ...(attrs['dir'] !== undefined && { dir: attrs['dir'] }) } })
     if (attrs['id']) addAnchor(attrs['id'])
@@ -593,9 +611,9 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
     if (epubType) {
       epubTypeStack.push({ tag, value: epubType, sameTagDepth: 0 })
       if (contained && cur?.kind === 'list_item') cur.epubType = epubType
-    } else {
+    } else if (epubTypeStack.length > 0) {
       const top = epubTypeStack[epubTypeStack.length - 1]
-      if (top && top.tag === tag) top.sameTagDepth++
+      if (top.tag === tag) top.sameTagDepth++
     }
 
     switch (tag) {
@@ -756,13 +774,15 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
   }
 
   const onEnd = (tag: string) => {
+    const kind = TAG_KINDS.get(tag) ?? 0
+    const isBlock = (kind & IS_BLOCK) !== 0
     if (tag === 'head') inHead = false
-    if (HIDDEN_TAGS.has(tag) || (tag === 'title' && !inBody)) {
+    if (kind & IS_HIDDEN || (tag === 'title' && !inBody)) {
       if (skipDepth > 0) skipDepth--
       return
     }
     if (skipDepth > 0 || inHead) return
-    if (keepAttrs && (tag === 'blockquote' || tag === 'ul' || tag === 'ol' || GENERIC_BLOCK_TAGS.has(tag))) {
+    if (keepAttrs && (tag === 'blockquote' || tag === 'ul' || tag === 'ol' || kind & IS_GENERIC)) {
       // most often the last one; a stray end tag must not search them all
       for (let at = containers.length - 1; at >= Math.max(0, containers.length - 50); at--) {
         if (containers[at].tag !== tag) continue
@@ -771,15 +791,15 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
       }
     }
     endInDrawing(tag)
-    if (BLOCK_TAGS.has(tag)) endRaised(tag)
+    if (isBlock) endRaised(tag)
     updateRuby(tag, false)
-    const topEt = epubTypeStack[epubTypeStack.length - 1]
-    if (topEt && topEt.tag === tag) {
-      if (topEt.sameTagDepth > 0) topEt.sameTagDepth--
-      else epubTypeStack.pop()
+    // asked first: item -1 of an empty list is slow to look for, and this is every tag
+    if (epubTypeStack.length > 0) {
+      const top = epubTypeStack[epubTypeStack.length - 1]
+      if (top.tag === tag && top.sameTagDepth-- === 0) epubTypeStack.pop()
     }
     // tables and figures close themselves below
-    if (BLOCK_TAGS.has(tag) && tag !== 'table' && tag !== 'figure') boundary(tag, false)
+    if (isBlock && tag !== 'table' && tag !== 'figure') boundary(tag, kind, false)
     switch (tag) {
       case 'ul':
       case 'ol': {
@@ -883,7 +903,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
       if (raw.trim() === '') return void (drawing.words[drawing.words.length - 1] += raw)
       release(drawing.words)
     }
-    if (preDepth === 0 && collapseWhitespace(raw) === '') {
+    if (preDepth === 0 && isBlank(raw)) {
       // Whitespace-only: meaningful only as a separator between inline runs
       // in an already-open inline context (`<em>a</em> <em>b</em>`). It never
       // opens a new block — between blocks it is formatting noise.

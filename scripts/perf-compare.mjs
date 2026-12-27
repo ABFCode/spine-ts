@@ -113,7 +113,7 @@ const format = (ms) => (ms >= 100 ? ms.toFixed(0) : ms >= 10 ? ms.toFixed(1) : m
 const results = {}
 let failures = 0
 for (const { version, slowest, tasks: limits = {} } of against) {
-  const old = await load(existsSync(version) ? resolve(version) : published(version))
+  const old = await load(existsSync(version) ? join(resolve(version), 'dist') : published(version))
   console.log(`\nthis build (${now.VERSION}) against ${version}${old.VERSION && old.VERSION !== version ? ` (${old.VERSION})` : ''}: time before → now, and now as a part of before`)
   for (const [task, [books, run, needs]] of Object.entries(TASKS)) {
     if (!wanted(args.task, task) || (needs && !old[needs])) continue
