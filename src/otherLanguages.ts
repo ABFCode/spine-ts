@@ -81,7 +81,7 @@ function languagesOf(text: string): readonly Compiled[] {
     const to = space === -1 ? text.length : space
     const word = text.slice(from, to)
     let end = word.length
-    while (end > 0 && /[\d.:—–\p{Nd}-]/u.test(word[end - 1])) end--
+    if (!/[a-z,;!?]$/.test(word)) while (end > 0 && /[\d.:—–\p{Nd}-]/u.test(word[end - 1])) end--
     // some scripts put no space before the number
     const found = byWord.get(word.slice(0, end))
     if (found) return found

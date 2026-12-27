@@ -106,9 +106,9 @@ export function findHeadings(
       : rule.match,
   }))
   const weakRules = compiled.filter(({ rule }) => (rule.minMatches ?? 1) > 1 || rule.maxMatches !== undefined)
-  const matchRule = ({ rule, re }: (typeof compiled)[number], line: string, blankAbove: boolean, isIndented = false) => {
+  const matchRule = ({ rule, re }: (typeof compiled)[number], line: string, blankAbove: boolean, isIndented?: () => boolean) => {
     if (rule.requireBlankAbove && !blankAbove) return null
-    if (rule === MD_HEADING_RULE && isIndented) return null // code, in Markdown
+    if (rule === MD_HEADING_RULE && isIndented?.()) return null // code, in Markdown
     if (re.sticky) re.lastIndex = 0 // stays anchored to the line start; a caller's own may be frozen
     return line.match(re)
   }
@@ -176,7 +176,7 @@ export function findHeadings(
         for (const candidate of opens ? usable : enough) {
           const { rule } = candidate
           if (opens && !enough.includes(candidate) && !isOpener(rule, opens)) continue
-          const m = matchRule(candidate, trimmed, blankAbove, hasCode && CODE_INDENT.test(lines[line]))
+          const m = matchRule(candidate, trimmed, blankAbove, () => hasCode && CODE_INDENT.test(lines[line]))
           if (!m) continue
           const raw: unknown = rule.title ? rule.title(trimmed, m) : trimmed
           if (typeof raw !== 'string') throw new SpineError('invalid_input', `the title of rule ${rule.name} must be a string, got ${String(raw)}`)

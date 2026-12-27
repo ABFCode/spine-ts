@@ -96,7 +96,7 @@ function doctypeRange(source: string): [number, number] | undefined {
   return gt === -1 ? undefined : [start, gt + 1]
 }
 
-function hasLegacyXhtmlDoctype(source: string): boolean {
+export function hasLegacyXhtmlDoctype(source: string): boolean {
   const range = doctypeRange(source)
   return range !== undefined && /xhtml 1\.[01]/i.test(source.slice(...range))
 }
@@ -172,7 +172,7 @@ export function extractDocumentMetadata(source: string, baseHref = ''): Document
     onStart(tag, attrs) {
       if (unmodeledTags.has(tag) || tag.includes(':')) unmodeled.add(tag)
       for (const name of ['src', 'poster', 'data']) if (attrs[name]) mediaRefs.add(attrs[name])
-      for (const file of srcsetFiles(attrs.srcset ?? '')) mediaRefs.add(file)
+      if (attrs.srcset) for (const file of srcsetFiles(attrs.srcset)) mediaRefs.add(file)
       const target = attrs.href ?? attrs['xlink:href']
       if (target && (tag === 'image' || tag === 'use')) mediaRefs.add(target)
       if (target && (tag === 'a' || tag === 'area' || tag === 'link')) linkOutRefs.add(target)

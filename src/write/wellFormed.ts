@@ -25,7 +25,9 @@ const ATTRIBUTE = sticky(`${S}+(${NAME})${S}*=${S}*(["'])`)
 const OPEN_END = sticky(`${S}*(/?)>`)
 const CLOSE = sticky(`</(${NAME})${S}*>`)
 const REFERENCE = sticky(`&(?:#([0-9]+)|#x([0-9a-fA-F]+)|([A-Za-z][A-Za-z0-9]*));`)
-const ILLEGAL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff\p{Cs}]/u
+const ILLEGAL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/
+const HALF_PAIR = /\p{Cs}/u
+const isIllegal = (text: string): boolean => ILLEGAL.test(text) || (/[\ud800-\udfff]/.test(text) && HALF_PAIR.test(text))
 const XML_NAMESPACE = 'http://www.w3.org/XML/1998/namespace'
 const XML_ENTITIES = new Set(['amp', 'lt', 'gt', 'quot', 'apos'])
 
@@ -45,9 +47,11 @@ export function doctypeEnd(source: string, at: number): number {
   return matchAt(DOCTYPE_END, source, i) ? DOCTYPE_END.lastIndex : -1
 }
 
+const NONE: readonly string[] = []
+
 /** Can readers open this document as it is? They parse it as strict XML. */
 export function isWellFormed(source: string, allowHtmlEntities: boolean): boolean {
-  if (ILLEGAL.test(source)) return false
+  if (isIllegal(source)) return false
 
   const referencesOk = (text: string): boolean => {
     for (let at = text.indexOf('&'); at !== -1; at = text.indexOf('&', at + 1)) {
@@ -59,16 +63,16 @@ export function isWellFormed(source: string, allowHtmlEntities: boolean): boolea
         continue
       }
       const code = decimal ? Number(decimal) : parseInt(hex, 16)
-      if (!(code <= 0x10ffff) || code === 0 || ILLEGAL.test(String.fromCodePoint(code))) return false
+      if (!(code <= 0x10ffff) || code === 0 || isIllegal(String.fromCodePoint(code))) return false
     }
     return true
   }
 
   // Open elements, each with the prefixes it declares; and how often each
   // prefix is declared at this point.
-  const open: { name: string; prefixes: string[] }[] = []
+  const open: { name: string; prefixes: readonly string[] }[] = []
   const declared = new Map([['xml', 1]])
-  const close = (prefixes: string[]) => prefixes.forEach((prefix) => declared.set(prefix, declared.get(prefix)! - 1))
+  const close = (prefixes: readonly string[]) => prefixes.forEach((prefix) => declared.set(prefix, declared.get(prefix)! - 1))
   let hasRoot = false
   let hasDoctype = false
 
@@ -108,6 +112,11 @@ export function isWellFormed(source: string, allowHtmlEntities: boolean): boolea
       if (name === undefined || (open.length === 0 && hasRoot)) return false
       hasRoot = true
       i = OPEN.lastIndex
+      if (source.charCodeAt(i) === 62 && !name.includes(':')) {
+        open.push({ name, prefixes: NONE }) // `<p>`: most of them
+        i++
+        continue
+      }
       const names = new Set<string>()
       const prefixes: string[] = []
       for (let match = matchAt(ATTRIBUTE, source, i); match; match = matchAt(ATTRIBUTE, source, i)) {

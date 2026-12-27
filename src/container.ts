@@ -45,8 +45,7 @@ export function metaCharset(source: string): [number, number] | undefined {
 /** The older encoding a file names, when it is not UTF-8 as EPUB requires. */
 function legacyDecoder(b: Uint8Array): TextDecoder | undefined {
   if (typeof TextDecoder !== 'function') return undefined
-  let head = ''
-  for (let i = 0; i < 2048 && i < b.length; i++) head += String.fromCharCode(b[i])
+  const head = String.fromCharCode.apply(null, b.subarray(0, 2048) as unknown as number[])
   const meta = metaCharset(head)
   const label =
     /^\s*<\?xml\s[^>]*\sencoding\s*=\s*["']([\w.:-]+)/i.exec(head)?.[1] ??
@@ -105,7 +104,7 @@ export function decodeUtf8(b: Uint8Array): string {
 
 /** Is this file in an older encoding that it names? Many name one they do not use. */
 export function isLegacyEncoded(b: Uint8Array): boolean {
-  return legacyDecoder(b) !== undefined && !isUtf8(b, decodeUtf8(b))
+  return !isUtf8(b, decodeUtf8(b)) && legacyDecoder(b) !== undefined
 }
 
 /**

@@ -46,21 +46,38 @@ function validateDocumentAttributes(
  *  regardless of object-literal insertion order (JSON.stringify is
  *  insertion-order sensitive; a property test pins this law). */
 export function canonicalJson(v: unknown): string {
+  if (typeof v === 'string') return quoted(v)
   if (v === null || typeof v !== 'object') return JSON.stringify(v) ?? 'null'
   // honor toJSON (Date et al.) like JSON.stringify does — a Date-valued
   // field must contribute its ISO string, not '{}'
   const toJson = (v as { toJSON?: () => unknown }).toJSON
   if (typeof toJson === 'function') return canonicalJson(toJson.call(v))
-  if (Array.isArray(v)) return '[' + v.map(canonicalJson).join(',') + ']'
-  const keys = Object.keys(v as Record<string, unknown>).sort()
-  return (
-    '{' +
-    keys
-      .filter((k) => (v as Record<string, unknown>)[k] !== undefined)
-      .map((k) => JSON.stringify(k) + ':' + canonicalJson((v as Record<string, unknown>)[k]))
-      .join(',') +
-    '}'
-  )
+  let out = ''
+  if (Array.isArray(v)) {
+    for (let i = 0; i < v.length; i++) out += (i === 0 ? '' : ',') + canonicalJson(v[i])
+    return `[${out}]`
+  }
+  for (const key of sortedKeys(v)) {
+    const value = (v as Record<string, unknown>)[key]
+    if (value !== undefined) out += `${out === '' ? '' : ','}${quoted(key)}:${canonicalJson(value)}`
+  }
+  return `{${out}}`
+}
+
+// A book has hundreds of thousands of small objects and texts: for those, both of
+// these are several times as fast as what they stand in for.
+const quoted = (s: string): string => (/["\\\u0000-\u001f\ud800-\udfff]/.test(s) ? JSON.stringify(s) : `"${s}"`)
+
+function sortedKeys(v: object): string[] {
+  const keys = Object.keys(v)
+  if (keys.length > 12) return keys.sort()
+  for (let i = 1; i < keys.length; i++) {
+    const key = keys[i]
+    let at = i
+    for (; at > 0 && keys[at - 1] > key; at--) keys[at] = keys[at - 1]
+    keys[at] = key
+  }
+  return keys
 }
 
 function bytesFingerprint(bytes: Uint8Array): string {

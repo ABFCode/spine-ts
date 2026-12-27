@@ -9,7 +9,10 @@ import { announcesChapter } from './rules'
  *  "1-1" are one word: they number another chapter than "1". Only the start of
  *  an endless line is read, as normalizing it all can take minutes. */
 export function words(s: string): string[] {
-  const text = s.slice(0, 500).toLowerCase().normalize('NFKC').replace(/['’]/g, '').replace(/○/g, '〇')
+  const start = s.slice(0, 500).toLowerCase()
+  // most lines of most books: the same without what other letters need
+  if (/^[\0-\x7f‘’“”–—]*$/.test(start)) return start.replace(/['’]/g, '').match(/\d+(?:[.–-]\d+)+|[a-z\d]+/g) ?? []
+  const text = start.normalize('NFKC').replace(/['’]/g, '').replace(/○/g, '〇')
   return text.match(/\p{N}+(?:[.–-]\p{N}+)+|[\p{L}\p{N}]+/gu) ?? []
 }
 
