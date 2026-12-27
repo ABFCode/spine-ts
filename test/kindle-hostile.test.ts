@@ -2,12 +2,14 @@
 // refused with a typed error, in time and memory that its size justifies.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { zlibSync } from 'fflate'
+import { unzlibSync, zlibSync } from 'fflate'
 import { describe, expect, it, vi } from 'vitest'
 import { isSpineError } from '../src'
 import { kindleToBook, kindleToSpec } from '../src/read/kindle'
 import { be, bytesOf, codes, headerRecord, huffmanRecords, indexRecords, newBook as pagesFile, oldBook, palmFile, stringTable, type Row } from './kindle-file'
 
+// counted, not replaced
+vi.mock('fflate', { spy: true })
 // the limits below measure; this one is for machines with other work
 vi.setConfig({ testTimeout: 30_000 })
 
@@ -120,11 +122,13 @@ describe('hostile Kindle files', () => {
     const css = others.map((_, i) => `@font-face{src:url(kindle:embed:${(i + 1).toString(32).toUpperCase().padStart(4, '0')})}`).join('')
     const file = pagesFile(['<html><head><link rel="stylesheet" href="kindle:flow:0001"/></head><body>a</body></html>'], { flows: [css], others })
     // each is charged with what it unpacks to, so the limit ends it
-    const start = performance.now()
-    kindleToSpec(file, { maxInflatedBytes: 10_000_000 })
-    const limited = performance.now() - start
-    kindleToSpec(file)
-    expect(limited).toBeLessThan((performance.now() - start - limited) * 0.7)
+    const unpacked = (options?: Parameters<typeof kindleToSpec>[1]) => {
+      vi.mocked(unzlibSync).mockClear()
+      kindleToSpec(file, options)
+      return vi.mocked(unzlibSync).mock.calls.length
+    }
+    expect(unpacked()).toBe(8) // of 12: the limit is 64 MiB unless said
+    expect(unpacked({ maxInflatedBytes: 10_000_000 })).toBe(1)
   })
 
   it('with thousands of values, or a long one', () => {

@@ -1,10 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.24.0 - 2026-12-27
 
 Reading is on average more than twice as fast as in 0.23.0, and gives the same: of 2,062 books,
 all blocks, chapters, chunks, ids, warnings, and rewritten files are identical. The API stays as
-it is.
+it is, there is no new dependency, and what you stored with 0.23.0 can stay: no book has to be
+parsed or written again.
 
 | | time, of what 0.23.0 took, on average | of what 0.12.0 took |
 | --- | --- | --- |

@@ -235,7 +235,7 @@ By the [plan after 0.22.0](docs/PLAN-2027-readers.md):
 - [x] A guide with tested examples, from what four developers without the source ran into.
 - [x] Text import as fast as in 0.21.0, and the longest functions of the writer in steps.
 
-## Milestone 19 — fast again, and kept so — DONE
+## Milestone 19 — fast again, and kept so (0.24.0) — DONE
 
 - [x] Measured ten releases: since 0.12.0 opening had become 44% slower and reading 25%, a
       little with each release, and no check had noticed.
