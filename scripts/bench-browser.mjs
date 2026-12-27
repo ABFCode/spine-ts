@@ -4,14 +4,10 @@
 // side. Usage: pnpm build && pnpm bench:browser
 //
 // The browser side runs in a module Worker inside headless Chromium (via
-// playwright-core, a devDependency — the runtime stays zero-extra-deps).
-// dist/index.js imports bare 'fflate', which browsers can't resolve, so a
-// bench-only self-contained bundle is built with esbuild first.
+// playwright-core, a devDependency). A bench-only bundle is built with esbuild first.
 //
 // Node imports dist/index.js directly; the browser bundles that same published
-// entry so bare dependencies resolve in a native module Worker. Conditional
-// exports still select fflate's Node/browser builds respectively, matching
-// real consumers; the parser code itself is the same distribution artifact.
+// entry as one file; the parser code itself is the same distribution artifact.
 import { createRequire } from 'node:module'
 import { createServer } from 'node:http'
 import { existsSync, readFileSync, readdirSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs'
@@ -33,7 +29,7 @@ if (!executablePath) {
   process.exit(1)
 }
 
-// ── bench-only self-contained ESM bundle (fflate inlined) ────────────────────
+// ── bench-only self-contained ESM bundle ────────────────────
 // esbuild isn't hoisted under pnpm; resolve it through tsup (a direct devDep).
 const esbuild = createRequire(realpathSync(join(root, 'node_modules', 'tsup', 'package.json')))('esbuild')
 esbuild.buildSync({

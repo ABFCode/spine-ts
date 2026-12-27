@@ -248,6 +248,12 @@ By the [plan after 0.22.0](docs/PLAN-2027-readers.md):
       922 changed a book. Each has a test, or a reason why not.
 - [x] Some 28 small faults fixed that the new tests brought to light.
 
+## Milestone 21 — rewriting in a third of the time, and no dependencies (unreleased) — DONE
+
+- [x] Profiled 70 real books instead of the test books alone, which spend their time elsewhere.
+- [x] Files that did not change go into the new book as they were packed.
+- [x] An unzipper and a packer of its own, in place of the last dependency.
+
 ## Next (unscheduled, demand-driven)
 
 - [ ] 1.0, once apps have used 0.20.0 for a while without needing a break.

@@ -202,7 +202,7 @@ of July 2026 and this one taking turns. Machine measurements, not guarantees:
   [its limit](corpus/perf-reference.json), and `pnpm verify:scale` when twice the chapters take
   much more than twice the time.
 - `pnpm bench:browser` runs in a module Worker inside real headless Chromium. Reading
-  takes 1.04 to 1.5 times as long as in Node, which unpacks files with its own unzipper.
+  takes 1 to 1.4 times as long as in Node, which unpacks files with its own unzipper.
 - `pnpm bench:others` runs four other EPUB libraries for Node on the same books. Spine opens a
   book three times as fast as the quickest of them, or more. Reading all pages takes about as long as
   the quickest on short books and half as long on a long one; the others give HTML, not blocks.

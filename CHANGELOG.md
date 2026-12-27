@@ -2,26 +2,33 @@
 
 ## Unreleased
 
-Rewriting a book takes a third of the time of 0.25.0, in browsers as well, and gives the same
-files. Reading is a little faster too. Measured on 70 real books, not only on those of the benchmark:
+No dependencies anymore, and faster in everything but opening a book. Measured on 70 real EPUBs and 45
+texts and Kindle files, not only on the books of the benchmark:
 
 | | time, of what 0.25.0 took |
 | --- | --- |
-| Rewrite a book | 32% |
-| Import a Kindle file | 80% |
-| Chunks | 88% |
-| Read all pages | 92% |
+| Rewrite a book | 30% |
+| Load the package, in Node | 58% |
+| Write a book from blocks | 82% |
+| Import a Kindle file | 86% |
+| Chunks | 87% |
+| Import a text | 88% |
+| Read all pages | 89% |
 
 Of 2,062 books, texts, and Kindle files, all results are the same as with 0.25.0, and so are the files in
 all books written. Only the zip around them differs. No book has to be parsed or written again.
 
 ### Changed
 
+- `fflate` is gone. Spine has an unzipper of its own for browsers and for damaged files, which stops
+  at the limit to the byte, and a packer made for many small texts: it takes 60 to 70% of the time,
+  and files get about 1% smaller.
 - `writeEpub` does not pack again what is unchanged since `parse`: it stays as it was packed in the
   source. A checksum tells, so that bytes changed in place are written as they are now.
 - A picture, sound, or font of which a sample does not get smaller is stored, not packed.
-- Together, 702 rewritten books are 0.45% smaller than from 0.25.0, and books from Kindle files
-  about 1% larger. With a `compressionLevel` everything is packed anew, and always.
+- Rewritten books are 0.5% smaller than from 0.25.0, on average. With a `compressionLevel` everything
+  is packed anew, and always.
+- `writeEpub` refuses a book of more than 4 GB.
 
 ## 0.25.0 - 2026-12-27
 
