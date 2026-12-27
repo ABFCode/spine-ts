@@ -235,14 +235,20 @@ By the [plan after 0.22.0](docs/PLAN-2027-readers.md):
 - [x] A guide with tested examples, from what four developers without the source ran into.
 - [x] Text import as fast as in 0.21.0, and the longest functions of the writer in steps.
 
+## Milestone 19 — fast again, and kept so — DONE
+
+- [x] Measured ten releases: since 0.12.0 opening had become 44% slower and reading 25%, a
+      little with each release, and no check had noticed.
+- [x] Every task compared with published releases, in turns, with a limit for each.
+- [x] Reading in less than half the time of any release before, with identical results.
+
 ## Next (unscheduled, demand-driven)
 
 - [ ] Go through the small mutations that no test notices, the last piece of the
       [plan after 0.21.0](docs/PLAN-2027-H1.md).
 - [ ] 1.0, once apps have used 0.20.0 for a while without needing a break.
 - [ ] Execute the [post-0.12 product quality, performance, and 1.0 evidence
-      plan](docs/PLAN-post-0.12.md): performance tracking, release verification,
-      and consumer dogfood.
+      plan](docs/PLAN-post-0.12.md): release verification and consumer dogfood.
 - [ ] Optional full HTML5 entity table as a separate opt-in module.
 - [ ] Streaming/incremental parse API for very large single documents.
 - [ ] Font deobfuscation (IDPF/Adobe), CFI locators, media overlays —

@@ -116,11 +116,17 @@ function figureToText(fig: Figure, opts: ResolvedTextOptions): string {
 
 /** Concatenate the text of all blocks, blank-line separated. */
 export function blocksToText(blocks: readonly Block[], options?: TextOptions): string {
-  const opts = resolveTextOptions(options)
-  return blocks
-    .map((block) => extract(block, opts))
-    .filter((text) => text !== '')
-    .join(SEPARATOR)
+  return extractAll(blocks, resolveTextOptions(options))
+}
+
+/** The same with options that are checked already. */
+export function extractAll(blocks: readonly Block[], opts: ResolvedTextOptions): string {
+  let all = ''
+  for (const block of blocks) {
+    const text = extract(block, opts)
+    if (text !== '') all = all === '' ? text : all + SEPARATOR + text
+  }
+  return all
 }
 
 /** Extract a block's plain text. */
@@ -266,7 +272,7 @@ export function chunkBook(src: ChunkSource, opts: ChunkingOptions): Chunk[] {
     }
 
     blocks.forEach((block, i) => {
-      if (starts.has(`${spineIndex}:${i}`)) {
+      if (starts.size > 0 && starts.has(`${spineIndex}:${i}`)) {
         flush()
         giveToLast(i)
         from = i

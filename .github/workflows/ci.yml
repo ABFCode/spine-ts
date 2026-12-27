@@ -116,3 +116,7 @@ jobs:
         run: |
           pnpm bench:browser | tee bench-browser.txt
           { echo '```'; cat bench-browser.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Compared with published releases
+        run: |
+          set -o pipefail
+          { echo '```'; pnpm verify:perf; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"

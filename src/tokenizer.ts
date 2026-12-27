@@ -40,9 +40,6 @@ const RAW_END = new Map([...RAWTEXT, ...RCDATA].map((name) => [name, new RegExp(
 const NUL = String.fromCharCode(0)
 const REPLACEMENT = String.fromCharCode(0xfffd)
 
-function fixNul(s: string): string {
-  return s.includes(NUL) ? s.split(NUL).join(REPLACEMENT) : s
-}
 
 function isWs(c: number): boolean {
   return c === 32 || c === 9 || c === 10 || c === 12
@@ -59,10 +56,16 @@ export function tokenize(source: string, sink: TokenSink, opts?: TokenizeOptions
   if (source.includes('\r')) source = source.replace(/\r\n?/g, '\n')
   const n = source.length
   let i = 0
+  /** Where the name that was read last ends. */
+  let afterName = 0
+  // asked once for the whole source, not for each piece of it
+  const hasNul = source.includes(NUL)
+  const hasReferences = source.includes('&')
+  const fixNul = (s: string): string => (hasNul ? s.split(NUL).join(REPLACEMENT) : s)
 
   const emitText = (raw: string, decode: boolean) => {
     if (raw === '') return
-    sink.text(decode ? decodeEntities(raw, false, xml) : raw)
+    sink.text(decode && hasReferences ? decodeEntities(raw, false, xml) : raw)
   }
 
   while (i < n) {
@@ -90,15 +93,16 @@ export function tokenize(source: string, sink: TokenSink, opts?: TokenizeOptions
     }
   }
 
-  function readName(from: number): [string, number] {
+  function readName(from: number): string {
     let j = from
     while (j < n) {
       const c = source.charCodeAt(j)
       if (isWs(c) || c === 47 || c === 62) break
       j++
     }
+    afterName = j
     const raw = fixNul(source.slice(from, j))
-    return [keepCase ? raw : raw.toLowerCase(), j]
+    return keepCase ? raw : raw.toLowerCase()
   }
 
   function readEndTag(from: number): number {
@@ -112,15 +116,15 @@ export function tokenize(source: string, sink: TokenSink, opts?: TokenizeOptions
       if (source.charCodeAt(start) === 62) return start + 1
       return readBogus(start)
     }
-    const [name, afterName] = readName(start)
-    const gt = source.indexOf('>', afterName)
+    const name = readName(start)
+    const gt = source.charCodeAt(afterName) === 62 ? afterName : source.indexOf('>', afterName)
     if (gt === -1) return n // EOF inside tag: emit nothing
     sink.endTag(name)
     return gt + 1
   }
 
   function readStartTag(from: number): number {
-    const [name, afterName] = readName(from + 1)
+    const name = readName(from + 1)
     const attrs: Record<string, string> = {}
     let j = afterName
     let selfClosing = false
@@ -190,7 +194,7 @@ export function tokenize(source: string, sink: TokenSink, opts?: TokenizeOptions
             j = end
           }
           value = fixNul(value)
-          if (value.includes('&')) value = decodeEntities(value, true, xml)
+          if (hasReferences && value.includes('&')) value = decodeEntities(value, true, xml)
         }
       }
       if (attrName !== '' && attrs[attrName] === undefined) attrs[attrName] = value
@@ -200,11 +204,9 @@ export function tokenize(source: string, sink: TokenSink, opts?: TokenizeOptions
 
     sink.startTag(name, attrs, selfClosing)
 
-    const kind = name.toLowerCase()
-    if (!xml && !selfClosing && (RAWTEXT.has(kind) || RCDATA.has(kind))) {
-      return readRawContent(j, name, RCDATA.has(kind))
-    }
-    return j
+    if (xml || selfClosing) return j
+    const kind = keepCase ? name.toLowerCase() : name
+    return RAWTEXT.has(kind) || RCDATA.has(kind) ? readRawContent(j, name, RCDATA.has(kind)) : j
   }
 
   function readRawContent(from: number, name: string, decode: boolean): number {

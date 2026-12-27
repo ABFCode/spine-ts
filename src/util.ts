@@ -1,8 +1,25 @@
 // Port of util.go + Go's `path` package helpers (POSIX, slash-separated).
 
+/** Is there nothing to clean: no slash at an end, no empty part, no `.` or `..`? */
+function isClean(p: string): boolean {
+  let from = 0
+  let dots = 0
+  for (let i = 0; i <= p.length; i++) {
+    const c = i === p.length ? 47 : p.charCodeAt(i)
+    if (c === 46) dots++
+    else if (c === 47) {
+      if (i - from === dots && dots <= 2) return false
+      from = i + 1
+      dots = 0
+    }
+  }
+  return true
+}
+
 /** Go path.Clean — lexical cleanup of a slash path. */
 export function posixClean(p: string): string {
   if (p === '') return '.'
+  if (isClean(p)) return p
   const rooted = p[0] === '/'
   const out: string[] = []
   for (const seg of p.split('/')) {
@@ -96,8 +113,11 @@ export function resolvePath(base: string, href: string): string {
   if (isExternalHref(href)) return href
   const hashIdx = href.indexOf('#')
   // a backslash is a slash in a URL, and in the paths that Windows tools write
-  const ref = decodeHrefPath((hashIdx === -1 ? href : href.slice(0, hashIdx)).replace(/\\/g, '/'))
+  const path = hashIdx === -1 ? href : href.slice(0, hashIdx)
+  const ref = decodeHrefPath(path.replace(/\\/g, '/'))
   const frag = hashIdx === -1 ? '' : href.slice(hashIdx)
+  const plain = base === '.' ? ref : `${base}/${ref}`
+  if (isClean(plain)) return plain + frag
   // As in a URL, `/` is the root of the book and `..` cannot climb above it.
   return posixClean(ref.startsWith('/') ? ref : `/${base}/${ref}`).slice(1) + frag
 }
@@ -117,29 +137,45 @@ export function anchorKey(href: string, id: string): string {
 // chance; at 53 bits it is negligible. Parts are NUL-joined so ('ab','c')
 // and ('a','bc') hash differently.
 export function stableId(...parts: string[]): string {
-  return 'id_' + hash53(parts.join(String.fromCharCode(0)), 0)
+  return 'id_' + hash53(parts.join(String.fromCharCode(0)))
 }
 
 /** An id that must stay unique across many books: 106 bits, not 53. */
 export function globalId(...parts: string[]): string {
   const str = parts.join(String.fromCharCode(0))
-  return hash53(str, 0) + hash53(str, 1)
+  // two of the above with different seeds, in one pass: this is the whole text
+  let [a1, a2, b1, b2] = [SEED_1, SEED_2, SEED_1 ^ 1, SEED_2 ^ 1]
+  for (let i = 0; i < str.length; i++) {
+    const ch = str.charCodeAt(i)
+    a1 = Math.imul(a1 ^ ch, 2654435761)
+    a2 = Math.imul(a2 ^ ch, 1597334677)
+    b1 = Math.imul(b1 ^ ch, 2654435761)
+    b2 = Math.imul(b2 ^ ch, 1597334677)
+  }
+  return finish53(a1, a2) + finish53(b1, b2)
 }
 
-function hash53(str: string, seed: number): string {
-  let h1 = 0xdeadbeef ^ seed
-  let h2 = 0x41c6ce57 ^ seed
+const SEED_1 = 0xdeadbeef | 0
+const SEED_2 = 0x41c6ce57
+
+function hash53(str: string): string {
+  let h1 = SEED_1
+  let h2 = SEED_2
   for (let i = 0; i < str.length; i++) {
     const ch = str.charCodeAt(i)
     h1 = Math.imul(h1 ^ ch, 2654435761)
     h2 = Math.imul(h2 ^ ch, 1597334677)
   }
+  return finish53(h1, h2)
+}
+
+function finish53(h1: number, h2: number): string {
   h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507)
   h1 ^= Math.imul(h2 ^ (h2 >>> 13), 3266489909)
   h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507)
   h2 ^= Math.imul(h1 ^ (h1 >>> 13), 3266489909)
-  const n = 4294967296 * (2097151 & h2) + (h1 >>> 0)
-  return n.toString(16).padStart(14, '0')
+  // 21 bits and 32
+  return (2097151 & h2).toString(16).padStart(6, '0') + (h1 >>> 0).toString(16).padStart(8, '0')
 }
 
 const EXT_TYPES: Record<string, string> = {
@@ -176,36 +212,18 @@ export function trimTrailing(s: string, set: string): string {
 
 // Collapse literal spaces adjacent to a newline down to the newline itself —
 // the linear equivalent of the ` *\n *` global replace (a block comment can't
-// hold that pattern: its slash-star closes the comment). Single pass, no
-// backtracking.
+// hold that pattern: its slash-star closes the comment).
 export function collapseSpacesAroundNewlines(s: string): string {
-  if (s.indexOf('\n') === -1) return s
-  const n = s.length
-  let out = ''
-  let i = 0
-  while (i < n) {
-    const c = s[i]
-    if (c === '\n') {
-      out += '\n'
-      i++
-      while (i < n && s[i] === ' ') i++
-    } else if (c === ' ') {
-      let j = i
-      while (j < n && s[j] === ' ') j++
-      if (j < n && s[j] === '\n') {
-        out += '\n'
-        j++
-        while (j < n && s[j] === ' ') j++
-      } else {
-        out += s.slice(i, j)
-      }
-      i = j
-    } else {
-      out += c
-      i++
-    }
-  }
-  return out
+  if (!s.includes(' \n') && !s.includes('\n ')) return s
+  const lines = s.split('\n')
+  return lines
+    .map((line, i) => {
+      let from = 0
+      if (i > 0) while (line.charCodeAt(from) === 32) from++
+      const rest = from === 0 ? line : line.slice(from)
+      return i < lines.length - 1 ? trimTrailing(rest, ' ') : rest
+    })
+    .join('\n')
 }
 
 /** What the `epub:type` attribute may be called: `<html>` can bind other prefixes. */

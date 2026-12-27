@@ -1,0 +1,33 @@
+{
+  "note": "Releases that every task is compared with by `pnpm verify:perf`, in turns on one machine: how much of that release's time a task may take, on average over the books; one book alone may take half as much again. Set about a tenth above what was measured on 2026-12-27. After a release, put it first and keep 0.12.0: many small steps add up.",
+  "releases": [
+    {
+      "version": "0.23.0",
+      "tasks": {
+        "open": 0.63,
+        "page": 0.58,
+        "blocks": 0.47,
+        "chapters": 0.5,
+        "chunks": 0.5,
+        "rewrite": 0.82,
+        "write": 1.02,
+        "text": 1.0,
+        "kindle": 1.05
+      }
+    },
+    {
+      "version": "0.12.0",
+      "tasks": {
+        "open": 0.74,
+        "page": 0.7,
+        "blocks": 0.46,
+        "chapters": 0.5,
+        "chunks": 0.47,
+        "rewrite": 0.7,
+        "write": 1.06,
+        "text": 1.7
+      },
+      "why": "0.12.0 reads a text in half the time, but cuts War and Peace into 780 chapters instead of 383"
+    }
+  ]
+}

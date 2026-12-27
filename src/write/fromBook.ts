@@ -10,7 +10,7 @@ import { pageKind } from '../fallback'
 import { parseXhtmlBlocks } from '../xhtml'
 import { isLegacyEncoded } from '../container'
 import { copyOf, metadataOf } from './bookMetadata'
-import { asUtf8, declaredAsUtf8, extractDocumentMetadata, namesOldEncoding, withHtml5Doctype } from './documentMetadata'
+import { asUtf8, declaredAsUtf8, extractDocumentMetadata, hasLegacyXhtmlDoctype, namesOldEncoding, withHtml5Doctype } from './documentMetadata'
 import { isWellFormed } from './wellFormed'
 import { repairDocument } from './repair'
 import { XHTML_TYPE } from './model'
@@ -256,7 +256,7 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
 
     const original = book.openTextResource(item.href)
     // In EPUB2 an XHTML 1 doctype also defines `&nbsp;` and the like.
-    const isSource = original !== undefined && isWellFormed(original, epub2 && extractDocumentMetadata(original).legacyXhtml)
+    const isSource = original !== undefined && isWellFormed(original, epub2 && hasLegacyXhtmlDoctype(original))
     const repaired = documents === 'repair' && original !== undefined && !isSource ? repairDocument(original, item.href, epub2) : undefined
     const document = repaired ?? original
     const documentMetadata = extractDocumentMetadata(document ?? '', item.href)

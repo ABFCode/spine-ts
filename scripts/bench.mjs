@@ -1,0 +1,162 @@
+// How long does each thing an app does take, and is this build faster or slower than a
+// published release? To compare, both run in one process, in turns, so whatever else the
+// computer does slows both. Each turn gives a pair of times; the middle of their ratios is
+// the answer, and no stored number from another machine or day is needed.
+//
+//   pnpm bench                               # this build alone: the middle time of each
+//   pnpm bench:compare                       # against the releases in corpus/perf-reference.json
+//   pnpm bench:compare --against 0.12.0      # any version on npm, or a folder with a dist
+//   pnpm bench:compare --task open,blocks --book moby
+//   pnpm verify:perf                         # the same, and fails where a task got slower
+import { execFileSync } from 'node:child_process'
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { parseArgs } from 'node:util'
+import { generateScaleFixture } from './gen-scale-epub.mjs'
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const out = join(root, '.bench-fixtures')
+const { values: args } = parseArgs({
+  allowPositionals: true,
+  options: {
+    compare: { type: 'boolean', default: false },
+    against: { type: 'string' },
+    task: { type: 'string' },
+    book: { type: 'string' },
+    ms: { type: 'string', default: '700' }, // for each task of each book
+    gate: { type: 'boolean', default: false },
+    json: { type: 'string' },
+  },
+})
+
+async function load(dist) {
+  const all = {}
+  for (const entry of ['index', 'write', 'text', 'kindle']) {
+    const file = join(dist, `${entry}.js`)
+    if (existsSync(file)) Object.assign(all, await import(pathToFileURL(file).href))
+  }
+  return all
+}
+
+/** The dist of a published version, fetched once. */
+function published(version) {
+  const dir = join(out, 'versions', version)
+  const dist = join(dir, 'node_modules', '@abfcode', 'spine', 'dist')
+  if (!existsSync(dist)) {
+    mkdirSync(dir, { recursive: true })
+    writeFileSync(join(dir, 'package.json'), '{"private":true,"type":"module"}\n')
+    execFileSync('pnpm', ['add', '--ignore-workspace', `@abfcode/spine@${version}`], { cwd: dir, stdio: 'ignore' })
+  }
+  return dist
+}
+
+const read = (...path) => new Uint8Array(readFileSync(join(root, ...path)))
+const now = await load(join(root, 'dist'))
+
+// ── the books ────────────────────────────────────────────────────────────────
+const epubs = readdirSync(join(root, 'test/fixtures')).filter((name) => name.endsWith('.epub')).sort().map((name) => [name.replace('.epub', ''), read('test/fixtures', name)])
+const scale = generateScaleFixture(out)
+epubs.push(['webnovel-3000', new Uint8Array(scale.bytes)])
+const plainText = (name) => {
+  const chapters = now.parse(epubs.find(([book]) => book === name)[1]).chapters()
+  return new TextEncoder().encode(chapters.map(({ text }) => text).join('\n\n\n'))
+}
+const texts = ['frankenstein', 'moby-dick', 'war-and-peace', 'leaves-of-grass'].map((name) => [name, plainText(name)])
+const kindles = readdirSync(join(root, 'test/fixtures-kindle')).sort().map((name) => [name, read('test/fixtures-kindle', name)])
+
+// ── the tasks: what an app does ──────────────────────────────────────────────
+const specOf = new Map() // made once: writing is measured without reading
+const TASKS = {
+  open: [epubs, (l, b) => l.parse(b).toc.length],
+  page: [epubs, (l, b) => { const book = l.parse(b); return book.blocks(book.spine.length >> 1).length }],
+  blocks: [epubs, (l, b) => { const book = l.parse(b); return book.spine.reduce((n, _, i) => n + book.blocks(i).length, 0) }],
+  chapters: [epubs, (l, b) => l.parse(b).chapters().length],
+  chunks: [epubs, (l, b) => l.parse(b).chunks({ mode: 'size', maxChars: 2000 }).length],
+  rewrite: [epubs, (l, b) => l.writeEpub(l.bookToSpec(l.parse(b))).length, 'bookToSpec'],
+  write: [epubs, (l, b) => {
+    if (!specOf.has(b)) {
+      const book = now.parse(b)
+      specOf.set(b, { metadata: { title: 'T', language: 'en' }, chapters: book.spine.map((_, i) => ({ title: `${i + 1}`, content: book.blocks(i).filter(({ kind }) => kind !== 'figure').map(({ kind, level, inlines }) => ({ kind: kind === 'heading' ? kind : 'paragraph', level, inlines: (inlines ?? []).filter((inline) => inline.kind === 'text') })) })) })
+    }
+    return l.writeEpub(specOf.get(b)).length
+  }, 'writeEpub'],
+  text: [texts, (l, b) => l.textToEpub(b, { metadata: { title: 'T' } }).length, 'textToEpub'],
+  kindle: [kindles, (l, b) => l.kindleToEpub(b).length, 'kindleToEpub'],
+}
+
+// ── measuring ────────────────────────────────────────────────────────────────
+const middle = (list) => [...list].sort((a, b) => a - b)[list.length >> 1]
+const time = (run) => {
+  const start = performance.now()
+  run()
+  return performance.now() - start
+}
+/** Fastest times of both, and the middle of the ratios of each pair. */
+function compare(before, after, budget) {
+  before(); after(); before(); after()
+  const pairs = []
+  // runs of a millisecond are measured several at once
+  const repeat = Math.max(1, Math.ceil(2 / Math.max(0.02, time(after))))
+  const many = (run) => () => { for (let i = 0; i < repeat; i++) run() }
+  const end = performance.now() + budget
+  while (pairs.length < 7 || (performance.now() < end && pairs.length < 400)) {
+    const isFirst = pairs.length % 2 === 0
+    const a = isFirst ? time(many(before)) : 0
+    const b = time(many(after))
+    pairs.push([(isFirst ? a : time(many(before))) / repeat, b / repeat])
+  }
+  return { before: Math.min(...pairs.map(([a]) => a)), after: Math.min(...pairs.map(([, b]) => b)), ratio: middle(pairs.map(([a, b]) => b / a)) }
+}
+
+/** The middle of the times of one build. */
+function measure(run, budget) {
+  run(); run()
+  const times = []
+  const end = performance.now() + budget
+  while (times.length < 7 || (performance.now() < end && times.length < 1000)) times.push(time(run))
+  return middle(times)
+}
+
+const reference = JSON.parse(readFileSync(join(root, 'corpus/perf-reference.json'), 'utf8'))
+const against = !args.compare && !args.against && !args.gate ? [] : args.against ? [{ version: args.against }] : reference.releases
+const wanted = (list, name) => !list || list.split(',').some((part) => name.includes(part))
+const format = (ms) => (ms >= 100 ? ms.toFixed(0) : ms >= 10 ? ms.toFixed(1) : ms.toFixed(2))
+const results = {}
+let failures = 0
+if (against.length === 0) {
+  console.log(`${now.VERSION} on Node ${process.version}: middle time in ms`)
+  results[now.VERSION] = {}
+  for (const [task, [books, run]] of Object.entries(TASKS)) {
+    if (!wanted(args.task, task)) continue
+    const rows = books.filter(([book]) => wanted(args.book, book)).map(([book, bytes]) => [book, measure(() => run(now, bytes), Number(args.ms))])
+    results[now.VERSION][task] = Object.fromEntries(rows)
+    console.log(`${task.padEnd(9)} ${rows.map(([book, ms]) => `${book} ${format(ms)}`).join('  ')}`)
+  }
+}
+for (const { version, tasks: limits = {} } of against) {
+  const old = await load(existsSync(version) ? join(resolve(version), 'dist') : published(version))
+  console.log(`\nthis build (${now.VERSION}) against ${version}${old.VERSION && old.VERSION !== version ? ` (${old.VERSION})` : ''}: time before → now, and now as a part of before`)
+  for (const [task, [books, run, needs]] of Object.entries(TASKS)) {
+    if (!wanted(args.task, task) || (needs && !old[needs])) continue
+    const rows = []
+    for (const [book, bytes] of books) {
+      if (!wanted(args.book, book)) continue
+      rows.push([book, compare(() => run(old, bytes), () => run(now, bytes), Number(args.ms))])
+    }
+    if (rows.length === 0) continue
+    const mean = Math.exp(rows.reduce((sum, [, { ratio }]) => sum + Math.log(ratio), 0) / rows.length)
+    const limit = limits[task] ?? Infinity
+    // the other books must not hide that one became slow
+    const slow = rows.filter(([, { ratio }]) => ratio > limit * 1.5).map(([book]) => book)
+    const isSlow = mean > limit || slow.length > 0
+    if (isSlow) failures++
+    console.log(`${task.padEnd(9)} ${mean.toFixed(2)}${isSlow ? `  SLOWER than allowed (${limit}${slow.length > 0 ? `; ${slow.join(', ')}` : ''})` : ''}   ${rows.map(([book, r]) => `${book} ${format(r.before)}→${format(r.after)} (${r.ratio.toFixed(2)})`).join('  ')}`)
+    ;(results[version] ??= {})[task] = { mean, books: Object.fromEntries(rows) }
+  }
+}
+if (args.json) writeFileSync(args.json, JSON.stringify({ version: now.VERSION, node: process.version, platform: process.platform, arch: process.arch, scale: scale.manifest, results }, null, 2) + '\n')
+if (args.gate && failures > 0) {
+  console.error(`\nperf: ${failures} task(s) slower than allowed; see corpus/perf-reference.json`)
+  process.exit(1)
+}

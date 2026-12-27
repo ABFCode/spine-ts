@@ -3,7 +3,8 @@
 
 /** The document without them, and with the entities they define filled in. */
 export function resolveSubset(source: string): string {
-  const start = /<!DOCTYPE[^<>[]*\[/i.exec(source.slice(0, 4096))
+  const head4k = source.slice(0, 4096)
+  const start = head4k.includes('[') ? /<!DOCTYPE[^<>[]*\[/i.exec(head4k) : null
   if (!start || source.slice(0, start.index).includes('<html')) return source
   const from = start.index + start[0].length
   const piece = /"[^"]*"|'[^']*'|<!--|\]/g

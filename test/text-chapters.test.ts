@@ -437,8 +437,8 @@ describe('findChapters', () => {
   )
   const document = fc.array(line, { minLength: 1, maxLength: 60 }).map((l) => l.join('\n')).filter((t) => /\S/.test(t))
 
-  it('unedited, gives the same book; and no word is ever lost', () => {
-    fc.assert(
+  it('unedited, gives the same book; and no word is ever lost', async () => {
+    await fc.assert(
       fc.property(fc.array(document, { minLength: 1, maxLength: 3 }), (texts) => {
         const parts = texts.map((t, i) => ({ name: `part ${i}`, text: t }))
         const opts = { metadata: { title: 'T' } }

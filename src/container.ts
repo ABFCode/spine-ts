@@ -45,8 +45,7 @@ export function metaCharset(source: string): [number, number] | undefined {
 /** The older encoding a file names, when it is not UTF-8 as EPUB requires. */
 function legacyDecoder(b: Uint8Array): TextDecoder | undefined {
   if (typeof TextDecoder !== 'function') return undefined
-  let head = ''
-  for (let i = 0; i < 2048 && i < b.length; i++) head += String.fromCharCode(b[i])
+  const head = String.fromCharCode.apply(null, b.subarray(0, 2048) as unknown as number[])
   const meta = metaCharset(head)
   const label =
     /^\s*<\?xml\s[^>]*\sencoding\s*=\s*["']([\w.:-]+)/i.exec(head)?.[1] ??
@@ -105,13 +104,13 @@ export function decodeUtf8(b: Uint8Array): string {
 
 /** Is this file in an older encoding that it names? Many name one they do not use. */
 export function isLegacyEncoded(b: Uint8Array): boolean {
-  return legacyDecoder(b) !== undefined && !isUtf8(b, decodeUtf8(b))
+  return !isUtf8(b, decodeUtf8(b)) && legacyDecoder(b) !== undefined
 }
 
 /**
  * EPUB archive with clean-path lookup and lazy decompression: the
  * constructor only indexes the central directory; entries are inflated on
- * access. Text is kept for the next reader; bytes are inflated afresh each
+ * access. Text is kept for the next reader, until its blocks are made; bytes are inflated afresh each
  * time, because the caller owns them and may transfer or change them.
  */
 export class Archive {
@@ -120,13 +119,19 @@ export class Archive {
   private maxInflatedBytes?: number
   /** clean path -> central directory entry */
   private entryByClean = new Map<string, ZipEntry>()
-  /** canonical href path -> entry, for names an href spells differently */
-  private entryByCanonical = new Map<string, ZipEntry>()
+  private entries: ZipEntry[] = []
+  /** Has any name a character that an href writes differently? */
+  private hasEscapes = false
+  /** canonical href path -> entry, for names an href spells differently; made
+   *  when a name is not found */
+  private entryByCanonical?: Map<string, ZipEntry>
   /** the same with composed letters, made when a name is not found */
   private entryByComposed?: Map<string, ZipEntry>
   /** decompressed bytes of entries read as text; never handed out */
   private textBytes = new Map<ZipEntry, Uint8Array<ArrayBuffer>>()
+  /** All text read so far, also what is no longer kept: blocks are made from it. */
   private textTotal = 0
+  private counted = new Set<ZipEntry>()
 
   /** @param maxText for all text of a book together, since it is kept */
   constructor(bytes: Uint8Array, maxInflatedBytes?: number, private maxText = Math.max(MAX_INFLATED_BYTES, maxInflatedBytes ?? 0)) {
@@ -145,10 +150,10 @@ export class Archive {
     for (const entry of entries) {
       if (entry.name.endsWith('/')) continue // directory entries
       this.names.push(entry.name)
+      this.entries.push(entry)
+      this.hasEscapes ||= /[%#?:]/.test(entry.name)
       const key = this.key(entry.name)
       if (!this.entryByClean.has(key)) this.entryByClean.set(key, entry)
-      const canonical = canonicalEntryPath(entry.name)
-      if (!this.entryByCanonical.has(canonical)) this.entryByCanonical.set(canonical, entry)
     }
   }
 
@@ -156,14 +161,30 @@ export class Archive {
   // `my%20pic.png` for the entry `my pic.png` (correct), and packagers that
   // store the escaped name itself.
   private entry(p: string): ZipEntry | undefined {
-    return this.entryByClean.get(this.key(p)) ?? this.entryByCanonical.get(canonicalEntryPath(p)) ?? this.composed(p)
+    const key = this.key(p)
+    const exact = this.entryByClean.get(key)
+    if (exact) return exact
+    const canonical = canonicalEntryPath(p)
+    if (canonical === key && !this.hasEscapes) return this.composed(p) // no name is spelled in two ways
+    return this.byCanonical().get(canonical) ?? this.composed(p)
+  }
+
+  private byCanonical(): Map<string, ZipEntry> {
+    if (!this.entryByCanonical) {
+      this.entryByCanonical = new Map()
+      for (const entry of this.entries) {
+        const canonical = canonicalEntryPath(entry.name)
+        if (!this.entryByCanonical.has(canonical)) this.entryByCanonical.set(canonical, entry)
+      }
+    }
+    return this.entryByCanonical
   }
 
   /** macOS writes `é` as two characters in the names of files, and an href as one. */
   private composed(p: string): ZipEntry | undefined {
     const canonical = canonicalEntryPath(p)
     if (!/[^\0-\x7f]/.test(canonical)) return undefined
-    this.entryByComposed ??= new Map([...this.entryByCanonical].reverse().map(([name, entry]) => [name.normalize('NFC'), entry]))
+    this.entryByComposed ??= new Map([...this.byCanonical()].reverse().map(([name, entry]) => [name.normalize('NFC'), entry]))
     return this.entryByComposed.get(canonical.normalize('NFC'))
   }
 
@@ -197,12 +218,24 @@ export class Archive {
     if (entry === undefined) return undefined
     let b = this.textBytes.get(entry)
     if (!b) {
-      if (this.textTotal > this.maxText) return undefined
+      const isNew = !this.counted.has(entry)
+      if (isNew && this.textTotal > this.maxText) return undefined
       b = readEntry(this.data, entry, this.maxInflatedBytes)
-      if (b === undefined || (this.textTotal += b.length) > this.maxText) return undefined
+      if (b === undefined) return undefined
+      if (isNew) {
+        this.textTotal += b.length
+        if (this.textTotal > this.maxText) return undefined
+        this.counted.add(entry)
+      }
       this.textBytes.set(entry, b)
     }
     return decodeText(b)
+  }
+
+  /** Nobody is likely to read this text again; who does, waits a little longer. */
+  release(p: string): void {
+    const entry = this.entry(p)
+    if (entry) this.textBytes.delete(entry)
   }
 }
 

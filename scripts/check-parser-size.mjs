@@ -39,6 +39,8 @@
 //     5,800, to 162,800 (47.7KB gzipped, unminified); the limit went to 170,000.
 //     Metadata about metadata, chapter titles run into the text, better places to cut
 //     chunks, and fixes of two reviews: about 170,000; the limit went to 175,000.
+//     Reading books in less than half the time (one table of tags, the unzipper of
+//     the runtime, paths that are clean already) took 5,000; the limit went to 180,000.
 import { readFileSync } from 'node:fs'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -89,7 +91,7 @@ const bytes = files.reduce((sum, f) => sum + meta.outputs[f].bytes, 0)
 // legitimate parser features (ruby suppression, ReDoS-safe helpers,
 // canonical serialization) grow it, so it's bumped deliberately with headroom
 // rather than tracking every KB. Baseline at the 1.0-hardening work: ~88KB.
-const maxBytes = 175_000
+const maxBytes = 180_000
 if (bytes > maxBytes) {
   throw new Error(
     `parser entry closure is ${bytes} bytes (${files.join(', ')}); limit is ${maxBytes}`,

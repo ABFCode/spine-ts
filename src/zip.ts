@@ -3,7 +3,7 @@
 // unlike repeated unzipSync(filter) calls, which rescan the whole directory
 // per access and turn many-file books quadratic. fflate is used only for
 // the DEFLATE bitstream itself.
-import { Inflate, strFromU8 } from 'fflate'
+import { Inflate, inflateSync, strFromU8 } from 'fflate'
 import { SpineError } from './errors'
 
 export interface ZipEntry {
@@ -11,6 +11,8 @@ export interface ZipEntry {
   offset: number
   compressedSize: number
   method: number
+  /** As the archive says: 0 if it does not, and it may be wrong. */
+  declaredSize: number
 }
 
 // Hard per-entry inflated-output ceiling. Well above any real EPUB entry
@@ -138,10 +140,50 @@ export function readCentralDirectory(data: Uint8Array): ZipEntry[] {
       }
     }
 
-    entries.push({ name, offset, compressedSize, method })
+    entries.push({ name, offset, compressedSize, method, declaredSize: uncompressedRaw })
     p += 46 + nameLen + extraLen + commentLen
   }
   return entries
+}
+
+type NativeInflate = (raw: Uint8Array, options: { maxOutputLength: number; chunkSize: number }) => Uint8Array
+
+/** The one of Node, Bun and Deno, three times as fast. Asked for at run time:
+ *  an import would break browsers. */
+let nativeInflate: NativeInflate | null | undefined
+function findNativeInflate(): NativeInflate | null {
+  try {
+    const { process } = globalThis as { process?: { getBuiltinModule?(name: string): { inflateRawSync?: NativeInflate } | undefined } }
+    return process?.getBuiltinModule?.('node:zlib')?.inflateRawSync ?? null
+  } catch {
+    return null
+  }
+}
+
+/** Archives with an entry that is not what it says, for which there is only the careful
+ *  way. After a failure the runtime holds on to a buffer until the program next waits
+ *  for something, and reading a book never does: thousands of damaged entries would fill
+ *  the memory. One must be enough, and one try for each of them. */
+const damaged = new WeakSet<Uint8Array>()
+/** So much is held by that one. */
+const MAX_CHUNK = 1024 * 1024
+
+/** The quick way, for an entry that is as large as it says: one buffer of the
+ *  right size instead of one that grows. Undefined if it is not, or is damaged. */
+function inflateExactly(data: Uint8Array, raw: Uint8Array, size: number, maxInflated: number): Uint8Array<ArrayBuffer> | undefined {
+  if (damaged.has(data) || size === 0 || size > maxInflated || size > raw.length * MAX_DEFLATE_RATIO) return undefined
+  const native = (nativeInflate ??= findNativeInflate())
+  // fflate goes through all of a bomb, whatever the size of the buffer
+  if (!native && raw.length * MAX_DEFLATE_RATIO > maxInflated) return undefined
+  const room = size + 1 // the byte too many shows when there is more
+  try {
+    const out = native ? native(raw, { maxOutputLength: room, chunkSize: Math.min(MAX_CHUNK, Math.max(64, room)) }) : inflateSync(raw, { out: new Uint8Array(room) })
+    if (out.length === size) return new Uint8Array(out)
+  } catch {
+    // the careful way says what is wrong with it
+  }
+  damaged.add(data)
+  return undefined
 }
 
 /** Inflate one entry from its local header. Undefined for unsupported/corrupt
@@ -161,6 +203,8 @@ export function readEntry(
   const raw = data.subarray(start, start + entry.compressedSize)
   if (entry.method === 0) return new Uint8Array(raw) // not slice(): a Buffer's is a view
   if (entry.method !== 8) return undefined
+  const exact = inflateExactly(data, raw, entry.declaredSize, maxInflated)
+  if (exact) return exact
   // Streaming inflation with a hard output cap: unbounded inflation turns a
   // DEFLATE bomb (a small entry expanding toward gigabytes) into a memory
   // attack. The cap is enforced on the actual decompressed stream — no

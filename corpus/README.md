@@ -113,13 +113,14 @@ box) — the committed baseline is the reference. Use
 
 ## Perf + memory (§9)
 
-`pnpm verify:perf` measures parse / extract / chapters (median-of-N) and
-compares to `corpus/perf-baseline.json` as **ratios** between books — machine
-speed mostly cancels. extract/chapters fail at >1.5x a book's baseline ratio;
-the sub-millisecond `metadata` task warns only. `pnpm verify:memory` (needs
+`pnpm verify:perf` times this build against published releases, both in one
+process and in turns, so that a busy or slow computer slows both. It fails when a
+task takes a larger part of the old time than `corpus/perf-reference.json` allows:
+opening, one page, all pages, chapters, chunks, rewriting, writing, text import, and
+Kindle files. `pnpm bench:compare --against 0.12.0` does the same with any version. `pnpm verify:memory` (needs
 `--expose-gc`, wired into the script) asserts: no cross-parse heap leak (parse
 the corpus, steady-state heap stays flat — hard fail), the lazy-zip claim (a
 metadata-only parse retains <50% of a full extraction's heap — hard fail), and
 per-book retained-heap envelopes for books >=1MB (warn — heap-per-byte drifts
 across V8 versions). Local/on-demand; baselines are a same-machine reference
-(`UPDATE_PERF=1` / `UPDATE_MEMORY=1` to re-baseline).
+(`UPDATE_MEMORY=1` to re-baseline).

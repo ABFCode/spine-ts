@@ -9,8 +9,25 @@ import { announcesChapter } from './rules'
  *  "1-1" are one word: they number another chapter than "1". Only the start of
  *  an endless line is read, as normalizing it all can take minutes. */
 export function words(s: string): string[] {
-  const text = s.slice(0, 500).toLowerCase().normalize('NFKC').replace(/['’]/g, '').replace(/○/g, '〇')
+  const start = s.slice(0, 500).toLowerCase()
+  // most lines of most books: the same without what other letters need
+  if (PLAIN.test(start)) return start.replace(/['’]/g, '').match(/\d+(?:[.–-]\d+)+|[a-z\d]+/g) ?? []
+  const text = start.normalize('NFKC').replace(/['’]/g, '').replace(/○/g, '〇')
   return text.match(/\p{N}+(?:[.–-]\p{N}+)+|[\p{L}\p{N}]+/gu) ?? []
+}
+
+const PLAIN = /^[\0-\x7f‘’“”–—]*$/
+
+/** The first of `words`, without looking for the others where that is easy. */
+export function firstWord(s: string): string | undefined {
+  const start = s.slice(0, 40)
+  if (PLAIN.test(start)) {
+    const text = start.toLowerCase().replace(/['’]/g, '')
+    const found = /\d+(?:[.–-]\d+)+|[a-z\d]+/.exec(text)
+    // unless it may go on behind what was looked at
+    if (found && found.index + found[0].length < text.length - 1) return found[0]
+  }
+  return words(s)[0]
 }
 
 export const isPrefix = (a: readonly string[], b: readonly string[]): boolean =>
@@ -61,7 +78,10 @@ interface Paragraph {
   line: number
   end: number
   text: string
-  words: string[]
+  /** Undefined for a long one. */
+  first: string | undefined
+  /** Only the few that begin like a title are read whole. */
+  readonly words: string[]
 }
 
 function readParagraphs(lines: readonly string[]): Paragraph[] {
@@ -74,7 +94,17 @@ function readParagraphs(lines: readonly string[]): Paragraph[] {
     let end = i + 1
     while (end < lines.length && lines[end].trim() !== '') end++
     const text = lines.slice(i, Math.min(end, i + 6)).map((l) => l.trim()).join(' ')
-    out.push({ line: i, end, text, words: end - i <= 5 && text.length <= 300 ? words(text) : [] })
+    const isShort = end - i <= 5 && text.length <= 300
+    let all: string[] | undefined
+    out.push({
+      line: i,
+      end,
+      text,
+      first: isShort ? firstWord(text) : undefined,
+      get words() {
+        return (all ??= isShort ? words(text) : [])
+      },
+    })
     i = end
   }
   return out
@@ -98,8 +128,8 @@ export function withoutPageNumber(entry: string): string {
 function headingAt(paragraphs: readonly Paragraph[], at: number, entry: readonly string[]): number {
   let sofar: string[] = []
   for (let n = 1; n <= 3 && at + n <= paragraphs.length; n++) {
-    const next = paragraphs[at + n - 1].words
-    if (next.length === 0) break
+    const { first, words: next } = paragraphs[at + n - 1]
+    if (first === undefined) break
     sofar = sofar.concat(next)
     if (sofar.length > entry.length) {
       // the list wrapped or shortened a long title
@@ -134,7 +164,7 @@ export function findContentsPage(lines: readonly string[], budget: SearchBudget 
 
   const paragraphs = readParagraphs(lines)
   const byFirstWord = new Map<string, number[]>()
-  paragraphs.forEach(({ words: [first] }, i) => {
+  paragraphs.forEach(({ first }, i) => {
     if (first === undefined) return
     const list = byFirstWord.get(first)
     if (list) list.push(i)
