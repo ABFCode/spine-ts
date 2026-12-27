@@ -99,13 +99,17 @@ export function fallbackSpineFromManifest(manifest: Map<string, ManifestItem>): 
   return items.map((item) => ({ idRef: item.id, href: item.href, linear: true, properties: [] }))
 }
 
+/** No `<body>` begins later than this. */
+const LONGEST_HEAD = 200_000
+
 /** What `<html>` and `<body>` say of all that is on the page. */
 export function scanPageInfo(source: string): PageInfo {
   const info: PageInfo = {}
-  const body = source.search(/<body[\s>/]/i)
-  walkHtml(source.slice(0, (body < 0 ? 0 : body) + 10_000), {
+  const seen = new Set<string>()
+  walkHtml(source.slice(0, LONGEST_HEAD), {
     onStart(tag, attrs) {
-      if (tag !== 'html' && tag !== 'body') return
+      if ((tag !== 'html' && tag !== 'body') || seen.has(tag) || seen.has('body')) return
+      seen.add(tag)
       const language = (attrs['xml:lang'] || attrs['lang'] || '').trim()
       const dir = (attrs['dir'] ?? '').trim().toLowerCase()
       if (language) info.language = language

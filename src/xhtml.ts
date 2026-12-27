@@ -394,27 +394,27 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
     } else pendingAnchors.push(id)
   }
 
+  /** In XHTML `xml:lang` says more than `lang`. */
+  const valueOf = (attrs: Record<string, string>, name: 'lang' | 'dir'): string | undefined =>
+    (name === 'lang' ? attrs['xml:lang'] : undefined) ?? attrs[name]
   let hasOwnAttrs = false
   const applyBlockAttrs = (attrs: Record<string, string>) => {
     if (!keepAttrs || !cur) return
     /** Language and direction hold for all that an element contains. */
     const around = (name: 'lang' | 'dir'): string | undefined => {
       for (let i = containers.length - 1; i >= Math.max(0, containers.length - 50); i--) {
-        const value = containers[i].attrs[name] || (name === 'lang' && containers[i].attrs['xml:lang'])
-        if (value) return value
+        const value = valueOf(containers[i].attrs, name)
+        if (value !== undefined) return value
       }
       return undefined
     }
     const a: { class?: string; lang?: string; dir?: string; style?: string } = {}
     if (attrs['class']) a.class = attrs['class']
-    const lang = attrs['lang'] ?? attrs['xml:lang']
-    if (lang) a.lang = lang
-    if (attrs['dir']) a.dir = attrs['dir']
     if (attrs['style']) a.style = attrs['style']
-    hasOwnAttrs = Object.keys(a).length > 0
-    const [aroundLang, aroundDir] = [a.lang ?? around('lang'), a.dir ?? around('dir')]
-    if (aroundLang) a.lang = aroundLang
-    if (aroundDir) a.dir = aroundDir
+    hasOwnAttrs = Object.keys(a).length > 0 || !!valueOf(attrs, 'lang') || !!attrs['dir']
+    const [lang, dir] = [valueOf(attrs, 'lang') ?? around('lang'), valueOf(attrs, 'dir') ?? around('dir')]
+    if (lang) a.lang = lang // an empty one says that it is not known
+    if (dir) a.dir = dir
     if (Object.keys(a).length > 0) cur.attrs = a
   }
 
@@ -585,6 +585,8 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
     const contained = BLOCK_TAGS.has(tag) && boundary(tag, true)
 
     if (keepAttrs && (tag === 'blockquote' || GENERIC_BLOCK_TAGS.has(tag)) && tag !== 'p') containers.push({ tag, attrs })
+    // text that stands in a list itself has no class of it
+    if (keepAttrs && (tag === 'ul' || tag === 'ol')) containers.push({ tag, attrs: { ...(attrs['lang'] !== undefined && { lang: attrs['lang'] }), ...(attrs['xml:lang'] !== undefined && { 'xml:lang': attrs['xml:lang'] }), ...(attrs['dir'] !== undefined && { dir: attrs['dir'] }) } })
     if (attrs['id']) addAnchor(attrs['id'])
     if (attrs['name'] && attrs['name'] !== attrs['id']) addAnchor(attrs['name'])
     const epubType = epubTypeOf(attrs, typeNames)
@@ -760,7 +762,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
       return
     }
     if (skipDepth > 0 || inHead) return
-    if (keepAttrs && (tag === 'blockquote' || GENERIC_BLOCK_TAGS.has(tag))) {
+    if (keepAttrs && (tag === 'blockquote' || tag === 'ul' || tag === 'ol' || GENERIC_BLOCK_TAGS.has(tag))) {
       // most often the last one; a stray end tag must not search them all
       for (let at = containers.length - 1; at >= Math.max(0, containers.length - 50); at--) {
         if (containers[at].tag !== tag) continue

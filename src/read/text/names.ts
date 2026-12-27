@@ -178,30 +178,42 @@ function join(number: string, name: string): string {
   return `${first}${/\p{P}$|\p{sc=Han}/u.test(first) ? ' ' : ': '}${second}`
 }
 
+/** What a number looks like: those of one book look alike. */
+const formOf = (number: string): string =>
+  PART_WORD.test(number) ? 'part' : CHAPTER_WORD.test(number) ? 'chapter' : /^\d/.test(number) ? 'digits' : 'letters'
+
 /** A number and, with only empty lines between, a title that was found as well: the
- *  contents page of the book lists them on two lines. They are one heading, unless
- *  "Part One" has more than one title below it: those are its chapters. */
-function joinPairs(headings: readonly Heading[], lines: readonly string[]): Heading[] {
-  const out: Heading[] = []
-  let pairs = 0
-  headings.forEach((h, i) => {
-    const above = out[out.length - 1]
-    const next = headings[i + 1] as Heading | undefined
-    const isPair = above !== undefined && !h.authored && LISTED.test(h.rule) && isNumber(above) && !isNumber(h) && !namesPart(h.title) &&
-      (above.rule === 'contents') === (h.rule === 'contents') && (!next || isNumber(next) || namesPart(next.title)) &&
-      h.line - above.end <= APART && h.title.length <= NAME_LENGTH && lines.slice(above.end, h.line).every((line) => line.trim() === '')
-    if (isPair) {
-      out[out.length - 1] = { ...above, end: h.end, title: join(above.title, h.title) }
-      pairs++
-    } else out.push(h)
+ *  contents page of the book lists them on two lines. They are one heading. */
+function joinPairs(headings: readonly Heading[], lines: readonly string[]): readonly Heading[] {
+  const numbers = headings.flatMap((h, i) => (isNumber(h) ? [i] : []))
+  const isPart = (i: number) => formOf(headings[i].title) === 'part'
+  // where a part has two titles below it, they are its chapters, and so is a single one
+  const haveChapters = numbers.some((i, k) => isPart(i) && k + 1 < numbers.length && numbers[k + 1] - i > 2)
+  const names = new Map<number, string>() // by the place of the number
+  for (const i of numbers) {
+    const [number, h, next] = [headings[i], headings[i + 1], headings[i + 2]] as (Heading | undefined)[]
+    if (!number || !h || h.authored || !LISTED.test(h.rule) || isNumber(h) || namesPart(h.title) || h.title.length > NAME_LENGTH) continue
+    if ((number.rule === 'contents') !== (h.rule === 'contents') || (next && !isNumber(next) && !namesPart(next.title))) continue
+    if (h.line - number.end > APART || lines.slice(number.end, h.line).some((line) => line.trim() !== '')) continue
+    if (!isPart(i) || !haveChapters) names.set(i, h.title)
+  }
+  // "THE ARGUMENT" below each number is no name
+  if (new Set([...names.values()].map((name) => name.toLowerCase())).size < names.size * SHARE) return headings
+
+  const out = headings.flatMap((h, i) => {
+    const name = names.get(i)
+    if (name !== undefined) return [{ ...h, end: headings[i + 1].end, title: join(h.title, name) }]
+    return names.has(i - 1) ? [] : [h]
   })
   // the search for the listed titles may begin at the first name, below its number
   const first = out[0]
-  if (pairs >= ENOUGH - 1 && first.rule === 'contents' && !isNumber(first)) {
+  const [form] = [...names.keys()].map((i) => formOf(headings[i].title))
+  if (names.size >= ENOUGH - 1 && first.rule === 'contents' && !isNumber(first) && !namesPart(first.title)) {
     let line = first.line - 1
     while (line > 0 && first.line - line <= APART && lines[line].trim() === '') line--
     const number: Heading = { ...first, line, title: canonicalTitle(lines[line] ?? '') }
-    if (isNumber(number) && !namesPart(first.title)) out[0] = { ...number, title: join(number.title, first.title) }
+    // "1892" above "To the Reader" is the end of the title page
+    if (isNumber(number) && formOf(number.title) === form) out[0] = { ...number, title: join(number.title, first.title) }
   }
   return out
 }

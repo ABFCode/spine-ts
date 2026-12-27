@@ -17,6 +17,7 @@ describe('language and direction', () => {
     expect(page(' lang="he" dir="rtl"', '')).toEqual({ language: 'he', dir: 'rtl' })
     expect(page(' xml:lang="he" dir="ltr"', ' lang="ar" dir="RTL"')).toEqual({ language: 'ar', dir: 'rtl' })
     expect(page('', ' dir="sideways"')).toEqual({})
+    expect(page('><!-- <body dir="ltr"> --><x', ' dir="rtl"><svg><foreignObject><html lang="fr"></html></foreignObject></svg><p')).toEqual({ dir: 'rtl' })
     expect(parse(writeEpub(spec({ dir: 'rtl', language: 'ar' }))).pageInfo(0)).toEqual({ language: 'ar', dir: 'rtl' })
     expect(parse(writeEpub(spec({}))).pageInfo(7)).toEqual({})
   })
@@ -28,6 +29,7 @@ describe('language and direction', () => {
     ])
     // the paragraph of an item still gives it its class
     expect(attrs('<div lang="he"><ul><li><p class="p">a</p></li></ul></div>')).toEqual([{ class: 'p', lang: 'he' }])
+    expect(attrs('<ul class="u" lang="de" dir="rtl">x<li>a</li></ul><p xml:lang="fr" lang="en">b</p><div lang="fr"><p lang="">c</p></div>')).toEqual([{ lang: 'de', dir: 'rtl' }, { lang: 'de', dir: 'rtl' }, { lang: 'fr' }, undefined])
     expect(parseXhtmlBlocks('<div dir="rtl"><p>a</p></div>')[0].attrs).toBeUndefined()
   })
 })
@@ -51,6 +53,19 @@ describe('what a reader has to know', () => {
     const guessed = book({ 'OEBPS/a.xhtml': page, 'OEBPS/p.png': PNG }, '<itemref idref="a"/>')
     expect([guessed.metadata.title, guessed.cover()?.href]).toEqual(['First', 'OEBPS/p.png'])
     expect(guessed.warnings.map(({ code, path }) => [code, path])).toEqual([['metadata', 'OEBPS/a.xhtml'], ['metadata', 'OEBPS/p.png']])
+  })
+
+  it('does not call a cover a guess that the guide names, and counts a lost page once', () => {
+    const guide = (href: string) => parse(makeZip({
+      mimetype: 'application/epub+zip',
+      'META-INF/container.xml': CONTAINER_XML,
+      'OEBPS/content.opf': `<package xmlns="http://www.idpf.org/2007/opf" xmlns:dc="http://purl.org/dc/elements/1.1/" version="2.0"><metadata><dc:title>T</dc:title></metadata><manifest><item id="a" href="a.xhtml" media-type="application/xhtml+xml"/><item id="b" href="b.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="a"/><itemref idref="b"/><itemref idref="b"/></spine><guide><reference type="cover" title="Cover" href="${href}"/></guide></package>`,
+      'OEBPS/a.xhtml': page,
+      'OEBPS/p.png': PNG,
+    }))
+    const about = (code: string, book: ReturnType<typeof guide>) => book.warnings.filter((w) => w.code === code).map(({ message }) => message)
+    expect([about('metadata', guide('a.xhtml')), about('metadata', guide('p.png')), about('metadata', guide('b.xhtml')).length]).toEqual([[], [], 1])
+    expect(about('spine', guide('a.xhtml'))).toEqual(['1 page(s) of the reading order are not in the file: OEBPS/b.xhtml'])
   })
 
   it('does not nest without end', () => {
@@ -151,6 +166,16 @@ describe('text import', () => {
     expect(titles(list, ...chapters)).toEqual(['CHAPTER I: THE MILL', 'CHAPTER II: THE FARM', 'CHAPTER III: THE INN'])
   })
 
+  it('nor the only chapter of a part, what every number has below it, or the year above', () => {
+    const chaptersOf = (...lines: string[]) => lines.map((line) => (/^(?:PART|BOOK|CHAPTER) /.test(line) ? line : `${line}\n\n${PROSE}`))
+    const parts = ['PART I', 'THE ARRIVAL', 'THE STAY', 'PART II', 'THE LEAVING', 'PART III', 'THE RETURN', 'THE FEAST', 'PART IV', 'THE END OF IT']
+    expect(titles(`CONTENTS\n\n${parts.join('\n')}`, ...chaptersOf(...parts))).toEqual(parts)
+    const books = ['I', 'II', 'III', 'IV'].flatMap((n) => [`BOOK ${n}`, 'THE ARGUMENT'])
+    expect(titles(...chaptersOf(...books)).some((title) => title.includes(': '))).toBe(false)
+    const listed = ['To the Reader', 'CHAPTER I', 'The Mill', 'CHAPTER II', 'The River', 'CHAPTER III', 'The Sea', 'CHAPTER IV', 'The Shore']
+    expect(titles(`CONTENTS\n\n${listed.join('\n')}`, 'LONDON\n1892', ...chaptersOf(...listed))[0]).toBe('To the Reader')
+  })
+
   it('but not a part and the first of its chapters', () => {
     const list = 'CONTENTS\n\nPART ONE\nThe Mill\nThe Farm\nPART TWO\nThe Inn\nThe Ford'
     const text = ['PART ONE\n\nThe Mill', PROSE, 'The Farm', PROSE, 'PART TWO\n\nThe Inn', PROSE, 'The Ford', PROSE]
@@ -167,7 +192,9 @@ describe('text import', () => {
     const poem = '  The tide comes in,\n      the tide\tgoes out;\n  and none can say\n\n\tA second verse\n  of two lines'
     const lines = (text: string) => (textToSpec(text, { lineBreaks: 'preserve', chapters: 'none' }).chapters[0].content as { inlines: { text: string }[] }[]).map(({ inlines }) => inlines.map(({ text }) => text).join(''))
     expect(lines(poem)).toEqual(['The tide comes in,\n\u00a0\u00a0\u00a0\u00a0the tide goes out;\nand none can say', '\u00a0\u00a0A second verse\nof two lines'])
-    expect(lines(`a\n${' '.repeat(60)}b`)).toEqual([`a\n${'\u00a0'.repeat(24)}b`])
+    expect(lines(`a\n${' '.repeat(60)}b`)).toEqual(['a\nb']) // set to the right
+    const letter = '<p>\u00a0\u00a0I write to you.<br/>\u00a0\u00a0\u00a0\u00a0In haste,<br/>\u00a0\u00a0Ann</p><p>\u00a0\u00a0\u00a0Dear<br/>\u00a0Bob</p><p>\u00a0One line.</p>'
+    expect(blocksToText(parseXhtmlBlocks(letter))).toBe('I write to you.\n\u00a0\u00a0In haste,\nAnn\n\n\u00a0\u00a0Dear\nBob\n\nOne line.')
     const book = parse(writeEpub(textToSpec(poem, { lineBreaks: 'preserve', metadata: { title: 'P' } })))
     expect(book.blocks(0)[0].inlines?.[2].text).toBe('\u00a0\u00a0\u00a0\u00a0the tide goes out;')
   })

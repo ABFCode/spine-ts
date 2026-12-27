@@ -81,7 +81,15 @@ function joinInlines(inlines: Inline[], opts: ResolvedTextOptions, prefix = ''):
   let s = prefix
   for (const inline of inlines) s += inlineToText(inline, opts)
   s = opts.preserveLineBreaks ? collapseSpacesAroundNewlines(s) : s.replace(/ {2,}/g, ' ')
-  return s.trim()
+  return s.includes('\n\u00a0') ? withoutIndent(s) : s.trim()
+}
+
+/** Verse without what all of its lines are set in by; the rest is its shape. */
+function withoutIndent(verse: string): string {
+  const lines = verse.replace(/^[ \n]+/, '').trimEnd().split('\n')
+  const indents = lines.flatMap((line) => (line.trim() === '' ? [] : [line.length - line.trimStart().length]))
+  const shared = indents.reduce((least, indent) => Math.min(least, indent), Infinity)
+  return lines.map((line) => line.slice(shared)).join('\n')
 }
 
 function inlinesToText(inlines: Inline[], opts: ResolvedTextOptions): string {

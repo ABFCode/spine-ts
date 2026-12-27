@@ -365,7 +365,9 @@ export class Book {
     const { title, heading, img } = scanXhtmlForFallbacks(text)
     const foundCover = (path: string) => {
       this.metadata.coverHref = path
-      this.warn('metadata', 'the book names no cover; took the first picture of its first page', path)
+      // older books name the page of the cover, or its picture, in the guide
+      const isNamed = this.landmarks.some(({ epubType, href }) => /\bcover\b/i.test(epubType ?? '') && [path, first].includes(this.cleanHref(href)))
+      if (!isNamed) this.warn('metadata', 'the book names no cover; took the first picture of its first page', path)
     }
     if (!this.metadata.coverHref && kind === 'image') foundCover(first)
     if (!this.metadata.title) {
@@ -549,8 +551,8 @@ export function parse(input: Uint8Array | ArrayBuffer, options?: ParseOptions): 
     warn('spine', `reading order names ${lost.length} item(s) the manifest does not have: ${lost.slice(0, 5).map((s) => s.idRef).join(', ')}`, rootfilePath)
     book.spine = book.spine.filter((s) => s.href)
   }
-  const gone = book.spine.filter((s) => !isExternalHref(s.href) && !archive.has(s.href.split('#')[0]))
-  if (gone.length > 0) warn('spine', `${gone.length} page(s) of the reading order are not in the file: ${gone.slice(0, 5).map((s) => s.href).join(', ')}`, rootfilePath)
+  const gone = [...new Set(book.spine.map((s) => s.href.split('#')[0]))].filter((href) => !isExternalHref(href) && !archive.has(href))
+  if (gone.length > 0) warn('spine', `${gone.length} page(s) of the reading order are not in the file: ${gone.slice(0, 5).join(', ')}`, rootfilePath)
   // A book may show a page again. Thousands of copies cost a file nothing, though.
   const page = (s: SpineItem) => archive.identity(s.href.split('#')[0])
   const pages = new Set(book.spine.map(page))
@@ -574,7 +576,6 @@ export function parse(input: Uint8Array | ArrayBuffer, options?: ParseOptions): 
 
   const cover = resolveCover(book.manifest, opf.coverId)
   if (cover) book.metadata.coverHref = cover
-  if (fallbacks.generateMetadata) book.fillMissingMetadata()
 
   // An NCX stands in for a nav that is missing or empty, and for its page list.
   for (const path of [resolveNavPath(book.manifest), resolveNcxPath(book.manifest, opf.spineToc)]) {
@@ -594,6 +595,7 @@ export function parse(input: Uint8Array | ArrayBuffer, options?: ParseOptions): 
     resolveTocHrefs(opf.guide, rootfilePath)
     book.landmarks = opf.guide
   }
+  if (fallbacks.generateMetadata) book.fillMissingMetadata()
   if (book.toc.length === 0 && fallbacks.generateToc) {
     book.toc = book.deriveTocFromHeadings()
   }

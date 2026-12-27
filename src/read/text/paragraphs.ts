@@ -165,7 +165,7 @@ export const separateLines = (text: string): string => text.replace(/\n/g, '\n\n
 
 /** How far a line of verse is set in; a tab counts as four spaces. */
 const indentOf = (line: string): number => /^[ \t]*/.exec(line)![0].replace(/\t/g, '    ').length
-/** More is a line set to the right or in the middle, not verse. */
+/** More is a line set to the right or in the middle, not verse, and stays at the side. */
 const MAX_INDENT = 24
 
 export function textToBlocks(text: string, lineBreaks: LineBreaks): Block[] {
@@ -177,7 +177,7 @@ export function textToBlocks(text: string, lineBreaks: LineBreaks): Block[] {
     const lines = para
       .split('\n')
       .filter((line) => /\S/.test(line))
-      .map((line) => '\u00a0'.repeat(Math.min(indentOf(line) - usual, MAX_INDENT)) + line.replace(/[ \t\f\v]+/g, ' ').trim())
+      .map((line) => '\u00a0'.repeat(indentOf(line) - usual > MAX_INDENT ? 0 : indentOf(line) - usual) + line.replace(/[ \t\f\v]+/g, ' ').trim())
     if (lines.length === 0) continue
     const inlines: Inline[] = []
     for (let i = 0; i < lines.length; i++) {
