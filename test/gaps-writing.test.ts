@@ -500,11 +500,11 @@ describe('the package file', () => {
   it('refines a statement by a link, and that link by more; an empty one has nothing to refine', () => {
     const { opf } = write(book({}, {
       authors: [{ name: 'Ann', refinements: [
-        { property: 'record', value: '', href: 'https://x.test/a?b&c', mediaType: 'application/xml', refinements: [{ property: 'ex:from', value: 'here' }] },
+        { property: 'voicing', value: '', href: 'https://x.test/a?b&c', mediaType: 'audio/mpeg', refinements: [{ property: 'ex:from', value: 'here' }] },
         { property: 'ex:none', value: '', refinements: [{ property: 'ex:lost', value: 'x' }] },
       ] }],
     }))
-    const id = /<link refines="#creator1" rel="record" href="https:\/\/x\.test\/a\?b&amp;c" media-type="application\/xml" id="(\w+)"\/>/.exec(opf)![1]
+    const id = /<link refines="#creator1" rel="voicing" href="https:\/\/x\.test\/a\?b&amp;c" media-type="audio\/mpeg" id="(\w+)"\/>/.exec(opf)![1]
     expect(opf).toContain(`<meta refines="#${id}" property="ex:from">here</meta>`)
     expect(opf).not.toMatch(/ex:none|ex:lost/)
   })
@@ -640,11 +640,12 @@ describe('the metadata of a spec', () => {
   })
 
   it('leaves out of EPUB 2 what only people have there, and what a package has not, and says so', () => {
-    const { opf, warnings } = write(book({ target: 'epub2', packageLanguage: 'en', packageDir: 'rtl' }, { titles: [{ value: 'The T', fileAs: 'T, The' }], publishers: [{ value: 'P', role: 'pbl' }], authors: [{ name: 'Bo Li', fileAs: 'Li, Bo', role: 'aut' }] }))
+    const { opf, warnings } = write(book({ target: 'epub2', packageLanguage: 'fr', packageDir: 'rtl' }, { titles: [{ value: 'The T', fileAs: 'T, The' }], publishers: [{ value: 'P', role: 'pbl' }], authors: [{ name: 'Bo Li', fileAs: 'Li, Bo', role: 'aut' }] }))
     expect(opf.match(/ opf:[a-z-]+="[^"]*"/g)?.sort()).toEqual([' opf:file-as="Li, Bo"', ' opf:role="aut"'])
     expect(/<package[^>]*>/.exec(opf)?.[0]).not.toMatch(/ (?:xml:lang|dir)=/)
-    expect(warnings).toMatchObject([{ message: 'EPUB2 has no place for fileAs, role, packageLanguage, packageDir; left out' }])
-    expect(write(book({ target: 'epub2' }, { authors: [{ name: 'Bo Li', fileAs: 'Li, Bo', role: 'aut' }] })).warnings).toEqual([])
+    expect(warnings).toMatchObject([{ message: 'EPUB2 has no place for fileAs of other than people, role of other than people, packageLanguage, packageDir; left out' }])
+    // the language of the book says the same
+    expect(write(book({ target: 'epub2', packageLanguage: 'fr' }, { language: 'fr', authors: [{ name: 'Bo Li', fileAs: 'Li, Bo', role: 'aut' }] })).warnings).toEqual([])
   })
 
   it('names what EPUB 2 has no place for, and only that', () => {
@@ -795,13 +796,13 @@ describe('the page of a chapter', () => {
 
   it('links a stylesheet once, and keeps several styles in order', () => {
     const { page } = write(withPage({
-      cssHrefs: ['a.css', 'b.css', 'a.css'], headLinks: [{ rel: 'alternate  stylesheet', title: 'Night', href: 'b.css' }, { href: 'a.css' }],
+      cssHrefs: ['a.css', 'b.css', 'a.css'], headLinks: [{ rel: 'alternate  stylesheet', title: 'Night', href: 'b.css' }, { rel: 'preload', href: 'a.css' }],
       inlineStyles: [{ css: 'a{}', title: 'Day' }, { css: 'b{}', attributes: { id: 's' } }],
     }, { resources: ['a.css', 'b.css'].map((href) => ({ href, bytes: PNG })) }))
     expect(page).toContain(`<style title="Day">a{}</style>
 <style id="s">b{}</style>
 <link rel="alternate  stylesheet" title="Night" href="../b.css"/>
-<link href="../a.css"/>
+<link rel="preload" href="../a.css"/>
 <link rel="stylesheet" type="text/css" href="../a.css"/>
 </head>`)
   })
@@ -892,7 +893,7 @@ describe('blocks as XHTML', () => {
 
   it('have in EPUB 2 no table without rows, only its caption', () => {
     const table = (caption?: string): Block => ({ kind: 'table', inlines: caption ? [t(caption)] : [], anchors: ['t'], table: { rows: [] } })
-    expect(body([table(), table('Sums')], { target: 'epub2' })).toBe('<div id="t">Sums</div>')
+    expect(body([table('Sums')], { target: 'epub2' })).toBe('<div id="t">Sums</div>')
   })
 
   it('go on with a list of EPUB 2 only if its numbers go on', () => {
@@ -935,6 +936,8 @@ describe('a page of EPUB 2', () => {
   it('has no table or figure without content', () => {
     const empty: Block[] = [{ kind: 'table' }, { kind: 'table', table: { rows: [] } }, { kind: 'figure', anchors: ['f'] }]
     expect(body(empty, { target: 'epub2' })).toBe('<div id="f"></div>')
+    // links lead to it
+    expect(body([{ kind: 'table', anchors: ['t'] }], { target: 'epub2' })).toBe('<div id="t"></div>')
     expect(body([{ kind: 'table', inlines: [t('Words')], anchors: ['x'] }], { target: 'epub2' })).toBe('<div id="x">Words</div>')
   })
 
@@ -980,7 +983,7 @@ describe('a page given as XHTML', () => {
   const messages = (page: Partial<ChapterSpec>, more: Partial<EpubSpec> = {}) => write(withPage(page, more)).warnings.map((w) => w.message)
 
   it('stands in EPUB 2 as it is if XHTML 1.1 has all of it', () => {
-    const xhtml = '<p><map id="m" name="m"><area alt="a" nohref="nohref"/></map><object name="o"><param name="a" value="b"/></object></p><div><svg xmlns="http://www.w3.org/2000/svg"><g><g></g></g><g></g></svg></div>'
+    const xhtml = '<p><map id="m"><area alt="a" nohref="nohref"/></map><object name="o"><param name="a" value="b"/></object></p><div><svg xmlns="http://www.w3.org/2000/svg"><g><g></g></g><g></g></svg></div>'
     const { page, warnings } = write(withPage({ content: { xhtml } }, { target: 'epub2' }))
     expect(page).toContain(`<body>\n${xhtml}\n</body>`)
     expect(warnings).toEqual([])
@@ -1124,8 +1127,8 @@ describe('the files of a book', () => {
   })
 
   it('are reported where EPUB does not allow a character in them', () => {
-    const { warnings } = write(book({ resources: ['a*b.css', 'a|b.css', 'q%3Fb.css', 'x/a%3Ab.css', 'fine (1), ok!.css'].map((href) => ({ href, bytes: PNG })) }))
-    expect(warnings.map(({ code, path }) => [code, path])).toEqual(['a*b.css', 'a|b.css', 'q?b.css', 'x/a:b.css'].map((path) => ['resource', path]))
+    const { warnings } = write(book({ resources: ['a*b.css', 'a|b.css', 'q%3Fb.css', 'x/a%3Ab.css', 'end.', 'fine (1), ok!.css'].map((href) => ({ href, bytes: PNG })) }))
+    expect(warnings.map(({ code, path }) => [code, path])).toEqual(['a*b.css', 'a|b.css', 'q?b.css', 'x/a:b.css', 'end.'].map((path) => ['resource', path]))
   })
 
   it('are the same if a reader opens them by the same name', () => {

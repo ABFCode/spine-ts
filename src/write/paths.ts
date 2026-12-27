@@ -104,7 +104,7 @@ export class Paths {
   warnOfNames(warn: ResolvedSpec['warn']): void {
     const folded = new Map<string, string>()
     for (const path of this.taken) {
-      if (!isExternalHref(path) && /["*:<>?|]/.test(path)) warn('resource', `${path} has a character that EPUB does not allow in the name of a file; some readers cannot open it`, path)
+      if (!isExternalHref(path) && /["*:<>?|]|\.$/.test(path)) warn('resource', `EPUB does not allow the name ${path}; some readers cannot open the file`, path)
       const same = path.normalize('NFC').toLowerCase()
       const other = folded.get(same)
       if (other !== undefined) warn('resource', `${other} and ${path} differ only in case or accents; some readers open the wrong one`, path)

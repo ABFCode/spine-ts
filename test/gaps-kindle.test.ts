@@ -351,8 +351,8 @@ describe('the older format', () => {
   })
 
   it.each([
-    ['a style and an old attribute', '<p style="color: red; " align="right">a</p>', '<p style="color: red; text-align: right">a</p>'],
-    ['a style without an end, too', '<p style="color: red" align="right">a</p>', '<p style="color: red; text-align: right">a</p>'],
+    ['a style and an old attribute', '<p style="color: red; " align="right">a</p>', '<p style="text-align: right; color: red">a</p>'],
+    ['a style without an end, too', '<p style="color: red" align="right">a</p>', '<p style="text-align: right; color: red">a</p>'],
     ['the indent of any block of text', '<div width="12">a</div><blockquote width="1.5em">b</blockquote><h2 height=".5in">c</h2>', '<div style="text-indent: 12px">a</div><blockquote style="text-indent: 1.5em">b</blockquote><h2 style="margin-top: 0.5in">c</h2>'],
     ['but not that of a cell, which is its width', '<table><tr><td width="50">a</td></tr></table>', '<table><tr><td>a</td></tr></table>'],
     ['no lengths that are none', '<p width="10%">a</p><p width="-1em">b</p><p width="x5">c</p>', '<p>a</p><p style="text-indent: -1em">b</p><p>c</p>'],
@@ -362,7 +362,7 @@ describe('the older format', () => {
     ['classes', '<p class="x"><span class="y">a</span></p>', '<p class="x"><span class="y">a</span></p>'],
     ['a table in the middle', '<table align="center"><tr><td>a</td></tr></table>', '<table style="margin-left: auto; margin-right: auto"><tr><td>a</td></tr></table>'],
     ['cells without a row where they stand', '<table><thead><th>a</th></thead><tbody><td>b</td></tbody></table>', '<table><thead><tr><th>a</th></tr></thead><tbody><tr><td>b</td></tr></tbody></table>'],
-    ['numbers of lists, and only numbers', '<ol start="10"><li value="12">a</li></ol><ol start="1a"><li value="a1">b</li><li value="1a">b</li></ol><ol start="-1"><li>c</li></ol>', '<ol start="10"><li value="12">a</li></ol><ol><li>b</li><li>b</li></ol><ol><li>c</li></ol>'],
+    ['numbers of lists, and only numbers', '<ol start="10"><li value="12">a</li></ol><ol start="1a"><li value="a1">b</li><li value="1a">b</li></ol><ol start="-1"><li>c</li></ol>', '<ol start="10"><li value="12">a</li></ol><ol><li>b</li><li>b</li></ol><ol start="-1"><li>c</li></ol>'],
     ['numbers on items only where the list has them', '<ul><li value="5">a</li></ul>', '<ul><li>a</li></ul>'],
     ['cells that span others', '<table><tr><th colspan="12">a</th><td colspan="0">b</td><td rowspan="2x">c</td></tr></table>', '<table><tr><th colspan="12">a</th><td>b</td><td>c</td></tr></table>'],
     ['blocks by their new names', '<section align="center">a</section>b', '<div style="text-align: center">a</div>b'],
@@ -383,7 +383,7 @@ describe('the older format', () => {
     ['ends a link where the next begins', '<p><a href="https://a.example/">a<a href="https://b.example/">b</a> c</p>', '<p><a href="https://a.example/">a</a><a href="https://b.example/">b</a> c</p>'],
     ['ends a title where the next begins', '<h1>a<h2>b</h2><p>c</p>', '<h1>a</h1><h2>b</h2><p>c</p>'],
     ['has the paragraphs of a title as its lines', '<h1><p>a</p><p>b</p></h1><p>c</p>', '<h1>a<br/>b</h1><p>c</p>'],
-    ['has no rule in a title, and none in a paragraph', '<h1>a<hr/>b</h1><p>c<hr/>d', '<h1>ab</h1><p>c</p><hr/>d'],
+    ['has no rule in a title, and none in a paragraph', '<h1>a<hr/>b</h1><p>c<hr/>d', '<h1>a<br/>b</h1><p>c</p><hr/>d'],
     ['has a rule of a table in a cell', '<table><hr/></table>a', '<table><tr><td><hr/></td></tr></table>a'],
     ['has a paragraph of a list in an item', '<ul><p>a</p></ul>', '<ul><li><p>a</p></li></ul>'],
     ['ends the caption of a table where its cells begin', '<table><caption>a<td>b</table>', '<table><caption>a</caption><tr><td>b</td></tr></table>'],
@@ -500,7 +500,7 @@ describe('the guide of the older format', () => {
 
 describe('the guide of the newer format', () => {
   it('is not needed: a page has the name of its large heading, not of a small one above', () => {
-    expect(kindleToSpec(newer([html('<h4>by Bo Li</h4><h2>Three</h2>')])).chapters[0].title).toBe('Three')
+    expect(titlesOf(newer([html('<h4>by Bo Li</h4><h2>Three</h2>'), html('<h3>Four</h3>'), html('<h1><img src="kindle:embed:0001"/></h1>'), html('<h4>Small</h4>')], { pictures: [GIF] }))).toEqual(['Three', 'Four', 'Section 3', 'Section 4'])
   })
 
   const contents = [{ kind: 'toc', label: 'Contents', at: '1' }]
@@ -656,7 +656,7 @@ describe('a page of the newer format', () => {
     ['the lines of a table, of which there are some or none', '<table border="3"><tr><td>a</td></tr></table><table border="0"><tr><td>b</td></tr></table><table border=""><tr><td>c</td></tr></table>', '<table border="1"><tr><td>a</td></tr></table><table><tr><td>b</td></tr></table><table border=""><tr><td>c</td></tr></table>'],
     ['the space and colors of cells', '<table cellspacing="0" bgcolor="#FFF"><tr bgcolor="silver"><td bgcolor="#a1b2c3" nowrap="nowrap">a</td><td bgcolor="1,2,3">b</td></tr></table>', '<table style="border-spacing: 0; background-color: #fff"><tr style="background-color: silver"><td style="background-color: #a1b2c3; white-space: nowrap">a</td><td>b</td></tr></table>'],
     ['the size, color, and face of letters', '<p><font size="5" color="red" face=" Arial; &quot;x&quot; ">a</font><font face="">b</font><font>c</font></p>', '<p><span style="color: red; font-size: x-large; font-family: Arial x">a</span><span>b</span><span>c</span></p>'],
-    ['a style it had', '<p align="center" style="margin: 0;">a</p>', '<p style="margin: 0; text-align: center">a</p>'],
+    ['a style it had, which counts more', '<p align="center" style="margin: 0;">a</p>', '<p style="text-align: center; margin: 0">a</p>'],
     ['sizes that are steps from the usual one', '<p><font size="+1">a</font><font size="-1">b</font><font size="+9">c</font><font size="x">d</font></p>', '<p><span style="font-size: large">a</span><span style="font-size: small">b</span><span style="font-size: xx-large">c</span><span>d</span></p>'],
     ['a table in the middle', '<table align="center"><tr><td>a</td></tr></table>', '<table style="margin-left: auto; margin-right: auto"><tr><td>a</td></tr></table>'],
     ['the place of a picture in its line', '<p>a<img src="https://example.org/a.png" align="middle"/></p>', '<p>a<img src="https://example.org/a.png" style="vertical-align: middle"/></p>'],

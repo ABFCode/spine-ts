@@ -257,7 +257,7 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
     const original = book.openTextResource(item.href)
     // In EPUB2 an XHTML 1 doctype also defines `&nbsp;` and the like.
     const isSource = original !== undefined && isWellFormed(original, epub2 && hasLegacyXhtmlDoctype(original))
-    const repaired = documents === 'repair' && original !== undefined && !isSource ? repairDocument(original, item.href, epub2) : undefined
+    const repaired = documents === 'repair' && original !== undefined && !isSource ? repairDocument(original, item.href, epub2, common.title) : undefined
     const document = repaired ?? original
     const documentMetadata = extractDocumentMetadata(document ?? '', item.href)
     const unmodeledProperties = new Set(['mathml', 'scripted', 'svg', 'switch'])

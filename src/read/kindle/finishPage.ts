@@ -81,7 +81,7 @@ function modernize(tag: string, attrs: Record<string, string>): void {
   if (tag === 'body') for (const name of ['link', 'vlink', 'alink', 'text', 'bgcolor', 'background']) delete attrs[name]
   if (tag === 'meta') delete attrs.scheme
   if (attrs.value !== undefined && !/^(?:li|input|button|option|param|data|meter|progress)$/.test(tag)) delete attrs.value
-  if (css.length > 0) attrs.style = [withoutEnd(attrs.style ?? ''), ...css].filter(Boolean).join('; ')
+  if (css.length > 0) attrs.style = [...css, withoutEnd(attrs.style ?? '')].filter(Boolean).join('; ') // its own counts more
 }
 
 /** What stands in the head, before anything is shown. */

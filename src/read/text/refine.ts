@@ -37,7 +37,7 @@ const SIGNATURE = /^["“”«'‘(]|["”»]\.?$/
 /** Tested against the words of the title. */
 const NEVER_A_CHAPTER = /^(?:(?:the end|end|ende|fin|finis|f i n i s|footnotes?|illustrations?|contents)$|by |transcriber)/
 
-const GUTENBERG = /^(?:start|end) of th(?:e|is) project gutenberg/
+const GUTENBERG = /^(start|end) of th(?:e|is) project gutenberg/
 
 /** "part I should have been sorry…" is a sentence, not Part I. */
 function inProse(h: Heading, lines: readonly string[]): boolean {
@@ -137,11 +137,12 @@ function repeatedLists(found: readonly Heading[], lines: readonly string[]): Set
       // of two copies, the list is the one without the text
       const hasMoreText = before[at] - before[first] > before[end] - before[i]
       if (volumes || !hasMoreText || again / (end - i) < 0.7) continue
-      // the heading with text under it may be chapter one, not the last entry, and
-      // right above it stands the part that begins there
-      const isAgain = (k: number) => titles.slice(i, k).some((t) => sameTitle(t, titles[k]))
-      let last = end === j + 1 && isAgain(j) ? j : end
-      while (last <= j && found[last - 1].rule === 'part-word' && isAgain(last - 1)) last--
+      // the heading with text under it may be chapter one, not the last entry
+      let last = end === j + 1 && titles.slice(i, j).some((t) => sameTitle(t, titles[j])) ? j : end
+      // and right above it may stand the volume and part that begin there, like the list
+      for (let k = j - 1; last <= j && k > i + j - k && found[k].rule === 'part-word'; k--) {
+        if (titles.slice(k, j + 1).every((title, at) => sameTitle(title, titles[i + at]))) last = k
+      }
       for (let k = i; k < last; k++) drop.add(found[k])
       break
     }
@@ -427,8 +428,14 @@ function choose(
       const drop = check(kept, lines)
       kept = kept.filter((h) => !drop.has(h))
     }
-    // not before: with the lines of a title page these look like a list, which goes as a whole
-    kept = kept.filter((h) => !GUTENBERG.test(words(h.title).join(' ')))
+    // Not before: with the lines of a title page these look like a list, which goes as
+    // a whole. Below the end stands the license.
+    let isLicense = false
+    kept = kept.filter((h) => {
+      const mark = GUTENBERG.exec(words(h.title).join(' '))?.[1]
+      if (mark) isLicense = mark === 'end'
+      return !mark && !isLicense
+    })
     const listed = (contents?.chapters ?? []).map(
       (c): Heading => ({ ...c, title: canonicalTitle(c.title), level: 1, rule: 'contents', authored: false, opens: false }),
     )

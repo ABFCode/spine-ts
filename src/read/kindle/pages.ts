@@ -73,7 +73,7 @@ function cssLength(value: string | undefined): string | undefined {
 }
 
 function styleOf(tag: string, attrs: Record<string, string>): string {
-  const css = attrs.style ? [withoutEnd(attrs.style)] : []
+  const css: string[] = []
   const align = tag === 'center' ? 'center' : (attrs.align ?? '').toLowerCase()
   if (/^(?:left|right|center|justify)$/.test(align) && tag !== 'table' && !(tag in INLINES)) css.push(`text-align: ${align}`)
   if (tag === 'table' && align === 'center') css.push(CENTERED)
@@ -89,6 +89,7 @@ function styleOf(tag: string, attrs: Record<string, string>): string {
     if (/^(?:#[\da-f]{3}(?:[\da-f]{3})?|[a-z]+)$/i.test(attrs.color ?? '')) css.push(`color: ${attrs.color}`)
   }
   if (tag === 'big') css.push('font-size: large')
+  if (attrs.style) css.push(withoutEnd(attrs.style)) // counts more
   return css.join('; ')
 }
 
@@ -190,7 +191,7 @@ class PageWriter {
       for (const name of ['colspan', 'rowspan']) if (/^[1-9]\d{0,2}$/.test(attrs[name] ?? '')) start += ` ${name}="${attrs[name]}"`
     }
     this.add(`<${tag === 'center' ? 'div' : tag}${id === undefined ? '' : ` id="${escapeAttr(id)}"`}${start}`)
-    if (tag === 'ol' && /^\d{1,6}$/.test(attrs.start ?? '')) this.add(` start="${attrs.start}"`)
+    if (tag === 'ol' && /^-?\d{1,6}$/.test(attrs.start ?? '')) this.add(` start="${attrs.start}"`)
     if (tag === 'li' && this.isNumbered() && /^\d{1,6}$/.test(attrs.value ?? '')) this.add(` value="${attrs.value}"`)
     this.add('>')
     this.blocks.push({ tag, isWritten: true, start })
@@ -329,7 +330,7 @@ class PageWriter {
   }
 
   rule(): void {
-    if (this.blocks.some((block) => block.isWritten && isHeading(block.tag))) return
+    if (this.blocks.some((block) => block.isWritten && isHeading(block.tag))) return this.lineBreak()
     this.closeInlines()
     const at = this.indexOf(['p'], WALLS)
     if (at >= 0) this.closeBlocks(at)

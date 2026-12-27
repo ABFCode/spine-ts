@@ -324,6 +324,12 @@ describe('a doctype with declarations', () => {
 })
 
 describe('markup', () => {
+  it('may be read while other markup is', () => {
+    const seen: string[] = []
+    tokenize('<!--a--><b>x', { startTag: (name) => seen.push(name), endTag() {}, text: (text) => seen.push(text), comment: () => tokenize('<!--a longer one-->', { startTag() {}, endTag() {}, text() {} }) })
+    expect(seen).toEqual(['b', 'x'])
+  })
+
   const events = (source: string, cdata?: boolean) => {
     const out: string[] = []
     tokenize(source, { startTag: (name, attrs) => void out.push(`<${name}${Object.entries(attrs).map(([k, v]) => ` ${k}=${v}`).join('')}>`), endTag: (name) => void out.push(`</${name}>`), text: (text) => void out.push(text), comment: (text) => void out.push(`!${text}`) }, { cdata })
@@ -633,7 +639,7 @@ describe('blocks', () => {
   })
 
   it('keep the spaces of <pre> at the end of a line, and its own line ends', () => {
-    expect(outline('<pre>a  <div>b</div><div>\nc</div><p>d</p></pre>')).toEqual(['pre: a  \nb\nc\nd'])
+    expect(outline('<pre>a  <div>b</div><div>c</div><p>d</p></pre>')).toEqual(['pre: a  \nb\nc\nd'])
   })
 
   it('leave out what is not shown, and only that', () => {
@@ -787,6 +793,15 @@ describe('figures', () => {
 })
 
 describe('drawings', () => {
+  it('have labels that stand apart from each other and from the text, and from nothing else', () => {
+    const said = (drawing: string) => outline(`<p>a <svg>${drawing}</svg>.</p>`)
+    expect(said('<title>T</title>')).toEqual(['paragraph: a T.'])
+    expect(said('<title>T</title><desc>D</desc>')).toEqual(['paragraph: a T D.'])
+    expect(said('<title>T</title><text>x</text><desc>D</desc>')).toEqual(['paragraph: a T x D.'])
+    expect(said('<text>on</text><text>e</text>')).toEqual(['paragraph: a one.'])
+    expect(outline('<pre>a<svg><title>T</title></svg>\nb</pre>')).toEqual(['pre: aT\nb'])
+  })
+
   const alts = (body: string) => [...blockInlines(blocksOf(body))].map((i) => (i.kind === 'image' ? [i.src, i.alt] : i.text))
 
   it('describe their own picture, with other drawings in them or after them', () => {

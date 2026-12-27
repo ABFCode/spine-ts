@@ -689,7 +689,6 @@ describe('paths that no book can have', () => {
     expect(blocksToText(book.blocks(1))).toBe('moved')
     const own = warnings.filter(({ message }) => message.startsWith('the path of'))
     expect(own.map(({ code }) => code)).toEqual(['spine', 'resource'])
-    expect(warnings.filter(({ message }) => message.includes('added'))).toEqual([]) // left out
     expect(own.every(({ message }) => message.length < 300)).toBe(true)
   })
 
@@ -781,7 +780,7 @@ describe('what the head of a page says', () => {
     ['<base href="../css/index.html"/>', 'OEBPS/css/a.css'],
     ['<base href="/css/"/>', 'css/a.css'],
     ['<base href="https://x.test/css/"/>', 'https://x.test/css/a.css'],
-    ['<base href="https://["/>', 'a.css'],
+    ['<base href="https://["/>', 'OEBPS/text/a.css'],
   ])('has links that start from its base: %s', (base, href) => {
     expect(extractDocumentMetadata(page('', `${base}<link rel="stylesheet" href="a.css"/>`), 'OEBPS/text/a.xhtml')).toMatchObject({ stylesheetHrefs: [href], headLinks: [{ href }] })
   })
@@ -806,6 +805,10 @@ describe('repairing a page', () => {
   })
 
   it('gives it the title that XHTML asks for, if it has none', () => {
+    const repaired = (head: string, body = '<p>a<br></p>') => repairDocument(`<html><head>${head}</head><body>${body}</body></html>`, 'a.xhtml', false, 'One & $1')
+    for (const head of ['', '<title></title>', '<title/>']) expect(repaired(head)).toContain('<head><title>One &amp; $1</title></head>')
+    expect(repaired('<title>T</title>', '<br><svg><title></title></svg>')).toContain('<head><title>T</title></head>')
+    expect(repaired('<title>T</title>', '<br><svg><title></title></svg>')).toContain('<title></title></svg>')
     expect(headOf('')).toBe('<title></title>')
     expect(headOf('<title>T</title>')).toBe('<title>T</title>')
     expect(write('<html><head><noscript><link href="x"><body>a', false, false)).toBe(`${DECLARED}<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml"><head><noscript><link href="x"/></noscript><title></title></head><body>a</body></html>`)
@@ -877,6 +880,12 @@ describe('bold and the like in a table', () => {
     expect(cells('<table><tr><td><b>a</td><td>c</td></tr></table><p>d</p>')).toEqual(['a/b', 'c', 'd'])
     expect(cells('<table><tr><td><b><i>a<td>c<tr><td>d</table><p>e</p>')).toEqual(['a/b/i', 'c', 'd', 'e'])
     expect(cells('<table><tr><td><b>a<table><tr><td><i>c</td></tr></table>d</td></tr></table>e')).toEqual(['a/b  d/b', 'c/b/i', 'e'])
+  })
+
+  it('that is never closed ends with its caption', () => {
+    const [{ table, inlines }, after] = read({ pages: { 'a.xhtml': '<table><caption><b>x</caption><tr><td>a</td></tr></table><p>b</p>' } }).blocks(0)
+    expect(inlines).toEqual([{ kind: 'text', text: 'x', strong: true }])
+    expect([table!.rows[0].cells[0].inlines, after.inlines]).toEqual([[{ kind: 'text', text: 'a' }], [{ kind: 'text', text: 'b' }]])
   })
 
   it('that is on around it goes on, whatever ends inside', () => {

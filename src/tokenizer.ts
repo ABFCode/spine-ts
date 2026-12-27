@@ -260,8 +260,8 @@ export function tokenize(source: string, sink: TokenSink, opts?: TokenizeOptions
     }
     COMMENT_END.lastIndex = from
     const end = COMMENT_END.exec(source)
-    emit(end ? source.slice(from, end.index) : source.slice(from).replace(/--?$|--!$/, ''))
-    return end ? COMMENT_END.lastIndex : n
+    emit(end ? source.slice(from, end.index) : source.slice(from).replace(/--!?$|-$/, ''))
+    return end ? end.index + end[0].length : n
   }
 
   // WHATWG doctype states. `from` points just past 'doctype'.

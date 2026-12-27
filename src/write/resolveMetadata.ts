@@ -130,9 +130,8 @@ function lostInEpub2(spec: EpubSpec): string[] {
     'metadata.properties': Object.values(m.properties ?? {}).some((value) => value !== undefined),
     'metadata.accessibility': m.accessibility,
     'titles.type': m.titles?.some((t) => t.type && t.type !== 'main'),
-    // only of people
-    fileAs: entries.some((entry) => entry.fileAs && !named.has(entry)),
-    role: entries.some((entry) => 'role' in entry && entry.role && !named.has(entry)),
+    'fileAs of other than people': entries.some((entry) => entry.fileAs && !named.has(entry)),
+    'role of other than people': entries.some((entry) => 'role' in entry && entry.role && !named.has(entry)),
     otherRoles: entries.some((entry) => 'otherRoles' in entry && entry.otherRoles?.length),
     displaySeq: entries.some((entry) => entry.displaySeq),
     refinements: [...entries, ...items, ...(m.refinedProperties ?? [])].some((entry) => entry.refinements?.length),
@@ -141,7 +140,7 @@ function lostInEpub2(spec: EpubSpec): string[] {
     // a page written as it is keeps its own
     epubPrefix: items.some((item) => 'epubPrefix' in item && item.epubPrefix && !isWhole(item)),
     packagePrefix: spec.packagePrefix,
-    packageLanguage: spec.packageLanguage,
+    packageLanguage: spec.packageLanguage !== (m.language || m.languages?.[0]) && spec.packageLanguage,
     packageDir: spec.packageDir,
     fixedLayout: spec.fixedLayout,
   }

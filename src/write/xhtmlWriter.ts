@@ -276,7 +276,10 @@ function serializeTable(
     .join('')
   const captionContent = captionText ? extraAnchors + captionText : injected
   const caption = captionContent ? `<caption>${captionContent}</caption>` : ''
-  if (ctx.epub2 && rows === '') return caption === '' ? '' : `<div${blockPairs ? attrs(blockPairs) : ''}>${captionContent}</div>`
+  if (ctx.epub2 && rows === '') {
+    const pairs = blockPairs ? attrs(blockPairs) : ''
+    return caption === '' && pairs === '' ? '' : `<div${pairs}>${captionContent}</div>` // links lead to its id
+  }
   return `<table${blockPairs ? attrs(blockPairs) : ''}>${caption}${rows}</table>`
 }
 
