@@ -823,7 +823,7 @@ attributes as CSS.
 
 `spec.chapters` are these pages. The chapters of the book are the entries of `spec.toc`, which
 lead to places in them; see [changing a book](GUIDE.md#changing-a-book). Leave `target` at
-EPUB3: the pages of the newer format are HTML5. Of 350 files, some 330 give an EPUB without any
+EPUB3: the pages of the newer format are HTML5. Of 350 files, all but 23 give an EPUB without any
 EPUBCheck message; the others have markup that was wrong in the file already.
 `bookToSpec(kindleToBook(bytes), { documents: 'rebuild' })` gives clean pages for either version
 of EPUB, without the look of the book.
