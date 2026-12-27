@@ -1088,7 +1088,7 @@ describe('what stands beside the chapters', () => {
 
   it('does not depend on empty lines above the first title', () => {
     const shouts = ['ALL RIGHTS KEPT', 'NO ENTRY HERE', 'KEEP OUT', 'WAY IN']
-    const book = page(...NAMES.flatMap((name, i): [number, string][] => [[4, name], [1, prose(2500)], ...(i < 4 ? [[1, shouts[i]], [1, prose(500)]] satisfies [number, string][] : [])]))
+    const book = page(...NAMES.flatMap((name, i): [number, string][] => [[4, name], [1, prose(2500)], ...(i > 1 && i < 6 ? [[1, shouts[i - 2]], [1, prose(500)]] satisfies [number, string][] : [])]))
     expect(titles(book)).toEqual(NAMES)
     expect(titles('\n\n\n\n\n' + book)).toEqual(NAMES)
   })

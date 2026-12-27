@@ -35,7 +35,9 @@ const SURE = /^(?:chapter-word|cjk-chapter)$/
 const GOES_ON = /^\p{Lu}\S+\s+(?!(?:[Pp]art|[Ll]ivre|[Bb]uch|[Tt]eil|[Bb]and|[Kk]apitel|[Gg]esang)\p{L}*\s)[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)?,?\s+(?!of\s+[\divxlcIVXLC]+\b)\p{Ll}/u
 const SIGNATURE = /^["“”«'‘(]|["”»]\.?$/
 /** Tested against the words of the title. */
-const NEVER_A_CHAPTER = /^(?:(?:start|end) of th(?:e|is) project gutenberg|(?:the end|end|ende|fin|finis|f i n i s|footnotes?|illustrations?|contents)$|by |transcriber)/
+const NEVER_A_CHAPTER = /^(?:(?:the end|end|ende|fin|finis|f i n i s|footnotes?|illustrations?|contents)$|by |transcriber)/
+
+const GUTENBERG = /^(?:start|end) of th(?:e|is) project gutenberg/
 
 /** "part I should have been sorry…" is a sentence, not Part I. */
 function inProse(h: Heading, lines: readonly string[]): boolean {
@@ -425,6 +427,8 @@ function choose(
       const drop = check(kept, lines)
       kept = kept.filter((h) => !drop.has(h))
     }
+    // not before: with the lines of a title page these look like a list, which goes as a whole
+    kept = kept.filter((h) => !GUTENBERG.test(words(h.title).join(' ')))
     const listed = (contents?.chapters ?? []).map(
       (c): Heading => ({ ...c, title: canonicalTitle(c.title), level: 1, rule: 'contents', authored: false, opens: false }),
     )
