@@ -227,7 +227,7 @@ preview ergonomics continue after this release.
 - [x] Bug hunts on the newest code, by the [plan after 0.21.0](docs/PLAN-2027-H1.md), until
       a review found only small faults.
 
-## Milestone 18 — real reading apps, and a guide (unreleased) — DONE
+## Milestone 18 — real reading apps, and a guide (0.23.0) — DONE
 
 By the [plan after 0.22.0](docs/PLAN-2027-readers.md):
 

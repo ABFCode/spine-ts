@@ -1,15 +1,19 @@
 # Changelog
 
-## Unreleased
+## 0.23.0 - 2026-12-27
 
-Rewritten books work in web readers built on epub.js. Found by opening 2,078 books, before
+Rewritten books work in web readers built on epub.js: write books again whose contents list
+does not work there. Found by opening 2,078 books, before
 and after rewriting, in KOReader, foliate-js, and epub.js, and by building four small apps
 with nothing but the documentation.
 
-Results change a little. Parse stored books again, or keep what you stored with the
-`VERSION` it came from: some chapters of imported text; the text and chunk ids of verse that
-is set in with no-break spaces, which 69 of 1,418 books have; and `book.warnings`, which says
-more.
+The API only gains members, and few results change. Parse stored books again, or keep what
+you stored with the `VERSION` it came from:
+
+- The text and chunk ids of verse that is set in with no-break spaces: 72 of 1,418 EPUBs and
+  16 of 350 Kindle files have some. Blocks, chapters, and positions stay as they were.
+- Chapters of imported text, in 8 of 300 books.
+- `book.warnings` says more, so an app that shows them shows new ones.
 
 ### Added
 

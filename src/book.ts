@@ -551,11 +551,11 @@ export function parse(input: Uint8Array | ArrayBuffer, options?: ParseOptions): 
     warn('spine', `reading order names ${lost.length} item(s) the manifest does not have: ${lost.slice(0, 5).map((s) => s.idRef).join(', ')}`, rootfilePath)
     book.spine = book.spine.filter((s) => s.href)
   }
-  const gone = [...new Set(book.spine.map((s) => s.href.split('#')[0]))].filter((href) => !isExternalHref(href) && !archive.has(href))
-  if (gone.length > 0) warn('spine', `${gone.length} page(s) of the reading order are not in the file: ${gone.slice(0, 5).join(', ')}`, rootfilePath)
   // A book may show a page again. Thousands of copies cost a file nothing, though.
   const page = (s: SpineItem) => archive.identity(s.href.split('#')[0])
   const pages = new Set(book.spine.map(page))
+  const gone = [...pages].filter((path): path is string => typeof path === 'string' && !isExternalHref(path))
+  if (gone.length > 0) warn('spine', `${gone.length} page(s) of the reading order are not in the file: ${gone.slice(0, 5).join(', ')}`, rootfilePath)
   if (book.spine.length - pages.size > MAX_REPEATS) {
     warn('spine', `reading order repeats ${book.spine.length - pages.size} page(s); each is read once`, rootfilePath)
     book.spine = book.spine.filter((s) => pages.delete(page(s)))
