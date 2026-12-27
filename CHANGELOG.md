@@ -7,7 +7,9 @@ and after rewriting, in KOReader, foliate-js, and epub.js, and by building four 
 with nothing but the documentation.
 
 Results change a little. Parse stored books again, or keep what you stored with the
-`VERSION` it came from: some chapters of imported text, and `book.warnings`, which says more.
+`VERSION` it came from: some chapters of imported text; the text and chunk ids of verse that
+is set in with no-break spaces, which 69 of 1,418 books have; and `book.warnings`, which says
+more.
 
 ### Added
 
@@ -16,7 +18,7 @@ Results change a little. Parse stored books again, or keep what you stored with 
 - `book.pageInfo(i)`: the language and direction that a page says for all its text. A page in
   Hebrew or Arabic whose package does not say so could not be known before.
 - With `blockAttributes: true`, a block also has the `lang` and `dir` of an element around it.
-- `chunks()`: `textRange` says where the piece of a long paragraph stands in it, and
+- `chunks()`: `textRange` says from where in which block the piece of a long paragraph is, and
   `splitAtChapters` begins a chunk at each chapter.
 - Warnings when a title or cover is taken from the first page because the book names none,
   and as soon as a book is opened when pages of it are not in the file.
@@ -45,6 +47,8 @@ Results change a little. Parse stored books again, or keep what you stored with 
 - Pages that are put right keep the `>` in their stylesheets. Some reading apps, such as
   KOReader, do not take `&gt;` for it.
 - A cover whose media type is none (`media-type="cover"`) is found.
+- In the text of verse, the first line of a block lost its indent and the others kept theirs.
+  Now what all lines are set in by is left out, and the rest stays.
 - Wrapped lines of Japanese are joined without a space also where one ends or begins with
   `ー`, `・`, `…`, or a dash.
 - `extractDocumentMetadata` and the warnings of `writeEpub` know the pictures of a `srcset`.
