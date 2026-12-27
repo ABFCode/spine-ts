@@ -316,7 +316,9 @@ declare class Archive {
     private entryByComposed?;
 
     private textBytes;
+
     private textTotal;
+    private counted;
 
     constructor(bytes: Uint8Array, maxInflatedBytes?: number, maxText?: number);
     private entry;
@@ -331,6 +333,8 @@ declare class Archive {
     compressedSize(p: string): number;
     bytes(p: string): Uint8Array<ArrayBuffer> | undefined;
     text(p: string): string | undefined;
+
+    release(p: string): void;
 }
 
 export interface FallbackPolicy {

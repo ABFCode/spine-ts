@@ -195,6 +195,7 @@ export class Book {
       baseHref: clean,
       blockAttributes: this.blockAttributes,
     })
+    this.archive.release(clean)
     this.blockCache.set(clean, blocks)
     return blocks
   }

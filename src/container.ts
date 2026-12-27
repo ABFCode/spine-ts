@@ -110,7 +110,7 @@ export function isLegacyEncoded(b: Uint8Array): boolean {
 /**
  * EPUB archive with clean-path lookup and lazy decompression: the
  * constructor only indexes the central directory; entries are inflated on
- * access. Text is kept for the next reader; bytes are inflated afresh each
+ * access. Text is kept for the next reader, until its blocks are made; bytes are inflated afresh each
  * time, because the caller owns them and may transfer or change them.
  */
 export class Archive {
@@ -129,7 +129,9 @@ export class Archive {
   private entryByComposed?: Map<string, ZipEntry>
   /** decompressed bytes of entries read as text; never handed out */
   private textBytes = new Map<ZipEntry, Uint8Array<ArrayBuffer>>()
+  /** All text read so far, also what is no longer kept: blocks are made from it. */
   private textTotal = 0
+  private counted = new Set<ZipEntry>()
 
   /** @param maxText for all text of a book together, since it is kept */
   constructor(bytes: Uint8Array, maxInflatedBytes?: number, private maxText = Math.max(MAX_INFLATED_BYTES, maxInflatedBytes ?? 0)) {
@@ -211,12 +213,24 @@ export class Archive {
     if (entry === undefined) return undefined
     let b = this.textBytes.get(entry)
     if (!b) {
-      if (this.textTotal > this.maxText) return undefined
+      const isNew = !this.counted.has(entry)
+      if (isNew && this.textTotal > this.maxText) return undefined
       b = readEntry(this.data, entry, this.maxInflatedBytes)
-      if (b === undefined || (this.textTotal += b.length) > this.maxText) return undefined
+      if (b === undefined) return undefined
+      if (isNew) {
+        this.counted.add(entry)
+        this.textTotal += b.length
+        if (this.textTotal > this.maxText) return undefined
+      }
       this.textBytes.set(entry, b)
     }
     return decodeText(b)
+  }
+
+  /** Nobody is likely to read this text again; who does, waits a little longer. */
+  release(p: string): void {
+    const entry = this.entry(p)
+    if (entry) this.textBytes.delete(entry)
   }
 }
 

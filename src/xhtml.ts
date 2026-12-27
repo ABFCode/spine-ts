@@ -286,6 +286,8 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
     if (cur.inlines) {
       mergeInlineRuns(cur.inlines, cur.kind === 'pre')
       if (cur.kind !== 'pre') trimEdgeSpaces(cur.inlines)
+      // a list that grew has room for 17, and there is one for every paragraph
+      if (cur.inlines.length < 12) cur.inlines = cur.inlines.slice()
     }
     // nothing but ids that came from the block before: they go on
     if (movedIn && !cur.inlines?.length && !cur.table && !cur.figure && cur.anchors!.length === movedIn.ids.length) {
