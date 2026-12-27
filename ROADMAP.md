@@ -242,7 +242,7 @@ By the [plan after 0.22.0](docs/PLAN-2027-readers.md):
 - [x] Every task compared with published releases, in turns, with a limit for each.
 - [x] Reading in less than half the time of any release before, with identical results.
 
-## Milestone 20 — what the tests did not notice (unreleased) — DONE
+## Milestone 20 — what the tests did not notice (0.25.0) — DONE
 
 - [x] 26,000 small mistakes in the source, and 360 real books read with each that no test noticed:
       922 changed a book. Each has a test, or a reason why not.

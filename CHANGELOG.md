@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.25.0 - 2026-12-27
 
 Some 800 new tests, and the faults that writing them brought to light. They come from 26,000 small
 deliberate mistakes in the source, one at a time: what no test noticed, but a real book did, has a test now.
@@ -8,7 +8,8 @@ deliberate mistakes in the source, one at a time: what no test noticed, but a re
 Few results change. Compared with 0.24.0: the text or chapters of 1 of 1,412 EPUBs, the rewritten
 files of 3, and a warning about one more; 20 of 350 Kindle files, of which 16 only have a table
 back in the middle; and the chapters of 42 of 300 texts read without `stripBoilerplate`, whose
-headings are now none of Project Gutenberg's.
+headings are now none of Project Gutenberg's. Parse stored books again, or keep what you stored
+with the `VERSION` it came from. The API stays as it is.
 
 ### Fixed
 
