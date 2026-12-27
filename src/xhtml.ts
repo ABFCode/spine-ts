@@ -191,6 +191,8 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
     outerCell: TableCell | null
     /** Until its first row, or its end, fixes its place in that cell's text. */
     unplaced?: boolean
+    /** What was on where the open cell began. */
+    styles?: Record<StyleFlag, number>
   }
   const tableStack: TableCtx[] = []
   const topTable = (): TableCtx | null =>
@@ -736,6 +738,8 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
       case 'th': {
         const top = topTable()
         if (top) {
+          endCellStyles(top)
+          top.styles = { ...styleDepth }
           if (!top.row) {
             const row: TableRow = { cells: [] }
             placeTable(top)
@@ -769,6 +773,15 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
         pendingBreak = true
         break
     }
+  }
+
+  // Bold and the like that begin in a cell end with it, and its tags do not end those around it.
+  const endStyle = (flag: StyleFlag) => {
+    if (styleDepth[flag] > (topTable()?.styles?.[flag] ?? 0)) styleDepth[flag]--
+  }
+  const endCellStyles = (table: TableCtx) => {
+    if (table.styles) Object.assign(styleDepth, table.styles)
+    table.styles = undefined
   }
 
   const resumeFigure = () => {
@@ -824,17 +837,17 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
         break
       case 'em':
       case 'i':
-        if (styleDepth.emph > 0) styleDepth.emph--
+        endStyle('emph')
         break
       case 'strong':
       case 'b':
-        if (styleDepth.strong > 0) styleDepth.strong--
+        endStyle('strong')
         break
       case 'sub':
-        if (styleDepth.sub > 0) styleDepth.sub--
+        endStyle('sub')
         break
       case 'sup':
-        if (styleDepth.sup > 0) styleDepth.sup--
+        endStyle('sup')
         break
       case 'blockquote':
         if (blockQuoteDepth > 0) blockQuoteDepth--
@@ -845,11 +858,14 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
         resumeFigure()
         break
       case 'code':
-        if (styleDepth.code > 0) styleDepth.code--
+        endStyle('code')
         break
       case 'table': {
         const closed = tableStack.pop()
-        if (closed) placeTable(closed)
+        if (closed) {
+          endCellStyles(closed)
+          placeTable(closed)
+        }
         if (tableStack.length > 0) {
           pendingBreak = true
           break
@@ -863,6 +879,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
       case 'th': {
         const top = topTable()
         if (top && top.cell) {
+          endCellStyles(top)
           const { inlines, tablesAt } = top.cell
           finishCellText(top.cell)
           if (tablesAt?.every((at) => at >= inlines.length)) delete top.cell.tablesAt

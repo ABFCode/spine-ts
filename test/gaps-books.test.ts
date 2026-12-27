@@ -1,7 +1,7 @@
 // What a parsed book promises, and what a rewritten one keeps: found by making small
 // mistakes in the source that no other test noticed.
 import { describe, expect, it } from 'vitest'
-import { blockInlines, blocksToText, blockToText, parse, parseXhtmlBlocks, type Block, type ChapterOptions, type ParseOptions, type TocItem } from '../src'
+import { blockInlines, blocksToText, blockToText, parse, parseXhtmlBlocks, type Block, type ChapterOptions, type Inline, type ParseOptions, type Table, type TocItem } from '../src'
 import { escapeWords } from '../src/strayTags'
 import { bookToSpec, writeEpub, type BookToSpecOptions } from '../src/write'
 import { cssOf, extractDocumentMetadata } from '../src/write/documentMetadata'
@@ -212,6 +212,17 @@ describe('a contents list made from headings', () => {
   })
 })
 
+describe('a heading that is only a picture', () => {
+  const pages = { 'a.xhtml': '<h1><img src="1.png"/></h1><h2>Two</h2>' }
+  it('gives no name of its own', () => {
+    expect(read({ pages }).toc).toMatchObject([{ label: 'Untitled', children: [{ label: 'Two' }] }])
+    expect(read({ pages, nav: '' }).chapters({ titleSource: 'heading' })[0].title).toBe('Two')
+  })
+  it('has the words that stand for the picture', () => {
+    expect(read({ pages: { 'a.xhtml': '<h1><img src="1.png" alt="One"/></h1>' } }).toc).toMatchObject([{ label: 'One' }])
+  })
+})
+
 describe('a title and cover from the first page', () => {
   const nothing = { id: '', language: '', type: '', fileAs: '', role: '', refinements: [] }
   const untitled = (body: string, head = '<title></title>', more?: Parts) => read({ title: '', pages: { 'a.xhtml': page(body, head), 'b.xhtml': page('', '<title>B</title>') }, ...more })
@@ -223,6 +234,10 @@ describe('a title and cover from the first page', () => {
     expect(metadata.title).toBe('The first')
     expect(metadata.titles).toEqual([{ ...nothing, value: 'The first' }])
     expect(warnings).toMatchObject([{ code: 'metadata', message: expect.stringContaining('first page'), path: 'OEBPS/a.xhtml' }])
+  })
+
+  it('find the picture whatever follows its name', () => {
+    for (const src of ['c.png#x', 'c.png?v=2']) expect(read({ pages: { 'a.xhtml': `<img src="${src}"/>` }, files: { 'OEBPS/c.png': PNG } }).metadata.coverHref).toBe('OEBPS/c.png')
   })
 
   it('are not made up where there are none', () => {
@@ -663,6 +678,11 @@ describe('paths that no book can have', () => {
     expect(kept.warnings[1]).toEqual(named('content', 'OEBPS/content.opf', 'still link'))
   })
 
+  it('are changed in what the head of a page names', () => {
+    const { text } = moved('../META-INF/m.xhtml', { pages: { 'a.xhtml': page('<p>a</p>', '<title>P</title><link rel="next" href="../META-INF/m.xhtml"/>') } })
+    expect(text('OEBPS/a.xhtml')).toContain('href="../page-1.xhtml"')
+  })
+
   it('are not repeated in full where they have no end', () => {
     const long = 'x'.repeat(5000)
     const { warnings, book } = moved(`../${long}.xhtml`, { pages: { 'a.xhtml': `<p><img src="../${long}.png" alt=""/>a</p>` }, files: { [`${long}.png`]: PNG } })
@@ -843,4 +863,24 @@ describe('repairing a page', () => {
     ['words between head and body', '<html><head></head>words<body>a</body></html>'],
     ['formats that grow with each paragraph', page(`<p>${Array.from({ length: 20 }, (_, i) => `<b class="format-${i}">`).join('')}${'<p>a'.repeat(3000)}`)],
   ])('leaves a page alone that has %s', (_, source) => expect(write(source, false, false)).toBeUndefined())
+})
+
+describe('bold and the like in a table', () => {
+  /** The text of each cell and block, with what is on. */
+  const cells = (source: string) => {
+    const said = (inlines: Inline[] = []) => inlines.map(({ text, strong, emph }) => `${text?.trim()}${strong ? '/b' : ''}${emph ? '/i' : ''}`).join(' ')
+    const inTable = (table?: Table): string[] => table?.rows.flatMap(({ cells }) => cells.flatMap(({ inlines, tables = [] }) => [said(inlines), ...tables.flatMap(inTable)])) ?? []
+    return read({ pages: { 'a.xhtml': source } }).blocks(0).flatMap(({ inlines, table }) => (table ? inTable(table) : said(inlines)))
+  }
+
+  it('that is never closed ends with its cell', () => {
+    expect(cells('<table><tr><td><b>a</td><td>c</td></tr></table><p>d</p>')).toEqual(['a/b', 'c', 'd'])
+    expect(cells('<table><tr><td><b><i>a<td>c<tr><td>d</table><p>e</p>')).toEqual(['a/b/i', 'c', 'd', 'e'])
+    expect(cells('<table><tr><td><b>a<table><tr><td><i>c</td></tr></table>d</td></tr></table>e')).toEqual(['a/b  d/b', 'c/b/i', 'e'])
+  })
+
+  it('that is on around it goes on, whatever ends inside', () => {
+    expect(cells('<b><table><tr><td>a</b>c</td></tr></table>d</b>e')).toEqual(['ac/b', 'd/b e'])
+    expect(cells('<i><table><tr><td><b>a</b></i>c</td></tr></table>d</i>')).toEqual(['a/b/i c/i', 'd/i'])
+  })
 })

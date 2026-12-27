@@ -328,7 +328,7 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
       headAttributes: documentMetadata.headAttributes,
       bodyAttributes: documentMetadata.bodyAttributes,
       headMetadata: documentMetadata.headMetadata.map(asUtf8),
-      ...styleLinks(documentMetadata.headLinks.filter((link) => keepLink(link.href))),
+      ...styleLinks(documentMetadata.headLinks.map((link) => ({ ...link, href: files.follow(link.href) })).filter((link) => keepLink(link.href))),
       viewport: documentMetadata.viewport,
       inlineStyles: documentMetadata.inlineStyles,
       manifestProperties: preserveDocument

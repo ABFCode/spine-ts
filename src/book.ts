@@ -339,7 +339,7 @@ export class Book {
       const blocks = this.blocksByHref(item.href)
       for (const block of blocks) {
         if (block.kind !== 'heading') continue
-        const label = collapseWhitespace(blockToText(block)) || 'Untitled'
+        const label = collapseWhitespace(blockToText(block, { imagePlaceholder: '' })) || 'Untitled'
         let level = block.level ?? 0
         if (level <= 0) level = 1
         while (stack.length > 0 && stack[stack.length - 1].level >= level) stack.pop()
@@ -391,7 +391,7 @@ export class Book {
       })
     }
     if (!this.metadata.coverHref && img) {
-      const path = resolvePath(posixDir(this.spine[0].href), img)
+      const path = resolvePath(posixDir(this.spine[0].href), img.replace(/[?#].*/s, ''))
       if (!isExternalHref(path) && this.archive.has(path)) foundCover(path)
     }
   }
