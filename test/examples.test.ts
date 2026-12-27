@@ -16,7 +16,7 @@ describe('render.ts', () => {
     renderBlocks(parseXhtmlBlocks(html, { baseHref: 'a.xhtml', blockAttributes: true }), parent, { pictureUrl: (src) => `blob:${src}`, onLink: () => {}, ...options })
     return parent
   }
-  const inside = (html: string) => show(html).innerHTML.replace(/ data-block="\d+"/g, '')
+  const inside = (html: string) => show(html).innerHTML.replace(/ (?:data-block="\d+"|dir="auto")/g, '')
 
   it('shows every word of a book', () => {
     const book = fixture('alice')
@@ -30,10 +30,25 @@ describe('render.ts', () => {
   })
 
   it('nests lists and quotations', () => {
-    const lists = '<ol start="3"><li>a<ul><li>b</li><li>c</li></ul></li><li>d</li></ol>'
+    const lists = '<ol><li value="3">a<ul><li>b</li><li>c</li></ul></li><li value="4">d</li></ol>'
     expect(inside(`${lists}<p>e</p><ul><li>f</li></ul>`)).toBe(`${lists}<p>e</p><ul><li>f</li></ul>`)
     expect(inside('<blockquote><p>a</p><blockquote><p>b</p></blockquote><p>c</p></blockquote>')).toBe('<blockquote><p>a</p><blockquote><p>b</p></blockquote><p>c</p></blockquote>')
     expect(show('<blockquote>'.repeat(3000) + 'x').querySelectorAll('blockquote')).toHaveLength(20)
+  })
+
+  it('gives each item the number of the book', () => {
+    const numbers = (html: string) => [...show(html).querySelectorAll('li')].map((item) => item.value)
+    expect(numbers('<ol><li>a</li><li>b</li></ol><ol><li>c</li></ol>')).toEqual([1, 2, 1])
+    expect(numbers('<ol start="4"><li>a</li></ol><p>x</p><ol start="5"><li>b</li></ol><ol reversed><li>c</li><li>d</li></ol>')).toEqual([4, 5, 2, 1])
+  })
+
+  it('shows a page in place of the last, and goes by the letters if no direction is known', () => {
+    const parent = document.createElement('div')
+    const options = { pictureUrl: () => undefined, onLink: () => {} }
+    renderBlocks(parseXhtmlBlocks('<p>one</p>'), parent, { ...options, page: { language: 'he', dir: 'rtl' } })
+    expect(parent.innerHTML).toBe('<p data-block="0">one</p>')
+    renderBlocks(parseXhtmlBlocks('<p>two</p>'), parent, options)
+    expect([parent.innerHTML, parent.lang, parent.dir]).toEqual(['<p data-block="0" dir="auto">two</p>', '', ''])
   })
 
   it('makes one link of its parts, and none of a script', () => {
@@ -70,6 +85,13 @@ describe('bookmark.ts', () => {
     expect(findBookmark(book, { ...mark, href: 'gone.xhtml' })).toEqual(at)
   })
 
+  it('looks on all pages when the name is now that of another', () => {
+    const chapter = (i: number) => ({ title: `${i}`, content: { text: `Chapter ${i} begins here.\n\nIts second paragraph, number ${i}.` } })
+    const make = (from: number) => parse(writeEpub(spec({ chapters: [1, 2, 3, 4].slice(from).map(chapter) })))
+    const mark = makeBookmark(make(1), { spineIndex: 1, blockIndex: 1 })
+    expect(findBookmark(make(0), mark)).toEqual({ spineIndex: 2, blockIndex: 1 })
+  })
+
   it('takes the nearest of equal lines', () => {
     const text = Array.from({ length: 9 }, (_, i) => (i % 3 === 1 ? '* * *' : `Paragraph ${i}.`)).join('\n\n')
     const book = parse(writeEpub(spec({ chapters: [{ title: 'A', content: { text } }] })))
@@ -89,6 +111,14 @@ describe('passages.ts', () => {
     expect(passages.filter(({ before }) => before === '').map(({ chapter }) => chapter)).toEqual(['One', 'Two'])
     expect(passages[1].before).toBe('hill. The road went on over the hill.')
     expect([...new Set(passages.map(({ page }) => page))]).toEqual([undefined, 'xii', '1']) // 2 begins within the last
+    const short = parse(writeEpub(spec({ chapters: [{ title: 'A', href: 'a.xhtml', content: { text: `Short first.\n\n${sentence.repeat(9)}` } }], pageList: [{ label: '7', href: 'a.xhtml' }] })))
+    expect(passagesOf(short, 280, 40).slice(0, 2).map(({ before, page }) => [before, page])).toEqual([['', '7'], ['Short first.', '7']])
+  })
+
+  it('names the chapter of every passage of a book', () => {
+    const book = fixture('moby-dick')
+    const chapters = book.chapters()
+    for (const { chapter, text } of passagesOf(book)) expect(chapters.some(({ title, text: all }) => title === chapter && all.includes(text.slice(0, 60)))).toBe(true)
   })
 })
 

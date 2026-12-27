@@ -240,21 +240,35 @@ export function chunkBook(src: ChunkSource, opts: ChunkingOptions): Chunk[] {
         anchors: blocks.slice(from, to).flatMap((b) => b.anchors ?? []),
       })
     }
-    const flush = (to = filled) => {
+    const flush = () => {
       if (text === '') return
-      emit(to, text)
-      from = to
+      emit(filled, text)
+      from = filled
       text = ''
+    }
+    /** Blocks without text from `from` on belong to the last chunk. */
+    const giveToLast = (to: number) => {
+      const last = out[out.length - 1]
+      if (from >= to || out.length === firstChunk) return
+      const { start } = last // the pieces of one long block share its range
+      for (let i = out.length - 1; i >= firstChunk && out[i].start.blockIndex === start.blockIndex; i--) {
+        out[i].end = position(to)
+        for (const block of blocks.slice(from, to)) for (const anchor of block.anchors ?? []) out[i].anchors.push(anchor)
+      }
     }
 
     blocks.forEach((block, i) => {
-      if (starts.has(`${spineIndex}:${i}`)) flush(i)
+      if (starts.has(`${spineIndex}:${i}`)) {
+        flush()
+        giveToLast(i)
+        from = i
+      }
       const own = extract(block, textOpts)
       // A block without text (an anchor, a dropped image) joins the next one.
       if (own === '') return
       if (mode === 'paragraph' || text.length + SEPARATOR.length + own.length > max) flush()
       if (own.length > max) {
-        for (const range of splitText(own, max)) emit(i + 1, own.slice(range.start, range.end), range)
+        for (const range of splitText(own, max)) emit(i + 1, own.slice(range.start, range.end), { blockIndex: i, ...range })
         from = i + 1
       } else {
         text = text === '' ? own : text + SEPARATOR + own
@@ -262,17 +276,7 @@ export function chunkBook(src: ChunkSource, opts: ChunkingOptions): Chunk[] {
       }
     })
     flush()
-    // Trailing blocks without text belong to the last chunk.
-    const last = out[out.length - 1]
-    if (from < blocks.length && out.length > firstChunk) {
-      const end = position(blocks.length)
-      // the pieces of one long block share its range
-      const { start } = last
-      for (let i = out.length - 1; i >= firstChunk && out[i].start.blockIndex === start.blockIndex; i--) {
-        out[i].end = end
-        for (const block of blocks.slice(from)) for (const anchor of block.anchors ?? []) out[i].anchors.push(anchor)
-      }
-    }
+    giveToLast(blocks.length)
   })
   return out
 }

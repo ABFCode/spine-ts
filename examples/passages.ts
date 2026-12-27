@@ -17,7 +17,7 @@ export function passagesOf(book: Book, maxChars = 1500, overlap = 200): Passage[
   const pages = flattenToc(book.pageList)
     .flatMap(({ label, href }) => {
       const start = book.resolveAnchor(href)
-      return start?.id ? [{ label, start }] : []
+      return start && (start.id || !href.includes('#')) ? [{ label, start }] : []
     })
     .sort((a, b) => comparePositions(a.start, b.start))
   let turned = 0
@@ -27,7 +27,8 @@ export function passagesOf(book: Book, maxChars = 1500, overlap = 200): Passage[
     const chapter = indexAt(chapters, chunk.start)
     while (turned < pages.length && comparePositions(pages[turned].start, chunk.start) <= 0) turned++
     // whole words of the end of the last passage
-    const before = above?.chapter === chapter ? above.text.slice(-overlap).replace(/^\S*\s+/, '') : ''
+    const last = above?.chapter === chapter ? above.text : ''
+    const before = last.length > overlap ? last.slice(-overlap).replace(/^\S*\s+/, '') : last
     above = { chapter, text: chunk.text }
     return { ...chunk, chapter: chapters[chapter]?.title ?? '', page: pages[turned - 1]?.label, before }
   })

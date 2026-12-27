@@ -292,6 +292,7 @@ export interface Chunk {
     end: Position;
 
     textRange?: {
+        blockIndex: number;
         start: number;
         end: number;
     };

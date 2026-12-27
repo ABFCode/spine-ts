@@ -24,17 +24,21 @@ export function makeBookmark(book: Book, at: Position): Bookmark {
 
 export function findBookmark(book: Book, { href, text, part }: Bookmark): Position {
   const page = book.spine.findIndex((item) => item.href === href)
-  const pages = page >= 0 ? [page] : book.spine.map((_, i) => i) // the pages are cut in another way
-  let best: Position | undefined
-  let distance = Infinity
-  for (const spineIndex of pages) {
-    const blocks = book.blocks(spineIndex)
-    blocks.forEach((_, blockIndex) => {
-      if (text === '' || textAt(book, { spineIndex, blockIndex }) !== text) return
-      const away = Math.abs(blockIndex / blocks.length - part) // "* * *" is there many times
-      if (away < distance) [best, distance] = [{ spineIndex, blockIndex }, away]
-    })
+  const all = book.spine.map((_, i) => i)
+  // the page of that name, then all: the pages may be cut in another way, under the old names
+  for (const pages of page >= 0 ? [[page], all] : [all]) {
+    let best: Position | undefined
+    let distance = Infinity
+    for (const spineIndex of text === '' ? [] : pages) {
+      const blocks = book.blocks(spineIndex)
+      blocks.forEach((_, blockIndex) => {
+        if (textAt(book, { spineIndex, blockIndex }) !== text) return
+        const away = Math.abs(blockIndex / blocks.length - part) // "* * *" is there many times
+        if (away < distance) [best, distance] = [{ spineIndex, blockIndex }, away]
+      })
+    }
+    if (best) return best
   }
   const spineIndex = Math.max(page, 0)
-  return best ?? { spineIndex, blockIndex: Math.floor(part * book.blocks(spineIndex).length) }
+  return { spineIndex, blockIndex: Math.round(part * book.blocks(spineIndex).length) }
 }

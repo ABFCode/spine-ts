@@ -3,7 +3,7 @@
 import { cellParts, isExternalHref, type Block, type Inline, type PageInfo, type Table } from '@abfcode/spine'
 
 export interface RenderOptions {
-  /** `book.pageInfo(i)`: the language and direction of the page. */
+  /** The language and direction of the page: `book.pageInfo(i)`, or the book's. */
   page?: PageInfo
   /** A URL for a picture of the book, such as that of a `Blob` of `openResource(src)`. */
   pictureUrl: (src: string) => string | undefined
@@ -11,11 +11,13 @@ export interface RenderOptions {
   onLink: (href: string) => void
 }
 
-/** Each block becomes an element with `data-block`, its index, to scroll to. */
+/** Shows a page in `parent`, in place of what is there. Each block becomes an element with
+ *  `data-block`, its index, to scroll to. */
 export function renderBlocks(blocks: readonly Block[], parent: HTMLElement, options: RenderOptions): void {
   const doc = parent.ownerDocument
-  if (options.page?.language) parent.lang = options.page.language
-  if (options.page?.dir) parent.dir = options.page.dir
+  parent.replaceChildren()
+  parent.lang = options.page?.language ?? ''
+  parent.dir = options.page?.dir ?? ''
 
   // open lists and quotations, by their level
   let nest: { kind: Block['kind']; ordered?: boolean; element: HTMLElement }[] = []
@@ -32,7 +34,6 @@ export function renderBlocks(blocks: readonly Block[], parent: HTMLElement, opti
     if (nest.length === level && !nest[level - 1].ordered !== !ordered) nest.length--
     while (nest.length < level) {
       const element = doc.createElement(kind === 'blockquote' ? 'blockquote' : ordered ? 'ol' : 'ul')
-      if (ordered && block.listIndex !== undefined) element.setAttribute('start', String(block.listIndex))
       const outer = nest[nest.length - 1]?.element
       const holder = kind === 'list_item' ? (outer?.lastElementChild ?? outer) : outer
       ;(holder ?? parent).append(element)
@@ -46,6 +47,8 @@ export function renderBlocks(blocks: readonly Block[], parent: HTMLElement, opti
     element.dataset.block = String(index)
     if (block.attrs?.lang) element.lang = block.attrs.lang // with { blockAttributes: true }
     if (block.attrs?.dir) element.dir = block.attrs.dir
+    // many Hebrew and Arabic books say it only in their stylesheet: go by the first letter
+    else if (!options.page?.dir) element.dir = 'auto'
     container(block).append(element)
   })
 }
@@ -58,7 +61,12 @@ function blockElement(block: Block, doc: Document, options: RenderOptions): HTML
   }
   switch (block.kind) {
     case 'heading': return make(`h${Math.min(Math.max(block.level ?? 1, 1), 6)}`)
-    case 'list_item': return make('li')
+    case 'list_item': {
+      const item = make('li') as HTMLLIElement
+      // each says its number: lists begin again, go on after a paragraph, or count down
+      if (block.ordered && block.listIndex !== undefined) item.value = block.listIndex
+      return item
+    }
     case 'pre': return make('pre')
     case 'hr': return doc.createElement('hr')
     case 'table': {

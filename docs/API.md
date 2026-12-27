@@ -316,9 +316,10 @@ that the result has an `id`, and render that block inline. A note of several
 paragraphs is several blocks: go on with those after it that have the same `epubType`
 and no `anchors`, since an anchor starts the next note.
 
-**Reading direction**: `book.pageProgression` says which way pages turn: `'rtl'` for manga,
-Arabic, and Hebrew, `'ltr'` when declared, `'default'` otherwise. The direction of the text
-is in `book.pageInfo(i).dir`, and in `attrs.dir` of single blocks.
+**Reading direction**: `book.pageProgression` says which way pages turn: `'rtl'` or `'ltr'` where
+the book says so, as manga and many Arabic and Hebrew books do, else `'default'`. The direction
+of the text is in `book.pageInfo(i).dir`, and in `attrs.dir` of single blocks; many books say it
+only in their stylesheet.
 
 **Cache invalidation**: the package exports `VERSION`; store it alongside
 parsed output and re-parse when it changes.
@@ -375,7 +376,8 @@ Like a chapter, a chunk has `index`, `text`, `href`, `start`, and `end`; it also
 `maxChars` is a true limit in either mode, counted in characters
 (`string.length`), blank lines between blocks included. A paragraph longer than
 that is split after a sentence, else a comma or the like, else a word; its chunks share one range,
-and `textRange` (`{ start, end }`) says which part of the text of the block each is. Chunks
+and `textRange` (`{ blockIndex, start, end }`) says which block of the document each is from,
+and which part of `blockToText(block, options.text)`. Chunks
 never span two documents, but may hold the end of one chapter and the start of the next in a
 document with several; `splitAtChapters: true` cuts them there.
 
@@ -555,7 +557,8 @@ entries are collapsed. Specs written by hand get no such leniency; `writeEpub`
 throws on a dangling stylesheet or duplicate path.
 
 The generated contents document takes the source's path (`spec.navHref`), so
-links to it keep working, and the package file stands in the same folder, where epub.js needs it.
+links to it keep working. The package file stands in the same folder, where epub.js needs it, if
+all files of the book are in that folder.
 Both are made anew: ids in the package change, and labels in the contents become plain text. If a chapter occupies that path, as when a visible
 contents page is part of the reading order, the generated one is renamed.
 
@@ -764,7 +767,7 @@ const bytes = textToEpub(txtBytes, { metadata: { title: 'My Rip' }, chapters })
   line, whose words are then no longer in the text. Leave `heading` out when you move an
   entry to another line.
 - `line` counts from 1. `\n`, `\r\n`, `\r`, a vertical tab, U+0085, U+2028, and U+2029 each
-  end a line, and a form feed ends two. To show people the lines, decode the text yourself,
+  end a line, and a form feed within a line ends two. To show people the lines, decode the text yourself,
   make them all `\n`, and pass the string.
 - Text above the first chapter becomes a page of its own at the start, which the list does
   not show. It has the title of the book.
@@ -823,7 +826,7 @@ attributes as CSS.
 
 `spec.chapters` are these pages. The chapters of the book are the entries of `spec.toc`, which
 lead to places in them; see [changing a book](GUIDE.md#changing-a-book). Leave `target` at
-EPUB3: the pages of the newer format are HTML5. Of 350 files, all but 23 give an EPUB without any
+EPUB3: the pages of neither format are valid in EPUB2. Of 350 files, all but 23 give an EPUB without any
 EPUBCheck message; the others have markup that was wrong in the file already.
 `bookToSpec(kindleToBook(bytes), { documents: 'rebuild' })` gives clean pages for either version
 of EPUB, without the look of the book.

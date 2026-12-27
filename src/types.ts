@@ -359,7 +359,7 @@ export interface ChunkingOptions {
    *  'paragraph' mode. */
   maxChars?: number
   /** In 'size' mode, begin a chunk where a chapter of `book.chapters()` begins,
-   *  so that none has text of two. Default false. */
+   *  so that none has text of two, nor blocks. Default false. */
   splitAtChapters?: boolean
   text?: TextOptions
 }
@@ -426,9 +426,9 @@ export interface Chunk {
    *  split from one long paragraph share the same range. */
   start: Position
   end: Position
-  /** Only for a piece of a paragraph longer than `maxChars`: where it stands in
-   *  the text of that block, `blockToText(block, options.text)`. */
-  textRange?: { start: number; end: number }
+  /** Only for a piece of a paragraph longer than `maxChars`: which block of the
+   *  document it is from, and where it stands in `blockToText(block, options.text)`. */
+  textRange?: { blockIndex: number; start: number; end: number }
   /** Element ids within the range. */
   anchors: string[]
 }

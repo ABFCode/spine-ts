@@ -119,7 +119,7 @@ describe('chunks', () => {
     const chunks = book.chunks({ mode: 'size', maxChars: 300 })
     const pieces = chunks.filter(({ textRange }) => textRange)
     expect(pieces.length).toBeGreaterThan(3)
-    for (const { text, start, textRange } of pieces) expect(blockToText(book.blocks(start.spineIndex)[start.blockIndex]).slice(textRange!.start, textRange!.end)).toBe(text)
+    for (const { text, start, textRange } of pieces) expect(blockToText(book.blocks(start.spineIndex)[textRange!.blockIndex]).slice(textRange!.start, textRange!.end)).toBe(text)
     for (const chunk of chunks) expect('textRange' in chunk).toBe(pieces.includes(chunk))
   })
 
@@ -132,6 +132,11 @@ describe('chunks', () => {
     expect(chunks[0].end).toEqual(chapters[1].start)
     // still every block once
     expect(blocksToText(chunks.flatMap(({ start, end }) => book.blocksInRange(start, end)))).toBe(blocksToText(book.blocks(0)))
+    // blocks without text above a chapter are none of it
+    const blank = '<p>\u00a0</p>'
+    const gaps = parse(writeEpub(spec({ content: { xhtml: `${blank}<h2 id="one">One</h2><p>${sentence}</p><p id="gone"></p><p><br/></p><h2 id="two">Two</h2><p>x</p>` }, href: 'a.xhtml' }, { toc: [{ label: 'One', href: 'a.xhtml#one' }, { label: 'Two', href: 'a.xhtml#two' }] })))
+    const starts = gaps.chapters().map(({ start }) => start)
+    for (const { start, text } of gaps.chunks({ mode: 'size', maxChars: 2000, splitAtChapters: true })) expect(starts, text).toContainEqual(start)
     expect(() => book.chunks({ mode: 'size', splitAtChapters: 'yes' as never })).toThrow('splitAtChapters must be a boolean')
   })
 })
