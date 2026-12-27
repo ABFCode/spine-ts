@@ -179,15 +179,29 @@ function join(number: string, name: string): string {
 }
 
 /** A number and, with only empty lines between, a title that was found as well: the
- *  contents page of the book lists them on two lines. They are one heading. */
+ *  contents page of the book lists them on two lines. They are one heading, unless
+ *  "Part One" has more than one title below it: those are its chapters. */
 function joinPairs(headings: readonly Heading[], lines: readonly string[]): Heading[] {
   const out: Heading[] = []
-  for (const h of headings) {
+  let pairs = 0
+  headings.forEach((h, i) => {
     const above = out[out.length - 1]
+    const next = headings[i + 1] as Heading | undefined
     const isPair = above !== undefined && !h.authored && LISTED.test(h.rule) && isNumber(above) && !isNumber(h) && !namesPart(h.title) &&
+      (above.rule === 'contents') === (h.rule === 'contents') && (!next || isNumber(next) || namesPart(next.title)) &&
       h.line - above.end <= APART && h.title.length <= NAME_LENGTH && lines.slice(above.end, h.line).every((line) => line.trim() === '')
-    if (isPair) out[out.length - 1] = { ...above, end: h.end, title: join(above.title, h.title) }
-    else out.push(h)
+    if (isPair) {
+      out[out.length - 1] = { ...above, end: h.end, title: join(above.title, h.title) }
+      pairs++
+    } else out.push(h)
+  })
+  // the search for the listed titles may begin at the first name, below its number
+  const first = out[0]
+  if (pairs >= ENOUGH - 1 && first.rule === 'contents' && !isNumber(first)) {
+    let line = first.line - 1
+    while (line > 0 && first.line - line <= APART && lines[line].trim() === '') line--
+    const number: Heading = { ...first, line, title: canonicalTitle(lines[line] ?? '') }
+    if (isNumber(number) && !namesPart(first.title)) out[0] = { ...number, title: join(number.title, first.title) }
   }
   return out
 }

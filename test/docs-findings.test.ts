@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { blocksToText, blockToText, indexAt, parse, parseXhtmlBlocks } from '../src/index'
 import { kindleToSpec } from '../src/read/kindle'
+import { findChapters, textToSpec } from '../src/read/text'
 import { bookToSpec, extractDocumentMetadata, textToParagraphBlocks, writeEpub, type EpubSpec } from '../src/write'
 import { isWellFormed } from '../src/write/wellFormed'
 import { CONTAINER_XML, makeZip } from './helpers'
@@ -132,5 +133,31 @@ describe('chunks', () => {
     // still every block once
     expect(blocksToText(chunks.flatMap(({ start, end }) => book.blocksInRange(start, end)))).toBe(blocksToText(book.blocks(0)))
     expect(() => book.chunks({ mode: 'size', splitAtChapters: 'yes' as never })).toThrow('splitAtChapters must be a boolean')
+  })
+})
+
+describe('text import', () => {
+  const PROSE = 'The road went on over the hill, and nobody spoke of what had happened there. '.repeat(12)
+  const titles = (...parts: string[]) => findChapters(parts.join('\n\n\n')).filter(({ include }) => include).map(({ title }) => title)
+
+  it('joins number and title where the contents page has both on lines of their own', () => {
+    const list = 'CONTENTS\n\nCHAPTER I\nTHE MILL\n\nCHAPTER II\nTHE FARM\n\nCHAPTER III\nTHE INN'
+    const chapters = [['I', 'THE MILL'], ['II', 'THE FARM'], ['III', 'THE INN']].flatMap(([n, name]) => [`CHAPTER ${n}\n\n${name}`, PROSE])
+    expect(titles(list, ...chapters)).toEqual(['CHAPTER I: THE MILL', 'CHAPTER II: THE FARM', 'CHAPTER III: THE INN'])
+  })
+
+  it('but not a part and the first of its chapters', () => {
+    const list = 'CONTENTS\n\nPART ONE\nThe Mill\nThe Farm\nPART TWO\nThe Inn\nThe Ford'
+    const text = ['PART ONE\n\nThe Mill', PROSE, 'The Farm', PROSE, 'PART TWO\n\nThe Inn', PROSE, 'The Ford', PROSE]
+    expect(titles(list, ...text)).toEqual(['PART ONE', 'The Mill', 'The Farm', 'PART TWO', 'The Inn', 'The Ford'])
+  })
+
+  it('keeps how far the lines of a poem are set in', () => {
+    const poem = '  The tide comes in,\n      the tide\tgoes out;\n  and none can say\n\n\tA second verse\n  of two lines'
+    const lines = (text: string) => (textToSpec(text, { lineBreaks: 'preserve', chapters: 'none' }).chapters[0].content as { inlines: { text: string }[] }[]).map(({ inlines }) => inlines.map(({ text }) => text).join(''))
+    expect(lines(poem)).toEqual(['The tide comes in,\n\u00a0\u00a0\u00a0\u00a0the tide goes out;\nand none can say', '\u00a0\u00a0A second verse\nof two lines'])
+    expect(lines(`a\n${' '.repeat(60)}b`)).toEqual([`a\n${'\u00a0'.repeat(24)}b`])
+    const book = parse(writeEpub(textToSpec(poem, { lineBreaks: 'preserve', metadata: { title: 'P' } })))
+    expect(book.blocks(0)[0].inlines?.[2].text).toBe('\u00a0\u00a0\u00a0\u00a0the tide goes out;')
   })
 })

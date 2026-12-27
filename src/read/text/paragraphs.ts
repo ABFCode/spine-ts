@@ -163,14 +163,21 @@ export function withItems(texts: readonly string[]): (text: string) => string {
 /** Blank lines between the lines, so that they stay paragraphs. */
 export const separateLines = (text: string): string => text.replace(/\n/g, '\n\n')
 
+/** How far a line of verse is set in; a tab counts as four spaces. */
+const indentOf = (line: string): number => /^[ \t]*/.exec(line)![0].replace(/\t/g, '    ').length
+/** More is a line set to the right or in the middle, not verse. */
+const MAX_INDENT = 24
+
 export function textToBlocks(text: string, lineBreaks: LineBreaks): Block[] {
   if (lineBreaks !== 'preserve') return textToParagraphBlocks(text)
   const blocks: Block[] = []
+  const all = text.split('\n').filter((line) => /\S/.test(line)).map(indentOf)
+  const usual = all.reduce((least, indent) => Math.min(least, indent), Infinity) // of a poem that is set in as a whole
   for (const para of text.split(/\n\s*\n/)) {
     const lines = para
       .split('\n')
-      .map((line) => line.replace(/[ \t\f\v]+/g, ' ').trim())
-      .filter((line) => line !== '')
+      .filter((line) => /\S/.test(line))
+      .map((line) => '\u00a0'.repeat(Math.min(indentOf(line) - usual, MAX_INDENT)) + line.replace(/[ \t\f\v]+/g, ' ').trim())
     if (lines.length === 0) continue
     const inlines: Inline[] = []
     for (let i = 0; i < lines.length; i++) {
