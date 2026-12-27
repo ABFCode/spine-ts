@@ -1,0 +1,110 @@
+// Found by building small apps with nothing but the documentation.
+import { describe, expect, it } from 'vitest'
+import { blocksToText, parse, parseXhtmlBlocks } from '../src/index'
+import { kindleToSpec } from '../src/read/kindle'
+import { bookToSpec, extractDocumentMetadata, textToParagraphBlocks, writeEpub, type EpubSpec } from '../src/write'
+import { isWellFormed } from '../src/write/wellFormed'
+import { CONTAINER_XML, makeZip } from './helpers'
+import { newBook, oldBook } from './kindle-file'
+
+const spec = (chapter: Partial<EpubSpec['chapters'][number]>, more: Partial<EpubSpec> = {}): EpubSpec => ({ metadata: { title: 'T', language: 'he' }, chapters: [{ title: 'A', content: { text: 'x' }, ...chapter }], ...more })
+const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47])
+
+describe('language and direction', () => {
+  it('of a page are told, the body before the root', () => {
+    const page = (root: string, body: string) => parse(writeEpub(spec({ content: { xhtml: `<html xmlns="http://www.w3.org/1999/xhtml"${root}><head><title>a &lt;body dir="ltr"></title></head><body${body}><p>x</p></body></html>` } }))).pageInfo(0)
+    expect(page(' lang="he" dir="rtl"', '')).toEqual({ language: 'he', dir: 'rtl' })
+    expect(page(' xml:lang="he" dir="ltr"', ' lang="ar" dir="RTL"')).toEqual({ language: 'ar', dir: 'rtl' })
+    expect(page('', ' dir="sideways"')).toEqual({})
+    expect(parse(writeEpub(spec({ dir: 'rtl', language: 'ar' }))).pageInfo(0)).toEqual({ language: 'ar', dir: 'rtl' })
+    expect(parse(writeEpub(spec({}))).pageInfo(7)).toEqual({})
+  })
+
+  it('of an element hold for the blocks in it', () => {
+    const attrs = (html: string) => parseXhtmlBlocks(html, { blockAttributes: true }).map((block) => block.attrs)
+    expect(attrs('<div dir="rtl" xml:lang="he" class="c"><p>a</p><section lang="ar"><h2 dir="ltr">b</h2><ul><li>c</li></ul></section></div><p>d</p>')).toEqual([
+      { lang: 'he', dir: 'rtl' }, { lang: 'ar', dir: 'ltr' }, { lang: 'ar', dir: 'rtl' }, undefined,
+    ])
+    // the paragraph of an item still gives it its class
+    expect(attrs('<div lang="he"><ul><li><p class="p">a</p></li></ul></div>')).toEqual([{ class: 'p', lang: 'he' }])
+    expect(parseXhtmlBlocks('<div dir="rtl"><p>a</p></div>')[0].attrs).toBeUndefined()
+  })
+})
+
+describe('what a reader has to know', () => {
+  const book = (files: Record<string, string | Uint8Array>, spine: string) =>
+    parse(makeZip({
+      mimetype: 'application/epub+zip',
+      'META-INF/container.xml': CONTAINER_XML,
+      'OEBPS/content.opf': `<package xmlns="http://www.idpf.org/2007/opf" version="3.0"><metadata/><manifest>${['a', 'b'].map((id) => `<item id="${id}" href="${id}.xhtml" media-type="application/xhtml+xml"/>`).join('')}</manifest><spine>${spine}</spine></package>`,
+      ...files,
+    }))
+  const page = '<html><head><title>First</title></head><body><p>x<img src="p.png"/></p></body></html>'
+
+  it('warns at once of pages that are not in the file', () => {
+    const { warnings } = book({ 'OEBPS/a.xhtml': page }, '<itemref idref="a"/><itemref idref="b"/>')
+    expect(warnings.filter(({ code }) => code === 'spine').map(({ message }) => message)).toEqual(['1 page(s) of the reading order are not in the file: OEBPS/b.xhtml'])
+  })
+
+  it('says that title and cover are guesses', () => {
+    const guessed = book({ 'OEBPS/a.xhtml': page, 'OEBPS/p.png': PNG }, '<itemref idref="a"/>')
+    expect([guessed.metadata.title, guessed.cover()?.href]).toEqual(['First', 'OEBPS/p.png'])
+    expect(guessed.warnings.map(({ code, path }) => [code, path])).toEqual([['metadata', 'OEBPS/a.xhtml'], ['metadata', 'OEBPS/p.png']])
+  })
+
+  it('does not nest without end', () => {
+    const blocks = parseXhtmlBlocks(`${'<blockquote>'.repeat(5000)}a${'</blockquote>'.repeat(5000)}${'<ul><li>b'.repeat(5000)}`)
+    expect(Math.max(...blocks.map(({ level = 0 }) => level))).toBe(100)
+  })
+})
+
+describe('writing', () => {
+  it('knows the pictures of a srcset', () => {
+    const { mediaHrefs } = extractDocumentMetadata('<p><img src="a.png" srcset="a2.png 2x, a3.png 3x"/></p><picture><source srcset="s.png"/><img src="data:image/png;base64,AA=="/></picture>', 'text/c.xhtml')
+    expect(mediaHrefs).toEqual(expect.arrayContaining(['text/a.png', 'text/a2.png', 'text/a3.png', 'text/s.png']))
+    const warnings: string[] = []
+    writeEpub(spec({ content: { xhtml: '<p><img alt="" src="a.png" srcset="a2.png 2x"/></p>' }, href: 'c.xhtml' }, { resources: [{ href: 'a.png', bytes: PNG }] }), { onWarning: ({ message }) => warnings.push(message) })
+    expect(warnings).toEqual([expect.stringContaining('a2.png')])
+  })
+
+  it('joins wrapped Japanese also where a line ends or begins with a long vowel or dots', () => {
+    const line = 'あいうえおかきくけこさしすせそたちつて'
+    for (const [end, start] of [['ー', ''], ['・', ''], ['……', ''], ['――', ''], ['か', 'ーか'], ['か', '……か']]) {
+      const text = [line + end, start + line, line + 'と', 'あい。'].join('\n')
+      expect(blocksToText(textToParagraphBlocks(text)), end + start).toBe(text.replace(/\n/g, ''))
+    }
+    expect(blocksToText(textToParagraphBlocks('He waited for a very long time indeed…\nand left'))).toBe('He waited for a very long time indeed… and left')
+  })
+})
+
+describe('pages of Kindle files', () => {
+  const xhtml = (file: Uint8Array) => (kindleToSpec(file).chapters[0].content as { xhtml: string }).xhtml
+  const newer = (body: string, head = '') => xhtml(newBook([`<html><head><title>t</title>${head}</head><body cid="b" linkified="3">${body}</body></html>`]))
+
+  it('have only attributes that EPUB knows, but all in a drawing', () => {
+    const page = newer('<p cid="c1" class="k" data-x="1" aria-label="l">a</p><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><path d="M0" pathLength="2"/></svg><table border="3" cellspacing="0" cellpadding="4"><tr><td>b</td></tr></table>', '<meta content="made by"/><meta name="author" content="A"/>')
+    expect(page).toContain('<body><p class="k" data-x="1" aria-label="l">a</p>')
+    expect(page).toContain('<path d="M0" pathLength="2"/>')
+    expect(page).toContain('<table border="1" style="border-spacing: 0"><tr><td>b</td></tr></table>')
+    expect(page).not.toContain('made by')
+    expect(page).toContain('<meta name="author" content="A"/>')
+  })
+
+  it('number only the items of numbered lists', () => {
+    const lists = '<ul><li value="1">a</li></ul><ol><li value="4">b<ul><li value="1">c</li></ul></li><li value="6">d</li></ol>'
+    const numbers = (page: string) => [...page.matchAll(/<li( value="\d")?>/g)].map(([, value]) => value)
+    expect(numbers(newer(lists))).toEqual([undefined, ' value="4"', undefined, ' value="6"'])
+    expect(numbers(xhtml(oldBook(`<html><body>${lists}</body></html>`)))).toEqual([undefined, ' value="4"', undefined, ' value="6"'])
+  })
+
+  it('have a div where a span holds a block', () => {
+    const page = newer('<span class="a">x <span id="i"><div>y</div></span> z</span><p><span>in</span></p><p><span><div>no room</div></span></p>')
+    expect(page).toContain('<div class="a">x <div id="i"><div>y</div></div> z</div><p><span>in</span></p><p><span><div>no room</div></span></p>')
+    expect(isWellFormed(page, false)).toBe(true)
+  })
+})
+
+it('a rewritten book keeps the direction of its pages', () => {
+  const source = writeEpub(spec({ content: { xhtml: '<html xmlns="http://www.w3.org/1999/xhtml" lang="he"><head><title>T</title></head><body dir="rtl"><p>x</p></body></html>' } }))
+  for (const documents of ['repair', 'rebuild'] as const) expect(parse(writeEpub(bookToSpec(parse(source), { documents }))).pageInfo(0)).toEqual({ language: 'he', dir: 'rtl' })
+})

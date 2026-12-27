@@ -76,7 +76,7 @@ describe('percent-encoded hrefs', () => {
       ['One', 'One\n\nFirst.\n\n[image] next'],
       ['Two', 'Second.'],
     ])
-    expect(b.warnings).toEqual([])
+    expect(b.warnings.map((w) => w.message)).toEqual([expect.stringContaining('names no cover')])
     const inlines = b.blocks(0)[2].inlines!
     expect(b.openResource(inlines[0].src!)).toEqual(png)
     expect(b.resolveAnchor(inlines.at(-1)!.href!)).toMatchObject({ spineIndex: 1, blockIndex: 0 })

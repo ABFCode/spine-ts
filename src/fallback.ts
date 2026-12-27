@@ -6,7 +6,7 @@ import { UNDRAWN } from './strayTags'
 import { walkHtml } from './tokenizer'
 import { collapseWhitespace } from './xhtml'
 import { canonicalEntryPath, mediaTypeFromHref, stableId } from './util'
-import type { ManifestItem, SpineItem } from './types'
+import type { ManifestItem, PageInfo, SpineItem } from './types'
 
 export function scoreOpf(data: OpfData | null): number {
   if (!data) return -1
@@ -97,6 +97,24 @@ export function fallbackSpineFromManifest(manifest: Map<string, ManifestItem>): 
     .filter((item) => isHtmlMedia(item.mediaType))
     .sort((a, b) => (a.href < b.href ? -1 : a.href > b.href ? 1 : 0))
   return items.map((item) => ({ idRef: item.id, href: item.href, linear: true, properties: [] }))
+}
+
+/** What `<html>` and `<body>` say of all that is on the page. */
+export function scanPageInfo(source: string): PageInfo {
+  const info: PageInfo = {}
+  const body = source.search(/<body[\s>/]/i)
+  walkHtml(source.slice(0, (body < 0 ? 0 : body) + 10_000), {
+    onStart(tag, attrs) {
+      if (tag !== 'html' && tag !== 'body') return
+      const language = (attrs['xml:lang'] || attrs['lang'] || '').trim()
+      const dir = (attrs['dir'] ?? '').trim().toLowerCase()
+      if (language) info.language = language
+      if (dir === 'ltr' || dir === 'rtl' || dir === 'auto') info.dir = dir
+    },
+    onEnd() {},
+    onText() {},
+  })
+  return info
 }
 
 /** Streaming scan for the first <title>, first heading, and first picture. */

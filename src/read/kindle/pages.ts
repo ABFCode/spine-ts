@@ -182,7 +182,7 @@ class PageWriter {
     }
     this.add(`<${tag === 'center' ? 'div' : tag}${id === undefined ? '' : ` id="${escapeAttr(id)}"`}${start}`)
     if (tag === 'ol' && /^\d{1,6}$/.test(attrs.start ?? '')) this.add(` start="${attrs.start}"`)
-    if (tag === 'li' && /^\d{1,6}$/.test(attrs.value ?? '')) this.add(` value="${attrs.value}"`)
+    if (tag === 'li' && this.isNumbered() && /^\d{1,6}$/.test(attrs.value ?? '')) this.add(` value="${attrs.value}"`)
     this.add('>')
     this.blocks.push({ tag, isWritten: true, start })
     this.hasInline = false
@@ -214,6 +214,12 @@ class PageWriter {
       if (isWritten && walls.has(tag)) return -1
     }
     return -1
+  }
+
+  /** Is the innermost list one with numbers? */
+  private isNumbered(): boolean {
+    const at = this.indexOf(['ol', 'ul'])
+    return at >= 0 && this.blocks[at].tag === 'ol'
   }
 
   startBlock(tag: string, attrs: Record<string, string>): void {

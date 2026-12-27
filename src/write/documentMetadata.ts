@@ -157,6 +157,10 @@ export function extractDocumentMetadata(source: string, baseHref = ''): Document
     onStart(tag, attrs) {
       if (unmodeledTags.has(tag) || tag.includes(':')) unmodeled.add(tag)
       for (const name of ['src', 'poster', 'data']) if (attrs[name]) mediaRefs.add(attrs[name])
+      for (const candidate of (attrs.srcset ?? '').split(/,\s/)) {
+        const [file] = candidate.trim().split(/\s/)
+        if (file) mediaRefs.add(file)
+      }
       const target = attrs.href ?? attrs['xlink:href']
       if (target && (tag === 'image' || tag === 'use')) mediaRefs.add(target)
       if (target && (tag === 'a' || tag === 'area' || tag === 'link')) linkOutRefs.add(target)

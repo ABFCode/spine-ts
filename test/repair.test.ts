@@ -236,7 +236,7 @@ describe('a picture in a drawing', () => {
 describe('paths with backslashes', () => {
   it('lead to the files', () => {
     const windows = book({ 'OEBPS/text/a.xhtml': page('<p>a<img src="..\\images\\p.png"/></p>') }, (xml) => xml.replace('text/a.xhtml', 'text\\a.xhtml'))
-    expect(windows.warnings).toEqual([])
+    expect(windows.warnings.map(({ message }) => message)).toEqual([expect.stringContaining('names no cover')])
     expect(windows.blocks(0)[0].inlines).toMatchObject([{ text: 'a' }, { src: 'OEBPS/images/p.png' }])
     expect(parse(writeEpub(bookToSpec(windows))).spine[0].href).toBe('OEBPS/text/a.xhtml')
   })

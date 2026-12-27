@@ -21,6 +21,7 @@ import {
   selectRootfile,
   fallbackManifestFromArchive,
   fallbackSpineFromManifest,
+  scanPageInfo,
   scanXhtmlForFallbacks,
 } from './fallback'
 import { invalidInput, renamed, SpineError } from './errors'
@@ -35,6 +36,7 @@ import type {
   Cover,
   ManifestItem,
   Metadata,
+  PageInfo,
   Position,
   SpineItem,
   TocItem,
@@ -151,6 +153,14 @@ export class Book {
   blocks(spineIndex: number): Block[] {
     const item = this.spine[spineIndex] as SpineItem | undefined
     return item ? this.blocksByHref(item.href) : []
+  }
+
+  /** The language and direction of a page as a whole, which its blocks do not repeat.
+   *  The book has `metadata.language` and `pageProgression`. */
+  pageInfo(spineIndex: number): PageInfo {
+    const item = this.spine[spineIndex] as SpineItem | undefined
+    const path = item && this.cleanHref(item.href)
+    return path && this.archive.has(path) && this.pageKind(path) === 'document' ? scanPageInfo(this.archive.text(path) ?? '') : {}
   }
 
   /** The same by archive path, also for documents outside the reading order. */
@@ -353,10 +363,14 @@ export class Book {
     const kind = this.archive.has(first) ? this.pageKind(first) : 'foreign'
     const text = kind === 'document' ? (this.archive.text(first) ?? '') : ''
     const { title, heading, img } = scanXhtmlForFallbacks(text)
-    if (!this.metadata.coverHref && kind === 'image') this.metadata.coverHref = first
+    const foundCover = (path: string) => {
+      this.metadata.coverHref = path
+      this.warn('metadata', 'the book names no cover; took the first picture of its first page', path)
+    }
+    if (!this.metadata.coverHref && kind === 'image') foundCover(first)
     if (!this.metadata.title) {
-      if (title) this.metadata.title = title
-      else if (heading) this.metadata.title = heading
+      this.metadata.title = title || heading
+      if (this.metadata.title) this.warn('metadata', 'missing title; took that of the first page', this.spine[0].href)
       else {
         this.metadata.title = 'Unknown'
         this.warn('metadata', 'missing title', this.spine[0].href)
@@ -375,7 +389,7 @@ export class Book {
     }
     if (!this.metadata.coverHref && img) {
       const path = resolvePath(posixDir(this.spine[0].href), img)
-      if (!isExternalHref(path) && this.archive.has(path)) this.metadata.coverHref = path
+      if (!isExternalHref(path) && this.archive.has(path)) foundCover(path)
     }
   }
 }
@@ -535,6 +549,8 @@ export function parse(input: Uint8Array | ArrayBuffer, options?: ParseOptions): 
     warn('spine', `reading order names ${lost.length} item(s) the manifest does not have: ${lost.slice(0, 5).map((s) => s.idRef).join(', ')}`, rootfilePath)
     book.spine = book.spine.filter((s) => s.href)
   }
+  const gone = book.spine.filter((s) => !isExternalHref(s.href) && !archive.has(s.href.split('#')[0]))
+  if (gone.length > 0) warn('spine', `${gone.length} page(s) of the reading order are not in the file: ${gone.slice(0, 5).map((s) => s.href).join(', ')}`, rootfilePath)
   // A book may show a page again. Thousands of copies cost a file nothing, though.
   const page = (s: SpineItem) => archive.identity(s.href.split('#')[0])
   const pages = new Set(book.spine.map(page))

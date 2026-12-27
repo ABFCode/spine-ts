@@ -47,9 +47,10 @@ export interface XhtmlWriterOptions {
   inlineStyles?: InlineStyleSpec[]
 }
 
-const CJK = '[\\p{sc=Han}\\p{sc=Hiragana}\\p{sc=Katakana}\\u3000-\\u303f\\uff01-\\uff60]'
-const ENDS_CJK = new RegExp(`${CJK}$`, 'u')
-const STARTS_CJK = new RegExp(`^${CJK}`, 'u')
+// ー and ・ belong to more than one script; dots and dashes are used by all
+const CJK = '[\\p{sc=Han}\\p{sc=Hiragana}\\p{sc=Katakana}\\u3000-\\u303f\\u30fb\\u30fc\\uff01-\\uff60\\uff70]'
+const ENDS_CJK = new RegExp(`${CJK}[…―—]{0,4}$`, 'u')
+const STARTS_CJK = new RegExp(`^[…―—]{0,4}${CJK}`, 'u')
 /** Width on a screen, where a Chinese character takes two columns. */
 const columns = (line: string): number => {
   let width = line.length
@@ -68,7 +69,7 @@ function joinCjk(para: string): string {
   return lines.flatMap((line, i) => {
     if (i === 0) return [line]
     const above = lines[i - 1]
-    return [isProse && widths[i - 1] >= full * 0.8 && ENDS_CJK.test(above.slice(-2)) && STARTS_CJK.test(line) ? '' : ' ', line]
+    return [isProse && widths[i - 1] >= full * 0.8 && ENDS_CJK.test(above.slice(-6)) && STARTS_CJK.test(line) ? '' : ' ', line]
   }).join('')
 }
 

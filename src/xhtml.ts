@@ -65,6 +65,8 @@ const FIGURE_BREAKOUT_TAGS = new Set(['pre', 'blockquote', 'table'])
 
 // Everything that reads a table recurses into its cells' tables.
 const MAX_TABLE_DEPTH = 100
+/** Readers nest their elements as deep as a level says. */
+const MAX_LEVEL = 100
 
 /** Elements whose text is not shown. */
 const HIDDEN_TAGS = new Set(['script', 'style', 'noscript', 'iframe', 'epub:case'])
@@ -306,7 +308,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
     movedIn = moved
     moved = null
     if (kind === 'heading') block.level = level
-    if (kind === 'blockquote') block.level = blockQuoteDepth
+    if (kind === 'blockquote') block.level = Math.min(blockQuoteDepth, MAX_LEVEL)
     if (epubTypeStack.length > 0) {
       block.epubType = epubTypeStack[epubTypeStack.length - 1].value
     }
@@ -392,15 +394,28 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
     } else pendingAnchors.push(id)
   }
 
+  let hasOwnAttrs = false
   const applyBlockAttrs = (attrs: Record<string, string>) => {
     if (!keepAttrs || !cur) return
+    /** Language and direction hold for all that an element contains. */
+    const around = (name: 'lang' | 'dir'): string | undefined => {
+      for (let i = containers.length - 1; i >= Math.max(0, containers.length - 50); i--) {
+        const value = containers[i].attrs[name] || (name === 'lang' && containers[i].attrs['xml:lang'])
+        if (value) return value
+      }
+      return undefined
+    }
     const a: { class?: string; lang?: string; dir?: string; style?: string } = {}
     if (attrs['class']) a.class = attrs['class']
     const lang = attrs['lang'] ?? attrs['xml:lang']
     if (lang) a.lang = lang
     if (attrs['dir']) a.dir = attrs['dir']
     if (attrs['style']) a.style = attrs['style']
-    if (a.class || a.lang || a.dir || a.style) cur.attrs = a
+    hasOwnAttrs = Object.keys(a).length > 0
+    const [aroundLang, aroundDir] = [a.lang ?? around('lang'), a.dir ?? around('dir')]
+    if (aroundLang) a.lang = aroundLang
+    if (aroundDir) a.dir = aroundDir
+    if (Object.keys(a).length > 0) cur.attrs = a
   }
 
   // Turn a crossed boundary into the '\n' run <br> would have produced.
@@ -584,7 +599,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
     switch (tag) {
       case 'p':
         if (!contained) openBlock(blockQuoteDepth > 0 ? 'blockquote' : 'paragraph')
-        else if (cur?.kind !== 'list_item' || cur.attrs) break
+        else if (cur?.kind !== 'list_item' || hasOwnAttrs) break
         applyBlockAttrs(attrs)
         break
       case 'h1':
@@ -605,7 +620,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
         const item = openBlock('list_item')
         applyBlockAttrs(attrs)
         if (list) {
-          item.level = listStack.length
+          item.level = Math.min(listStack.length, MAX_LEVEL)
           item.ordered = list.ordered
           item.listIndex = list.index
           list.items?.push({ item, value: isNumbered ? list.index : undefined })

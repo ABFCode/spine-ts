@@ -14,6 +14,17 @@ const isPicture = (href = ''): boolean => /^(?:\.\.\/images\/(?:\d{5}|drawing\d+
 /** The files a book was made from are gone, and links to them lead nowhere. */
 const isAlive = (href: string): boolean => href.startsWith('#') || /^part\d+\.xhtml(?:#|$)/.test(href) || isWebHref(href)
 
+/** What HTML and EPUB know; tools left others, such as `cid`. */
+const ATTRIBUTES = new Set(
+  ('id class style title lang dir hidden tabindex role translate about property typeof resource content datatype rel prefix name value type href src alt width height ' +
+    'charset media colspan rowspan headers scope abbr span start reversed cite datetime label border controls preload poster loop autoplay muted kind srclang ' +
+    'srcset sizes usemap ismap shape coords target download hreflang http-equiv high low max min optimum open for').split(' '),
+)
+const isKnown = (name: string): boolean => ATTRIBUTES.has(name) || /^(?:aria-|data-|xmlns|xml:|epub:)/.test(name)
+/** Lines of text with their marks, in which no block may stand, and what holds both. */
+const HOLDS_BLOCKS = new Set(['body', 'div', 'blockquote', 'section', 'article', 'aside', 'header', 'footer', 'nav', 'main', 'figure', 'figcaption', 'li', 'dd', 'td', 'th'])
+const BLOCKS = new Set(['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'hr', 'pre', 'ul', 'ol', 'dl', 'table', ...HOLDS_BLOCKS])
+
 /** Attributes that HTML no longer has: as CSS where they show, and gone where not. */
 function modernize(tag: string, attrs: Record<string, string>): void {
   const css: string[] = []
@@ -41,6 +52,11 @@ function modernize(tag: string, attrs: Record<string, string>): void {
     const [, number, unit = 'px'] = /^(\d+(?:\.\d+)?)(px|em|ex|pt|%)?$/.exec(take(name)!) ?? []
     if (number !== undefined) css.push(`${name}: ${number}${unit}`)
   }
+  if (tag === 'table' && attrs.border !== undefined && !/^1?$/.test(attrs.border)) {
+    if (/^[1-9]/.test(attrs.border)) attrs.border = '1'
+    else delete attrs.border
+  }
+  if (tag === 'table' && take('cellspacing') === '0') css.push('border-spacing: 0')
   if (tag === 'body') for (const name of ['link', 'vlink', 'alink', 'text', 'bgcolor', 'background']) delete attrs[name]
   if (tag === 'meta') delete attrs.scheme
   if (attrs.value !== undefined && !/^(?:li|input|button|option|param|data|meter|progress)$/.test(tag)) delete attrs.value
@@ -52,7 +68,10 @@ const HEAD = new Set(['title', 'meta', 'link', 'style', 'base'])
 
 /** Damaged files may lack any of root, head, and body, or have them twice. */
 export function finishPage(source: string, title: string, size?: { width: number; height: number }): string {
-  let out = ''
+  const out: string[] = []
+  /** The elements that are open, and where in `out` each begins. */
+  const open: { tag: string; name: string; at: number }[] = []
+  let drawings = 0 // that are open
   let isInside = false // of the root
   let above = '' // the words before it
   let head: 'none' | 'open' | 'done' = 'none'
@@ -69,9 +88,9 @@ export function finishPage(source: string, title: string, size?: { width: number
   const ids = new Set<string>()
 
   const write = (name: string, attrs: Record<string, string>, isEmpty: boolean) => {
-    out += `<${name}`
-    for (const [key, value] of Object.entries(attrs)) if (XML_ATTRIBUTE.test(key)) out += ` ${key}="${escapeAttr(value)}"`
-    out += isEmpty ? '/>' : '>'
+    let start = `<${name}`
+    for (const [key, value] of Object.entries(attrs)) if (XML_ATTRIBUTE.test(key)) start += ` ${key}="${escapeAttr(value)}"`
+    out.push(start + (isEmpty ? '/>' : '>'))
   }
   const begin = (attrs: Record<string, string> = {}) => {
     isInside = true
@@ -79,13 +98,13 @@ export function finishPage(source: string, title: string, size?: { width: number
     write('html', { xmlns: 'http://www.w3.org/1999/xhtml', ...(source.includes('epub:') ? { 'xmlns:epub': 'http://www.idpf.org/2007/ops' } : {}), ...attrs }, false)
   }
   const openHead = () => {
-    out += '<head>'
+    out.push('<head>')
     head = 'open'
   }
   const endHead = () => {
-    out += `<title>${escapeText(ownTitle.trim() || title)}</title>`
+    out.push(`<title>${escapeText(ownTitle.trim() || title)}</title>`)
     if (size && !hasViewport) write('meta', { name: 'viewport', content: `width=${size.width}, height=${size.height}` }, true)
-    out += '</head>'
+    out.push('</head>')
     head = 'done'
   }
   const openBody = (attrs: Record<string, string> = {}) => {
@@ -94,12 +113,27 @@ export function finishPage(source: string, title: string, size?: { width: number
     if (head === 'open') endHead()
     write('body', attrs, false)
     hasBody = true
-    if (above.trim() !== '') out += `<p>${escapeText(above.trim())}</p>`
+    if (above.trim() !== '') out.push(`<p>${escapeText(above.trim())}</p>`)
   }
   /** What is left of an element that is not written: links lead to it. */
   const anchor = ({ id }: Record<string, string>) => {
     if (id !== undefined) write('a', { id }, false)
-    if (id !== undefined) out += '</a>'
+    if (id !== undefined) out.push('</a>')
+  }
+  const lastOpen = (...tags: string[]): number => {
+    let at = open.length - 1
+    while (at >= 0 && !tags.includes(open[at].tag)) at--
+    return at
+  }
+  /** A block in a `<span>` that could be a `<div>` makes it one: it looks the same. */
+  const makeRoom = () => {
+    let from = open.length
+    while (from > 0 && open[from - 1].name.toLowerCase() === 'span') from--
+    if (from > 0 && !HOLDS_BLOCKS.has(open[from - 1].name.toLowerCase())) return
+    for (const element of open.slice(from)) {
+      out[element.at] = out[element.at].replace(/^<span/i, '<div')
+      element.name = 'div'
+    }
   }
 
   if (!/<html[\s>]/i.test(source)) begin()
@@ -151,13 +185,14 @@ export function finishPage(source: string, title: string, size?: { width: number
         }
 
         modernize(tag, attrs)
+        if (drawings === 0 && tag !== 'svg' && tag !== 'math') for (const key of Object.keys(attrs)) if (!isKnown(key.toLowerCase())) delete attrs[key]
 
         if (tag === 'body') return openBody(attrs)
         if (tag === 'a' && attrs.href !== undefined && !isAlive(attrs.href)) delete attrs.href
         else if (tag === 'link' && !/^(?:\.\.\/styles\/style\d+\.css$|https?:)/i.test(attrs.href ?? '')) return
         else if (tag === 'img' && !isPicture(attrs.src)) {
           anchor(attrs)
-          out += escapeText(` ${attrs.alt ?? ''} `)
+          out.push(escapeText(` ${attrs.alt ?? ''} `))
           return
         } else if (tag === 'image' && !isPicture(attrs['xlink:href'] ?? attrs.href)) {
           if (!isClosed) droppedDrawings++
@@ -169,11 +204,18 @@ export function finishPage(source: string, title: string, size?: { width: number
             hasCharset = true
             attrs = { charset: 'utf-8' }
           } else if (kind !== undefined && kind !== 'default-style') return // no longer in HTML, or leads away
-          if (attrs.content === undefined && attrs.charset === undefined) return
+          if (attrs.charset === undefined && (attrs.content === undefined || (attrs.name ?? attrs.property ?? attrs['http-equiv']) === undefined)) return
           if (attrs.name?.toLowerCase() === 'viewport') hasViewport = true
         }
         isStyle = tag === 'style' && !isClosed
-        write(name, attrs, isClosed || EMPTY.has(tag))
+        const isEmpty = isClosed || EMPTY.has(tag)
+        if (tag === 'svg' || tag === 'math') drawings += isEmpty ? 0 : 1
+        else if (drawings === 0) {
+          if (tag === 'li' && attrs.value !== undefined && open[lastOpen('ul', 'ol')]?.tag !== 'ol') delete attrs.value
+          if (BLOCKS.has(tag)) makeRoom()
+        }
+        if (!isEmpty) open.push({ tag, name, at: out.length })
+        write(name, attrs, isEmpty)
       },
       endTag(name) {
         const tag = name.toLowerCase()
@@ -187,7 +229,12 @@ export function finishPage(source: string, title: string, size?: { width: number
           ownTitle ||= documentTitle ?? ''
           documentTitle = undefined
         } else if (tag === 'image' && droppedDrawings > 0) droppedDrawings--
-        else if (hasBody || isStyle) out += `</${name}>`
+        else if (hasBody || isStyle) {
+          if ((tag === 'svg' || tag === 'math') && drawings > 0) drawings--
+          const at = lastOpen(tag)
+          out.push(`</${open[at]?.name ?? name}>`)
+          if (at >= 0) open.length = at
+        }
         if (tag === 'style') isStyle = false
       },
       text(text) {
@@ -196,7 +243,7 @@ export function finishPage(source: string, title: string, size?: { width: number
         else if (isScript || isSecondHead) return
         else {
           if (!isStyle && !hasBody && text.trim() !== '') openBody()
-          if (hasBody || head === 'open') out += escapeText(text)
+          if (hasBody || head === 'open') out.push(escapeText(text))
         }
       },
     },
@@ -204,5 +251,5 @@ export function finishPage(source: string, title: string, size?: { width: number
   )
   if (!isInside) begin()
   openBody()
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE html>\n${out}</body></html>`
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE html>\n${out.join('')}</body></html>`
 }

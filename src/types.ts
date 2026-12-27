@@ -60,6 +60,12 @@ export interface MetadataLink {
   refinements?: Refinement[]
 }
 
+/** What a page says of its whole text; fields it does not say are left out. */
+export interface PageInfo {
+  language?: string
+  dir?: 'ltr' | 'rtl' | 'auto'
+}
+
 export interface CoverInfo {
   href: string
   mediaType: string

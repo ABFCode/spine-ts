@@ -62,7 +62,7 @@ describe('pages that are not documents', () => {
     expect(book.chapters().map((c) => c.text)).toEqual(['[image]', '[image]'])
     expect(book.metadata.coverHref).toBe('OEBPS/1.png')
     expect(book.metadata.title).toBe('Unknown')
-    expect(book.warnings.map((w) => w.code)).toEqual(['metadata'])
+    expect(book.warnings.map((w) => w.code)).toEqual(['metadata', 'metadata']) // neither title nor cover
   })
 
   it('keeps image pages and their fallback when rewriting', () => {
