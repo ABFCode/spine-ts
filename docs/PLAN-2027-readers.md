@@ -1,6 +1,6 @@
 # Plan after 0.22.0
 
-Four pieces. Each is checked by someone who did not write it before it is merged.
+Four pieces. Three reviewers who did not write them checked them; what they found is fixed.
 
 ## 1. Our books in real reading apps
 
@@ -21,8 +21,11 @@ Four pieces. Each is checked by someone who did not write it before it is merged
 
 ## 3. Tests for what no test noticed, then simpler code
 
-- [ ] The rest of the mutations that no test notices, where they could do harm.
-- [ ] Simpler code where it grew fast: text import, the writer, the Kindle pages.
+- [x] Text import: thirteen rules taken out one at a time, against 1,150 books and the tests. One
+      changed nothing and is gone; one had no test and has one now.
+- [ ] The small mutations in the other files.
+- [x] The two longest functions of the writer in named steps (`resolveSpec`, `bookToSpec`): the
+      same bytes for 1,768 books.
 
 ## 4. Faster text import
 

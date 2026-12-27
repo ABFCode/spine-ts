@@ -5,7 +5,7 @@ cnt-css-fonts_woff2	ok		ch=1	toc=0	spine=1	rt=2/2	00a7bfac260c1d88
 cnt-mathml-support	ok		ch=1	toc=0	spine=1	rt=2/2	76f98de110c789c7
 cnt-svg-css	ok		ch=1	toc=0	spine=1	rt=1/1	c6809039ea119897
 cnt-svg-css-inclusion	ok		ch=1	toc=0	spine=1	rt=2/2	c6809039ea119897
-cnt-svg-css-reference	ok		ch=1	toc=0	spine=1	rt=2/2	94a05d60bc38a656
+cnt-svg-css-reference	ok	metadata	ch=1	toc=0	spine=1	rt=2/2	94a05d60bc38a656
 cnt-svg-embedded	ok		ch=1	toc=0	spine=1	rt=2/2	e794859badd6e117
 cnt-svg-support	ok		ch=1	toc=0	spine=1	rt=1/1	b1becc958ee21898
 cnt-xhtml-support	ok		ch=1	toc=0	spine=1	rt=1/1	52f4cdf34083cdd9
@@ -64,9 +64,9 @@ lay-pp-page-spread-left	ok		ch=4	toc=0	spine=4	rt=1/1	1d9e996ce8cbc4f1
 lay-pp-page-spread-right	ok		ch=4	toc=0	spine=4	rt=1/1	7afd7267b05f5740
 lay-pp-spine-overrides_behave-as-global	ok		ch=2	toc=0	spine=2	rt=12/12	f9ec1bb845e79bd8
 lay-pp-spine-overrides_behave-as-global-bis	ok		ch=3	toc=0	spine=3	rt=13/13	b15ec72936f91ca2
-lay-pp-spine-overrides_image-only-pp	ok		ch=2	toc=0	spine=2	rt=12/12	2f35e4cca1e458d6
+lay-pp-spine-overrides_image-only-pp	ok	metadata	ch=2	toc=0	spine=2	rt=12/12	2f35e4cca1e458d6
 lay-pp-spine-overrides_image-only-reflow	ok		ch=3	toc=0	spine=3	rt=13/13	45ee2b93a0806163
-lay-pp-spine-overrides_image-spine-pp	ok		ch=2	toc=0	spine=2	rt=12/12	769ea59250b42649
+lay-pp-spine-overrides_image-spine-pp	ok	metadata	ch=2	toc=0	spine=2	rt=12/12	769ea59250b42649
 lay-pp-spine-overrides_image-spine-reflow	ok		ch=2	toc=0	spine=3	rt=13/13	e9ce8c3aa1d27088
 lay-pp-spread-none	ok		ch=4	toc=0	spine=4	rt=1/1	c9a2aeb2722d4c82
 lay-pp-svg-icb_multi	ok		ch=3	toc=0	spine=3	rt=1/1	295aa579d78dbd07
@@ -113,22 +113,22 @@ nav-spine_in-spine-hidden-toc-css	ok		ch=3	toc=0	spine=3	rt=3/3	a16c7481593c588a
 nav-spine_in-spine-hidden-toc-html	ok		ch=3	toc=0	spine=3	rt=3/3	a9f23cd8cf2915b4
 nav-spine_in-spine-no-list-style	ok		ch=3	toc=0	spine=3	rt=3/3	97e13dd867c0b245
 nav-spine_not-in-spine	ok		ch=2	toc=0	spine=2	rt=1/1	3056260ccb049f04
-ocf-font_obfuscation	ok		ch=1	toc=0	spine=1	rt=3/3	128ad55bb51d3053
-ocf-font_obfuscation_bis	ok		ch=1	toc=0	spine=1	rt=3/3	d449ea454175a1db
+ocf-font_obfuscation	ok	metadata	ch=1	toc=0	spine=1	rt=3/3	128ad55bb51d3053
+ocf-font_obfuscation_bis	ok	metadata	ch=1	toc=0	spine=1	rt=3/3	d449ea454175a1db
 ocf-metainf-inc	ok		ch=1	toc=0	spine=1	rt=1/1	667b6e463e716510
 ocf-metainf-manifest	ok		ch=1	toc=0	spine=1	rt=1/1	e9be47afce743a3d
 ocf-package_arbitrary	ok		ch=1	toc=0	spine=1	rt=1/1	52f4cdf34083cdd9
 ocf-package_multiple	ok	container	ch=1	toc=0	spine=1	rt=1/1	52f4cdf34083cdd9
-ocf-url_link-leaking-relative	ok		ch=1	toc=0	spine=1	rt=2/2	492ddf08164dc9a4
-ocf-url_link-path-absolute	ok		ch=1	toc=0	spine=1	rt=2/2	492ddf08164dc9a4
-ocf-url_link-relative	ok		ch=1	toc=0	spine=1	rt=2/2	492ddf08164dc9a4
+ocf-url_link-leaking-relative	ok	metadata	ch=1	toc=0	spine=1	rt=2/2	492ddf08164dc9a4
+ocf-url_link-path-absolute	ok	metadata	ch=1	toc=0	spine=1	rt=2/2	492ddf08164dc9a4
+ocf-url_link-relative	ok	metadata	ch=1	toc=0	spine=1	rt=2/2	492ddf08164dc9a4
 ocf-url_manifest	ok		ch=1	toc=0	spine=1	rt=1/1	9c2ac6739f41e9a6
 ocf-url_origin	ok		ch=1	toc=0	spine=1	rt=4/4	810d31c7f4c354a1
 ocf-url_parse-leaking-relative	ok		ch=1	toc=0	spine=1	rt=6/6	00ee38c67e3f47e6
 ocf-url_parse-path-absolute	ok		ch=1	toc=0	spine=1	rt=6/6	00ee38c67e3f47e6
 ocf-url_relative	ok		ch=1	toc=0	spine=1	rt=1/1	9c2ac6739f41e9a6
 ocf-zip-comp	ok		ch=1	toc=0	spine=1	rt=1/1	31bc074acd9dda15
-ocf-zip-mult	ok		ch=1	toc=0	spine=1	rt=3/3	eaf5159e89a17752
+ocf-zip-mult	ok	metadata	ch=1	toc=0	spine=1	rt=3/3	eaf5159e89a17752
 pkg-collections-unknown	ok		ch=1	toc=0	spine=1	rt=1/1	77524bc7cd79d2b1
 pkg-creator-order	ok		ch=1	toc=0	spine=1	rt=1/1	27ad24536457b4af
 pkg-dir_but_not_content	ok		ch=1	toc=0	spine=1	rt=4/4	41a856db1b9c7a26
@@ -142,7 +142,7 @@ pkg-dir-auto_root-unset	ok		ch=1	toc=0	spine=1	rt=3/3	93f51c109f55f87b
 pkg-lang_but_not_content	ok		ch=1	toc=0	spine=1	rt=3/3	720da07f0f968198
 pkg-linked-records	ok		ch=1	toc=0	spine=1	rt=4/4	132c1942686b9a8a
 pkg-manifest-unknown	ok		ch=1	toc=0	spine=1	rt=1/1	77524bc7cd79d2b1
-pkg-manifest-unlisted-resource	ok		ch=1	toc=0	spine=1	rt=2/2	f4ea722005d236d3
+pkg-manifest-unlisted-resource	ok	metadata	ch=1	toc=0	spine=1	rt=2/2	f4ea722005d236d3
 pkg-meta-unknown	ok		ch=1	toc=0	spine=1	rt=1/1	77524bc7cd79d2b1
 pkg-meta-whitespace	ok		ch=1	toc=0	spine=1	rt=1/1	fd65bba8617c880b
 pkg-spine-duplicate-item-hyperlink	ok		ch=2	toc=0	spine=4	rt=1/1	899872d956f2c17d
@@ -162,23 +162,23 @@ pkg-unique-id_duplicate	ok		ch=1	toc=0	spine=1	rt=2/2	7298faf0ce1d1e57
 pkg-version-backward	ok		ch=1	toc=0	spine=1	rt=1/1	77524bc7cd79d2b1
 pss-support	ok		ch=1	toc=0	spine=1	rt=2/2	a7394f701994f150
 pss-support_ignore-title	ok		ch=1	toc=0	spine=2	rt=2/2	0b48ba6a85f8adc1
-pub-cmt-avif	ok		ch=1	toc=0	spine=1	rt=2/2	73003dc79dbcbf4a
-pub-cmt-gif	ok		ch=1	toc=0	spine=1	rt=2/2	73003dc79dbcbf4a
-pub-cmt-jpeg	ok		ch=1	toc=0	spine=1	rt=2/2	73003dc79dbcbf4a
-pub-cmt-jxl	ok		ch=1	toc=0	spine=1	rt=2/2	73003dc79dbcbf4a
+pub-cmt-avif	ok	metadata	ch=1	toc=0	spine=1	rt=2/2	73003dc79dbcbf4a
+pub-cmt-gif	ok	metadata	ch=1	toc=0	spine=1	rt=2/2	73003dc79dbcbf4a
+pub-cmt-jpeg	ok	metadata	ch=1	toc=0	spine=1	rt=2/2	73003dc79dbcbf4a
+pub-cmt-jxl	ok	metadata	ch=1	toc=0	spine=1	rt=2/2	73003dc79dbcbf4a
 pub-cmt-mp3	ok		ch=1	toc=0	spine=1	rt=2/2	d55b8d087f667468
 pub-cmt-mp4	ok		ch=1	toc=0	spine=1	rt=2/2	d55b8d087f667468
 pub-cmt-opus	ok		ch=1	toc=0	spine=1	rt=2/2	d55b8d087f667468
-pub-cmt-png	ok		ch=1	toc=0	spine=1	rt=2/2	73003dc79dbcbf4a
-pub-cmt-svg	ok		ch=1	toc=0	spine=1	rt=2/2	73003dc79dbcbf4a
-pub-cmt-webp	ok		ch=1	toc=0	spine=1	rt=2/2	73003dc79dbcbf4a
+pub-cmt-png	ok	metadata	ch=1	toc=0	spine=1	rt=2/2	73003dc79dbcbf4a
+pub-cmt-svg	ok	metadata	ch=1	toc=0	spine=1	rt=2/2	73003dc79dbcbf4a
+pub-cmt-webp	ok	metadata	ch=1	toc=0	spine=1	rt=2/2	73003dc79dbcbf4a
 pub-data-urls_browsing-context	ok		ch=1	toc=0	spine=1	rt=4/4	ca376a497d32990f
 pub-data-urls_top-level-content	ok		ch=2	toc=0	spine=2	rt=4/4	a91b549a0947f4c3
 pub-external-links	ok		ch=1	toc=0	spine=1	rt=2/2	8422bbbb78a0eccf
 pub-external-links_consent	ok		ch=1	toc=0	spine=1	rt=2/2	44137ebefdd641f0
 pub-file-urls	ok		ch=1	toc=0	spine=1	rt=10/10	39b4cb16d51ec48c
 pub-foreign_bad-fallback	ok		ch=1	toc=0	spine=1	rt=1/1	bcf399308732f611
-pub-foreign_image	ok		ch=1	toc=0	spine=1	rt=2/2	7d4bc5b2162a2b97
+pub-foreign_image	ok	metadata	ch=1	toc=0	spine=1	rt=2/2	7d4bc5b2162a2b97
 pub-foreign_json-spine	ok		ch=1	toc=0	spine=1	rt=1/1	61dff559659b8bb4
 pub-foreign_xml-spine	ok		ch=1	toc=0	spine=1	rt=1/1	61dff559659b8bb4
 pub-foreign_xml-suffix-spine	ok		ch=1	toc=0	spine=1	rt=1/1	61dff559659b8bb4
