@@ -152,6 +152,12 @@ describe('text import', () => {
     expect(titles(list, ...text)).toEqual(['PART ONE', 'The Mill', 'The Farm', 'PART TWO', 'The Inn', 'The Ford'])
   })
 
+  it('takes no number for a chapter that stands within a sentence, as a page number does', () => {
+    const numbers = [1, 2, 3, 4].flatMap((n) => [String(n), PROSE])
+    expect(titles(...numbers, 'He went on to the farm and', '92', 'nobody saw him there again.', PROSE)).toEqual(['1', '2', '3', '4'])
+    expect(titles(...numbers, 'He went on to the farm.', '5', 'Nobody saw him there again.', PROSE)).toEqual(['1', '2', '3', '4', '5'])
+  })
+
   it('keeps how far the lines of a poem are set in', () => {
     const poem = '  The tide comes in,\n      the tide\tgoes out;\n  and none can say\n\n\tA second verse\n  of two lines'
     const lines = (text: string) => (textToSpec(text, { lineBreaks: 'preserve', chapters: 'none' }).chapters[0].content as { inlines: { text: string }[] }[]).map(({ inlines }) => inlines.map(({ text }) => text).join(''))
