@@ -1,6 +1,6 @@
 // OPF (package document) parsing: metadata, manifest, spine, cover, EPUB3
 // refinements/collections. Traverses the lenient in-tree XML model.
-import { parseXmlLenient, attr as xattr, childByLocal, textOf, type XElement } from './minidom'
+import { parseXmlLenient, attr as xattr, childByLocal, textOf } from './minidom'
 import { collapseWhitespace } from './xhtml'
 import { isExternalHref, mediaTypeFromHref } from './util'
 import type {
