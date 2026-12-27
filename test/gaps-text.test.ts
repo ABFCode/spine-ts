@@ -1070,3 +1070,29 @@ describe('chapters of an EPUB whose contents list is of no use', () => {
     }
   })
 })
+
+describe('what stands beside the chapters', () => {
+  it('is no list once the text begins: its first part stays', () => {
+    const list = ['PART ONE', 'Chapter 1', 'Chapter 2', 'PART TWO', 'Chapter 3', 'Chapter 4']
+    const text = (names: readonly string[]) => names.map((name) => (name.startsWith('PART') ? name : plain([name]))).join('\n\n')
+    expect(titles(`${list.join('\n')}\n\n${text(list)}`)).toEqual(list)
+    // the numbers of each part start again
+    const again = list.map((name) => name.replace('3', '1').replace('4', '2'))
+    expect(titles(`${again.join('\n')}\n\n${text(again)}`)).toEqual(again)
+  })
+
+  it('is no chapter where Project Gutenberg marks the ends of the book', () => {
+    const marked = (names: string[], gap: number) => page([0, 'A Tale'], [2, '*** START OF THE PROJECT GUTENBERG EBOOK A TALE ***'], ...names.flatMap((name): [number, string][] => [[gap, name], [1, prose(3000)]]), [2, '*** END OF THE PROJECT GUTENBERG EBOOK A TALE ***'], [1, 'Terms of use.'])
+    for (const names of [['SNOW', 'RAIN', 'WIND'], ['The Snow', 'The Rain', 'The Wind', 'The Sun']]) for (const gap of [1, 4]) expect(titles(marked(names, gap)).filter((title) => /GUTENBERG/.test(title))).toEqual([])
+  })
+
+  it('does not depend on empty lines above the first title', () => {
+    const book = page(...NAMES.flatMap((name): [number, string][] => [[4, name], [1, prose(900)], [1, 'ALL RIGHTS KEPT'], [1, prose(900)]]))
+    expect(titles(book)).toEqual(titles('\n\n\n\n' + book))
+  })
+
+  it('has marks that belong to words within a title', () => {
+    expect(titles(range(6).map((i) => `**Moon Inn** - Chapter ${i}: **The Guest ${'abcdef'[i - 1]}**\n\n${prose(1500)}`).join('\n\n')).every((title) => (title.match(/\*\*/g) ?? []).length % 2 === 0)).toBe(true)
+  })
+})
+

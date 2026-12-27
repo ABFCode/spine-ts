@@ -35,7 +35,7 @@ const SURE = /^(?:chapter-word|cjk-chapter)$/
 const GOES_ON = /^\p{Lu}\S+\s+(?!(?:[Pp]art|[Ll]ivre|[Bb]uch|[Tt]eil|[Bb]and|[Kk]apitel|[Gg]esang)\p{L}*\s)[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)?,?\s+(?!of\s+[\divxlcIVXLC]+\b)\p{Ll}/u
 const SIGNATURE = /^["“”«'‘(]|["”»]\.?$/
 /** Tested against the words of the title. */
-const NEVER_A_CHAPTER = /^(?:(?:the end|end|ende|fin|finis|f i n i s|footnotes?|illustrations?|contents)$|by |transcriber)/
+const NEVER_A_CHAPTER = /^(?:(?:start|end) of th(?:e|is) project gutenberg|(?:the end|end|ende|fin|finis|f i n i s|footnotes?|illustrations?|contents)$|by |transcriber)/
 
 /** "part I should have been sorry…" is a sentence, not Part I. */
 function inProse(h: Heading, lines: readonly string[]): boolean {
@@ -135,8 +135,11 @@ function repeatedLists(found: readonly Heading[], lines: readonly string[]): Set
       // of two copies, the list is the one without the text
       const hasMoreText = before[at] - before[first] > before[end] - before[i]
       if (volumes || !hasMoreText || again / (end - i) < 0.7) continue
-      // the heading with text under it may be chapter one, not the last entry
-      const last = end === j + 1 && titles.slice(i, j).some((t) => sameTitle(t, titles[j])) ? j : end
+      // the heading with text under it may be chapter one, not the last entry, and
+      // right above it stands the part that begins there
+      const isAgain = (k: number) => titles.slice(i, k).some((t) => sameTitle(t, titles[k]))
+      let last = end === j + 1 && isAgain(j) ? j : end
+      while (last <= j && found[last - 1].rule === 'part-word' && isAgain(last - 1)) last--
       for (let k = i; k < last; k++) drop.add(found[k])
       break
     }
@@ -495,7 +498,6 @@ function withSerial(refined: Heading[][], plausible: readonly Heading[][], texts
     )
     const authored = new Set(others.filter((h) => h.authored).map((h) => h.line))
     const counted = serial[i].filter((h) => !authored.has(h.line))
-    const lines = new Set(counted.map((h) => h.line))
-    return [...counted, ...others.filter((h) => !lines.has(h.line))].sort((a, b) => a.line - b.line)
+    return [...counted, ...others].sort((a, b) => a.line - b.line)
   })
 }

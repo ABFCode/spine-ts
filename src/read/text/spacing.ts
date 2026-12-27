@@ -177,7 +177,7 @@ export function withSpacedTitles(headings: readonly Heading[], lines: readonly s
   const gapAbove = (line: number) => {
     let gap = 0
     while (gap < WIDEST && line - gap > 0 && lines[line - gap - 1].trim() === '') gap++
-    return gap
+    return line === gap ? WIDEST : gap // nothing above at all
   }
   const least = Math.min(...alone.map(({ line }) => gapAbove(line)))
   const parts = headings.filter(
@@ -246,7 +246,7 @@ function addSpacedTitles(headings: readonly Heading[], lines: readonly string[],
   }
   const own = blocks.find((block) => block.line > from && block.title !== '')?.title.toLowerCase()
   const isChapter = ({ line, title }: Title): boolean => {
-    if (line < from || (end >= 0 && line >= end)) return false
+    if (line <= from || (end >= 0 && line >= end)) return false
     // the book's own name, at its start or once more on a page of its own
     if (hasChapters && title.toLowerCase() === own) return false
     if (BYLINE.test(title) && line <= (headings[0]?.line ?? found[0].line)) return false
