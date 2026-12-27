@@ -119,10 +119,11 @@ export function pagedEntries(headings: readonly Heading[], lines: readonly strin
     known ??= new Set(lines.filter((line) => line.length <= NAME_LENGTH).map(keyOf))
     return known.has(keyOf(name))
   }
-  let run: { h: Heading; page: number; isSure: boolean }[] = []
+  let run: { h: Heading; page: number; title: string; isColumn: boolean }[] = []
   const finish = () => {
     const entries = run.filter(({ page }) => page > 0)
-    if (run.length >= ENOUGH && entries.filter(({ isSure }) => isSure).length > entries.length / 2) for (const { h } of run) listed.add(h)
+    const isSure = ({ title, isColumn }: (typeof run)[number]) => isColumn || (title !== '' && isKnown(title))
+    if (run.length >= ENOUGH && entries.filter(isSure).length > entries.length / 2) for (const { h } of run) listed.add(h)
     run = []
   }
   own.forEach((h, i) => {
@@ -136,7 +137,7 @@ export function pagedEntries(headings: readonly Heading[], lines: readonly strin
     if (page === '' || Number(page) < (run.at(-1)?.page ?? 0)) finish()
     if (page === '') return
     const isColumn = title !== '' && lines.slice(isNumber ? h.end : h.line, found!.end).some(hasPageColumn)
-    run.push({ h, page: Number(page), isSure: isColumn || (title !== '' && isKnown(title)) })
+    run.push({ h, page: Number(page), title, isColumn })
   })
   finish()
   return listed

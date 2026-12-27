@@ -72,6 +72,9 @@ function joinCjk(para: string): string {
   }).join('')
 }
 
+/** What becomes one space; a space alone is one, and most of a text. */
+const SPACES = /[\t\r\n\f\v\x85\u2028\u2029][ \t\r\n\f\v\x85\u2028\u2029]*| [ \t\r\n\f\v\x85\u2028\u2029]+/g
+
 /** Plain text → paragraph blocks: blank-line separated, whitespace collapsed, but for
  *  the spaces that a language needs as they are: "10 000", "Quoi ?".
  *  The canonical `{ text }` chapter-content interpretation — used by
@@ -82,7 +85,7 @@ export function textToParagraphBlocks(text: string): Block[] {
   if (isCjk) text = text.replace(/\r\n?/g, '\n')
   return text
     .split(/\r?\n\s*\r?\n/)
-    .map((para) => (isCjk && para.includes('\n') ? joinCjk(para) : para).replace(/[ \t\r\n\f\v\x85\u2028\u2029]+/g, ' ').trim())
+    .map((para) => (isCjk && para.includes('\n') ? joinCjk(para) : para).replace(SPACES, ' ').trim())
     .filter((para) => para !== '')
     .map((para) => ({ kind: 'paragraph' as const, inlines: [{ kind: 'text' as const, text: para }], anchors: [] }))
 }

@@ -124,7 +124,7 @@ export function serialHeadings(texts: readonly (readonly string[])[]): Heading[]
     lines.forEach((raw, line) => {
       const text = raw.trim()
       if (text === '') return
-      if (text.length <= MAX_LINE) {
+      if (text.length <= MAX_LINE && /[\d第]/.test(text)) { // every mark has one of these
         const bare = text.replace(MARKUP, '')
         MARKS.forEach((mark, kind) => {
           const found = read(mark, bare)
