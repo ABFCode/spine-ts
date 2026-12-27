@@ -1,7 +1,8 @@
 // The zip around the files of a book. What came out of another archive and is still the
 // same goes in as it was packed there: most of the time of a rewrite was packing it again.
-import { deflateSync, strToU8, zipSync, type DeflateOptions, type ZipOptions } from 'fflate'
+import { strToU8, zipSync, type ZipOptions } from 'fflate'
 import { findZlib, originOf } from '../zip'
+import { deflate } from './deflate'
 
 let tables: Uint32Array[] | undefined
 /** The checksum of zip files, four bytes at a time. */
@@ -35,7 +36,7 @@ const SAMPLE = 8192
 function isDense(bytes: Uint8Array): boolean {
   if (bytes.length < SAMPLE * 3) return false
   const from = (bytes.length - SAMPLE) >> 1
-  return deflateSync(bytes.subarray(from, from + SAMPLE)).length > SAMPLE * 0.99
+  return deflate(bytes.subarray(from, from + SAMPLE)).length > SAMPLE * 0.99
 }
 /** Midnight on 2000-01-01, in the form of zip files: content, not clock, defines an epub. */
 const DATE = (20 << 25) | (1 << 21) | (1 << 16)
@@ -57,7 +58,7 @@ export function pack(files: readonly FileToPack[]): Uint8Array<ArrayBuffer> {
     const packed = origin?.crc === crc ? origin.packed : undefined
     const isStored = !packed && (level === 0 || (level === undefined && IS_PACKED.test(name) && isDense(bytes)))
     const method = isStored ? 0 : 8
-    const data = packed ?? (isStored ? bytes : deflateSync(bytes, { level: (level ?? 6) as DeflateOptions['level'] }))
+    const data = packed ?? (isStored ? bytes : deflate(bytes, level))
     const id = strToU8(name)
     size += LOCAL + CENTRAL + id.length * 2 + data.length
     return { id, isUnicode: id.length !== name.length, method, crc, data, size: bytes.length, at: 0 }
