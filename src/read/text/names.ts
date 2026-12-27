@@ -2,6 +2,7 @@
 // own below it. A book that names its chapters names nearly all of them.
 import { CHAPTER_WORD, PART_WORD } from '../../headingWords'
 import { BYLINE, canTitle, isCapitals, isSentence, isTitleCase, NO_CHAPTER } from './spacing'
+import { namesPart } from './rules'
 import { canonicalTitle, type Heading } from './split'
 
 /** Fewer say nothing about a book. */
@@ -20,9 +21,14 @@ const NOTE = /^\P{L}*(?:(?:a\s?\/\s?n|t\s?\/\s?n|tl|tbc|(?:author|translator|edi
 const isSource = (row: string): boolean => isCapitals(row) || (row.length > 2 && row.startsWith('_') && row.endsWith('_'))
 
 const NUMBERED = /^(?:roman-numeral|numbered-only|chapter-word|chapter-other|part-word|cjk-chapter|cjk-volume)$/
+/** Rules that find titles without a number. */
+const LISTED = /^(?:contents|allcaps-short)$/
 /** "I.", "7", "CHAPTER IV", "Erstes Kapitel", "第三章" */
-function isBare({ rule, title, authored }: Heading): boolean {
-  if (authored || !NUMBERED.test(rule)) return false
+const isBare = (h: Heading): boolean => !h.authored && NUMBERED.test(h.rule) && hasOnlyNumber(h.title)
+/** The same where the contents page listed it. */
+const isNumber = (h: Heading): boolean => isBare(h) || (!h.authored && h.rule === 'contents' && (CHAPTER_WORD.test(h.title) || PART_WORD.test(h.title) || /^[\divxlc]+\.?$/i.test(h.title)) && hasOnlyNumber(h.title))
+
+function hasOnlyNumber(title: string): boolean {
   if (/\p{sc=Han}/u.test(title)) return !/\s\S/.test(title) && title.length <= 8
   const number = (CHAPTER_WORD.exec(title) ?? PART_WORD.exec(title))?.[0]
   if (number !== undefined) return !/[\p{L}\p{N}]/u.test(title.slice(number.length))
@@ -172,9 +178,24 @@ function join(number: string, name: string): string {
   return `${first}${/\p{P}$|\p{sc=Han}/u.test(first) ? ' ' : ': '}${second}`
 }
 
+/** A number and, with only empty lines between, a title that was found as well: the
+ *  contents page of the book lists them on two lines. They are one heading. */
+function joinPairs(headings: readonly Heading[], lines: readonly string[]): Heading[] {
+  const out: Heading[] = []
+  for (const h of headings) {
+    const above = out[out.length - 1]
+    const isPair = above !== undefined && !h.authored && LISTED.test(h.rule) && isNumber(above) && !isNumber(h) && !namesPart(h.title) &&
+      h.line - above.end <= APART && h.title.length <= NAME_LENGTH && lines.slice(above.end, h.line).every((line) => line.trim() === '')
+    if (isPair) out[out.length - 1] = { ...above, end: h.end, title: join(above.title, h.title) }
+    else out.push(h)
+  }
+  return out
+}
+
 /** The headings of each part of a book, named by the titles below their numbers. The
  *  book as a whole shows whether it names its chapters. */
-export function withNames(parts: readonly (readonly Heading[])[], texts: readonly (readonly string[])[]): Heading[][] {
+export function withNames(found: readonly (readonly Heading[])[], texts: readonly (readonly string[])[]): Heading[][] {
+  const parts = found.map((headings, part) => joinPairs(headings, texts[part]))
   const names = new Map<Heading, Name>()
   let bare = 0
   parts.forEach((headings, part) => {
