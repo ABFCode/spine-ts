@@ -239,7 +239,7 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
       mediaOverlayHref: files.itemHref(manifestItem?.mediaOverlayId),
       refinements: copyOf(manifestItem?.refinements),
       linear: item.linear || !hasLinear,
-      excludeFromToc: true, // the real TOC is supplied explicitly below
+      excludeFromToc: !labels.has(item.href), // `toc` below decides, until the caller takes it out
     }
     // An image, SVG or foreign page is not a document the Block model could describe.
     const mediaType = (manifestItem?.mediaType || mediaTypeFromHref(item.href)).toLowerCase()

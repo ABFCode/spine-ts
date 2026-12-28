@@ -189,7 +189,7 @@ function titled(chapters: readonly { href: string; content: ChapterSpec['content
     title: labels.get(href) ?? (heading || `Section ${i + 1}`),
     href,
     content,
-    ...(toc.length > 0 || (hasHeadings && heading === '') ? { excludeFromToc: true } : {}),
+    ...((toc.length > 0 ? !labels.has(href) : hasHeadings && heading === '') ? { excludeFromToc: true } : {}),
   }))
 }
 
