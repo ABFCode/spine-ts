@@ -12,7 +12,7 @@ The [guide](GUIDE.md) shows how to build a reader, bookmarks, search, and an edi
 No DOM, no setup: parsing runs on an in-tree streaming tokenizer
 (html5lib-conformance-tested), so the package works identically in Node,
 browsers, Web Workers, Electron renderer/main, Bun, Deno, and edge runtimes.
-The only runtime dependency is `fflate`.
+It has no dependencies.
 
 Lower-level entry points are exported for advanced use: `parseXhtmlBlocks(source)`
 turns one (X)HTML document into blocks without an EPUB around it,
@@ -47,8 +47,10 @@ the compatibility promise for all four subpaths (`.`, `/write`, `/text`, `/kindl
   discriminator.
 - **Deterministic output.** For a given package version, identical input
   produces byte-identical `writeEpub`/`textToEpub` output: nothing is taken from
-  the clock or at random. Auto-derived `urn:spine:` identifiers are stable within
-  a MAJOR version.
+  the clock or at random. For a rewritten book, the way its source was packed is
+  part of the input: a copy of its spec, such as one by `structuredClone`, gives the
+  same files in a zip that can differ, unless a `compressionLevel` is set. Auto-derived
+  `urn:spine:` identifiers are stable within a MAJOR version.
 - **Absent values.** What `parse` returns has `''` or `[]` where the book says
   nothing. Fields marked `?` are left out instead.
 - **Byte ownership.** Bytes spine hands out are freshly allocated
@@ -471,15 +473,24 @@ what is in the book, the options how to write it:
 ```ts
 interface WriteOptions {
   prettyPrint?: boolean       // line breaks and indentation; default true
-  compressionLevel?: number   // 0 to 9, default 6
+  compressionLevel?: number   // 0 (stored) to 9 (most effort); by default 6, and unchanged files stay as they were packed
   onWarning?: (warning: Warning) => void
 }
 ```
 
+Files of up to 8 MB that came out of `parse` packed, not larger for it, and still the same go in as they were packed in
+the source: packing them again was most of the time of a rewrite. Spine unpacks them to see
+that they are the same, so bytes changed in place are written as they are now. So two specs
+with equal data give books with equal files, but the zip around them can differ if only one
+of them holds the bytes that `parse` gave. With a `compressionLevel` everything is packed
+anew, and equal data gives equal bytes. Without one, larger pictures, sound, and fonts are
+stored where a sample shows that packing would save next to nothing. A file of more than
+1 GB is always stored.
+
 Pass `onWarning`, at least while developing: everything in a spec that has no effect or
 leads nowhere is reported there, and some of it is only looked for when you do.
 
-Identical input gives identical bytes. So `metadata.modified` is 2000-01-01 unless you
+Nothing is taken from the clock. So `metadata.modified` is 2000-01-01 unless you
 set it; `new Date().toISOString()` will do. `metadata.language` is `'und'`,
 undetermined, unless you set it, and readers choose fonts, hyphenation, and voices by it.
 

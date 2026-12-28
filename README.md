@@ -29,8 +29,8 @@ npm install @abfcode/spine
   about 15ms on the current reference run; a 3,000-chapter / ~14MB-text web
   novel in about 110ms, scaling approximately linearly. Verified in-browser,
   not just in Node — see [Performance](#performance).
-- **One runtime dependency** (`fflate`). Tokenizer, entities, zip directory,
-  XML handling: all in-tree, purpose-built for ebooks.
+- **No dependencies.** Tokenizer, entities, XML, and zip: all in-tree, purpose-built
+  for ebooks.
 - **Hard to break.** Malformed XML recovers with warnings, missing
   containers/spines/TOCs fall back to archive scanning, DRM surfaces as a
   typed error instead of garbage, and a fuzz suite guarantees termination.
@@ -197,12 +197,12 @@ of July 2026 and this one taking turns. Machine measurements, not guarantees:
 - `pnpm bench` times all of what an app does: also chapters, one page, writing,
   rewriting, text import, and Kindle files. The first run of a program is slower, until
   the engine has compiled the code.
-- `pnpm bench:compare --against 0.24.0` compares with any published version, in turns, so
+- `pnpm bench:compare --against 0.25.0` compares with any published version, in turns, so
   that a busy computer does not matter. `pnpm verify:perf` fails when a task takes longer than
   [its limit](corpus/perf-reference.json), and `pnpm verify:scale` when twice the chapters take
   much more than twice the time.
 - `pnpm bench:browser` runs in a module Worker inside real headless Chromium. Reading
-  takes 1.04 to 1.5 times as long as in Node, which unpacks files with its own unzipper.
+  takes 1 to 1.4 times as long as in Node, which unpacks files with its own unzipper.
 - `pnpm bench:others` runs four other EPUB libraries for Node on the same books. Spine opens a
   book three times as fast as the quickest of them, or more. Reading all pages takes about as long as
   the quickest on short books and half as long on a long one; the others give HTML, not blocks.

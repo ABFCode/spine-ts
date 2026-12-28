@@ -1,7 +1,7 @@
 // From a Kindle or Mobipocket file to the spec of a book, which the writer turns
 // into an EPUB. Two formats share the container: the older holds one long HTML
 // text, the newer (KF8) real pages. A file may hold both; the newer is better.
-import { strToU8 } from 'fflate'
+import { encodeUtf8 } from '../../utf8'
 import { decodeEntities } from '../../entities'
 import { invalidInput, SpineError } from '../../errors'
 import type { Warning, WarningCode } from '../../types'
@@ -341,7 +341,7 @@ function readNewer(db: PalmDatabase, header: KindleHeader, bytes: Uint8Array, re
     return { href: pathOf(i), content: blocks ?? { xhtml: page }, heading }
   })
   // stylesheets and drawings may use others, which then wait here as well
-  for (const [spec, flow] of unread) spec.bytes = strToU8(links(decode(flow, header.charset)))
+  for (const [spec, flow] of unread) spec.bytes = encodeUtf8(links(decode(flow, header.charset)))
 
   const headingAt = (path: string) => chapters[pageAt(path)]?.heading || `Section ${pageAt(path) + 1}`
   let toc = nest(ncx, header.charset, headingAt, (entry) => hrefOf(placeOf(entry)))

@@ -188,10 +188,6 @@ overrides:
 importers:
 
   .:
-    dependencies:
-      fflate:
-        specifier: ^0.8.4
-        version: 0.8.4
     devDependencies:
       '@stryker-mutator/core':
         specifier: ^10.2.0
@@ -205,6 +201,9 @@ importers:
       fast-check:
         specifier: ^5.0.1
         version: 5.0.1
+      fflate:
+        specifier: ^0.8.4
+        version: 0.8.4
       jsdom:
         specifier: ^31.3.0
         version: 31.3.0

@@ -93,14 +93,12 @@
     "verify:package": "pnpm build && node scripts/check-packed-package.mjs",
     "verify:release": "node scripts/release-verify.mjs"
   },
-  "dependencies": {
-    "fflate": "^0.8.4"
-  },
   "devDependencies": {
     "@stryker-mutator/core": "^10.2.0",
     "@stryker-mutator/vitest-runner": "^10.2.0",
     "@types/node": "^24.13.3",
     "fast-check": "^5.0.1",
+    "fflate": "^0.8.4",
     "jsdom": "^31.3.0",
     "playwright-core": "^1.66.1",
     "recheck": "^4.6.2",

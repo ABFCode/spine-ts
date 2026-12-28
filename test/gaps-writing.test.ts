@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { isSpineError, parse } from '../src/index'
 import type { Block, Inline, Table, TableCell, Warning } from '../src/types'
 import { blocksToXhtml, bookToSpec, writeEpub, type ChapterSpec, type EpubSpec, type WriteMetadata, type WriteOptions } from '../src/write'
+import { withHtml5Doctype } from '../src/write/documentMetadata'
 import { textToParagraphBlocks } from '../src/write/xhtmlWriter'
 import { isWellFormed } from '../src/write/wellFormed'
 import { collectWarnings, encryptionXml, simpleEpub, simpleOpf } from './helpers'
@@ -1117,6 +1118,7 @@ describe('the files of a book', () => {
       'must be inside the archive': ['https://x.test/a.css', 'C%3A/a.css'],
       'cannot use the reserved META-INF directory': ['META-INF/a.css', 'meta%2Dinf/a.css'],
       'is escaped twice': ['a%252Fb.css'],
+      'has half a character': ['\ud800.css', 'a\udc00b.css'],
       'is owned by writeEpub': ['mimetype', 'content.opf', 'content%2Eopf'],
       'needs a real file name': ['7', '12', '__proto__'],
       'is too long': ['a/'.repeat(80) + 'a.css', `${'a'.repeat(5000)}.css`],
@@ -1229,6 +1231,11 @@ describe('the cover', () => {
     expect(replaced('a.jpg')).toEqual(['cover replaces resource at a.jpg; the name says image/jpeg, the picture is image/png'])
     expect(replaced('a')).toEqual(['cover replaces resource at a'])
   })
+})
+
+it('an old doctype is replaced as a whole, also behind letters that get longer in lower case', () => {
+  const page = (doctype: string) => `<!-- İİİ -->${doctype}<html></html>`
+  expect(withHtml5Doctype(page('<!DOCTYPE html PUBLIC "x" "y">'))).toBe(page('<!DOCTYPE html>'))
 })
 
 describe('a spec that cannot make a book', () => {
@@ -1368,6 +1375,11 @@ describe('a spec that cannot make a book', () => {
     const metadata = { title: 'Small', authors, identifier: { value: 'x' } }
     const nulls = { metadata: { ...metadata, authors: [{ ...authors[0], fileAs: null, role: null }, authors[1]], language: null, dates: null }, chapters: [chapters[0], { ...chapters[1], href: null, tocChildren: null }], cover: null, toc: null }
     expect(writeEpub(nulls as unknown as EpubSpec)).toEqual(writeEpub({ metadata, chapters }))
+    for (const list of ['chapters', 'resources', 'containerEntries']) expect(() => writeEpub({ metadata, chapters, [list]: [,] } as unknown as EpubSpec), list).toThrow(`invalid epub spec: ${list}[0] must be an object`)
+    expect(() => writeEpub({ metadata, chapters: [{ title: 'A', content: [,] as unknown as Block[] }] })).toThrow('chapters[0].content[0] must be an object')
+    // a gap in a list stays one
+    const gap = [, { name: 'Ann', role: null }] as unknown as typeof authors
+    expect(writeEpub({ metadata: { title: 'T', authors: gap }, chapters })).toEqual(writeEpub({ metadata: { title: 'T', authors: [, { name: 'Ann' }] as typeof authors }, chapters }))
   })
 
   it('is refused if its parts do not fit together', () => {

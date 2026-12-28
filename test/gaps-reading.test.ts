@@ -1,8 +1,8 @@
 // The way from the bytes of a file to its pages: archive, encoding, package, contents
 // lists, and blocks. Rare forms that files really have, and damage that must stay small.
 import { deflateRawSync } from 'node:zlib'
-import { inflateSync as realInflateSync } from 'fflate'
-import { describe, expect, it, vi } from 'vitest'
+import { zipSync } from 'fflate'
+import { describe, expect, it } from 'vitest'
 import { blockInlines, parse, type Block, type Inline, type TocItem } from '../src'
 import { Archive, decodeText, isLegacyEncoded, parseContainer } from '../src/container'
 import { parseXmlLenient } from '../src/minidom'
@@ -119,6 +119,47 @@ describe('a zip64 archive', () => {
 })
 
 describe('an archive', () => {
+  it('may have other bytes in front of it, and behind it', () => {
+    const zip = zipOf([{ name: 'a.xhtml', text: 'One' }, { name: 'b.xhtml', text: 'Two' }])
+    const both = new Uint8Array([...bytes('HTTP/1.1 200 OK\r\n\r\n'), ...zip, ...bytes('\r\n')])
+    const read = (data: Uint8Array) => readCentralDirectory(data).map((entry) => [entry.name, Buffer.from(readEntry(data, entry)!).toString()])
+    expect(read(both)).toEqual([['a.xhtml', 'One'], ['b.xhtml', 'Two']])
+    expect(read(both)).toEqual(read(zip))
+    // with numbers for large archives, of which the end says where it is itself
+    const large = zipOf([{ name: 'a.xhtml', text: 'One' }, { name: 'b.xhtml', text: 'Two' }], { count: 0xffff, at: WIDE, zip64: true })
+    expect(read(new Uint8Array([0, ...large]))).toEqual(read(zip))
+    // also where the usual end would do, says only one of them, or the end has more to tell
+    const two = [{ name: 'a.xhtml', text: 'One' }, { name: 'b.xhtml', text: 'Two' }]
+    const usual = zipOf(two, { zip64: true })
+    const sizeOnly = usual.slice()
+    sizeOnly.set(le(4, WIDE), usual.length - 10)
+    const end = Buffer.from(usual).lastIndexOf(Buffer.from(le(4, 0x07064b50)))
+    const longer = new Uint8Array([...usual.subarray(0, end), 1, 2, 3, 4, 5, 6, ...usual.subarray(end)])
+    longer.set(le(8, 50), end - 52)
+    for (const zip64 of [usual, sizeOnly, longer]) for (const front of [[], [0], [9, 9, 9, 9]]) expect(read(new Uint8Array([...front, ...zip64]))).toEqual(read(zip))
+  })
+
+  it('is not taken for a moved one because of what stands behind its list', () => {
+    // 76 bytes of end records, as long as the first of its files, which the list names last
+    const b = { name: 'b'.repeat(30), text: 'Two' }
+    for (let length = 25; length < 40; length++) {
+      const zip = zipOf([{ name: 'a'.repeat(length), text: 'One' }, b], { zip64: true })
+      const list = Buffer.from(zip).indexOf(Buffer.from(le(4, 0x02014b50)))
+      const second = list + 46 + length
+      const turned = new Uint8Array([...zip.subarray(0, list), ...zip.subarray(second, second + 76), ...zip.subarray(list, second), ...zip.subarray(second + 76)])
+      expect(textsOf(turned)).toEqual(['Two', 'One'])
+    }
+  })
+
+  it('may have other bytes in front of it, and in its place what looks like a list of files', () => {
+    const zip = zipSync({ a: [Uint8Array.of(0x50, 0x4b, 1, 2), { level: 0 }] })
+    expect(textsOf(new Uint8Array([0, 0, 0, 0, ...zip]))).toEqual(['PK\x01\x02'])
+  })
+
+  it('may have the sign for a wrong letter in a name', () => {
+    expect(new Archive(zipOf([{ name: '\ufffd.css' }])).names).toEqual(['\ufffd.css'])
+  })
+
   it('may end in a comment, as long as the format allows', () => {
     for (const length of [1, 65_535]) expect(textsOf(zipOf([{}], { comment: 'c'.repeat(length) }))).toEqual(['Text.'])
   })
@@ -214,40 +255,6 @@ describe('the encoding of a file', () => {
     expect(isLegacyEncoded(bytes('<?xml version="1.0" encoding="windows-1251"?><p>', cyrillic))).toBe(true)
     expect(isLegacyEncoded(bytes('<?xml version="1.0" encoding="windows-1251"?><p>', inUtf8))).toBe(false)
     expect(isLegacyEncoded(bytes('<p>', cyrillic))).toBe(false)
-  })
-})
-
-describe('where the runtime lends no help, as in a browser or an app', () => {
-  /** A module with `fflate` replaced, and one global missing. */
-  const load = async <T>(global: string, value: unknown, fflate: () => Promise<object>, module: () => Promise<T>, use: (m: T) => void) => {
-    vi.resetModules()
-    vi.stubGlobal(global, value)
-    vi.doMock('fflate', fflate)
-    try {
-      use(await module())
-    } finally {
-      vi.unstubAllGlobals()
-      vi.doUnmock('fflate')
-      vi.resetModules()
-    }
-  }
-
-  it('UTF-8 is read without its mark, and up to where the file is cut', () =>
-    // a copy of fflate that looks for a TextDecoder again
-    load('TextDecoder', undefined, () => import(/* @vite-ignore */ `${import.meta.resolve('fflate')}?plain`), () => import('../src/container'), ({ decodeText }) => {
-      expect(decodeText(bytes([0xef, 0xbb, 0xbf], '<p>Привет</p>'))).toBe('<p>Привет</p>')
-      for (const cut of [1, 2, 3]) expect(decodeText(bytes('Smile 😀').slice(0, -cut))).toBe('Smile \ufffd')
-    }))
-
-  it('a file that could unpack to more than the limit is not unpacked in one go', async () => {
-    const inflateSync = vi.fn(realInflateSync)
-    await load('process', { ...process, getBuiltinModule: undefined }, async () => ({ ...(await vi.importActual<object>('fflate')), inflateSync }), () => import('../src/zip'), (zip) => {
-      const [small, bomb] = ['Text.', '\0'.repeat(500_000)].map((text) => zipOf([{ text, claims: { full: 5 } }]))
-      expect(zip.readEntry(small, zip.readCentralDirectory(small)[0], 100_000)).toHaveLength(5)
-      expect(inflateSync).toHaveBeenCalledTimes(1)
-      expect(zip.readEntry(bomb, zip.readCentralDirectory(bomb)[0], 100_000)).toBeUndefined()
-      expect(inflateSync).toHaveBeenCalledTimes(1)
-    })
   })
 })
 

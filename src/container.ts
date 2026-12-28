@@ -1,9 +1,8 @@
-// Port of container.go + the zip layer (Go's zip.Reader/indexZipFiles/openZipPath),
-// backed by fflate.
-import { strFromU8 } from 'fflate'
+// Port of container.go + the zip layer (Go's zip.Reader/indexZipFiles/openZipPath).
 import { canonicalEntryPath, posixClean } from './util'
 import { parseXmlLenient, elementsByLocal, attr } from './minidom'
-import { MAX_INFLATED_BYTES, readCentralDirectory, readEntry, type ZipEntry } from './zip'
+import { MAX_INFLATED_BYTES, readCentralDirectory, readEntry, rememberOrigin, type ZipEntry } from './zip'
+import { decodeUtf8 } from './utf8'
 import type { WarningCode } from './types'
 import { SpineError } from './errors'
 
@@ -80,26 +79,13 @@ export function decodeText(b: Uint8Array): string {
  *  a real U+FFFD left by an earlier conversion. In another encoding, few
  *  letters beyond ASCII make sense as UTF-8. */
 function isUtf8(b: Uint8Array, text: string): boolean {
+  if (!text.includes('\ufffd')) return true
   let flaws = text.split('\ufffd').length - 1
-  if (flaws === 0) return true
   for (let i = b.indexOf(0xef); i !== -1; i = b.indexOf(0xef, i + 1)) if (b[i + 1] === 0xbf && b[i + 2] === 0xbd) flaws--
   if (flaws === 0) return true
   let letters = 0
   for (const c of text) if (c > '\u007f' && c !== '\ufffd') letters++
   return letters > flaws
-}
-
-/** fflate's own decoder, for runtimes without TextDecoder, throws when a file is
- *  cut in the middle of a letter. */
-export function decodeUtf8(b: Uint8Array): string {
-  for (let cut = 0; cut < 4; cut++) {
-    try {
-      return strFromU8(cut === 0 ? b : b.subarray(0, b.length - cut)) + (cut === 0 ? '' : '\ufffd')
-    } catch {
-      // try with one byte less
-    }
-  }
-  return strFromU8(b, true)
 }
 
 /** Is this file in an older encoding that it names? Many name one they do not use. */
@@ -210,7 +196,9 @@ export class Archive {
     const entry = this.entry(p)
     if (entry === undefined) return undefined
     const cached = this.textBytes.get(entry)
-    return cached ? new Uint8Array(cached) : readEntry(this.data, entry, this.maxInflatedBytes)
+    const bytes = cached ? new Uint8Array(cached) : readEntry(this.data, entry, this.maxInflatedBytes)
+    if (bytes) rememberOrigin(bytes, this.data, entry)
+    return bytes
   }
 
   text(p: string): string | undefined {

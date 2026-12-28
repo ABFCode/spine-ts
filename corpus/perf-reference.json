@@ -2,14 +2,14 @@
   "note": "Releases that every task is compared with by `pnpm verify:perf`, in turns on one machine: how much of that release's time a task may take, on average over the books; one book alone may take half as much again. Set about a tenth above what was measured on 2026-12-27. After a release, put it first with 1.15 for each task, since two equal builds differ by up to 0.09, and keep 0.12.0: many small steps add up.",
   "releases": [
     {
-      "version": "0.24.0",
+      "version": "0.25.0",
       "tasks": {
         "open": 1.15,
         "page": 1.15,
         "blocks": 1.15,
         "chapters": 1.15,
         "chunks": 1.15,
-        "rewrite": 1.15,
+        "rewrite": 0.5,
         "write": 1.15,
         "text": 1.15,
         "kindle": 1.15
@@ -23,7 +23,7 @@
         "blocks": 0.46,
         "chapters": 0.5,
         "chunks": 0.47,
-        "rewrite": 0.7,
+        "rewrite": 0.32,
         "write": 1.06,
         "text": 1.9
       },

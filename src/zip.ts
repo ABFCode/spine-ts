@@ -1,10 +1,10 @@
 // Minimal zip central-directory reader. The archive is indexed exactly once
 // (O(entries)), and each entry inflates directly from its recorded offset —
 // unlike repeated unzipSync(filter) calls, which rescan the whole directory
-// per access and turn many-file books quadratic. fflate is used only for
-// the DEFLATE bitstream itself.
-import { Inflate, inflateSync, strFromU8 } from 'fflate'
+// per access and turn many-file books quadratic.
 import { SpineError } from './errors'
+import { inflate, isPackedFrom, isSame } from './inflate'
+import { decodeUtf8, encodeUtf8 } from './utf8'
 
 export interface ZipEntry {
   name: string
@@ -26,8 +26,6 @@ export const MAX_INFLATED_BYTES = 256 * 1024 * 1024
 // DEFLATE cannot expand its input further than this (258 bytes per 2 bits).
 const MAX_DEFLATE_RATIO = 1032
 
-// No TextDecoder: Hermes (React Native) and other minimal runtimes lack it,
-// and "runs anywhere" is the brand. strFromU8 (fflate) has its own fallback.
 function decodeLatin1(b: Uint8Array): string {
   let s = ''
   for (let i = 0; i < b.length; i += 4096) {
@@ -39,13 +37,9 @@ function decodeLatin1(b: Uint8Array): string {
 // Entry names are UTF-8 in any valid EPUB, but some zip tools forget to set
 // the flag that says so. Bytes that are not UTF-8 are read as Latin-1.
 function decodeName(b: Uint8Array): string {
-  try {
-    const name = strFromU8(b)
-    if (!name.includes('\ufffd')) return name
-  } catch {
-    // fflate's own decoder, used without a TextDecoder, throws on a cut-off sequence
-  }
-  return decodeLatin1(b)
+  const name = decodeUtf8(b)
+  if (!name.includes('\ufffd')) return name
+  return encodeUtf8(name).every((byte, i) => byte === b[i]) ? name : decodeLatin1(b) // it may be in the name itself
 }
 
 function u16(b: Uint8Array, o: number): number {
@@ -90,21 +84,43 @@ export function readCentralDirectory(data: Uint8Array): ZipEntry[] {
   }
 
   let count = u16(data, eocd + 10)
-  let cdOffset = u32(data, eocd + 16)
-  if (count === 0xffff || cdOffset === 0xffffffff) {
-    // zip64: the locator sits 20 bytes before the EOCD
-    const loc = eocd - 20
-    if (loc >= 0 && u32(data, loc) === EOCD64_LOCATOR_SIG) {
-      const z64 = u64(data, loc + 8)
-      if (z64 + 56 <= n && u32(data, z64) === EOCD64_SIG) {
-        count = u64(data, z64 + 32)
-        cdOffset = u64(data, z64 + 48)
-      }
+  let at = u32(data, eocd + 16)
+  let size = u32(data, eocd + 12)
+  let end = eocd // of the list of files
+  const zip64 = findZip64(data, eocd - 20)
+  if (zip64 >= 0) {
+    end = zip64
+    if (count === 0xffff || at === 0xffffffff || size === 0xffffffff) {
+      count = u64(data, zip64 + 32)
+      size = u64(data, zip64 + 40)
+      at = u64(data, zip64 + 48)
     }
   }
 
+  const entries = readList(data, at, count, 0)
+  // Bytes in front of the archive, such as those of a program that unpacks it, move all of it.
+  // Then no file is where the list says, and what stands in the place of the list may look like one.
+  const isRight = (list: ZipEntry[]) => list.length > 0 && u32(data, list[0].offset) === LOCAL_SIG
+  if (end - size <= at || isRight(entries)) return entries
+  const others = readList(data, end - size, count, end - size - at)
+  return isRight(others) || entries.length === 0 ? others : entries
+}
+
+/** Where the end record of a large archive is, if the locator at `at` tells of one, or -1. */
+function findZip64(data: Uint8Array, at: number): number {
+  if (at < 0 || u32(data, at) !== EOCD64_LOCATOR_SIG) return -1
+  // it ends where the locator begins, also if the archive has moved
+  const isRecord = (p: number) => u32(data, p) === EOCD64_SIG && p + 12 + u64(data, p + 4) === at
+  const said = u64(data, at + 8)
+  if (isRecord(said)) return said
+  for (let p = at - 56; p >= Math.max(0, at - 65536); p--) if (isRecord(p)) return p
+  return said + 56 <= data.length && u32(data, said) === EOCD64_SIG ? said : -1
+}
+
+/** The files from the list at `p`, of an archive that begins `moved` bytes later than it says. */
+function readList(data: Uint8Array, p: number, count: number, moved: number): ZipEntry[] {
+  const n = data.length
   const entries: ZipEntry[] = []
-  let p = cdOffset
   for (let k = 0; k < count; k++) {
     if (p + 46 > n || u32(data, p) !== CENTRAL_SIG) break
     const method = u16(data, p + 10)
@@ -140,25 +156,25 @@ export function readCentralDirectory(data: Uint8Array): ZipEntry[] {
       }
     }
 
-    entries.push({ name, offset, compressedSize, method, declaredSize: uncompressedRaw })
+    entries.push({ name, offset: offset + moved, compressedSize, method, declaredSize: uncompressedRaw })
     p += 46 + nameLen + extraLen + commentLen
   }
   return entries
 }
 
-type NativeInflate = (raw: Uint8Array, options: { maxOutputLength: number; chunkSize: number }) => Uint8Array
+type NativeInflate = (raw: Uint8Array, options: { maxOutputLength: number; chunkSize: number; info?: boolean }) => Uint8Array
 
-/** The one of Node, Bun and Deno, three times as fast. Asked for at run time:
- *  an import would break browsers. */
-let nativeInflate: NativeInflate | null | undefined
-function findNativeInflate(): NativeInflate | null {
+/** That of Node, Bun and Deno, three times as fast. Asked for at run time: an
+ *  import would break browsers. */
+export function findZlib(): { inflateRawSync?: NativeInflate; crc32?(data: Uint8Array): number } | undefined {
   try {
-    const { process } = globalThis as { process?: { getBuiltinModule?(name: string): { inflateRawSync?: NativeInflate } | undefined } }
-    return process?.getBuiltinModule?.('node:zlib')?.inflateRawSync ?? null
+    const { process } = globalThis as { process?: { getBuiltinModule?(name: string): ReturnType<typeof findZlib> } }
+    return process?.getBuiltinModule?.('node:zlib')
   } catch {
-    return null
+    return undefined
   }
 }
+let nativeInflate: NativeInflate | null | undefined
 
 /** Archives with an entry that is not what it says, for which there is only the careful
  *  way. After a failure the runtime holds on to a buffer until the program next waits
@@ -168,22 +184,44 @@ const damaged = new WeakSet<Uint8Array>()
 /** So much is held by that one. */
 const MAX_CHUNK = 1024 * 1024
 
-/** The quick way, for an entry that is as large as it says: one buffer of the
- *  right size instead of one that grows. Undefined if it is not, or is damaged. */
-function inflateExactly(data: Uint8Array, raw: Uint8Array, size: number, maxInflated: number): Uint8Array<ArrayBuffer> | undefined {
-  if (damaged.has(data) || size === 0 || size > maxInflated || size > raw.length * MAX_DEFLATE_RATIO) return undefined
-  const native = (nativeInflate ??= findNativeInflate())
-  // fflate goes through all of a bomb, whatever the size of the buffer
-  if (!native && raw.length * MAX_DEFLATE_RATIO > maxInflated) return undefined
-  const room = size + 1 // the byte too many shows when there is more
-  try {
-    const out = native ? native(raw, { maxOutputLength: room, chunkSize: Math.min(MAX_CHUNK, Math.max(64, room)) }) : inflateSync(raw, { out: new Uint8Array(room) })
-    if (out.length === size) return new Uint8Array(out)
-  } catch {
-    // the careful way says what is wrong with it
+/** Where the bytes of an entry lie in the archive, as they were packed. */
+function packedBytes(data: Uint8Array, { offset: p, compressedSize }: ZipEntry): Uint8Array | undefined {
+  if (p + 30 > data.length || u32(data, p) !== LOCAL_SIG) return undefined
+  const start = p + 30 + u16(data, p + 26) + u16(data, p + 28)
+  return start + compressedSize > data.length ? undefined : data.subarray(start, start + compressedSize)
+}
+
+/** Files as they were packed in the archive they came from, by their unpacked bytes. A copy:
+ *  what is made of a book has to stay right when the app uses the memory of the source for
+ *  something else, or hands it to a worker. */
+const origins = new WeakMap<Uint8Array, Uint8Array>()
+/** Gives bytes as they were packed, if they still are what they were, and packed in a way
+ *  that strict readers take too, with nothing behind the end. Made anew for each book:
+ *  after a failure, the runtime is asked no more, as it holds on to memory (see `damaged`). */
+export function originFinder(): (bytes: Uint8Array) => Uint8Array | undefined {
+  let native = findZlib()?.inflateRawSync
+  return (bytes) => {
+    const packed = origins.get(bytes)
+    if (!packed) return undefined
+    if (native && bytes.length > 0) {
+      try {
+        const { buffer, engine } = native(packed, { maxOutputLength: bytes.length, chunkSize: Math.min(MAX_CHUNK, Math.max(64, bytes.length + 1)), info: true }) as unknown as { buffer?: Uint8Array; engine?: { bytesWritten?: number } }
+        if (buffer && engine?.bytesWritten !== undefined) return engine.bytesWritten === packed.length && isSame(buffer, bytes) ? packed : undefined
+      } catch {
+        // the careful way decides, which gives the same answer
+      }
+      native = undefined
+    }
+    return isPackedFrom(packed, bytes) ? packed : undefined
   }
-  damaged.add(data)
-  return undefined
+}
+/** Pages and pictures are smaller; what is not, takes little time to look at again. */
+const MAX_ORIGIN = 8 * 1024 * 1024
+export function rememberOrigin(bytes: Uint8Array, data: Uint8Array, entry: ZipEntry): void {
+  // a file that says it is packed larger than it is would fill the memory with what lies behind it
+  const isKept = entry.method === 8 && entry.compressedSize <= Math.min(MAX_ORIGIN, bytes.length + 64)
+  const packed = isKept ? packedBytes(data, entry) : undefined
+  if (packed) origins.set(bytes, new Uint8Array(packed))
 }
 
 /** Inflate one entry from its local header. Undefined for unsupported/corrupt
@@ -194,56 +232,23 @@ export function readEntry(
   entry: ZipEntry,
   maxInflated: number = MAX_INFLATED_BYTES,
 ): Uint8Array<ArrayBuffer> | undefined {
-  const p = entry.offset
-  if (p + 30 > data.length || u32(data, p) !== LOCAL_SIG) return undefined
-  const nameLen = u16(data, p + 26)
-  const extraLen = u16(data, p + 28)
-  const start = p + 30 + nameLen + extraLen
-  if (start + entry.compressedSize > data.length) return undefined
-  const raw = data.subarray(start, start + entry.compressedSize)
+  const raw = packedBytes(data, entry)
+  if (!raw) return undefined
   if (entry.method === 0) return new Uint8Array(raw) // not slice(): a Buffer's is a view
   if (entry.method !== 8) return undefined
-  const exact = inflateExactly(data, raw, entry.declaredSize, maxInflated)
-  if (exact) return exact
-  // Streaming inflation with a hard output cap: unbounded inflation turns a
-  // DEFLATE bomb (a small entry expanding toward gigabytes) into a memory
-  // attack. The cap is enforced on the actual decompressed stream — no
-  // reliance on the (untrustworthy) declared size. fflate expands everything
-  // it is given before calling back, so an entry large enough to overrun is
-  // fed in slices and abandoned after the one that does.
-  const slice =
-    raw.length * MAX_DEFLATE_RATIO <= maxInflated
-      ? raw.length
-      : Math.min(65536, Math.max(4096, Math.floor(maxInflated / MAX_DEFLATE_RATIO)))
-  const parts: Uint8Array<ArrayBuffer>[] = []
-  let total = 0
-  let overflow = false
-  try {
-    const inflate = new Inflate((chunk) => {
-      total += chunk.length
-      if (total > maxInflated) {
-        overflow = true
-        return
-      }
-      // fflate's typings predate generic typed arrays; its chunks are
-      // freshly allocated (ArrayBuffer-backed).
-      parts.push(chunk as Uint8Array<ArrayBuffer>)
-    })
-    let at = 0
-    do {
-      inflate.push(raw.subarray(at, at + slice), at + slice >= raw.length)
-      at += slice
-    } while (at < raw.length && !overflow)
-  } catch {
-    return undefined // corrupt bitstream
+  const size = entry.declaredSize
+  const native = (nativeInflate ??= findZlib()?.inflateRawSync ?? null)
+  if (native && !damaged.has(data) && size > 0 && size <= maxInflated && size <= raw.length * MAX_DEFLATE_RATIO) {
+    const room = size + 1 // the byte too many shows when there is more
+    try {
+      const out = native(raw, { maxOutputLength: room, chunkSize: Math.min(MAX_CHUNK, Math.max(64, room)) })
+      if (out.length === size) return new Uint8Array(out)
+    } catch {
+      // the careful way decides
+    }
+    damaged.add(data)
   }
-  if (overflow) return undefined // DEFLATE bomb: over the cap, treated as corrupt
-  if (parts.length === 1) return parts[0]
-  const out = new Uint8Array(total)
-  let o = 0
-  for (const part of parts) {
-    out.set(part, o)
-    o += part.length
-  }
-  return out
+  // The said size only helps: this stops at the limit, whatever a file says of itself.
+  // Without that, a small one that expands toward gigabytes would fill the memory.
+  return inflate(raw, maxInflated, size > 0 && size <= raw.length * 32 ? size : undefined)
 }

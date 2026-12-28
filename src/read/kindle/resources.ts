@@ -1,5 +1,5 @@
 // Pictures and fonts. The text refers to them by their place among the records.
-import { unzlibSync } from 'fflate'
+import { inflate } from '../../inflate'
 import { ascii, NONE, u32, type PalmDatabase } from './palm'
 
 export interface KindleResource {
@@ -41,12 +41,7 @@ function readFont(r: Uint8Array, limit: number, spend: (bytes: number) => void):
   if ((flags & 1) !== 0 && size > data.length * MAX_RATIO) return undefined
   spend((flags & 1) === 0 ? data.length : size) // whatever it turns out to be
   if ((flags & 1) === 0) return data
-  try {
-    const font = unzlibSync(data, { out: new Uint8Array(size) })
-    return font.length < size ? font.slice() : font
-  } catch {
-    return undefined
-  }
+  return (data[0] & 15) === 8 ? inflate(data.subarray(2), size, size) : undefined // two bytes say how it is packed
 }
 
 /** Resource `index`, counted from 1 as in the text. A font of more than `limit` bytes is left out;

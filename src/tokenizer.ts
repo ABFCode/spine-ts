@@ -71,7 +71,7 @@ export function tokenize(source: string, sink: TokenSink, opts?: TokenizeOptions
   }
 
   while (i < n) {
-    const lt = source.indexOf('<', i)
+    const lt = source.charCodeAt(i) === 60 ? i : source.indexOf('<', i) // often right here
     if (lt === -1) {
       emitText(source.slice(i), true)
       break
@@ -97,14 +97,18 @@ export function tokenize(source: string, sink: TokenSink, opts?: TokenizeOptions
 
   function readName(from: number): string {
     let j = from
+    let isLower = true // most are, and `toLowerCase` takes longer than to look
     while (j < n) {
       const c = source.charCodeAt(j)
-      if (isWs(c) || c === 47 || c === 62) break
+      if (c < 97 || c > 122) {
+        if (isWs(c) || c === 47 || c === 62) break
+        if ((c >= 65 && c <= 90) || c > 127) isLower = false
+      }
       j++
     }
     afterName = j
     const raw = fixNul(source.slice(from, j))
-    return keepCase ? raw : raw.toLowerCase()
+    return keepCase || isLower ? raw : raw.toLowerCase()
   }
 
   function readEndTag(from: number): number {
@@ -160,14 +164,18 @@ export function tokenize(source: string, sink: TokenSink, opts?: TokenizeOptions
       // attribute name; a leading '=' is consumed into the name (spec:
       // unexpected-equals-sign-before-attribute-name)
       let nameEnd = j
+      let isLower = true
       if (nameEnd < n && source.charCodeAt(nameEnd) === 61) nameEnd++
       while (nameEnd < n) {
         const c = source.charCodeAt(nameEnd)
-        if (isWs(c) || c === 61 || c === 47 || c === 62) break
+        if (c < 97 || c > 122) {
+          if (isWs(c) || c === 61 || c === 47 || c === 62) break
+          if ((c >= 65 && c <= 90) || c > 127) isLower = false
+        }
         nameEnd++
       }
       let attrName = fixNul(source.slice(j, nameEnd))
-      if (!keepCase) attrName = attrName.toLowerCase()
+      if (!keepCase && !isLower) attrName = attrName.toLowerCase()
       j = nameEnd
       while (j < n && isWs(source.charCodeAt(j))) j++
 
@@ -178,7 +186,7 @@ export function tokenize(source: string, sink: TokenSink, opts?: TokenizeOptions
         if (j < n) {
           const q = source.charCodeAt(j)
           if (q === 34 || q === 39) {
-            const end = source.indexOf(String.fromCharCode(q), j + 1)
+            const end = source.indexOf(q === 34 ? '"' : "'", j + 1)
             if (end === -1) {
               // EOF in attribute value: no token
               return n
