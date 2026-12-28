@@ -248,7 +248,7 @@ By the [plan after 0.22.0](docs/PLAN-2027-readers.md):
       922 changed a book. Each has a test, or a reason why not.
 - [x] Some 28 small faults fixed that the new tests brought to light.
 
-## Milestone 21 — rewriting in 38% of the time, and no dependencies (unreleased) — DONE
+## Milestone 21 — rewriting in 38% of the time, and no dependencies (0.26.0) — DONE
 
 - [x] Profiled 70 real books instead of the test books alone, which spend their time elsewhere.
 - [x] Files that did not change go into the new book as they were packed.
