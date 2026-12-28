@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.26.0 - 2026-12-27
 
 No dependencies anymore, and faster in everything but opening a book. Measured on 70 real EPUBs and 45
 texts and Kindle files, not only on the books of the benchmark:
@@ -16,7 +16,8 @@ texts and Kindle files, not only on the books of the benchmark:
 | Read all pages | 89% |
 
 Of 2,062 books, texts, and Kindle files, all results are the same as with 0.25.0, and so are the files in
-all books written. Only the zip around them differs. No book has to be parsed or written again.
+all books written. Only the zip around them differs. No book has to be parsed or written again. The
+API stays as it is.
 
 ### Changed
 
