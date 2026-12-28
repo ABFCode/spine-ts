@@ -6,10 +6,35 @@ Importing a text takes 84% of the time of 0.26.0, on 50 real texts, and `textToS
 does not write the book, 73%. Reading a Kindle file is a little faster too. All results are the
 same: of 2,062 books, texts, and Kindle files, and of 300 texts in several shapes and modes.
 
+Six developers who had only the docs built six different apps with 0.26.0. What they ran into is fixed
+or explained. No code has to change.
+
 ### Changed
 
 - The tests that all lines of a text go through, and nearly all fail, say no sooner: for titles in
   capitals, and for chapters and prologues in other languages.
+- A chunk starts at its first block with text. It started at an empty one above, which can be in the
+  chapter before: 138 of the 2,854 chunks of Moby-Dick had the wrong chapter by `start`. Ids are the same.
+- `bookToSpec` and `kindleToSpec` set `excludeFromToc` only on pages that the contents do not list. So
+  `delete spec.toc` gives a list made from the chapters, not an empty one.
+- `writeEpub` warns when no page uses a stylesheet of the book.
+- Wrong values stand in quotes in messages: "must be a whole number from 1, got '1'".
+
+### Fixed
+
+- `bookToSpec` tells of each page and file that is damaged or over the size limit, and of pages that were put
+  right or rebuilt. Half of a damaged book could be gone from the new one without a word.
+- `isExternalHref` and `resolvePath` skip what browsers skip in an address. `java&#10;script:…` was
+  taken for a link inside the book.
+- A link without text has no `epubType: undefined` anymore, which JSON lost.
+- `parse` refuses a `rootfilePath` that is no text, instead of a `TypeError`.
+
+### Docs
+
+- The guide shows how to show a chapter with its positions, keep highlights, fill passages by tokens, make a book
+  from text files, add a chapter, and what of a book to store, and how long it holds.
+- Its rule for notes showed the text below some of them, and its bookmarks could lead behind the last
+  block of a page.
 
 ## 0.26.0 - 2026-12-27
 

@@ -28,8 +28,8 @@ the compatibility promise for all four subpaths (`.`, `/write`, `/text`, `/kindl
 
 **Contract (breaking changes are major):**
 
-- **Error codes.** `SpineErrorCode` values and which conditions throw.
-  Error *messages* are human-readable prose, not contract.
+- **Error codes.** `SpineErrorCode` values and which conditions throw. New codes, for
+  new conditions, are MINOR. Error *messages* are human-readable prose, not contract.
 - **Warning codes.** `WarningCode` values. New codes are MINOR — handle
   unknown codes as advisory strings. Warning messages are not contract.
 - **The block model, including its JSON shape.** `Block`/`Inline` are
@@ -38,6 +38,9 @@ the compatibility promise for all four subpaths (`.`, `/write`, `/text`, `/kindl
   `STYLE_FLAGS`) grow at MINOR versions — exhaustive switches need a
   `default:` (unknown blocks render/extract like paragraphs, unknown
   inlines like text runs).
+- **The shape of all other plain data**: `Metadata`, `TocItem`, `Chapter`, `Chunk`, `Warning`,
+  and the rest hold no functions, and can be kept as JSON or sent to a worker as well. What is
+  *in* them belongs to one version, see below. A `Book` itself cannot.
 - **Chapter coordinates.** The `Position` tiling encoding
   (`chapters[c].end === chapters[c+1].start`, terminal sentinel
   `{spine.length, 0}`) and `blocksInRange` semantics.
@@ -50,9 +53,11 @@ the compatibility promise for all four subpaths (`.`, `/write`, `/text`, `/kindl
   the clock or at random. For a rewritten book, the way its source was packed is
   part of the input: a copy of its spec, such as one by `structuredClone`, gives the
   same files in a zip that can differ, unless a `compressionLevel` is set. Auto-derived
-  `urn:spine:` identifiers are stable within a MAJOR version.
+  `urn:spine:` identifiers are stable within a MAJOR version: they are made from all that is
+  in the spec, so the same spec gives the same one, and any correction another.
 - **Absent values.** What `parse` returns has `''` or `[]` where the book says
-  nothing. Fields marked `?` are left out instead.
+  nothing. Fields marked `?` may be left out, or be there with `''`, `[]`, or `false`
+  (`anchors: []`, `header: false`): both mean the same. None is there as `undefined` or `null`.
 - **Byte ownership.** Bytes spine hands out are freshly allocated
   `Uint8Array<ArrayBuffer>` — safe as `BlobPart` and to transfer to a
   worker.
@@ -62,8 +67,10 @@ the compatibility promise for all four subpaths (`.`, `/write`, `/text`, `/kindl
 - Parse *output* across versions: extraction quality improves at minors
   (better splitting, new inline flags, recovered content), so persisted
   parses must be keyed to the exported `VERSION` and re-parsed on mismatch
-  — that is the supported invalidation pattern. `Chunk.id` values are
-  likewise stable only within a version.
+  — that is the supported invalidation pattern. That goes for `Position`, `textRange`,
+  `Chunk.id`, and `TocItem.id` too: they are stable only within a version. So is the text that
+  `blocksToText` and `blockToText` make, also of blocks you stored. The guide has a
+  [table of what lasts how long](GUIDE.md#keeping-what-you-read).
 - Written bytes across versions (normalization improves; identifiers hold
   per the identifier rule above).
 - Error/warning message text, and the exact XHTML serialization style of
@@ -93,8 +100,11 @@ interface ParseOptions {
   rootfilePath?: string              // force a specific OPF; throws no_rootfile if absent
   fallbacks?: Partial<FallbackPolicy> // all true by default
   blockAttributes?: boolean          // populate block.attrs (class/lang/dir/style); default false
-  maxInflatedBytes?: number          // per-entry DEFLATE-bomb cap; default 256 MiB.
-                                     // Enforced while inflating: lower it for untrusted uploads
+  maxInflatedBytes?: number          // the most one file may unpack to; default 256 MiB.
+                                     // Enforced while inflating: lower it for untrusted uploads.
+                                     // A page above it comes out empty, with a `content` warning.
+                                     // So do pages after 268 million characters in all, or this
+                                     // many if that is more
 }
 
 interface FallbackPolicy {
@@ -108,7 +118,9 @@ interface FallbackPolicy {
 
 ### Errors
 
-All thrown errors are `SpineError` instances with a stable `code`:
+What is wrong with a file, a spec, or an option throws a `SpineError` with a stable `code`.
+Only a call that TypeScript would refuse, such as `resolveAnchor(undefined)` or
+`flattenToc(null)`, can end in a plain `TypeError`:
 
 | code | meaning |
 | --- | --- |
@@ -136,7 +148,8 @@ try { parse(bytes) } catch (e) {
 ### Warnings
 
 A warning is `{ code, message, path }`: `path` is the file it is about, or `''`.
-`book.warnings` holds those of reading; `writeEpub`, `bookToSpec`, and the text and
+`book.warnings` holds those of reading, and grows while pages are read: right after `parse` it
+does not know yet which pages are damaged. `writeEpub`, `bookToSpec`, and the text and
 Kindle functions hand theirs to `onWarning`.
 
 | code | what it is about |
@@ -145,7 +158,7 @@ Kindle functions hand theirs to `onWarning`.
 | `spine` | the reading order: entries without a file, repeats, or none at all. Known as soon as `parse` returns |
 | `toc` | the contents list, landmarks, and page list; when writing, entries that lead nowhere and chapters that are not listed |
 | `metadata` | a missing title or cover, and what was taken for it; when writing, dates that are none, and what the EPUB version has no place for |
-| `content` | a page: missing, damaged, wrongly encoded, rebuilt, or linking to a file that is not there; and fields of a chapter that have no effect |
+| `content` | a page: missing, damaged, over the size limit, wrongly encoded, put right, rebuilt, or linking to a file that is not there; and fields of a chapter that have no effect |
 | `entity` | names such as `&foo;` that nobody defines, left in the text |
 | `resource` | pictures, stylesheets, and other files: missing, added, replaced, or left out |
 | `drm` | encrypted files that cannot be read |
@@ -169,20 +182,20 @@ degrade to the fallback scaffolding.
 | `metadata` | see [Metadata](#metadata) |
 | `spine` | reading order: `{ idRef, href, linear, properties }` |
 | `manifest` | `Map<id, ManifestItem>`; `href` is the archive path as everywhere, `rawHref` what the package file says |
-| `toc` / `landmarks` / `pageList` | normalized `TocItem` trees; `href` is `''` for a heading that only groups its children, `epubType` names what a landmark is |
+| `toc` / `landmarks` / `pageList` | normalized `TocItem` trees, each `id` once in its tree; `href` is `''` for a heading that only groups its children, `epubType` names what a landmark is |
 | `uniqueIdentifier` | the identifier the package declares as its own (`metadata.identifiers` may also hold ISBNs and the like) |
 | `warnings` | non-fatal issues, see [Warnings](#warnings) |
 | `blocks(spineIndex)` | structured `Block[]` for one document. Kept, and shared by every caller: copy the array before changing it |
 | `blocksByHref(href)` | same, by archive path |
 | `pageInfo(spineIndex)` | `{ language?, dir? }`, what the page says of all its text in `<html>` and `<body>`; blocks do not repeat it |
 | `chunks(opts?)` | flat `Chunk[]` across the book, kept and shared per set of options |
-| `chapters(opts?)` / `iterChapters(opts?)` | chapter objects (see below) |
+| `chapters(opts?)` / `iterChapters(opts?)` | chapter objects (see below): all in a new list each time, or one by one |
 | `resolveAnchor(href)` | where an internal href leads: `{ href, spineIndex, blockIndex, id? }` for `path#id`, `path`, or `#id` (searched for in reading order). No `id` on the result means the document has no such id, and the position is its start |
 | `cover()` | `{ href, mediaType, bytes }` or undefined |
 | `openResource(href)` | raw bytes for any archive path, a new copy each time |
-| `openTextResource(href)` | decoded text for any archive path (EPUB BOM handling included) |
+| `openTextResource(href)` | decoded text for any archive path (EPUB BOM handling included); of a page, its HTML as it is in the book |
 | `entryNames()` | archive entry paths, for relationship/container audits |
-| `blocksInRange(start, end)` | all blocks in `[start, end)` chapter coordinates — the canonical chapter slicer |
+| `blocksInRange(start, end)` | all blocks in `[start, end)` chapter coordinates — the canonical chapter slicer. They do not say where they stand; the [guide](GUIDE.md#a-reader) shows a chapter with positions |
 | `rootfilePath` / `basePath` | where the OPF lives (informational) |
 | `pageProgression` | `'ltr' \| 'rtl' \| 'default'` reading direction |
 | `packageVersion` | version of EPUB as the package states it, such as `2.0` or `3.0` |
@@ -286,7 +299,9 @@ internal link `href` values are already archive-relative
 `openResource()` / `resolveAnchor()`. Paths are percent-decoded: a source
 `my%20pic.png` reads as `my pic.png`, the archive entry's name (only `#`, `?`,
 `:` and `/` stay escaped), and the writer escapes them again. External URLs pass through untouched;
-`isExternalHref(href)` is the supported way to tell the two apart.
+`isExternalHref(href)` is the supported way to tell the two apart. It skips what a browser skips,
+so `java&#10;script:` is external too. `resolvePath(folder, href)` makes a path of your own `href`; note that it
+starts from a folder (`OEBPS/text`), while a `baseHref` anywhere is the page itself.
 (`parseXhtmlBlocks(source)` without a `baseHref` leaves references raw.)
 
 **Links and pictures are untrusted**: an external `href` or `src` is whatever the book says,
@@ -315,8 +330,8 @@ text) is CSS-layer and unmodeled; `book.pageProgression` is modeled.
 own (`inline.epubType === 'noteref'`) — enough to build popup footnotes:
 on a `noteref` link, look up its target with `resolveAnchor(link.href)`, check
 that the result has an `id`, and render that block inline. A note of several
-paragraphs is several blocks: go on with those after it that have the same `epubType`
-and no `anchors`, since an anchor starts the next note.
+paragraphs is several blocks: if the first has an `epubType`, go on with those after it that
+have the same one and no `anchors`, since an anchor starts the next note.
 
 **Reading direction**: `book.pageProgression` says which way pages turn: `'rtl'` or `'ltr'` where
 the book says so, as manga and many Arabic and Hebrew books do, else `'default'`. The direction
@@ -361,6 +376,9 @@ blockToText(block, opts?)   // one block -> plain text
 blocksToText(blocks, opts?) // many blocks, blank-line separated
 ```
 
+White space at the start and end of a block is left out, so letters counted in this text can
+differ from those in its `inlines`.
+
 Every field is optional. `ChunkingOptions` and `ChapterOptions` take the same
 options as `text`.
 
@@ -371,8 +389,13 @@ book.chunks()                                  // one chunk per block with text
 book.chunks({ mode: 'size', maxChars: 2000 })  // whole blocks, up to 2,000 characters
 ```
 
+The first is for the whole text piece by piece: a heading, a paragraph, or a table is one chunk each.
+The second fills each chunk with as many blocks as fit. Without `mode: 'size'`, `maxChars` only cuts
+long paragraphs, and `splitAtChapters` changes nothing.
+
 Like a chapter, a chunk has `index`, `text`, `href`, `start`, and `end`; it also has an
-`id` and the `anchors` (element ids) inside it. Get its content back with
+`id` and the `anchors` (element ids) inside it. It starts at the first block with text: empty
+ones above it, whose ids are among its `anchors`, may still be in the chapter before. Get its content back with
 `book.blocksInRange(chunk.start, chunk.end)`.
 
 `maxChars` is a true limit in either mode, counted in characters
@@ -383,9 +406,13 @@ and which part of `blockToText(block, options.text)`. Chunks
 never span two documents, but may hold the end of one chapter and the start of the next in a
 document with several; `splitAtChapters: true` cuts them there.
 
-Ids are unique across books, so chunks from many books can share one index.
+An id is made from the title and identifier of the book, the page, the place on it, and the text.
 Chunking the same book the same way with the same package version gives the same
-ids.
+ids, and books with another title or identifier have others, so chunks from many books can
+share one index. Two editions of a book under one title and identifier share the ids of what is
+the same in both: put a key of your own for the file before them. After an edit, all chunks behind
+it on the page may have new ids, and a new title changes them all; to know which *texts*
+are new, compare a hash of the text.
 
 ```ts
 import { indexAt } from '@abfcode/spine'
@@ -399,14 +426,21 @@ if (at) chunks[indexAt(chunks, at)] // the chunk a link leads to
 
 ## Chapters
 
+Chapters are the entries of the contents list, in the order of the text. So a title page, a preface,
+or a license that is listed there is one too, and the third chapter in this list is seldom
+"Chapter III". Where entries are nested, each has its own text up to the next: a part or a chapter
+with sections may have only its title. `maxDepth: 1` joins them to what they belong to.
+
 ```ts
 for (const ch of book.iterChapters()) {
   ch.title  // 'CHAPTER I. Down the Rabbit-Hole'
   ch.text   // plain text of the chapter
   ch.start  // { spineIndex, blockIndex }
   ch.end    // exclusive
-  ch.depth  // TOC nesting depth (0 at 'spine' granularity)
-  ch.parent // index of the parent chapter, -1 at top level
+  ch.depth  // how deep in the contents list, from 0 (always 0 at 'spine' granularity)
+  ch.parent // index of the nearest chapter it stands under, or -1. A heading of the list
+            // without a link is no chapter, so below one, `depth` is 1 and `parent` can be -1
+  ch.href   // where its entry leads; a few books have two for one place, so `index` is the key
 }
 ```
 
@@ -429,7 +463,8 @@ interface ChapterOptions {
 `'toc'` granularity cuts at TOC targets, so several chapters inside one file
 and one chapter spanning several files both come out right (a Gutenberg
 Moby-Dick yields 147 chapters from 28 spine files). Content before the first
-TOC target becomes a leading chapter. When the TOC is missing or none of its
+TOC target becomes a leading chapter. Pages that are not part of the main text
+(`linear: false` in `book.spine`), such as notes, belong to the chapter they stand in or after. When the TOC is missing or none of its
 targets resolve, granularity degrades to `'spine'` (one chapter per spine
 document) automatically.
 
@@ -487,8 +522,9 @@ anew, and equal data gives equal bytes. Without one, larger pictures, sound, and
 stored where a sample shows that packing would save next to nothing. A file of more than
 1 GB is always stored.
 
-Pass `onWarning`, at least while developing: everything in a spec that has no effect or
-leads nowhere is reported there, and some of it is only looked for when you do.
+Pass `onWarning`, at least while developing: what has no effect or
+leads nowhere is reported there, such as a stylesheet that no page uses, and some of it is only
+looked for when you do. The names of options and fields are not checked: TypeScript does that.
 
 Nothing is taken from the clock. So `metadata.modified` is 2000-01-01 unless you
 set it; `new Date().toISOString()` will do. `metadata.language` is `'und'`,
@@ -520,8 +556,9 @@ const bytes = writeEpub({
 })
 ```
 
-`spec.target` is the version of EPUB: `'epub3+ncx'` (default, for the most readers),
-`'epub3'` (nav only), or `'epub2'` (OPF 2.0, NCX, XHTML 1.1). `spec.fixedLayout`
+`spec.target` is the version of EPUB: `'epub3+ncx'` (default, for the most readers; also for
+an EPUB3 book from `bookToSpec` that had no NCX), `'epub3'` (nav only), or `'epub2'` (OPF 2.0, NCX,
+XHTML 1.1; `navHref` has no effect there). `spec.fixedLayout`
 (`{ width, height }`) makes a book whose pages are laid out like print, and
 `metadata.accessibility` fills in the schema.org properties. Characters XML cannot
 contain (U+0000, U+001A, …) are removed from everything the writer generates.
@@ -563,8 +600,9 @@ deterministic normalizer for malformed-but-readable books.
 
 It repairs rather than throws, and reports each repair to
 `BookToSpecOptions.onWarning`: files the manifest forgot are added, links and
-relationships to missing files are dropped, and repeated manifest or spine
-entries are collapsed. Specs written by hand get no such leniency; `writeEpub`
+relationships to missing files are dropped, repeated manifest or spine
+entries are collapsed, and pages that are no XML are put right. It also names each page and file that is
+damaged or over the size limit: such a page is empty in the new book. Specs written by hand get no such leniency; `writeEpub`
 throws on a dangling stylesheet or duplicate path.
 
 The generated contents document takes the source's path (`spec.navHref`), so
@@ -580,7 +618,7 @@ Such a spec has its own `toc`, taken from the book, which decides the contents l
 - To add a chapter, also add an entry. `writeEpub` warns when one is missing.
 - To change the order, move the entries too: nothing warns about their order.
 - To have the list made from the chapters instead, `delete spec.toc`, and give the
-  chapters to list their `title` and `excludeFromToc: false`.
+  chapters to list their `title`. Those that the book does not list have `excludeFromToc: true`.
 
 After removing a chapter or changing its `href`, `writeEpub` drops contents, landmark, and
 page-list entries for files no longer in the book and warns about links in the
@@ -771,6 +809,8 @@ chapters[3].include = false     // not a chapter: its line stays in the text
 const bytes = textToEpub(txtBytes, { metadata: { title: 'My Rip' }, chapters })
 ```
 
+- A stored list does not know chapters that the text has got since; the
+  [guide](GUIDE.md#from-txt-files-to-a-book) adds them.
 - Use the same input and the same `encoding`, `decode`, and `stripBoilerplate`:
   `line` counts in the resulting text. A list that does not fit the text is
   refused with `invalid_input`, checked against `heading`.
