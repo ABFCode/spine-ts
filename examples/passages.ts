@@ -5,7 +5,7 @@ import { comparePositions, flattenToc, indexAt, type Book, type Chunk } from '@a
 export interface Passage extends Chunk {
   chapter: string
   /** The number of the printed page, if the book has them. */
-  page?: string
+  page: string | undefined
   /** The end of the passage before, in the same chapter. */
   before: string
 }

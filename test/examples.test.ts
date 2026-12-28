@@ -1,9 +1,10 @@
 // The programs in examples/ do what docs/GUIDE.md says of them, and the guide shows them as they are.
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { blocksToText, parse, parseXhtmlBlocks, type Book } from '../src/index'
+import { blocksToText, parse, parseXhtmlBlocks, type Block, type Book, type Inline } from '../src/index'
 import { writeEpub, type EpubSpec } from '../src/write'
 import { findBookmark, makeBookmark } from '../examples/bookmark'
+import { markOf, rangeOf } from '../examples/highlight'
 import { passagesOf } from '../examples/passages'
 import { renderBlocks, type RenderOptions } from '../examples/render'
 
@@ -61,12 +62,63 @@ describe('render.ts', () => {
     expect(went).toEqual(['b.xhtml#n'])
   })
 
+  it('tells a link to a note from others', () => {
+    let types = ''
+    show('<p><a href="b.xhtml#n" epub:type="noteref">1</a></p>', { onLink: (_, link) => (types = link.epubType ?? '') }).querySelector('a')!.click()
+    expect(types).toBe('noteref')
+  })
+
+  it('counts the blocks of a part of a page from the start of the page', () => {
+    const page = show('<p>c</p><p>d</p>', { first: 2 })
+    expect([...page.querySelectorAll<HTMLElement>('[data-block]')].map((el) => el.dataset.block)).toEqual(['2', '3'])
+  })
+
   it('shows pictures of the book, tables, and direction', () => {
     expect(inside('<p><img src="i.png" alt="A"/><img src="https://x.test/t.gif" alt="B"/></p>')).toContain('<img src="blob:i.png" alt="A">B')
     expect(inside('<table><caption>c</caption><tr><th colspan="2">h</th></tr><tr><td>a<br/>b</td><td><b>d</b></td></tr></table>')).toBe('<table><caption>c</caption><tr><th colspan="2">h</th></tr><tr><td>a<br>b</td><td><strong>d</strong></td></tr></table>')
     expect(inside('<pre>a\n  b</pre>')).toBe('<pre>a\n  b</pre>')
     const page = show('<div dir="ltr"><p>x</p></div>', { page: { language: 'he', dir: 'rtl' } })
     expect([page.dir, page.lang, page.querySelector('p')!.dir]).toEqual(['rtl', 'he', 'ltr'])
+  })
+})
+
+describe('highlight.ts', () => {
+  const page = () => {
+    const parent = document.createElement('div')
+    renderBlocks(parseXhtmlBlocks('<p>One <i>two</i> three.</p><ul><li>four<ul><li>five</li></ul></li></ul><p>a<br/>b</p>'), parent, { pictureUrl: () => undefined, onLink: () => {} })
+    return parent
+  }
+  const select = (parent: HTMLElement, from: [string, number], to: [string, number]) => {
+    const range = document.createRange()
+    const texts = document.createTreeWalker(parent, 4)
+    for (let node = texts.nextNode(); node; node = texts.nextNode()) {
+      if (node.nodeValue === from[0]) range.setStart(node, from[1])
+      if (node.nodeValue === to[0]) range.setEnd(node, to[1])
+    }
+    return range
+  }
+
+  it.each<[[string, number], [string, number], string]>([
+    [['two', 0], ['two', 3], 'two'],
+    [['One ', 2], [' three.', 3], 'e two th'],
+    [[' three.', 1], ['five', 2], 'three.fourfi'],
+    [['a', 0], ['b', 1], 'ab'],
+  ])('finds %j to %j again in a new page', (from, to, text) => {
+    const mark = JSON.parse(JSON.stringify(markOf(select(page(), from, to)))) as NonNullable<ReturnType<typeof markOf>>
+    expect(mark.text).toBe(text)
+    const again = page()
+    expect(rangeOf(mark, again)?.toString()).toBe(text)
+    expect(markOf(rangeOf(mark, again)!)).toEqual(mark)
+  })
+
+  it('knows when there is nothing to mark, or no such place', () => {
+    const parent = page()
+    expect(markOf(select(parent, ['two', 1], ['two', 1]))).toBeUndefined()
+    const range = document.createRange()
+    range.selectNodeContents(document.createElement('p'))
+    expect(markOf(range)).toBeUndefined()
+    expect(rangeOf({ from: { block: 9, letter: 0 }, to: { block: 9, letter: 1 }, text: 'x' }, parent)).toBeUndefined()
+    expect(rangeOf({ from: { block: 0, letter: 0 }, to: { block: 0, letter: 999 }, text: 'x' }, parent)).toBeUndefined()
   })
 })
 
@@ -83,6 +135,8 @@ describe('bookmark.ts', () => {
     // the text is gone, or the page
     expect(findBookmark(book, { ...mark, text: 'no such words' })).toEqual(at)
     expect(findBookmark(book, { ...mark, href: 'gone.xhtml' })).toEqual(at)
+    // never behind the last block
+    expect(findBookmark(book, { ...mark, text: 'no such words', part: 0.999 })).toEqual({ spineIndex: page, blockIndex: book.blocks(page).length - 1 })
   })
 
   it('looks on all pages when the name is now that of another', () => {
@@ -124,5 +178,42 @@ describe('passages.ts', () => {
 
 it('the guide shows the examples as they are', () => {
   const guide = readFileSync('docs/GUIDE.md', 'utf8')
-  for (const name of ['render', 'bookmark', 'passages']) expect(guide, name).toContain('```ts\n' + readFileSync(`examples/${name}.ts`, 'utf8') + '```')
+  for (const name of ['render', 'highlight', 'bookmark', 'passages']) expect(guide, name).toContain('```ts\n' + readFileSync(`examples/${name}.ts`, 'utf8') + '```')
+})
+
+describe('the guide', () => {
+  const guide = readFileSync('docs/GUIDE.md', 'utf8')
+  /** Runs the code of the guide that has this line, with these names. */
+  const run = (line: string, names: Record<string, unknown>, result = 'undefined'): unknown => {
+    const at = guide.indexOf(line)
+    const code = guide.slice(guide.indexOf('\n', guide.lastIndexOf('```', at)), guide.indexOf('\n```', at)).replace(/\((href: string, link: Inline)\)/, '(href, link)')
+    return new Function(...Object.keys(names), `${code}\nreturn ${result}`)(...Object.values(names))
+  }
+
+  it('shows a chapter with the positions of its pages', () => {
+    const book = fixture('moby-dick')
+    const chapters = book.chapters()
+    for (const c of [0, 3, 40, chapters.length - 1]) {
+      const article = document.createElement('article')
+      run('const { start, end } = book.chapters()[c]', { book, c, article, document, renderBlocks, pictureUrl: () => undefined, goTo: () => {} })
+      const shown = [...article.querySelectorAll<HTMLElement>('[data-block]')]
+      expect(shown).toHaveLength(book.blocksInRange(chapters[c].start, chapters[c].end).length)
+      for (const element of shown) {
+        const block = book.blocks(Number(element.parentElement?.closest<HTMLElement>('[data-page]')?.dataset.page))[Number(element.dataset.block)]
+        expect(element.textContent?.replace(/\s+/g, '')).toBe(blocksToText([block], { includeListMarkers: false, includeHorizontalRules: false, imagePlaceholder: '' }).replace(/\s+/g, ''))
+      }
+    }
+  })
+
+  it('shows a note, and nothing that follows it', () => {
+    const page = `<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>P</title></head><body><p>a</p><p id="plain">b</p><p>c</p><aside epub:type="footnote" id="n1"><p>d</p><p>e</p></aside><aside epub:type="footnote" id="n2"><p>f</p></aside><p>g</p></body></html>`
+    const book = parse(writeEpub(spec({ chapters: [{ title: 'A', href: 'a.xhtml', content: { xhtml: page } }] })))
+    const note = (id: string) => {
+      let shown: Block[] = []
+      const onLink = run('const onLink = (href: string', { book, show: () => {}, popUp: (blocks: Block[]) => (shown = blocks) }, 'onLink') as (href: string, link: Inline) => void
+      onLink(`a.xhtml#${id}`, { kind: 'link', epubType: 'noteref' })
+      return blocksToText(shown)
+    }
+    expect([note('plain'), note('n1'), note('n2'), note('gone')]).toEqual(['b', 'd\n\ne', 'f', ''])
+  })
 })

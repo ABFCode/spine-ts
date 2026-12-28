@@ -40,5 +40,6 @@ export function findBookmark(book: Book, { href, text, part }: Bookmark): Positi
     if (best) return best
   }
   const spineIndex = Math.max(page, 0)
-  return { spineIndex, blockIndex: Math.round(part * book.blocks(spineIndex).length) }
+  const last = Math.max(book.blocks(spineIndex).length - 1, 0)
+  return { spineIndex, blockIndex: Math.min(Math.round(part * (last + 1)), last) }
 }

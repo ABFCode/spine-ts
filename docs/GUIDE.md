@@ -1,14 +1,16 @@
 # Guide: building with Spine
 
 The [API reference](API.md) says what each function does. This page shows how they fit
-together. The three programs here are files in
+together. The programs at the start of each section are files in
 [`examples/`](https://github.com/ABFCode/spine-ts/tree/main/examples), which the tests run:
 copy them and change what you like.
 
-- [A reader](#a-reader): blocks on the screen, links, notes, and a worker
+- [A reader](#a-reader): blocks on the screen, chapters, links, notes, highlights, and a worker
 - [Bookmarks that last](#bookmarks-that-last)
 - [Search and retrieval](#search-and-retrieval)
 - [Changing a book](#changing-a-book)
+- [From .txt files to a book](#from-txt-files-to-a-book)
+- [Keeping what you read](#keeping-what-you-read)
 - [Errors in plain words](#errors-in-plain-words)
 
 ## A reader
@@ -30,12 +32,15 @@ export interface RenderOptions {
   page?: PageInfo
   /** A URL for a picture of the book, such as that of a `Blob` of `openResource(src)`. */
   pictureUrl: (src: string) => string | undefined
-  /** A link inside the book was clicked: go to `book.resolveAnchor(href)`. */
-  onLink: (href: string) => void
+  /** A link inside the book was clicked: go to `book.resolveAnchor(href)`, or show the
+   *  note if the `epubType` of the link has the word `noteref`. */
+  onLink: (href: string, link: Inline) => void
+  /** Where on its page the first block stands, if these are a part of a page. Default 0. */
+  first?: number
 }
 
 /** Shows a page in `parent`, in place of what is there. Each block becomes an element with
- *  `data-block`, its index, to scroll to. */
+ *  `data-block`, its index on the page, to scroll to. */
 export function renderBlocks(blocks: readonly Block[], parent: HTMLElement, options: RenderOptions): void {
   const doc = parent.ownerDocument
   parent.replaceChildren()
@@ -43,7 +48,7 @@ export function renderBlocks(blocks: readonly Block[], parent: HTMLElement, opti
   parent.dir = options.page?.dir ?? ''
 
   // open lists and quotations, by their level
-  let nest: { kind: Block['kind']; ordered?: boolean; element: HTMLElement }[] = []
+  let nest: { kind: Block['kind']; ordered: boolean | undefined; element: HTMLElement }[] = []
 
   const container = (block: Block): HTMLElement => {
     const { kind, ordered } = block
@@ -54,20 +59,21 @@ export function renderBlocks(blocks: readonly Block[], parent: HTMLElement, opti
     if (nest[0]?.kind !== kind) nest = []
     const level = Math.min(block.level ?? 1, 20)
     nest.length = Math.min(nest.length, level)
-    if (nest.length === level && !nest[level - 1].ordered !== !ordered) nest.length--
-    while (nest.length < level) {
-      const element = doc.createElement(kind === 'blockquote' ? 'blockquote' : ordered ? 'ol' : 'ul')
+    if (nest.length === level && !nest[level - 1]?.ordered !== !ordered) nest.length--
+    let element = nest[level - 1]?.element
+    while (!element || nest.length < level) {
+      element = doc.createElement(kind === 'blockquote' ? 'blockquote' : ordered ? 'ol' : 'ul')
       const outer = nest[nest.length - 1]?.element
       const holder = kind === 'list_item' ? (outer?.lastElementChild ?? outer) : outer
       ;(holder ?? parent).append(element)
       nest.push({ kind, ordered, element })
     }
-    return nest[level - 1].element
+    return element
   }
 
   blocks.forEach((block, index) => {
     const element = blockElement(block, doc, options)
-    element.dataset.block = String(index)
+    element.dataset.block = String((options.first ?? 0) + index)
     if (block.attrs?.lang) element.lang = block.attrs.lang // with { blockAttributes: true }
     if (block.attrs?.dir) element.dir = block.attrs.dir
     // many Hebrew and Arabic books say it only in their stylesheet: go by the first letter
@@ -129,7 +135,7 @@ function addInlines(inlines: readonly Inline[], parent: HTMLElement, options: Re
   for (const inline of inlines) {
     // one link with emphasis in it comes as several inlines
     if (inline.href !== link?.href) {
-      link = inline.href ? { href: inline.href, element: linkElement(inline.href, doc, options) } : undefined
+      link = inline.href ? { href: inline.href, element: linkElement(inline.href, inline, doc, options) } : undefined
       if (link) parent.append(link.element)
     }
     let holder = link?.element ?? parent
@@ -146,13 +152,13 @@ function addInlines(inlines: readonly Inline[], parent: HTMLElement, options: Re
   }
 }
 
-function linkElement(href: string, doc: Document, options: RenderOptions): HTMLElement {
+function linkElement(href: string, inline: Inline, doc: Document, options: RenderOptions): HTMLElement {
   const link = doc.createElement('a')
   if (!isExternalHref(href)) {
     link.href = '#'
     link.addEventListener('click', (event) => {
       event.preventDefault()
-      options.onLink(href)
+      options.onLink(href, inline)
     })
   } else if (/^(?:https?|mailto):/i.test(href)) {
     link.href = href
@@ -174,11 +180,30 @@ const pictureUrl = (src: string) => {
 }
 const goTo = (href: string) => {
   const at = book.resolveAnchor(href)
-  if (at) show(at.spineIndex, at.blockIndex) // then scroll to [data-block="…"]
+  if (at) show(at.spineIndex, at.blockIndex) // then scroll to its [data-block="…"]
 }
 const page = { language: book.metadata.language, ...book.pageInfo(i) }
 renderBlocks(book.blocks(i), article, { page, pictureUrl, onLink: goTo })
 ```
+
+**Chapter by chapter.** A page may hold several chapters, and a chapter several pages. Show the
+part of each page that belongs to the chapter, and say with `first` where it stands there, so
+that `data-block` stays the `blockIndex` of a `Position`:
+
+```ts
+const { start, end } = book.chapters()[c]
+article.replaceChildren()
+for (let i = start.spineIndex; i <= end.spineIndex && i < book.spine.length; i++) {
+  const first = i === start.spineIndex ? start.blockIndex : 0
+  const blocks = book.blocks(i).slice(first, i === end.spineIndex ? end.blockIndex : undefined)
+  if (blocks.length === 0) continue
+  const section = article.appendChild(document.createElement('section'))
+  section.dataset.page = String(i) // the spineIndex
+  renderBlocks(blocks, section, { first, page: book.pageInfo(i), pictureUrl, onLink: goTo })
+}
+```
+
+`indexAt(chapters, at)` is the chapter to show for a link that leads to `at`.
 
 The page has your styles, not those of the book. A few pages have `linear: false` in
 `book.spine`, such as notes or answers: show one when a link leads to it. When the book is
@@ -192,8 +217,84 @@ books as well, whose lines may run from left to right. `blockAttributes: true` g
 its own `lang` and `dir`, or those of an element around it.
 
 **Notes.** A link with the word `noteref` in its `epubType` leads to a note. Show the block
-that `resolveAnchor(href)` finds, if the result has an `id`, and those after it with the same
-`epubType` and no `anchors`.
+that `resolveAnchor(href)` finds, if the result has an `id`. If that block has an `epubType`,
+those after it with the same one and no `anchors` belong to the note as well:
+
+```ts
+const onLink = (href: string, link: Inline) => {
+  const at = book.resolveAnchor(href)
+  if (!at) return
+  if (!at.id || !link.epubType?.split(' ').includes('noteref')) return show(at.spineIndex, at.blockIndex)
+  const [first, ...rest] = book.blocks(at.spineIndex).slice(at.blockIndex)
+  const next = rest.findIndex((block) => !first.epubType || block.epubType !== first.epubType || block.anchors?.length)
+  popUp([first, ...(next < 0 ? rest : rest.slice(0, next))])
+}
+```
+
+**Highlights.** This keeps what a reader marked, and finds it again at any size of the window:
+
+```ts
+// What a reader marked on a page, as block and letter, so that it can be stored and shown
+// again at any size. Works on the elements that render.ts makes.
+
+export interface Point {
+  /** `data-block` */
+  block: number
+  /** Letters of the block before this place. */
+  letter: number
+}
+export interface Mark {
+  from: Point
+  to: Point
+  text: string
+}
+
+/** The selection of the reader: `markOf(getSelection()!.getRangeAt(0))`. */
+export function markOf(range: Range): Mark | undefined {
+  const from = pointOf(range.startContainer, range.startOffset)
+  const to = pointOf(range.endContainer, range.endOffset)
+  return from && to && !range.collapsed ? { from, to, text: range.toString() } : undefined
+}
+
+function pointOf(node: Node, offset: number): Point | undefined {
+  const element = node.nodeType === 1 ? (node as Element) : node.parentElement
+  const block = element?.closest<HTMLElement>('[data-block]')
+  if (!block) return undefined
+  const before = block.ownerDocument.createRange()
+  before.selectNodeContents(block)
+  before.setEnd(node, offset)
+  return { block: Number(block.dataset.block), letter: before.toString().length }
+}
+
+/** Where a mark is on the page now. */
+export function rangeOf({ from, to }: Mark, page: HTMLElement): Range | undefined {
+  const [start, end] = [placeOf(from, page, true), placeOf(to, page, false)]
+  if (!start || !end) return undefined
+  const range = page.ownerDocument.createRange()
+  range.setStart(...start)
+  range.setEnd(...end)
+  return range
+}
+
+function placeOf({ block, letter }: Point, page: HTMLElement, isStart: boolean): [Node, number] | undefined {
+  const element = page.querySelector(`[data-block="${block}"]`)
+  if (!element) return undefined
+  const texts = page.ownerDocument.createTreeWalker(element, 4) // text nodes
+  let left = letter
+  for (let node = texts.nextNode(); node; node = texts.nextNode()) {
+    const { length } = node.nodeValue ?? ''
+    // between two texts, a mark starts in the second and ends in the first
+    if (left < length || (left === length && !isStart)) return [node, left]
+    left -= length
+  }
+  return undefined
+}
+```
+
+Store the `spineIndex` with it. To color it without a change to the page, use
+`CSS.highlights.set('marks', new Highlight(range))` and `::highlight(marks)`. Like a `Position`,
+a mark is exact for one version of Spine: keep a [bookmark](#bookmarks-that-last) of its block and
+its `text` too, and look for the text there after an update.
 
 **What a book can do to you.** Nothing of it becomes HTML in the code above, so no script
 runs. Two things are left, and the code takes care of both: links with other schemes than you
@@ -206,7 +307,7 @@ in the worker, and ask it:
 
 ```ts
 // worker.ts
-import { isSpineError, parse, type Book } from '@abfcode/spine'
+import { blockInlines, isExternalHref, isSpineError, mediaTypeFromHref, parse, type Book } from '@abfcode/spine'
 
 let book: Book
 self.onmessage = ({ data }) => {
@@ -218,10 +319,15 @@ self.onmessage = ({ data }) => {
     if (data.page !== undefined) {
       const blocks = book.blocks(data.page) // first: the warnings grow as pages are read
       const warnings = book.warnings.filter(({ path }) => path === book.spine[data.page]?.href)
-      postMessage({ page: data.page, blocks, info: book.pageInfo(data.page), warnings })
+      // `pictureUrl` of the renderer cannot wait, so the pictures come with the page
+      const pictures = new Map<string, Blob>()
+      for (const { src } of blockInlines(blocks)) {
+        const bytes = src && !isExternalHref(src) && !pictures.has(src) ? book.openResource(src) : undefined
+        if (src && bytes) pictures.set(src, new Blob([bytes], { type: mediaTypeFromHref(src) }))
+      }
+      postMessage({ page: data.page, blocks, pictures, info: book.pageInfo(data.page), warnings })
     }
     if (data.find) postMessage({ find: data.find, at: book.resolveAnchor(data.find) })
-    if (data.picture) postMessage({ picture: data.picture, bytes: book.openResource(data.picture) })
   } catch (error) {
     // an error loses its `code` on the way, so send that
     postMessage({ error: isSpineError(error) ? error.code : String(error) })
@@ -278,7 +384,8 @@ export function findBookmark(book: Book, { href, text, part }: Bookmark): Positi
     if (best) return best
   }
   const spineIndex = Math.max(page, 0)
-  return { spineIndex, blockIndex: Math.round(part * book.blocks(spineIndex).length) }
+  const last = Math.max(book.blocks(spineIndex).length - 1, 0)
+  return { spineIndex, blockIndex: Math.min(Math.round(part * (last + 1)), last) }
 }
 ```
 
@@ -295,7 +402,7 @@ import { comparePositions, flattenToc, indexAt, type Book, type Chunk } from '@a
 export interface Passage extends Chunk {
   chapter: string
   /** The number of the printed page, if the book has them. */
-  page?: string
+  page: string | undefined
   /** The end of the passage before, in the same chapter. */
   before: string
 }
@@ -325,9 +432,34 @@ export function passagesOf(book: Book, maxChars = 1500, overlap = 200): Passage[
 }
 ```
 
-Give the search engine `before + ' ' + text`, and show `text`. To show the place in the book,
+Give the search engine `before + ' ' + text`, and show `text`; a word found only in `before` is
+at the end of the passage above. To show the place in the book,
 use `book.blocksInRange(start, end)`. Pieces of one long paragraph have the same range;
 `textRange` says which block of the page they are from, and which part of its text.
+
+**Tokens.** Limits are characters (`string.length`), as Spine knows no tokenizer. English has
+about four to a token, other languages fewer, so a limit guessed that way is passed now and then.
+For a hard limit, fill the passages yourself from small chunks:
+
+```ts
+const chapters = book.chapters()
+const passages: { chapter: number; size: number; chunks: Chunk[] }[] = []
+for (const chunk of book.chunks({ maxChars: 400 })) { // a paragraph each, or a part of one
+  const size = countTokens(chunk.text)
+  const chapter = indexAt(chapters, chunk.start)
+  const last = passages.at(-1)
+  if (last?.chapter === chapter && last.size + size <= 256) {
+    last.chunks.push(chunk)
+    last.size += size
+  } else passages.push({ chapter, size, chunks: [chunk] })
+}
+```
+
+**A new edition.** The `id` of a chunk is made from its text, its place in the book, and the title and
+identifier of the book. So a new title, or one more page at the front, changes the ids of all
+chunks, though their text is the same; and in two editions with one title and identifier,
+the same ids stand for the same passages. To compute only what is new, use a hash of the text as
+the key of an embedding.
 
 For words only, leave out what is no text: `{ imagePlaceholder: '', includeListMarkers: false,
 includeHorizontalRules: false }`. Numbers of notes stay where they are in the text
@@ -337,7 +469,8 @@ includeHorizontalRules: false }`. Numbers of notes stay where they are in the te
 const plain = (block: Block) => blockToText({ ...block, inlines: block.inlines?.filter((inline) => !inline.epubType?.includes('noteref')) })
 ```
 
-Store `VERSION` with an index, and make it again when that changes.
+Store `VERSION` with an index, and make it again when that changes. See
+[Keeping what you read](#keeping-what-you-read).
 
 ## Changing a book
 
@@ -370,8 +503,20 @@ the entries of `spec.toc`, which lead to places in them, such as `text/part0003.
 | the description, to nothing | `delete spec.metadata.description; delete spec.metadata.descriptions` |
 | the cover | `spec.cover = { bytes, mediaType: 'image/jpeg' }` |
 | the cover, to nothing | `delete spec.cover; delete spec.coverHref`. A reader may then take the first picture of the book, as `parse` does with a warning |
+| a new chapter | see below |
 | a chapter's name | the `label` of its entry in `spec.toc`, and `title` of the chapter. The heading in the text stays: it is content |
 | the order | move the pages in `spec.chapters`, and the entries in `spec.toc` |
+
+A new chapter needs a path that no other file has, and an entry in the contents list:
+
+```ts
+const href = 'text/chapter-43.xhtml'
+spec.chapters.push({ title: 'Chapter 43', href, content: { text }, cssHrefs: ['styles/book.css'] })
+spec.toc?.push({ label: 'Chapter 43', href })
+```
+
+The HTML of a page as it is in the book is `book.openTextResource(book.spine[i].href)`.
+`blocksToXhtml(book.blocks(i))` makes clean HTML of it instead, without the classes of the book.
 
 If you remove a page, `writeEpub` drops the entries that lead to it. Links to it on other pages
 stay, since kept pages are never edited: there is a warning for each, and EPUBCheck calls them
@@ -401,6 +546,98 @@ have reading apps show it only on a click, give the chapter as `{ xhtml }` with 
 `<aside epub:type="footnote" id="n1">`. EPUB2 has no such types: there the note is a
 plain paragraph.
 
+## From .txt files to a book
+
+`findChapters` lists the chapters, a person corrects the list, and the same text with that list
+makes the book:
+
+```js
+import { readFileSync, writeFileSync } from 'node:fs'
+import { findChapters, textToSpec } from '@abfcode/spine/text'
+import { writeEpub } from '@abfcode/spine/write'
+
+const text = readFileSync('story.txt') // the bytes; { encoding: 'gb18030' } for old Chinese files
+const onWarning = ({ code, message }) => code !== 'chapter_break' && console.warn(message)
+
+const chapters = findChapters(text, { onWarning })
+chapters[2].title = 'The Bridge' // another name
+chapters[5].include = false // no chapter: its line stays in the text
+chapters.push({ title: 'The Inn', line: 394, lines: 0 }) // one more, that starts before line 394
+writeFileSync('chapters.json', JSON.stringify(chapters)) // for the next time
+
+const metadata = {
+  title: 'The Lantern Road',
+  authors: ['A. Writer'],
+  language: 'en',
+  description: 'A courier walks a road that should not exist.',
+  series: { name: 'Lanterns', index: 1 },
+  identifier: { value: 'urn:uuid:…' }, // stays the same when the text changes
+}
+const spec = textToSpec(text, { metadata, chapters, onWarning })
+spec.cover = { bytes: readFileSync('cover.jpg'), mediaType: 'image/jpeg' }
+spec.resources = [{ href: 'styles/book.css', bytes: readFileSync('book.css') }]
+for (const chapter of spec.chapters) chapter.cssHrefs = ['styles/book.css']
+writeFileSync('story.epub', writeEpub(spec, { onWarning }))
+```
+
+**When the text has grown.** A stored list knows nothing of new chapters: their text would stand
+at the end of the last one it has. Look for them behind it:
+
+```js
+const stored = JSON.parse(readFileSync('chapters.json', 'utf8'))
+const last = Math.max(...stored.map(({ line }) => line))
+const chapters = [...stored, ...findChapters(text).filter(({ line }) => line > last)]
+```
+
+**Several files** are one book: `textToSpec([{ name: '01.txt', bytes }, { name: '02.txt', bytes }])`, in
+the order you give.
+
+- Without an `identifier` of yours the book gets one that is made from all that is in it. It is
+  another one after each correction, and a reading app may then take it for another book.
+- A chapter's `content` is a list of blocks to look through and change, such as to drop notes of the
+  author. What stands above the first chapter is `{ text }`; `textToParagraphBlocks(text)` of the
+  writer makes blocks of it.
+- Lines that belong together are joined, on a title page as well. `lineBreaks: 'preserve'` keeps them.
+- A row of `* * *` stays a paragraph.
+
+## Keeping what you read
+
+Keep the file, if you can: a later version of Spine may read it better. What else to store:
+
+| what | how long it holds |
+| --- | --- |
+| the file, or a hash of its bytes to know it again | always |
+| a [bookmark](#bookmarks-that-last): the path of the page and some of its text | always, for that file |
+| `metadata.identifiers` of the book itself | always; but other books may have the same, or none |
+| an identifier `urn:spine:…` that `writeEpub` made | the same content gives the same one in all versions with one major number |
+| blocks, metadata, contents, chapters, as JSON | the shape holds in all versions with one major number; what is in it, for one `VERSION` |
+| `Position`, `textRange`, `Chunk.id`, `TocItem.id`, and letters counted in a text | one `VERSION` |
+
+So store `VERSION` with all of the last two rows, and read the file again when it changes. The text of stored
+blocks can change as well, since `blocksToText` of a later version may write a table in another way:
+store the text too if you count its letters.
+
+`JSON.stringify(book)` is not what you want: `manifest` is a `Map`, which JSON does not know, and
+the pages are not in it. Store what the functions return:
+
+```ts
+const record = {
+  spineVersion: VERSION,
+  metadata: book.metadata,
+  toc: book.toc,
+  pages: book.spine.map(({ href }, i) => ({ href, ...book.pageInfo(i), blocks: book.blocks(i) })),
+  chapters: book.chapters().map(({ text, ...chapter }) => chapter),
+  warnings: book.warnings, // last: they grow while the pages are read
+}
+```
+
+**Files from strangers.** `maxInflatedBytes` is the most that one file in an EPUB may unpack to. A page
+above it comes out empty, with a `content` warning. All text of a book together may have as many
+characters as that limit, or 268 million if that is more; pages after that are empty in the same
+way. Kindle files have one text, and throw `invalid_input` above theirs. All of Spine is
+synchronous, so to stop a file that takes too long, or too much memory, read it in a worker that
+you can end.
+
 ## Errors in plain words
 
 | `code` | what to tell people |
@@ -410,7 +647,7 @@ plain paragraph.
 | `invalid_zip` | This file is damaged or incomplete; download it again. (A file that does not begin with `PK` was never an EPUB.) |
 | `empty_input` | This file is empty. |
 | `no_spine` | This file is not a book, or nothing in it can be read. (A `.docx` ends here.) |
-| `invalid_input`, `no_rootfile` | (A mistake in your code, not in the file; the message names it.) |
+| `invalid_input`, `no_rootfile` | (A mistake in your code, not in the file; the message names it. But of a Kindle file: its text is larger than `maxInflatedBytes`.) |
 | any other | This file is damaged, and nothing in it can be read. |
 
 A file may have any name, so go by its bytes:
@@ -422,4 +659,8 @@ const book = kind === 'BOOKMOBI' || kind === 'TEXtREAd' ? kindleToBook(bytes) : 
 
 A book that opened may still lack something. `book.warnings` has a `spine` warning at once if
 pages are not in the file, and `content` warnings for pages that turn out damaged once they are
-read. A page without blocks and with such a warning is lost text; tell people so.
+read. A page without blocks and with such a warning is lost text; tell people so. When you write such
+a book again, `onWarning` of `bookToSpec` names each page and file that is lost.
+
+A text file is any file without a better name for it: nothing in it says that it is one, and
+`textToBook` makes a book of whatever you give it.
