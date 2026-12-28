@@ -238,7 +238,8 @@ export function chunkBook(src: ChunkSource, opts: ChunkingOptions): Chunk[] {
     const position = (blockIndex: number): Position =>
       blockIndex < blocks.length ? { spineIndex, blockIndex } : { spineIndex: spineIndex + 1, blockIndex: 0 }
     const firstChunk = out.length
-    let from = 0 // first block of the chunk being filled
+    let from = 0 // first block of the chunk being filled, with or without text
+    let begin = 0 // its first block with text
     let filled = 0 // end of its last block with text
     let text = ''
     const emit = (to: number, body: string, textRange?: Chunk['textRange']) => {
@@ -248,7 +249,8 @@ export function chunkBook(src: ChunkSource, opts: ChunkingOptions): Chunk[] {
         index,
         text: body,
         href,
-        start: position(from),
+        // blocks without text above may still be in the chapter before
+        start: position(begin),
         end: position(to),
         ...(textRange && { textRange }),
         anchors: blocks.slice(from, to).flatMap((b) => b.anchors ?? []),
@@ -278,9 +280,10 @@ export function chunkBook(src: ChunkSource, opts: ChunkingOptions): Chunk[] {
         from = i
       }
       const own = extract(block, textOpts)
-      // A block without text (an anchor, a dropped image) joins the next one.
+      // The ids of a block without text (an anchor, a dropped image) go to the next one.
       if (own === '') return
       if (mode === 'paragraph' || text.length + SEPARATOR.length + own.length > max) flush()
+      if (text === '') begin = i
       if (own.length > max) {
         for (const range of splitText(own, max)) emit(i + 1, own.slice(range.start, range.end), { blockIndex: i, ...range })
         from = i + 1

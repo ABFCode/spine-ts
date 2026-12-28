@@ -608,7 +608,9 @@ describe('rewriting reports', () => {
     ['a book with no page in the main reading order', { spine: '<itemref idref="p0" linear="no"/>' }, [named('spine', 'OEBPS/content.opf')]],
     ['a file that the manifest forgot', { pages: { 'a.xhtml': '<p><img src="p.png" alt=""/></p>' }, files: { 'OEBPS/p.png': PNG } }, [named('resource', 'OEBPS/p.png', 'OEBPS/a.xhtml')]],
     ['a stylesheet that is not there, once', { pages: { 'a.xhtml': page('<p>a</p>', '<title>P</title>' + '<link rel="stylesheet" href="gone.css"/>'.repeat(2)) } }, [named('resource', 'OEBPS/a.xhtml', 'OEBPS/gone.css')]],
-    ['a fallback that is not there', { manifest: item('f', 'f.bin', 'application/x-unknown', 'fallback="g"') + item('g', 'g.png', 'image/png'), files: { 'OEBPS/f.bin': 'x' } }, [named('resource', 'OEBPS/f.bin', 'OEBPS/g.png')]],
+    ['a fallback that is not there', { manifest: item('f', 'f.bin', 'application/x-unknown', 'fallback="g"') + item('g', 'g.png', 'image/png'), files: { 'OEBPS/f.bin': 'x' } }, [named('resource', 'OEBPS/f.bin', 'OEBPS/g.png'), named('resource', 'OEBPS/g.png', 'left out')]],
+    ['a page that is not there', { spine: '<itemref idref="p0"/><itemref idref="g"/>', manifest: item('g', 'gone.xhtml') }, [named('content', 'OEBPS/gone.xhtml', 'empty')]],
+    ['a page that can only be rebuilt', { pages: { 'a.xhtml': `<p>a${'<div>'.repeat(5000)}</p>` } }, [named('content', 'OEBPS/a.xhtml', 'rebuilt from its blocks')]],
     ['signatures, which no longer hold', { files: { 'META-INF/signatures.xml': '<signatures/>', 'META-INF/manifest.xml': '<manifest/>' } }, [named('resource', 'META-INF/manifest.xml'), named('resource', 'META-INF/signatures.xml')]],
     ['other versions of the book', { files: { 'b.opf': 'x', 'c.OPF': 'x' } }, [named('container', 'OEBPS/content.opf', 'b.opf, c.OPF')]],
   ])('%s', (_, parts, expected) => {

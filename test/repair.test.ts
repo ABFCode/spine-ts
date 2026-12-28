@@ -61,7 +61,7 @@ describe('repairing a page', () => {
   it('is what rewriting a book does', () => {
     const warnings: string[] = []
     const spec = bookToSpec(book({ 'OEBPS/text/a.xhtml': page('<p>a<br><img src="../images/p.png" width="5"></p><math><mi>x</mi></math>') }), { onWarning: ({ message }) => warnings.push(message) })
-    expect(warnings).toEqual([])
+    expect(warnings).toEqual(['1 page(s) were no well-formed XML and have been put right: OEBPS/text/a.xhtml'])
     const again = parse(writeEpub(spec))
     expect(again.openTextResource('OEBPS/text/a.xhtml')).toContain('<p>a<br/><img src="../images/p.png" width="5"/></p><math xmlns="http://www.w3.org/1998/Math/MathML"><mi>x</mi></math>')
     expect(again.manifest.get(again.spine[0].idRef)?.properties).toContain('mathml')

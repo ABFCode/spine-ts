@@ -120,3 +120,11 @@ describe('what is stored as JSON', () => {
     expect(JSON.parse(JSON.stringify(blocks))).toStrictEqual(blocks)
   })
 })
+
+describe('an address', () => {
+  it('that hides a script from us, but not from a browser, is seen as what it is', () => {
+    const href = (written: string) => parseXhtmlBlocks(`<p><a href="${written}">a</a></p>`, { baseHref: 'a.xhtml' })[0].inlines?.[0].href
+    for (const written of ['java&#10;script:x()', '&#9;java&#9;script:x()', '&#1;javascript:x()', 'java\nscript:x()']) expect(href(written)).toBe('javascript:x()')
+    expect(href('b\n.xhtml#c')).toBe('b.xhtml#c')
+  })
+})

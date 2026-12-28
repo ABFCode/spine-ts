@@ -182,7 +182,10 @@ class Files {
       return false
     }
     const bytes = this.book.openResource(path)
-    if (!bytes) return false
+    if (!bytes) {
+      if (item) this.report('resource', `${path} is damaged, over the size limit, or not in the archive; left out`, path)
+      return false
+    }
     this.packaged.add(path)
     this.resources.push({
       href: path,
@@ -229,6 +232,7 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
   const labels = labelsOf(book.toc)
   const hasLinear = spine.some(({ linear }) => linear)
   if (!hasLinear) report('spine', 'no page is part of the main reading order (linear="no"); all are now', book.rootfilePath)
+  const mended: string[] = []
   const chapters = spine.map((item, i): ChapterSpec => {
     const manifestItem = book.manifest.get(item.idRef)
     const common = {
@@ -255,6 +259,7 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
     }
 
     const original = book.openTextResource(item.href)
+    if (original === undefined) report('content', 'the page is damaged, over the size limit, or not in the archive; it is empty in the new book', item.href)
     // In EPUB2 an XHTML 1 doctype also defines `&nbsp;` and the like.
     const isSource = original !== undefined && isWellFormed(original, epub2 && hasLegacyXhtmlDoctype(original))
     const repaired = documents === 'repair' && original !== undefined && !isSource ? repairDocument(original, item.href, epub2, common.title) : undefined
@@ -275,6 +280,8 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
     // An XHTML 1 doctype is at home in EPUB2, but invalid in EPUB3.
     const legacy = documentMetadata.legacyXhtml
     const sound = isSource || repaired !== undefined
+    if (repaired !== undefined) mended.push(item.href)
+    else if (documents === 'repair' && original !== undefined && !isSource) report('content', 'the page is no well-formed XML and could not be put right; rebuilt from its blocks', item.href)
     // Without its resources a document is better rebuilt than left with links
     // to them, if blocks can hold it.
     const preserveDocument =
@@ -336,6 +343,7 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
         : properties?.filter((property) => !unmodeledProperties.has(property) && property !== 'remote-resources'),
     }
   })
+  if (mended.length > 0) report('content', `${mended.length} page(s) were no well-formed XML and have been put right: ${mended.slice(0, 3).join(', ')}${mended.length > 3 ? ', …' : ''}`, mended.length === 1 ? mended[0] : '')
   // Only now is the set of packaged files complete.
   const coverHref = resources.find((r) => r.href === book.metadata.coverHref)?.href
   const relationship = (href: string | undefined, kind: string, from: string): string | undefined => {

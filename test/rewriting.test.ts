@@ -499,7 +499,7 @@ describe('readable but sloppy books', () => {
     )
     expect(opf).not.toContain('fallback=')
     expect(opf).not.toContain('"mimetype"')
-    expect(messages).toEqual(['fallback OEBPS/gone.png of OEBPS/d.xml is not in the archive; dropped'])
+    expect(messages).toEqual(['OEBPS/gone.png is damaged, over the size limit, or not in the archive; left out', 'fallback OEBPS/gone.png of OEBPS/d.xml is not in the archive; dropped'])
   })
 
   it('accepts unusual document types in the spine', () => {

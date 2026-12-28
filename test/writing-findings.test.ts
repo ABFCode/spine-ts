@@ -152,6 +152,18 @@ describe('writing, for a newcomer', () => {
     expect(write(book([{ title: 'A', content: { xhtml: page('<p>x</p>') } }], { resources: styles })).messages).toEqual([])
   })
 
+  it('says which pages of a damaged book are lost', () => {
+    const file = source()
+    const at = Buffer.from(file).indexOf('OEBPS/b.xhtml') + 'OEBPS/b.xhtml'.length
+    file.fill(0xff, at, at + 20) // where the packed page begins
+    for (const documents of ['repair', 'rebuild', 'keep'] as const) {
+      const warnings: Warning[] = []
+      const spec = bookToSpec(parse(file), { documents, onWarning: (w) => warnings.push(w) })
+      expect(warnings, documents).toEqual([{ code: 'content', path: 'OEBPS/b.xhtml', message: expect.stringContaining('empty in the new book') }])
+      expect(write(spec).book.blocks(0)).toHaveLength(1)
+    }
+  })
+
   it('makes the contents list from the chapters when that of the book is taken out', () => {
     const spec = bookToSpec(parse(source({ toc: ['b'] })))
     expect(spec.chapters.map(({ title, excludeFromToc }) => [title, excludeFromToc])).toEqual([['Section 1', true], ['B', false]])
