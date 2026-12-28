@@ -128,6 +128,27 @@ describe('an archive', () => {
     // with numbers for large archives, of which the end says where it is itself
     const large = zipOf([{ name: 'a.xhtml', text: 'One' }, { name: 'b.xhtml', text: 'Two' }], { count: 0xffff, at: WIDE, zip64: true })
     expect(read(new Uint8Array([0, ...large]))).toEqual(read(zip))
+    // also where the usual end would do, says only one of them, or the end has more to tell
+    const two = [{ name: 'a.xhtml', text: 'One' }, { name: 'b.xhtml', text: 'Two' }]
+    const usual = zipOf(two, { zip64: true })
+    const sizeOnly = usual.slice()
+    sizeOnly.set(le(4, WIDE), usual.length - 10)
+    const end = Buffer.from(usual).lastIndexOf(Buffer.from(le(4, 0x07064b50)))
+    const longer = new Uint8Array([...usual.subarray(0, end), 1, 2, 3, 4, 5, 6, ...usual.subarray(end)])
+    longer.set(le(8, 50), end - 52)
+    for (const zip64 of [usual, sizeOnly, longer]) for (const front of [[], [0], [9, 9, 9, 9]]) expect(read(new Uint8Array([...front, ...zip64]))).toEqual(read(zip))
+  })
+
+  it('is not taken for a moved one because of what stands behind its list', () => {
+    // 76 bytes of end records, as long as the first of its files, which the list names last
+    const b = { name: 'b'.repeat(30), text: 'Two' }
+    for (let length = 25; length < 40; length++) {
+      const zip = zipOf([{ name: 'a'.repeat(length), text: 'One' }, b], { zip64: true })
+      const list = Buffer.from(zip).indexOf(Buffer.from(le(4, 0x02014b50)))
+      const second = list + 46 + length
+      const turned = new Uint8Array([...zip.subarray(0, list), ...zip.subarray(second, second + 76), ...zip.subarray(list, second), ...zip.subarray(second + 76)])
+      expect(textsOf(turned)).toEqual(['Two', 'One'])
+    }
   })
 
   it('may have other bytes in front of it, and in its place what looks like a list of files', () => {

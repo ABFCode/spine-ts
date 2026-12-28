@@ -18,6 +18,8 @@ const isBytes = (value: unknown): boolean => Object.prototype.toString.call(valu
 
 const object = (value: unknown, at: string): Shape => (isObject(value) ? value : fail(at, 'an object'))
 const list = (value: unknown, at: string): unknown[] => (value == null ? [] : Array.isArray(value) ? value : fail(at, 'an array'))
+/** `forEach` passes over gaps, which are `undefined` to all others. */
+const whole = (value: unknown[]): unknown[] => Array.from(value)
 function strings(value: Shape, at: string, names: string[]): void {
   for (const name of names) if (value[name] != null && typeof value[name] !== 'string') fail(`${at}.${name}`, 'a string')
 }
@@ -97,7 +99,7 @@ function table(value: unknown, at: string): void {
 }
 
 function blocks(value: unknown[], at: string): true {
-  value.forEach((entry, i) => {
+  whole(value).forEach((entry, i) => {
     const here = `${at}[${i}]`
     const block = object(entry, here)
     if (typeof block.kind !== 'string') fail(`${here}.kind`, 'a string')
@@ -117,7 +119,7 @@ function blocks(value: unknown[], at: string): true {
 
 function chapters(value: unknown, at: string, depth = 1): void {
   if (depth > MAX_DEPTH) fail(at, `nested less than ${MAX_DEPTH} levels deep`)
-  list(value, at).forEach((entry, i) => {
+  whole(list(value, at)).forEach((entry, i) => {
     const here = `${at}[${i}]`
     const chapter = object(entry, here)
     if (typeof chapter.title !== 'string') fail(`${here}.title`, 'a string')
@@ -229,7 +231,7 @@ export function checkSpec(input: EpubSpec): EpubSpec {
   }
   chapters(spec.chapters, 'chapters')
   for (const [name, needsBytes] of [['resources', false], ['containerEntries', true]] as const) {
-    list(spec[name], name).forEach((entry, i) => {
+    whole(list(spec[name], name)).forEach((entry, i) => {
       const file = object(entry, `${name}[${i}]`)
       if (typeof file.href !== 'string') fail(`${name}[${i}].href`, 'a string')
       if ((needsBytes || file.bytes != null) && !isBytes(file.bytes)) fail(`${name}[${i}].bytes`, 'a Uint8Array')

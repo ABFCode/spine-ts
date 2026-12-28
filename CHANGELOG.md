@@ -26,7 +26,7 @@ all books written. Only the zip around them differs. No book has to be parsed or
 - `writeEpub` does not pack again what is unchanged since `parse`: it stays as it was packed in the
   source. It is unpacked and compared first, so that bytes changed in place are written as they are now.
 - So the zip of a rewritten book depends on how its source was packed. The spec that `parse` and
-  `bookToSpec` gave and a copy of it, such as one that went through JSON, give the same files, but no
+  `bookToSpec` gave and a copy of it, such as one by `structuredClone`, give the same files, but no
   longer always the same bytes. They do with a `compressionLevel`.
 - A picture, sound, or font of which a sample does not get smaller is stored, not packed.
 - Rewritten books are 0.5% smaller than from 0.25.0, on average. With a `compressionLevel` everything
@@ -37,6 +37,10 @@ all books written. Only the zip around them differs. No book has to be parsed or
 
 - A book with other bytes in front of it, such as those of a download that went wrong, can be read.
 - A file whose name has the character `\ufffd` in it is found.
+- A gap in the list of chapters, blocks, or files is refused as `invalid_spec`, no longer a `TypeError`.
+- A page with the letter `İ` in front of its doctype is written with one doctype, no longer with half of
+  a second.
+- Where the runtime has no zlib, as in browsers, a file that is cut off counts as damaged, as in Node.
 - `compressionLevel: null`, as JSON of other languages says it, is the same as none.
 
 ## 0.25.0 - 2026-12-27

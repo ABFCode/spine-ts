@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { parse } from '../src'
 import { bookToSpec, writeEpub, type EpubSpec } from '../src/write'
 import { crc32, pack } from '../src/write/pack'
-import { readCentralDirectory } from '../src/zip'
+import { readCentralDirectory, rememberOrigin } from '../src/zip'
 import { CONTAINER_XML } from './helpers'
 
 afterEach(() => vi.unstubAllGlobals())
@@ -118,6 +118,37 @@ describe('a rewritten book', () => {
       spec.resources!.find(({ href }) => href === 'OEBPS/é.css')!.bytes!.set(other)
       expect(textOf(writeEpub(spec), 'OEBPS/é.css')).toBe('buckeroo')
     }
+  })
+
+  it('is the same each time, also where the source has a damaged file', () => {
+    const opf = files['OEBPS/content.opf'].replace('</manifest>', '<item id="d" href="d.css" media-type="text/css"/></manifest>')
+    const others = { 'OEBPS/content.opf': opf, 'OEBPS/d.css': CSS }
+    for (const name of ['OEBPS/é.css', 'OEBPS/d.css']) {
+      const zip = zipOf(1, others)
+      new DataView(zip.buffer).setUint32(Buffer.from(zip).lastIndexOf(name) - 46 + 24, CSS.length + 1, true) // it says it is longer
+      const first = writeEpub(specOf(zip))
+      expect(textOf(first, name)).toBe(CSS)
+      expect(Buffer.compare(writeEpub(specOf(zip)), first), name).toBe(0)
+    }
+  })
+
+  it('does not keep what lies behind a file that says it is packed larger than it is', () => {
+    const zip = new Uint8Array(source.length + 1_000_000)
+    zip.set(source)
+    const entry = readCentralDirectory(source).find(({ name }) => name === 'OEBPS/é.css')!
+    const bytes = new TextEncoder().encode(CSS)
+    const Plain = Uint8Array
+    let largest = 0
+    vi.stubGlobal('Uint8Array', class extends Plain {
+      constructor(from: Uint8Array) {
+        super(from)
+        largest = Math.max(largest, this.length)
+      }
+    })
+    rememberOrigin(bytes, zip, { ...entry, compressedSize: 1_000_000 })
+    expect(largest).toBe(0)
+    rememberOrigin(bytes, zip, entry)
+    expect(largest).toBe(entry.compressedSize)
   })
 
   it.each([

@@ -2,7 +2,7 @@
 // same goes in as it was packed there: most of the time of a rewrite was packing it again.
 import { SpineError } from '../errors'
 import { encodeUtf8 } from '../utf8'
-import { findZlib, originOf } from '../zip'
+import { findZlib, originFinder } from '../zip'
 import { deflate } from './deflate'
 
 let tables: Uint32Array[] | undefined
@@ -55,6 +55,7 @@ const tooLarge = (): never => {
 export function pack(files: readonly FileToPack[]): Uint8Array<ArrayBuffer> {
   const byName = new Map(files.map((file) => [file[0], file]))
   const checksum = findZlib()?.crc32 ?? crc32
+  const originOf = originFinder()
   let size = END
   const entries = Array.from(byName.values(), ([name, bytes, level]) => {
     const crc = checksum(bytes)

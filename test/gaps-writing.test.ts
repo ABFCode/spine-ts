@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { isSpineError, parse } from '../src/index'
 import type { Block, Inline, Table, TableCell, Warning } from '../src/types'
 import { blocksToXhtml, bookToSpec, writeEpub, type ChapterSpec, type EpubSpec, type WriteMetadata, type WriteOptions } from '../src/write'
+import { withHtml5Doctype } from '../src/write/documentMetadata'
 import { textToParagraphBlocks } from '../src/write/xhtmlWriter'
 import { isWellFormed } from '../src/write/wellFormed'
 import { collectWarnings, encryptionXml, simpleEpub, simpleOpf } from './helpers'
@@ -1232,6 +1233,11 @@ describe('the cover', () => {
   })
 })
 
+it('an old doctype is replaced as a whole, also behind letters that get longer in lower case', () => {
+  const page = (doctype: string) => `<!-- İİİ -->${doctype}<html></html>`
+  expect(withHtml5Doctype(page('<!DOCTYPE html PUBLIC "x" "y">'))).toBe(page('<!DOCTYPE html>'))
+})
+
 describe('a spec that cannot make a book', () => {
   // `unknown`: these come from outside TypeScript
   const thrown = (spec: unknown, options?: unknown): string => {
@@ -1369,6 +1375,8 @@ describe('a spec that cannot make a book', () => {
     const metadata = { title: 'Small', authors, identifier: { value: 'x' } }
     const nulls = { metadata: { ...metadata, authors: [{ ...authors[0], fileAs: null, role: null }, authors[1]], language: null, dates: null }, chapters: [chapters[0], { ...chapters[1], href: null, tocChildren: null }], cover: null, toc: null }
     expect(writeEpub(nulls as unknown as EpubSpec)).toEqual(writeEpub({ metadata, chapters }))
+    for (const list of ['chapters', 'resources', 'containerEntries']) expect(() => writeEpub({ metadata, chapters, [list]: [,] } as unknown as EpubSpec), list).toThrow(`invalid epub spec: ${list}[0] must be an object`)
+    expect(() => writeEpub({ metadata, chapters: [{ title: 'A', content: [,] as unknown as Block[] }] })).toThrow('chapters[0].content[0] must be an object')
     // a gap in a list stays one
     const gap = [, { name: 'Ann', role: null }] as unknown as typeof authors
     expect(writeEpub({ metadata: { title: 'T', authors: gap }, chapters })).toEqual(writeEpub({ metadata: { title: 'T', authors: [, { name: 'Ann' }] as typeof authors }, chapters }))

@@ -84,35 +84,42 @@ export function readCentralDirectory(data: Uint8Array): ZipEntry[] {
   }
 
   let count = u16(data, eocd + 10)
-  let cdOffset = u32(data, eocd + 16)
-  let from = eocd - u32(data, eocd + 12) // where it begins if it ends here
-  if (count === 0xffff || cdOffset === 0xffffffff) {
-    // zip64: the locator sits 20 bytes before the EOCD
-    const loc = eocd - 20
-    if (loc >= 0 && u32(data, loc) === EOCD64_LOCATOR_SIG) {
-      const said = u64(data, loc + 8)
-      const z64 = said + 56 <= n && u32(data, said) === EOCD64_SIG ? said : loc - 56 // it has moved
-      if (z64 >= 0 && u32(data, z64) === EOCD64_SIG) {
-        count = u64(data, z64 + 32)
-        cdOffset = u64(data, z64 + 48)
-        from = z64 - u64(data, z64 + 40)
-      }
+  let at = u32(data, eocd + 16)
+  let size = u32(data, eocd + 12)
+  let end = eocd // of the list of files
+  const zip64 = findZip64(data, eocd - 20)
+  if (zip64 >= 0) {
+    end = zip64
+    if (count === 0xffff || at === 0xffffffff || size === 0xffffffff) {
+      count = u64(data, zip64 + 32)
+      size = u64(data, zip64 + 40)
+      at = u64(data, zip64 + 48)
     }
   }
 
+  const entries = readList(data, at, count, 0)
   // Bytes in front of the archive, such as those of a program that unpacks it, move all of it.
-  // What stands where the list should be may look like one: then the first file tells.
-  let moved = 0
-  if (from > cdOffset && u32(data, from) === CENTRAL_SIG) {
-    const by = from - cdOffset
-    if (u32(data, cdOffset) !== CENTRAL_SIG || u32(data, u32(data, from + 42) + by) === LOCAL_SIG) {
-      moved = by
-      cdOffset = from
-    }
-  }
+  // Then no file is where the list says, and what stands in the place of the list may look like one.
+  const isRight = (list: ZipEntry[]) => list.length > 0 && u32(data, list[0].offset) === LOCAL_SIG
+  if (end - size <= at || isRight(entries)) return entries
+  const others = readList(data, end - size, count, end - size - at)
+  return isRight(others) || entries.length === 0 ? others : entries
+}
 
+/** Where the end record of a large archive is, if the locator at `at` tells of one, or -1. */
+function findZip64(data: Uint8Array, at: number): number {
+  if (at < 0 || u32(data, at) !== EOCD64_LOCATOR_SIG) return -1
+  // it ends where the locator begins, also if the archive has moved
+  const isRecord = (p: number) => u32(data, p) === EOCD64_SIG && p + 12 + u64(data, p + 4) === at
+  for (let p = at - 56; p >= Math.max(0, at - 65536); p--) if (isRecord(p)) return p
+  const said = u64(data, at + 8)
+  return said + 56 <= data.length && u32(data, said) === EOCD64_SIG ? said : -1
+}
+
+/** The files from the list at `p`, of an archive that begins `moved` bytes later than it says. */
+function readList(data: Uint8Array, p: number, count: number, moved: number): ZipEntry[] {
+  const n = data.length
   const entries: ZipEntry[] = []
-  let p = cdOffset
   for (let k = 0; k < count; k++) {
     if (p + 46 > n || u32(data, p) !== CENTRAL_SIG) break
     const method = u16(data, p + 10)
@@ -187,28 +194,32 @@ function packedBytes(data: Uint8Array, { offset: p, compressedSize }: ZipEntry):
  *  what is made of a book has to stay right when the app uses the memory of the source for
  *  something else, or hands it to a worker. */
 const origins = new WeakMap<Uint8Array, Uint8Array>()
-/** These bytes as they were packed, if they still are what they were, and packed in a way
- *  that strict readers take too, with nothing behind the end. */
-export function originOf(bytes: Uint8Array): Uint8Array | undefined {
-  const packed = origins.get(bytes)
-  if (!packed) return undefined
-  const native = findZlib()?.inflateRawSync
-  if (native && bytes.length > 0) {
-    try {
-      const { buffer, engine } = native(packed, { maxOutputLength: bytes.length, chunkSize: Math.min(MAX_CHUNK, Math.max(64, bytes.length + 1)), info: true }) as unknown as { buffer?: Uint8Array; engine?: { bytesWritten?: number } }
-      if (buffer && engine?.bytesWritten !== undefined) return engine.bytesWritten === packed.length && isSame(buffer, bytes) ? packed : undefined
-    } catch {
-      return undefined
+/** Gives bytes as they were packed, if they still are what they were, and packed in a way
+ *  that strict readers take too, with nothing behind the end. Made anew for each book:
+ *  after a failure, the runtime is asked no more, as it holds on to memory (see `damaged`). */
+export function originFinder(): (bytes: Uint8Array) => Uint8Array | undefined {
+  let native = findZlib()?.inflateRawSync
+  return (bytes) => {
+    const packed = origins.get(bytes)
+    if (!packed) return undefined
+    if (native && bytes.length > 0) {
+      try {
+        const { buffer, engine } = native(packed, { maxOutputLength: bytes.length, chunkSize: Math.min(MAX_CHUNK, Math.max(64, bytes.length + 1)), info: true }) as unknown as { buffer?: Uint8Array; engine?: { bytesWritten?: number } }
+        if (buffer && engine?.bytesWritten !== undefined) return engine.bytesWritten === packed.length && isSame(buffer, bytes) ? packed : undefined
+      } catch {
+        // the careful way decides, which gives the same answer
+      }
+      native = undefined
     }
+    return isPackedFrom(packed, bytes) ? packed : undefined
   }
-  return isPackedFrom(packed, bytes) ? packed : undefined
 }
 /** Pages and pictures are smaller; what is not, takes little time to look at again. */
 const MAX_ORIGIN = 8 * 1024 * 1024
 export function rememberOrigin(bytes: Uint8Array, data: Uint8Array, entry: ZipEntry): void {
-  // of an archive that is not what it says, everything is packed anew: see `damaged`
-  const isSound = entry.method === 8 && entry.declaredSize === bytes.length && !damaged.has(data)
-  const packed = isSound && entry.compressedSize <= MAX_ORIGIN ? packedBytes(data, entry) : undefined
+  // a file that says it is packed larger than it is would fill the memory with what lies behind it
+  const isKept = entry.method === 8 && entry.compressedSize <= Math.min(MAX_ORIGIN, bytes.length + 64)
+  const packed = isKept ? packedBytes(data, entry) : undefined
   if (packed) origins.set(bytes, new Uint8Array(packed))
 }
 
