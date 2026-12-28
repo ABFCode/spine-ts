@@ -478,7 +478,7 @@ interface WriteOptions {
 }
 ```
 
-Files of up to 8 MB that came out of `parse` packed, and are still the same, go in as they were packed in
+Files of up to 8 MB that came out of `parse` packed, not larger for it, and still the same go in as they were packed in
 the source: packing them again was most of the time of a rewrite. Spine unpacks them to see
 that they are the same, so bytes changed in place are written as they are now. So two specs
 with equal data give books with equal files, but the zip around them can differ if only one

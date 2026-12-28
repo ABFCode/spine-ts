@@ -7,7 +7,7 @@ texts and Kindle files, not only on the books of the benchmark:
 
 | | time, of what 0.25.0 took |
 | --- | --- |
-| Rewrite a book | 37% |
+| Rewrite a book | 38% |
 | Load the package, in Node | 58% |
 | Write a book from blocks | 82% |
 | Import a Kindle file | 86% |

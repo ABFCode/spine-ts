@@ -111,8 +111,9 @@ function findZip64(data: Uint8Array, at: number): number {
   if (at < 0 || u32(data, at) !== EOCD64_LOCATOR_SIG) return -1
   // it ends where the locator begins, also if the archive has moved
   const isRecord = (p: number) => u32(data, p) === EOCD64_SIG && p + 12 + u64(data, p + 4) === at
-  for (let p = at - 56; p >= Math.max(0, at - 65536); p--) if (isRecord(p)) return p
   const said = u64(data, at + 8)
+  if (isRecord(said)) return said
+  for (let p = at - 56; p >= Math.max(0, at - 65536); p--) if (isRecord(p)) return p
   return said + 56 <= data.length && u32(data, said) === EOCD64_SIG ? said : -1
 }
 
