@@ -1,7 +1,10 @@
-// What a reader marked on a page, as block and letter, so that it can be stored and shown
-// again at any size. Works on the elements that render.ts makes.
+// What a reader marked, as page, block, and letter, so that it can be stored and shown again
+// at any size. Works on the elements that render.ts makes; where several pages are shown at
+// once, each stands in an element with its number in `data-page`.
 
 export interface Point {
+  /** `data-page`, or null where only one page is shown. */
+  page: number | null
   /** `data-block` */
   block: number
   /** Letters of the block before this place. */
@@ -27,23 +30,24 @@ function pointOf(node: Node, offset: number): Point | undefined {
   const before = block.ownerDocument.createRange()
   before.selectNodeContents(block)
   before.setEnd(node, offset)
-  return { block: Number(block.dataset.block), letter: before.toString().length }
+  const page = block.closest<HTMLElement>('[data-page]')?.dataset.page
+  return { page: page === undefined ? null : Number(page), block: Number(block.dataset.block), letter: before.toString().length }
 }
 
-/** Where a mark is on the page now. */
-export function rangeOf({ from, to }: Mark, page: HTMLElement): Range | undefined {
-  const [start, end] = [placeOf(from, page, true), placeOf(to, page, false)]
+/** Where a mark is now, inside of `shown`. */
+export function rangeOf({ from, to }: Mark, shown: HTMLElement): Range | undefined {
+  const [start, end] = [placeOf(from, shown, true), placeOf(to, shown, false)]
   if (!start || !end) return undefined
-  const range = page.ownerDocument.createRange()
+  const range = shown.ownerDocument.createRange()
   range.setStart(...start)
   range.setEnd(...end)
   return range
 }
 
-function placeOf({ block, letter }: Point, page: HTMLElement, isStart: boolean): [Node, number] | undefined {
-  const element = page.querySelector(`[data-block="${block}"]`)
+function placeOf({ page, block, letter }: Point, shown: HTMLElement, isStart: boolean): [Node, number] | undefined {
+  const element = shown.querySelector(`${page === null ? '' : `[data-page="${page}"] `}[data-block="${block}"]`)
   if (!element) return undefined
-  const texts = page.ownerDocument.createTreeWalker(element, 4) // text nodes
+  const texts = shown.ownerDocument.createTreeWalker(element, 4) // text nodes
   let left = letter
   for (let node = texts.nextNode(); node; node = texts.nextNode()) {
     const { length } = node.nodeValue ?? ''

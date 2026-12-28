@@ -28,7 +28,7 @@ export function passagesOf(book: Book, maxChars = 1500, overlap = 200): Passage[
     while (turned < pages.length && comparePositions(pages[turned].start, chunk.start) <= 0) turned++
     // whole words of the end of the last passage
     const last = above?.chapter === chapter ? above.text : ''
-    const before = last.length > overlap ? last.slice(-overlap).replace(/^\S*\s+/, '') : last
+    const before = last.length > overlap ? last.slice(last.length - overlap).replace(/^\S*\s+/, '') : last
     above = { chapter, text: chunk.text }
     return { ...chunk, chapter: chapters[chapter]?.title ?? '', page: pages[turned - 1]?.label, before }
   })

@@ -157,7 +157,7 @@ A chapter is an entry of the contents list, so a listed title page is one as wel
 ### Chunks (for search and retrieval)
 
 ```ts
-const chunks = book.chunks({ mode: 'size', maxChars: 2000 })
+const chunks = book.chunks({ mode: 'size', maxChars: 2000, splitAtChapters: true })
 // up to 2,000 characters each, with an id that no other book has, and start/end
 // positions to get back to the content: book.blocksInRange(chunk.start, chunk.end)
 ```

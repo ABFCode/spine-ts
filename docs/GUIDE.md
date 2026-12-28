@@ -234,10 +234,13 @@ const onLink = (href: string, link: Inline) => {
 **Highlights.** This keeps what a reader marked, and finds it again at any size of the window:
 
 ```ts
-// What a reader marked on a page, as block and letter, so that it can be stored and shown
-// again at any size. Works on the elements that render.ts makes.
+// What a reader marked, as page, block, and letter, so that it can be stored and shown again
+// at any size. Works on the elements that render.ts makes; where several pages are shown at
+// once, each stands in an element with its number in `data-page`.
 
 export interface Point {
+  /** `data-page`, or null where only one page is shown. */
+  page: number | null
   /** `data-block` */
   block: number
   /** Letters of the block before this place. */
@@ -263,23 +266,24 @@ function pointOf(node: Node, offset: number): Point | undefined {
   const before = block.ownerDocument.createRange()
   before.selectNodeContents(block)
   before.setEnd(node, offset)
-  return { block: Number(block.dataset.block), letter: before.toString().length }
+  const page = block.closest<HTMLElement>('[data-page]')?.dataset.page
+  return { page: page === undefined ? null : Number(page), block: Number(block.dataset.block), letter: before.toString().length }
 }
 
-/** Where a mark is on the page now. */
-export function rangeOf({ from, to }: Mark, page: HTMLElement): Range | undefined {
-  const [start, end] = [placeOf(from, page, true), placeOf(to, page, false)]
+/** Where a mark is now, inside of `shown`. */
+export function rangeOf({ from, to }: Mark, shown: HTMLElement): Range | undefined {
+  const [start, end] = [placeOf(from, shown, true), placeOf(to, shown, false)]
   if (!start || !end) return undefined
-  const range = page.ownerDocument.createRange()
+  const range = shown.ownerDocument.createRange()
   range.setStart(...start)
   range.setEnd(...end)
   return range
 }
 
-function placeOf({ block, letter }: Point, page: HTMLElement, isStart: boolean): [Node, number] | undefined {
-  const element = page.querySelector(`[data-block="${block}"]`)
+function placeOf({ page, block, letter }: Point, shown: HTMLElement, isStart: boolean): [Node, number] | undefined {
+  const element = shown.querySelector(`${page === null ? '' : `[data-page="${page}"] `}[data-block="${block}"]`)
   if (!element) return undefined
-  const texts = page.ownerDocument.createTreeWalker(element, 4) // text nodes
+  const texts = shown.ownerDocument.createTreeWalker(element, 4) // text nodes
   let left = letter
   for (let node = texts.nextNode(); node; node = texts.nextNode()) {
     const { length } = node.nodeValue ?? ''
@@ -291,7 +295,7 @@ function placeOf({ block, letter }: Point, page: HTMLElement, isStart: boolean):
 }
 ```
 
-Store the `spineIndex` with it. To color it without a change to the page, use
+Where you show one page at a time, store its `spineIndex` with it. To color it without a change to the page, use
 `CSS.highlights.set('marks', new Highlight(range))` and `::highlight(marks)`. Like a `Position`,
 a mark is exact for one version of Spine: keep a [bookmark](#bookmarks-that-last) of its block and
 its `text` too, and look for the text there after an update.
@@ -425,7 +429,7 @@ export function passagesOf(book: Book, maxChars = 1500, overlap = 200): Passage[
     while (turned < pages.length && comparePositions(pages[turned].start, chunk.start) <= 0) turned++
     // whole words of the end of the last passage
     const last = above?.chapter === chapter ? above.text : ''
-    const before = last.length > overlap ? last.slice(-overlap).replace(/^\S*\s+/, '') : last
+    const before = last.length > overlap ? last.slice(last.length - overlap).replace(/^\S*\s+/, '') : last
     above = { chapter, text: chunk.text }
     return { ...chunk, chapter: chapters[chapter]?.title ?? '', page: pages[turned - 1]?.label, before }
   })
@@ -439,7 +443,7 @@ use `book.blocksInRange(start, end)`. Pieces of one long paragraph have the same
 
 **Tokens.** Limits are characters (`string.length`), as Spine knows no tokenizer. English has
 about four to a token, other languages fewer, so a limit guessed that way is passed now and then.
-For a hard limit, fill the passages yourself from small chunks:
+To count tokens, fill the passages yourself from small chunks:
 
 ```ts
 const chapters = book.chapters()
@@ -454,6 +458,11 @@ for (const chunk of book.chunks({ maxChars: 400 })) { // a paragraph each, or a 
   } else passages.push({ chapter, size, chunks: [chunk] })
 }
 ```
+
+A chunk that is larger than the limit by itself makes a passage of its own, so choose a `maxChars` that no
+text of yours can exceed the limit with: in Chinese a character can be a token, or two. Chunks with
+the same `textRange.blockIndex` are pieces of one paragraph: join those with a space, others with
+an empty line. If you add the end of the passage before to each, take its tokens off the limit.
 
 **A new edition.** The `id` of a chunk is made from its text, its place in the book, and the title and
 identifier of the book. So a new title, or one more page at the front, changes the ids of all
@@ -585,8 +594,8 @@ at the end of the last one it has. Look for them behind it:
 
 ```js
 const stored = JSON.parse(readFileSync('chapters.json', 'utf8'))
-const last = Math.max(...stored.map(({ line }) => line))
-const chapters = [...stored, ...findChapters(text).filter(({ line }) => line > last)]
+const last = (part) => Math.max(0, ...stored.filter((c) => (c.part ?? 0) === part).map(({ line }) => line))
+const chapters = [...stored, ...findChapters(text).filter(({ part, line }) => line > last(part))]
 ```
 
 **Several files** are one book: `textToSpec([{ name: '01.txt', bytes }, { name: '02.txt', bytes }])`, in
@@ -599,6 +608,8 @@ the order you give.
   writer makes blocks of it.
 - Lines that belong together are joined, on a title page as well. `lineBreaks: 'preserve'` keeps them.
 - A row of `* * *` stays a paragraph.
+- In a spec that you write yourself, the `title` of a chapter goes into the contents list, not onto the page:
+  begin its `content` with a heading. `textToSpec` does.
 
 ## Keeping what you read
 

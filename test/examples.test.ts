@@ -111,14 +111,26 @@ describe('highlight.ts', () => {
     expect(markOf(rangeOf(mark, again)!)).toEqual(mark)
   })
 
+  it('tells the pages of a chapter from each other', () => {
+    const chapter = document.createElement('article')
+    for (const n of [4, 5]) chapter.append(Object.assign(page(), { id: `p${n}` }))
+    for (const n of [4, 5]) chapter.querySelector<HTMLElement>(`#p${n}`)!.dataset.page = String(n)
+    const second = chapter.lastElementChild as HTMLElement
+    const range = document.createRange()
+    range.selectNodeContents(second.querySelector('em')!)
+    const mark = markOf(range)!
+    expect(mark.from).toEqual({ page: 5, block: 0, letter: 4 })
+    expect(second.contains(rangeOf(mark, chapter)!.startContainer)).toBe(true)
+  })
+
   it('knows when there is nothing to mark, or no such place', () => {
     const parent = page()
     expect(markOf(select(parent, ['two', 1], ['two', 1]))).toBeUndefined()
     const range = document.createRange()
     range.selectNodeContents(document.createElement('p'))
     expect(markOf(range)).toBeUndefined()
-    expect(rangeOf({ from: { block: 9, letter: 0 }, to: { block: 9, letter: 1 }, text: 'x' }, parent)).toBeUndefined()
-    expect(rangeOf({ from: { block: 0, letter: 0 }, to: { block: 0, letter: 999 }, text: 'x' }, parent)).toBeUndefined()
+    expect(rangeOf({ from: { page: null, block: 9, letter: 0 }, to: { page: null, block: 9, letter: 1 }, text: 'x' }, parent)).toBeUndefined()
+    expect(rangeOf({ from: { page: null, block: 0, letter: 0 }, to: { page: null, block: 0, letter: 999 }, text: 'x' }, parent)).toBeUndefined()
   })
 })
 
@@ -164,6 +176,7 @@ describe('passages.ts', () => {
     expect(new Set(passages.map(({ chapter }) => chapter))).toEqual(new Set(['One', 'Two']))
     expect(passages.filter(({ before }) => before === '').map(({ chapter }) => chapter)).toEqual(['One', 'Two'])
     expect(passages[1].before).toBe('hill. The road went on over the hill.')
+    expect(passagesOf(book, 700, 0).every(({ before }) => before === '')).toBe(true)
     expect([...new Set(passages.map(({ page }) => page))]).toEqual([undefined, 'xii', '1']) // 2 begins within the last
     const short = parse(writeEpub(spec({ chapters: [{ title: 'A', href: 'a.xhtml', content: { text: `Short first.\n\n${sentence.repeat(9)}` } }], pageList: [{ label: '7', href: 'a.xhtml' }] })))
     expect(passagesOf(short, 280, 40).slice(0, 2).map(({ before, page }) => [before, page])).toEqual([['', '7'], ['Short first.', '7']])

@@ -190,7 +190,7 @@ degrade to the fallback scaffolding.
 | `pageInfo(spineIndex)` | `{ language?, dir? }`, what the page says of all its text in `<html>` and `<body>`; blocks do not repeat it |
 | `chunks(opts?)` | flat `Chunk[]` across the book, kept and shared per set of options |
 | `chapters(opts?)` / `iterChapters(opts?)` | chapter objects (see below): all in a new list each time, or one by one |
-| `resolveAnchor(href)` | where an internal href leads: `{ href, spineIndex, blockIndex, id? }` for `path#id`, `path`, or `#id` (searched for in reading order). No `id` on the result means the document has no such id, and the position is its start |
+| `resolveAnchor(href)` | where an internal href leads: `{ href, spineIndex, blockIndex, id? }` for `path#id`, `path`, or `#id` (searched for in reading order). No `id` on the result means the document has no such id, and the position is its start. Undefined for a page that is not in `spine`, as some keep their notes: `blocksByHref` reads those |
 | `cover()` | `{ href, mediaType, bytes }` or undefined |
 | `openResource(href)` | raw bytes for any archive path, a new copy each time |
 | `openTextResource(href)` | decoded text for any archive path (EPUB BOM handling included); of a page, its HTML as it is in the book |
@@ -386,7 +386,7 @@ options as `text`.
 
 ```ts
 book.chunks()                                  // one chunk per block with text
-book.chunks({ mode: 'size', maxChars: 2000 })  // whole blocks, up to 2,000 characters
+book.chunks({ mode: 'size', maxChars: 2000, splitAtChapters: true }) // whole blocks, up to 2,000 characters
 ```
 
 The first is for the whole text piece by piece: a heading, a paragraph, or a table is one chunk each.
@@ -400,7 +400,7 @@ ones above it, whose ids are among its `anchors`, may still be in the chapter be
 
 `maxChars` is a true limit in either mode, counted in characters
 (`string.length`), blank lines between blocks included. A paragraph longer than
-that is split after a sentence, else a comma or the like, else a word; its chunks share one range,
+that is split after a sentence, else a comma or the like, else a word, but never within a character of two units (😀); its chunks share one range,
 and `textRange` (`{ blockIndex, start, end }`) says which block of the document each is from,
 and which part of `blockToText(block, options.text)`. Chunks
 never span two documents, but may hold the end of one chapter and the start of the next in a
@@ -563,6 +563,7 @@ XHTML 1.1; `navHref` has no effect there). `spec.fixedLayout`
 `metadata.accessibility` fills in the schema.org properties. Characters XML cannot
 contain (U+0000, U+001A, …) are removed from everything the writer generates.
 
+A `title` is not written on the page: begin the content with a heading if it should be seen there.
 The contents list is made from the chapters: their titles, their order, and
 `tocChildren` for nesting; `excludeFromToc` leaves one out. With `spec.toc` you give the
 list yourself, and the chapters have no effect on it.
