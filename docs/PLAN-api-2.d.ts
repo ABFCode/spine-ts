@@ -1,4 +1,4 @@
-// Fifth draft. Two objects with methods, Book and Draft; all else is plain data: JSON, structuredClone, a worker. Nothing needs a DOM but `/dom`.
+// Two objects with methods, Book and Draft; all else is plain data: JSON, structuredClone, a worker. Nothing needs a DOM but `/dom`.
 // Unknown names in options and new books throw `invalid_argument`; so does a place that is not of this book.
 // Every optional member is `?: T | undefined`; what was read never has a member that is undefined, false, or empty where it may be absent.
 declare module '@abfcode/spine' {
@@ -87,6 +87,7 @@ declare module '@abfcode/spine' {
   export interface Span { readonly start: Place; readonly end: Place }
   export interface Bookmark { readonly text: string; /** Up to 40 letters each. */ readonly before: string; readonly after: string; readonly progress: number; /** Where it was, to choose among equal words. */ readonly hint?: string | undefined }
 
+  /** An entry of the contents list with its own text: that of the entries below it is theirs. For both, read `withSubchapters`. */
   export interface Chapter extends Span {
     readonly index: number
     /** From the contents list, else its first heading, else ''. */
@@ -94,10 +95,12 @@ declare module '@abfcode/spine' {
     /** 0 at the top. */
     readonly depth: number
     readonly parentIndex?: number | undefined
-    /** Its own text and that of all chapters below it. */
+    /** From its own first letter to the last of all chapters below it. */
     readonly withSubchapters: Span
     /** Notes, answers, and the like: opened by links, not read in turn. */
     readonly isOutsideReadingOrder?: true | undefined
+    /** False for text that no entry of the contents list leads to. */
+    readonly isListed: boolean
     /** In Spine's own words, whatever the book calls it. Grows in minor versions. */
     readonly role?: ChapterRole | undefined
   }
@@ -133,15 +136,19 @@ declare module '@abfcode/spine' {
     readonly message: string
     readonly href?: string | undefined
     readonly at?: Place | undefined
-    /** How much of the text of the book is missing, from 0 to 1: an estimate by the size of the files. */
+    /** How much of the text of the whole book this problem alone takes away, from 0 to 1, by the size of the files. Absent if that is not known. */
     readonly lostShare?: number | undefined
   }
   /** Grows in minor versions, as `ErrorCode` does. */
   export type ProblemCode = 'text_lost' | 'file_lost' | 'too_large' | 'cannot_show' | 'protected' | 'decoding' | 'markup' | 'package' | 'contents' | 'metadata' | (string & {})
-  export type ErrorCode = 'empty' | 'not_a_book' | 'no_text' | 'damaged' | 'protected' | 'wrong_format' | 'too_large' | 'invalid_argument' | 'unsupported_encoding' | (string & {})
+  /** empty: no bytes. not_a_book: neither format. wrong_format: a Kindle file for `openBook`, an EPUB for `openKindle`, or a kind of either that
+   *  Spine cannot read. damaged: a book, but nothing in it can be read. no_text: nothing in it to read. protected: by DRM.
+   *  Limits never throw: what is above them is missing, with the problem `too_large`. */
+  export type ErrorCode = 'empty' | 'not_a_book' | 'wrong_format' | 'damaged' | 'no_text' | 'protected' | 'invalid_argument' | 'unsupported_encoding' | (string & {})
   /** A worker's `postMessage` loses `code`: send that by itself. */
   export class SpineError extends Error { readonly code: ErrorCode }
-  export function isSpineError(error: unknown, code?: ErrorCode): error is SpineError
+  export function isSpineError(error: unknown): error is SpineError
+  export function isSpineError<C extends ErrorCode>(error: unknown, code: C): error is SpineError & { readonly code: C }
 
   // ── content: a tree, as on the page ─────────────────────────────────────
   /** Grows in minor versions: for a kind you do not know, show `toText(block)`. */
@@ -196,7 +203,7 @@ declare module '@abfcode/spine' {
     /** For a line between paragraphs. Default ''. */
     ruleText?: string | undefined
   }
-  export interface HtmlOptions { /** Spans to put into `<mark>`: highlights, search hits. */ marks?: readonly Span[] | undefined; /** Gets the `src`, for `book.file`. Without it, a picture is an empty `<img alt>`. */ imageUrl?: ((src: string) => string | undefined) | undefined; linkUrl?: ((href: string) => string | undefined) | undefined }
+  export interface HtmlOptions { /** Spans to put into `<mark>`: highlights, search hits. */ marks?: readonly Span[] | undefined; /** Gets the `src`, for `book.file`. Without it, a picture is an empty `<img alt>`. */ imageUrl?: ((src: string) => string | undefined) | undefined; /** An address for a link inside the book, such as `#/read/…`. Without it, only `data-href` says where it leads. */ linkUrl?: ((href: string) => string | undefined) | undefined }
 
   // ── metadata: one shape for reading and writing ─────────────────────────
   /** Texts that the book does not have are absent, but `title` and `language`, which are ''; lists are empty. */
@@ -320,7 +327,7 @@ declare module '@abfcode/spine/write' {
     html: string
     blocks: readonly NewBlock[]
   }>
-  /** A block without its place, as deep as it goes. Blocks that were read fit as they are; a missing one is left out, and reported. */
+  /** A block without its place, as deep as it goes. Blocks that were read fit as they are, but those of another book lose their pictures and links; a missing one is left out, and reported. */
   export type NewBlock = WithoutPlaces<Block>
   type WithoutPlaces<T> = T extends readonly (infer U)[] ? readonly WithoutPlaces<U>[] : T extends { start: unknown; end: unknown } ? { [K in keyof Omit<T, 'start' | 'end'>]: WithoutPlaces<T[K & keyof T]> } & { start?: unknown; end?: unknown } : T extends TableRow ? { [K in keyof T]: WithoutPlaces<T[K]> } : T
   export interface NewImage { bytes: Uint8Array | ArrayBuffer; mediaType?: string | undefined }
@@ -394,11 +401,11 @@ declare module '@abfcode/spine/text' {
     /** False: looks like a chapter, but is none. Default true. */
     isChapter?: boolean | undefined
   }
-  export interface FoundChapter extends Required<TextChapter> { /** The first words below the title. */ readonly excerpt: string; readonly foundBy: string }
+  export interface FoundChapter { title: string; line: number; textIndex: number; headingLines: number; depth: number; isChapter: boolean; /** The first words below the title. */ readonly excerpt: string; readonly foundBy: string }
   export interface FindOptions {
     /** Default 'auto': headings of any kind, a contents page, numbers that count up. */
     splitAt?: 'auto' | 'headings' | 'blank_lines' | 'texts' | 'nowhere' | RegExp | undefined
-    /** A corrected list from before: its corrections are kept, also where lines have moved, and chapters that came since are added.
+    /** A corrected list from before, as `findChapters` gave it: its corrections are kept, also where lines have moved, and chapters that came since are added.
      *  Keep a line that is no chapter with `isChapter: false`, or it is found again. */
     previous?: readonly TextChapter[] | undefined
   }

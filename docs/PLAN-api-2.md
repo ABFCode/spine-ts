@@ -162,25 +162,22 @@ The names are about as many as today. What an app has to know is less: ten funct
 **Reviews.** Four of the second draft: a judge of APIs, an engineer who would have to build it, six demanding apps written
 against the types, and three real apps. One of the third, which refused to sign it and wrote what the fourth should be.
 
-**Tried cold.** Developers got the declarations and nothing else, and kept what they wrote first. This is harder than with docs
-and examples, and the two rounds are not quite alike: in the second they read the comments first.
+**Tried cold.** Developers got the declarations and nothing else, no docs and no example, and kept what they wrote first.
+The first round had less time with the comments than the others.
 
 | 12 tasks each | right at once | stopped by the compiler | wrong without a sign | impossible |
 | --- | --- | --- | --- | --- |
-| front-end, third draft | 7 | 1 | 4 | 0 |
-| front-end, fourth draft | 6 | 2 | 4 | 0 |
-| back-end and AI, third draft | 1 | 0 | 10 | 1 |
-| back-end and AI, fourth draft | 3 | 0 | 9 | 0 |
+| front-end: third, fourth, fifth draft | 7, 6, 5 | 1, 2, 2 | 4, 4, 5 | 0, 0, 0 |
+| back-end and AI: third, fourth, fifth draft | 1, 3, 4 | 0, 0, 1 | 10, 9, 7 | 1, 0, 0 |
 
-So the fourth was hardly better. This one, the fifth, takes away the causes they named, and has **not** been tried cold yet:
+The back-end side got better, the front-end side did not, though what went wrong changed: links, reading places, and text files were
+wrong before and are right now. Of the last twelve silent mistakes about half were slips, such as a number that nobody checked. The rest:
 
-- a guess that looked like a hit (`isExact`) is gone: a span is where the words stand, or there is none
-- chapters are the whole book, with files outside the reading order at the end
-- from a selection to a span, and from a place to its element, by two functions (`/dom`)
-- how much is lost, as a share; notes are marked; the last lines that could be lost or doubled in a text file are not
+- `read(chapter)` stops where its first section begins. It has to: else every section would be read twice. The guide has to say it first.
+- Two books in one: links and pictures of the second go wrong. A method for that can come later.
+- The first identifier is the one a book goes by, and is easily moved.
 
-Some of what is left is no fault of the API: that a book cut from another needs an identifier of its own, or that `chapters()[2]`
-is the copyright page. That is for the guide.
+What they found wrong in the declarations is put right in those here: after the last try, so not tried again.
 
 ## What it costs
 
