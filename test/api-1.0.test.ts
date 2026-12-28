@@ -1,7 +1,7 @@
 // What the public API promises: every setting works or says why it does not, and
 // a wrong argument is refused by name.
 import { describe, expect, it } from 'vitest'
-import { comparePositions, indexAt, isSpineError, parse, type ParseOptions } from '../src/index'
+import { comparePositions, indexAt, isSpineError, parse, type ChapterOptions, type ParseOptions } from '../src/index'
 import { bookToSpec, writeEpub, type BookToSpecOptions, type EpubSpec, type WriteOptions } from '../src/write'
 import { findChapters, textToBook, textToEpub, textToSpec, type TextIngestOptions, type TextInput } from '../src/read/text'
 import { CONTAINER_XML, makeZip } from './helpers'
@@ -287,6 +287,7 @@ describe('arguments', () => {
     ['granularity', () => parse(bytes).iterChapters({ granularity: loose('page') })],
     ['titleSource', () => parse(bytes).chapters({ titleSource: loose('best') })],
     ['maxDepth', () => parse(bytes).chapters({ maxDepth: 0 })],
+    ["from 1, got '1'", () => parse(bytes).chapters(loose<ChapterOptions>({ maxDepth: '1' }))],
     ['documents', () => bookToSpec(parse(bytes), loose<BookToSpecOptions>({ documents: true }))],
     ['preserveDocumentXhtml is now', () => bookToSpec(parse(bytes), loose<BookToSpecOptions>({ preserveDocumentXhtml: false }))],
     ['target is now spec.target', () => writeEpub(spec(), loose<WriteOptions>({ target: 'epub2' }))],

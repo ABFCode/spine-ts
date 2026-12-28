@@ -24,7 +24,7 @@ import {
   scanPageInfo,
   scanXhtmlForFallbacks,
 } from './fallback'
-import { invalidInput, renamed, SpineError } from './errors'
+import { invalidInput, shown, renamed, SpineError } from './errors'
 import { ENCRYPTION_PATH, nonFontEncrypted, parseEncryption } from './encryption'
 import type {
   AnchorRef,
@@ -445,7 +445,7 @@ export function parse(input: Uint8Array | ArrayBuffer, options?: ParseOptions): 
   renamed(opts.fallbacks, 'generateTOC', 'generateToc')
   if (opts.rootfilePath != null && typeof opts.rootfilePath !== 'string') invalidInput('rootfilePath must be a path in the archive')
   const { maxInflatedBytes: limit } = opts
-  if (limit != null && !(typeof limit === 'number' && limit >= 1)) invalidInput(`maxInflatedBytes must be a number from 1, got ${String(limit)}`)
+  if (limit != null && !(typeof limit === 'number' && limit >= 1)) invalidInput(`maxInflatedBytes must be a number from 1, got ${shown(limit)}`)
   const fallbacks: FallbackPolicy = {
     scanArchive: true,
     inferSpine: true,

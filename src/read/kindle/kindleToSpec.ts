@@ -3,7 +3,7 @@
 // text, the newer (KF8) real pages. A file may hold both; the newer is better.
 import { encodeUtf8 } from '../../utf8'
 import { decodeEntities } from '../../entities'
-import { invalidInput, SpineError } from '../../errors'
+import { invalidInput, shown, SpineError } from '../../errors'
 import type { Warning, WarningCode } from '../../types'
 import { escapeAttr, escapeText } from '../../write/escape'
 import type { ChapterSpec, EpubSpec, ResourceSpec, TocEntrySpec } from '../../write/model'
@@ -130,7 +130,7 @@ export function kindleToSpec(bytes: Uint8Array | ArrayBuffer, options?: KindleOp
   const data = tag === '[object ArrayBuffer]' ? new Uint8Array(bytes) : (bytes as Uint8Array)
   if (!ArrayBuffer.isView(data) || data.BYTES_PER_ELEMENT !== 1) invalidInput('a Kindle file is read from its bytes, as a Uint8Array or ArrayBuffer')
   const limit = options?.maxInflatedBytes ?? MAX_BYTES
-  if (typeof limit !== 'number' || !(limit >= 1)) invalidInput(`maxInflatedBytes must be a number from 1, got ${String(limit)}`)
+  if (typeof limit !== 'number' || !(limit >= 1)) invalidInput(`maxInflatedBytes must be a number from 1, got ${shown(limit)}`)
   if (options?.onWarning != null && typeof options.onWarning !== 'function') invalidInput('onWarning must be a function')
   if (options?.decode != null && typeof options.decode !== 'function') invalidInput('decode must be a function')
   const warn: Warn = (code, message, path = '') => options?.onWarning?.({ code, message, path })
