@@ -7,7 +7,12 @@ import { parse } from '../src'
 import { Archive } from '../src/container'
 import { collapseSpacesAroundNewlines, globalId, posixClean, resolvePath, stableId } from '../src/util'
 import { canonicalJson } from '../src/write/resolveSpec'
+import { fold, foldAll, isFrontOrBack } from '../src/otherLanguages'
 import { firstWord, words } from '../src/read/text/contents'
+import { normalizeText } from '../src/read/text/input'
+import { BUILTIN_RULES } from '../src/read/text/rules'
+import { canTitle } from '../src/read/text/spacing'
+import { canonicalTitle } from '../src/read/text/split'
 import { tokenize } from '../src/tokenizer'
 import { isWellFormed } from '../src/write/wellFormed'
 import { collapseWhitespace } from '../src/xhtml'
@@ -81,6 +86,66 @@ describe('text', () => {
     expect(stableId('')).toBe('id_0bdcb81aee8d83')
     expect(stableId('17')).toBe('id_00972adee25bc9')
     expect(stableId('59')).toBe('id_1f64db0098da50')
+  })
+})
+
+describe('the lines of a text', () => {
+  const letter = fc.oneof(
+    fc.constantFrom(...'aZ -.’“Éßñİıſ…½ﬁΣσςΌΐйЙёїаЯ第章、がカ각한ᄀ\u1161\u0301\u0345\u00a0\u200cאבىکلकதಕ', '😀', '\ud800'),
+    fc.integer({ min: 0, max: 0xffff }).map((c) => String.fromCharCode(c)),
+  )
+  const line = fc.array(letter, { maxLength: 12 }).map((list) => list.join(''))
+
+  it('lose the same accents letter by letter', async () => {
+    await fc.assert(fc.property(line, (s) => void expect(fold(s)).toBe(foldAll(s))), { numRuns: 10_000 })
+    // signs that are more than one, and Korean, whose parts join when nothing is between them
+    for (const s of ['a¨b', '1ª', '1º', '¼', '한'.normalize('NFD'), '가\u0301나'.normalize('NFD'), '\u1100\u0301\u1161']) expect(fold(s), s).toBe(foldAll(s))
+  })
+
+  it('are in capitals by the same rule', async () => {
+    const plain = /^(?=.{1,60}$)(?=.*\p{Lu})[^\p{Ll}]+$/u
+    const { match } = BUILTIN_RULES.find(({ name }) => name === 'allcaps-short')!
+    const words = from('A', 'THE ', 'b', 'É', 'ß', '7', '.', '😀', '한', '\u2028', 'LONG WORDS '.repeat(2), 'X'.repeat(29))
+    await fc.assert(fc.property(words, (s) => void expect(match.exec(s)?.[0]).toBe(plain.exec(s)?.[0])), { numRuns: 5000 })
+  })
+
+  it('are an epilogue with all that may stand around the word', () => {
+    const marks = '-'.repeat(60)
+    for (const name of ['Epilog', 'Zakończenie', 'LỜI NÓI ĐẦU', 'Эпилог', '後記']) {
+      const isName = name !== 'Epilog' // the other rules have that one
+      expect(isFrontOrBack(name), name).toBe(isName)
+      expect(isFrontOrBack(`${marks} ${name} *`), name).toBe(isName)
+      expect(isFrontOrBack(`${name} ${name} ${name}`), name).toBe(false)
+    }
+  })
+
+  it('have the same white space in a title', async () => {
+    const plain = (s: string) => s.replace(/[\0-\x08\v\f\x0e-\x1f\ufffe\uffff]/g, '').replace(/[^\S\u00a0\u202f]+/g, ' ').trim()
+    const text = from(' ', '  ', '\t', '\n', '\u00a0', '\u202f', '\u3000', '\u2009', 'a', '\x01', '\uffff')
+    await fc.assert(fc.property(text, (s) => void expect(canonicalTitle(s)).toBe(plain(s))), { numRuns: 3000 })
+  })
+
+  it('are too long for a title at 120 letters, or 40 of Chinese', () => {
+    for (const [one, most] of [['a', 120], ['字', 40], ['한', 40], ['あ', 40], ['ก', 120]] as const) {
+      expect(canTitle(one.toUpperCase().repeat(most), 1), one).toBe(true)
+      expect(canTitle(one.toUpperCase().repeat(most + 1), 1), one).toBe(false)
+    }
+  })
+
+  it('are cleaned the same in a text with nothing to clean and in any other', async () => {
+    const plain = (s: string) =>
+      s
+        .replace(/^\ufeff/, '')
+        .replace(/[\u0085\u2028\u2029]/g, '\n')
+        .replace(/[\x1c-\x1f]/g, ' ')
+        .replace(/\v/g, '\n')
+        .replace(/([^\n\r])\f(?=[^\n\r])/g, '$1\n\n')
+        .replace(/[\0-\x08\v\f\x0e-\x1f\ufffe\uffff]/g, '')
+        .replace(/\r\n?/g, '\n')
+        .replace(/(^|\n)[\u200b\u2060\ufeff]+/g, '$1')
+    const text = from('a', ' ', '\n', '\r', '\r\n', '\v', '\f', '\x85', '\u2028', '\u2029', '\x1c', '\x1f', '\0', '\x0e', '\u200b', '\u2060', '\ufeff', '\ufffe', '\uffff')
+    await fc.assert(fc.property(text, (s) => void expect(normalizeText(s)).toBe(plain(s))), { numRuns: 5000 })
+    for (const c of '\v\f\x85\u2028\u2029\x1c\x1f\0\x08\x0e\u200b\u2060\ufeff\ufffe\uffff') expect(normalizeText(`a\n${c}b`), c.charCodeAt(0).toString(16)).toBe(plain(`a\n${c}b`))
   })
 })
 

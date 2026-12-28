@@ -364,7 +364,19 @@ function readNewer(db: PalmDatabase, header: KindleHeader, bytes: Uint8Array, re
   }
 }
 
-const headingOf = (page: string): string => {
+/** The words of the first heading. */
+export function headingOf(page: string): string {
+  // Most stand at the top of a page, and what is below does not change them.
+  const tags = /<(\/?)h[1-6][\s>]/gi
+  const [first, next] = [tags.exec(page), tags.exec(page)]
+  if (first && next && first[1] === '' && next[1] !== '' && next.index < page.length / 2) {
+    const words = firstHeading(page.slice(0, page.indexOf('>', next.index) + 1))
+    if (words) return words
+  }
+  return firstHeading(page)
+}
+
+function firstHeading(page: string): string {
   // the first may be a picture
   for (const { kind, level, inlines = [] } of parseXhtmlBlocks(page)) {
     const words = kind === 'heading' && level !== undefined && level <= 3 && inlines.map(({ text }) => text ?? '').join('').replace(/\s+/g, ' ').trim()

@@ -123,7 +123,8 @@ export const BUILTIN_RULES: readonly HeadingRule[] = Object.freeze([
     // classic over-split (upper guard). The oracle (§5) showed this rule
     // firing 35k times at 3.5% precision without the upper bound.
     name: 'allcaps-short',
-    match: /^(?=.{1,60}$)(?=.*\p{Lu})[^\p{Ll}]+$/u,
+    // Most lines have a small letter near the start, which says no at once.
+    match: /^(?!.{0,3}\p{Ll})(?=.{1,60}$)(?=.*\p{Lu})[^\p{Ll}]+$/u,
     requireBlankAbove: true,
     minMatches: 3,
     maxMatches: 60,

@@ -5,10 +5,27 @@
 
 import { ROMAN } from './headingWords'
 
-/** Lower case, without accents, vowel points, and other ways to write one letter. Plain
- *  letters, dashes, and quotation marks have none. */
-const fold = (text: string): string =>
-  !/[^\0-\x7f\u2012-\u2016\u2018-\u2023]/.test(text) ? text.toLowerCase() : text.normalize('NFKD').replace(/[\p{M}\u0640]/gu, '').normalize('NFC').toLowerCase().replace(/ς/g, 'σ').replace(/[ىی]/g, 'ي').replace(/ک/g, 'ك').replace(/\u200c/g, ' ')
+/** Lower case, without accents, vowel points, and other ways to write one letter. */
+export const foldAll = (text: string): string =>
+  text.normalize('NFKD').replace(/[\p{M}\u0640]/gu, '').normalize('NFC').toLowerCase().replace(/ς/g, 'σ').replace(/[ىی]/g, 'ي').replace(/ک/g, 'ك').replace(/\u200c/g, ' ')
+
+/** All that is more than a small or capital letter: not plain letters, most of Greek,
+ *  Russian, and Chinese, dashes, and quotation marks. `Σ` is, as it has two small ones. */
+const CHANGING =
+  /[^\0-\x7f\xa1-\xa7\xab\xb7\xbb\xbf\u0391-\u03a1\u03a4-\u03a9\u03b1-\u03c1\u03c3-\u03c9\u0410-\u0418\u041a-\u0438\u043a-\u044f\u0454-\u0456\u2012-\u2016\u2018-\u2023\u3001\u3002\u4e00-\u9fff]/g
+const MAY_CHANGE = new RegExp(CHANGING.source)
+
+const folded = new Map<string, string>()
+function foldLetter(letter: string): string {
+  let is = folded.get(letter)
+  if (is === undefined) folded.set(letter, (is = foldAll(letter)))
+  return is
+}
+
+/** `foldAll`, for the many lines of a book. In these alphabets few letters change, and
+ *  without its marks none joins the next, so those few can be looked up one by one. */
+export const fold = (text: string): string =>
+  /[^\0-\u052f\u1e00-\u2fff\u3001\u3002\u4e00-\u9fff]/.test(text) ? foldAll(text) : text.replace(CHANGING, foldLetter).toLowerCase()
 
 /** Words for a chapter, a part, or an act; then how "first", "second", and "third" begin. */
 const LANGUAGES: readonly (readonly [string, string, string, string])[] = [
@@ -72,6 +89,8 @@ function compile(): Map<string, Compiled[]> {
   return map
 }
 
+/** Few lines have a word that begins like one of these. */
+const HAS_WORD = new RegExp(`(?:^|\\s)(?:${fold(LANGUAGES.map(([words]) => words).join('|'))})`, 'i')
 /** A number of four words may stand before the word for a chapter. */
 const MAX_WORDS = 5
 function languagesOf(text: string): readonly Compiled[] {
@@ -153,7 +172,9 @@ export function countedChapter(line: string): Counted | undefined {
   if (raw === '' || raw.length > MAX_LINE) return undefined
   // a sentence goes on in small letters
   if (/^(?!\p{sc=Geor})\p{Ll}/u.test(raw)) return undefined
-  const text = fold(raw).replace(/\s+/g, ' ')
+  let text = MAY_CHANGE.test(raw) ? fold(raw) : raw
+  if (!/^[\d제第]/.test(text) && !HAS_WORD.test(text)) return undefined
+  text = text.toLowerCase().replace(/\s+/g, ' ')
   const han = text.startsWith('第') ? HAN_PIECES.exec(text) : null
   if (han) return { word: han[2], n: hanNumber(han[1]), inWords: false, isWeak: false }
   const korean = KOREAN_PIECES.exec(text)
@@ -204,6 +225,14 @@ const FRONT_BACK = new Set(
     'あとがき|まえがき|はじめに|おわりに|プロローグ|エピローグ|프롤로그|에필로그|머리말|서문|서장|종장|후기|작가의 말'
   ).split('|').map(fold),
 )
+const LONGEST = Math.max(...[...FRONT_BACK].map((name) => name.length))
 /** "Prologue" and the like, alone on its line. */
-export const isFrontOrBack = (line: string): boolean =>
-  line.length <= MAX_LINE && FRONT_BACK.has(fold(line).replace(/[^\p{L}\s]/gu, '').trim())
+export function isFrontOrBack(line: string): boolean {
+  if (line.length > MAX_LINE) return false
+  // most lines have too many letters
+  for (let i = 0, letters = 0; i < line.length; i++) {
+    const letter = line.charCodeAt(i) | 32
+    if (letter >= 97 && letter <= 122 && ++letters > LONGEST) return false
+  }
+  return FRONT_BACK.has(fold(line).replace(/[^\p{L}\s]/gu, '').trim())
+}

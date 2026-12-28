@@ -5,6 +5,7 @@ import { isSpineError } from '../src'
 import { ByteSink, HuffmanReader, readText, unpackPalmDoc } from '../src/read/kindle/compression'
 import type { KindleHeader } from '../src/read/kindle/header'
 import { readIndex } from '../src/read/kindle/indx'
+import { headingOf } from '../src/read/kindle/kindleToSpec'
 import type { PalmDatabase } from '../src/read/kindle/palm'
 import { be, bytesOf } from './kindle-file'
 
@@ -103,6 +104,11 @@ describe('PalmDOC', () => {
     expect(unpack(bytesOf([3, 0xe2, 0x80, 0x94, 0, 0x7f, 0xc0 | 0x21, 9]))).toBe('\xe2\x80\x94\0\x7f a\t')
   })
 
+  it('has room for what little says much', () => {
+    expect(unpack(bytesOf('a', ...Array.from({ length: 500 }, () => repeat(1, 10))))).toBe('a'.repeat(5001))
+    expect(unpack(bytesOf(...Array.from({ length: 500 }, () => [0xe1])))).toBe(' a'.repeat(500))
+  })
+
   it('takes nothing from the record before', () => {
     expect(unpack(bytesOf('ab', repeat(5, 3), 'c'), 'before')).toBe('abc')
     expect(unpack(bytesOf('ab', repeat(0, 3), 'c'))).toBe('abc')
@@ -193,5 +199,25 @@ describe('an index', () => {
     const record = recordOf([row('a', [1], number(1)), row('b', [1], number(2)), row('c', [1], number(3))])
     record.set(be(56, 2), record.length - 2) // "c" begins where "a" does
     expect(readIndex(database(head, record), 0)!.entries.map(({ label }) => text(label))).toEqual(['a'])
+  })
+})
+
+describe('the heading of a page', () => {
+  const page = (top: string) => `<html><body>${top}${'<p>It was a dark and stormy night.</p>'.repeat(20)}<h2>Below</h2></body></html>`
+
+  it('is the first one with words', () => {
+    expect(headingOf(page('<h1 class="a">The  <i>Storm</i></h1>'))).toBe('The Storm')
+    expect(headingOf(page('<h1><img src="a.png"/></h1>'))).toBe('Below')
+    expect(headingOf(page('<h1><img src="a.png"/></h1><h2>The Storm</h2>'))).toBe('The Storm')
+    expect(headingOf(page('<h5>Small</h5>'))).toBe('Below')
+    expect(headingOf(page(''))).toBe('Below')
+  })
+
+  it('is whole where its tags are not in order', () => {
+    // what the page as a whole says, without the short way
+    const whole = (top: string) => headingOf(`<h2></h2>${page(top)}`)
+    for (const top of ['<h1>One<h2>Two</h2></h1>', '<h1>One</h2> Two</h1>', '<h1>One', '</h1><h1>One</h1>', '<h2>One <b>Two</h2> Three</b>', '<h1>One</h1 class="a"> Two', '<h1>One</h1', '<!-- <h1>No</h1> --><h1>One</h1>', '<p>a<h1>One</h1></p>']) {
+      expect(headingOf(page(top)), top).toBe(whole(top))
+    }
   })
 })

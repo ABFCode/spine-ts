@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+Importing a text takes 84% of the time of 0.26.0, on 50 real texts, and `textToSpec` alone, which
+does not write the book, 73%. Reading a Kindle file is a little faster too. All results are the
+same: of 2,062 books, texts, and Kindle files, and of 300 texts in several shapes and modes.
+
+### Changed
+
+- The tests that all lines of a text go through, and nearly all fail, say no sooner: for titles in
+  capitals, and for chapters and prologues in other languages.
+
 ## 0.26.0 - 2026-12-27
 
 No dependencies anymore, and faster in everything but opening a book. Measured on 70 real EPUBs and 45

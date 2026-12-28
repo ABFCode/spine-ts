@@ -22,22 +22,27 @@ const NO_WRAP = 200
  * book, so that a short scene or a status sheet is not read in another way than
  * the rest.
  */
-export function hasLineParagraphs(texts: readonly string[]): boolean {
+export function hasLineParagraphs(texts: readonly (readonly string[])[]): boolean {
   let breaks = 0
   let ended = 0 // like a sentence
   const joinedLines: string[] = []
-  for (const text of texts) {
-    const lines = text.trim().split('\n')
-    lines.forEach((raw, i) => {
+  for (const lines of texts) {
+    let above = ''
+    let isBreak = false // empty lines since then
+    for (const raw of lines) {
       const line = raw.trim()
-      if (line === '' || i === lines.length - 1) return
-      if (lines[i + 1].trim() === '') {
-        breaks++
-        return
+      if (line === '') {
+        isBreak = above !== ''
+        continue
       }
-      joinedLines.push(line)
-      if (!/[\p{L}\p{N},;:]/u.test(line.slice(-1)) && /[.!?…。！？।॥۔؟~♥][\p{Pe}\p{Pf}"'*]*$|[」』”"]$/u.test(line)) ended++
-    })
+      if (isBreak) breaks++
+      else if (above !== '') {
+        joinedLines.push(above)
+        if (!/[\p{L}\p{N},;:]/u.test(above.slice(-1)) && /[.!?…。！？।॥۔؟~♥][\p{Pe}\p{Pf}"'*]*$|[」』”"]$/u.test(above)) ended++
+      }
+      above = line
+      isBreak = false
+    }
   }
   const joined = joinedLines.length
   if (joined < 4) return false
@@ -63,23 +68,24 @@ function isWrapped(sorted: Uint32Array): boolean {
 }
 
 /** Has this book no empty lines, but an indent where a paragraph begins? */
-export function hasIndents(texts: readonly string[]): boolean {
-  let [lines, blank, indented, afterEnd] = [0, 0, 0, 0]
-  for (const text of texts) {
+export function hasIndents(texts: readonly (readonly string[])[]): boolean {
+  let [filled, blank, indented, afterEnd] = [0, 0, 0, 0]
+  for (const lines of texts) {
     let above = ''
-    for (const line of text.split('\n')) {
-      if (line.trim() === '') blank++
+    for (const line of lines) {
+      const text = line.trim()
+      if (text === '') blank++
       else {
-        lines++
+        filled++
         if (INDENT.test(line)) {
           indented++
           if (above === '' || /[.!?…:。！？—-][\p{Pe}\p{Pf}"'*]*$/u.test(above)) afterEnd++
         }
       }
-      above = line.trim()
+      above = text
     }
   }
-  return lines >= 4 && blank < lines * 0.03 && indented >= 3 && indented < lines * 0.7 && afterEnd >= indented * 0.8
+  return filled >= 4 && blank < filled * 0.03 && indented >= 3 && indented < filled * 0.7 && afterEnd >= indented * 0.8
 }
 const INDENT = /^(?: {2,}|\t|\u3000+)\S/
 
@@ -89,11 +95,11 @@ export const separateIndents = (text: string): string => text.replace(/\n(?=(?: 
 const ITEM = /^\s*(?:([-*•–—])|(\d{1,3})[.)])\s+\S/
 
 /** How wide the lines are where the text was wrapped, or Infinity where it was not. */
-function wrapWidth(texts: readonly string[]): number {
+function wrapWidth(texts: readonly (readonly string[])[]): number {
   const found: number[] = []
-  for (const text of texts) {
+  for (const lines of texts) {
     let above = '' // unless it is empty
-    for (const line of text.split('\n')) {
+    for (const line of lines) {
       const hasText = /\S/.test(line)
       if (hasText && above !== '') found.push(above.trimEnd().length)
       above = hasText ? line : ''
@@ -129,7 +135,8 @@ function separateItems(text: string, width: number): string {
   }
   let last = -1 // the item above in this paragraph
   let count = 0 // of items up to it
-  return lines.map((line, i) => {
+  let isSame = true
+  const separate = lines.map((line, i) => {
     if (last >= 0 && isBlank(i)) last = -1
     if (!items[i]) return line
     const isFirst = i === 0 || isBlank(i - 1)
@@ -148,15 +155,19 @@ function separateItems(text: string, width: number): string {
       count = goesOn(last, i) ? count + 1 : 1
       last = i
     }
-    return isItem && !isFirst ? `\n${line}` : line
-  }).join('\n')
+    if (!isItem || isFirst) return line
+    isSame = false
+    return `\n${line}`
+  })
+  return isSame ? text : separate.join('\n')
 }
 
-const HAS_ITEM = /^[ \t]*(?:[-*•–—]|\d{1,3}[.)])[ \t]/m
+/** One below another line: the first is on a line of its own already. */
+const HAS_ITEM = /\n[ \t]*(?:[-*•–—]|\d{1,3}[.)])[ \t]/
 
 /** `separateItems` for the texts of a book. */
-export function withItems(texts: readonly string[]): (text: string) => string {
-  const width = texts.some((text) => HAS_ITEM.test(text)) ? wrapWidth(texts) : 0
+export function withItems(texts: readonly string[], lines: readonly (readonly string[])[]): (text: string) => string {
+  const width = texts.some((text) => HAS_ITEM.test(text)) ? wrapWidth(lines) : 0
   return (text) => (HAS_ITEM.test(text) ? separateItems(text, width) : text)
 }
 
