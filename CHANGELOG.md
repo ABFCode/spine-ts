@@ -7,7 +7,7 @@ texts and Kindle files, not only on the books of the benchmark:
 
 | | time, of what 0.25.0 took |
 | --- | --- |
-| Rewrite a book | 30% |
+| Rewrite a book | 37% |
 | Load the package, in Node | 58% |
 | Write a book from blocks | 82% |
 | Import a Kindle file | 86% |
@@ -24,15 +24,20 @@ all books written. Only the zip around them differs. No book has to be parsed or
   at the limit to the byte, and a packer made for many small texts: it takes 60 to 70% of the time,
   and files get about 1% smaller.
 - `writeEpub` does not pack again what is unchanged since `parse`: it stays as it was packed in the
-  source. A checksum tells, so that bytes changed in place are written as they are now.
+  source. It is unpacked and compared first, so that bytes changed in place are written as they are now.
+- So the zip of a rewritten book depends on how its source was packed. The spec that `parse` and
+  `bookToSpec` gave and a copy of it, such as one that went through JSON, give the same files, but no
+  longer always the same bytes. They do with a `compressionLevel`.
 - A picture, sound, or font of which a sample does not get smaller is stored, not packed.
 - Rewritten books are 0.5% smaller than from 0.25.0, on average. With a `compressionLevel` everything
   is packed anew, and always.
-- `writeEpub` refuses a book of more than 4 GB.
+- `writeEpub` refuses a book of more than 4 GB, and the path of a file with half a character in it.
 
 ### Fixed
 
 - A book with other bytes in front of it, such as those of a download that went wrong, can be read.
+- A file whose name has the character `\ufffd` in it is found.
+- `compressionLevel: null`, as JSON of other languages says it, is the same as none.
 
 ## 0.25.0 - 2026-12-27
 

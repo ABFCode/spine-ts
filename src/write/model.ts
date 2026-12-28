@@ -256,7 +256,7 @@ export type EpubTarget = 'epub3+ncx' | 'epub3' | 'epub2'
 export interface WriteOptions {
   /** Line breaks and indentation in the files written. Default true. */
   prettyPrint?: boolean
-  /** 0 (stored) to 9 (smallest). By default 6, but files of a parsed book that are
+  /** 0 (stored) to 9 (most effort). By default 6, but files of a parsed book that are
    *  still the same stay as they were packed. */
   compressionLevel?: number
   /** Problems that do not stop the writing, such as a missing picture. Some are

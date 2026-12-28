@@ -3,8 +3,8 @@
 // unlike repeated unzipSync(filter) calls, which rescan the whole directory
 // per access and turn many-file books quadratic.
 import { SpineError } from './errors'
-import { inflate } from './inflate'
-import { decodeUtf8 } from './utf8'
+import { inflate, isPackedFrom, isSame } from './inflate'
+import { decodeUtf8, encodeUtf8 } from './utf8'
 
 export interface ZipEntry {
   name: string
@@ -13,8 +13,6 @@ export interface ZipEntry {
   method: number
   /** As the archive says: 0 if it does not, and it may be wrong. */
   declaredSize: number
-  /** The checksum that the archive gives the unpacked file. */
-  crc: number
 }
 
 // Hard per-entry inflated-output ceiling. Well above any real EPUB entry
@@ -40,7 +38,8 @@ function decodeLatin1(b: Uint8Array): string {
 // the flag that says so. Bytes that are not UTF-8 are read as Latin-1.
 function decodeName(b: Uint8Array): string {
   const name = decodeUtf8(b)
-  return name.includes('\ufffd') ? decodeLatin1(b) : name
+  if (!name.includes('\ufffd')) return name
+  return encodeUtf8(name).every((byte, i) => byte === b[i]) ? name : decodeLatin1(b) // it may be in the name itself
 }
 
 function u16(b: Uint8Array, o: number): number {
@@ -86,24 +85,30 @@ export function readCentralDirectory(data: Uint8Array): ZipEntry[] {
 
   let count = u16(data, eocd + 10)
   let cdOffset = u32(data, eocd + 16)
+  let from = eocd - u32(data, eocd + 12) // where it begins if it ends here
   if (count === 0xffff || cdOffset === 0xffffffff) {
     // zip64: the locator sits 20 bytes before the EOCD
     const loc = eocd - 20
     if (loc >= 0 && u32(data, loc) === EOCD64_LOCATOR_SIG) {
-      const z64 = u64(data, loc + 8)
-      if (z64 + 56 <= n && u32(data, z64) === EOCD64_SIG) {
+      const said = u64(data, loc + 8)
+      const z64 = said + 56 <= n && u32(data, said) === EOCD64_SIG ? said : loc - 56 // it has moved
+      if (z64 >= 0 && u32(data, z64) === EOCD64_SIG) {
         count = u64(data, z64 + 32)
         cdOffset = u64(data, z64 + 48)
+        from = z64 - u64(data, z64 + 40)
       }
     }
   }
 
   // Bytes in front of the archive, such as those of a program that unpacks it, move all of it.
+  // What stands where the list should be may look like one: then the first file tells.
   let moved = 0
-  const from = eocd - u32(data, eocd + 12)
-  if (u32(data, cdOffset) !== CENTRAL_SIG && from > cdOffset && u32(data, from) === CENTRAL_SIG) {
-    moved = from - cdOffset
-    cdOffset = from
+  if (from > cdOffset && u32(data, from) === CENTRAL_SIG) {
+    const by = from - cdOffset
+    if (u32(data, cdOffset) !== CENTRAL_SIG || u32(data, u32(data, from + 42) + by) === LOCAL_SIG) {
+      moved = by
+      cdOffset = from
+    }
   }
 
   const entries: ZipEntry[] = []
@@ -112,7 +117,6 @@ export function readCentralDirectory(data: Uint8Array): ZipEntry[] {
     if (p + 46 > n || u32(data, p) !== CENTRAL_SIG) break
     const method = u16(data, p + 10)
     let compressedSize = u32(data, p + 20)
-    const crc = u32(data, p + 16)
     const uncompressedRaw = u32(data, p + 24)
     const nameLen = u16(data, p + 28)
     const extraLen = u16(data, p + 30)
@@ -144,13 +148,13 @@ export function readCentralDirectory(data: Uint8Array): ZipEntry[] {
       }
     }
 
-    entries.push({ name, offset: offset + moved, compressedSize, method, declaredSize: uncompressedRaw, crc })
+    entries.push({ name, offset: offset + moved, compressedSize, method, declaredSize: uncompressedRaw })
     p += 46 + nameLen + extraLen + commentLen
   }
   return entries
 }
 
-type NativeInflate = (raw: Uint8Array, options: { maxOutputLength: number; chunkSize: number }) => Uint8Array
+type NativeInflate = (raw: Uint8Array, options: { maxOutputLength: number; chunkSize: number; info?: boolean }) => Uint8Array
 
 /** That of Node, Bun and Deno, three times as fast. Asked for at run time: an
  *  import would break browsers. */
@@ -182,14 +186,30 @@ function packedBytes(data: Uint8Array, { offset: p, compressedSize }: ZipEntry):
 /** Files as they were packed in the archive they came from, by their unpacked bytes. A copy:
  *  what is made of a book has to stay right when the app uses the memory of the source for
  *  something else, or hands it to a worker. */
-const origins = new WeakMap<Uint8Array, { packed: Uint8Array; crc: number }>()
-/** A writer need not pack again what is still the same: `crc` tells. */
-export const originOf = (bytes: Uint8Array): { packed: Uint8Array; crc: number } | undefined => origins.get(bytes)
+const origins = new WeakMap<Uint8Array, Uint8Array>()
+/** These bytes as they were packed, if they still are what they were, and packed in a way
+ *  that strict readers take too, with nothing behind the end. */
+export function originOf(bytes: Uint8Array): Uint8Array | undefined {
+  const packed = origins.get(bytes)
+  if (!packed) return undefined
+  const native = findZlib()?.inflateRawSync
+  if (native && bytes.length > 0) {
+    try {
+      const { buffer, engine } = native(packed, { maxOutputLength: bytes.length, chunkSize: Math.min(MAX_CHUNK, Math.max(64, bytes.length + 1)), info: true }) as unknown as { buffer?: Uint8Array; engine?: { bytesWritten?: number } }
+      if (buffer && engine?.bytesWritten !== undefined) return engine.bytesWritten === packed.length && isSame(buffer, bytes) ? packed : undefined
+    } catch {
+      return undefined
+    }
+  }
+  return isPackedFrom(packed, bytes) ? packed : undefined
+}
 /** Pages and pictures are smaller; what is not, takes little time to look at again. */
 const MAX_ORIGIN = 8 * 1024 * 1024
 export function rememberOrigin(bytes: Uint8Array, data: Uint8Array, entry: ZipEntry): void {
-  const packed = entry.method === 8 && entry.compressedSize <= MAX_ORIGIN ? packedBytes(data, entry) : undefined
-  if (packed) origins.set(bytes, { packed: new Uint8Array(packed), crc: entry.crc })
+  // of an archive that is not what it says, everything is packed anew: see `damaged`
+  const isSound = entry.method === 8 && entry.declaredSize === bytes.length && !damaged.has(data)
+  const packed = isSound && entry.compressedSize <= MAX_ORIGIN ? packedBytes(data, entry) : undefined
+  if (packed) origins.set(bytes, new Uint8Array(packed))
 }
 
 /** Inflate one entry from its local header. Undefined for unsupported/corrupt

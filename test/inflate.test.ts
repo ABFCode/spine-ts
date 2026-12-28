@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { constants, deflateRawSync, inflateRawSync } from 'node:zlib'
 import { unzipSync } from 'fflate'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { inflate } from '../src/inflate'
+import { inflate, isPackedFrom } from '../src/inflate'
 import { deflate } from '../src/write/deflate'
 
 const random = (seed: number) => (n: number) => (seed = (seed * 48271) % 2147483647) % n
@@ -93,9 +93,13 @@ describe('the tricky cases of zlib and Go', () => {
   // it names more codes than there are, but uses none of them; fflate read such files as well
   const harmless = ['Go: complete HCLenTree, complete HLitTree, too large HDistTree', 'Go: complete HCLenTree, complete HLitTree, empty HDistTree of excessive length 31']
 
+  const longer = ['zlib: very common case', 'zlib: contiguous and wrap around window', 'zlib: copy direct from output', 'Go: complete HCLenTree, complete HLitTree, empty HDistTree, spanning repeater code']
+
   it.each(cases)('%s', (name, packed, result) => {
     for (const size of [undefined, 1, 1000]) {
       const own = inflate(Buffer.from(packed, 'hex'), PLENTY, size)
+      // some have more bytes behind the end
+      if (own) expect(isPackedFrom(Buffer.from(packed, 'hex'), own)).toBe(result !== null && !longer.includes(name))
       if (harmless.includes(name)) expect(own).toHaveLength(0)
       else if (result === null) expect(own).toBeUndefined()
       else if (result.startsWith('#')) expect(own).toHaveLength(Number(result.slice(1)))
@@ -114,15 +118,17 @@ describe('a damaged file', () => {
       if (r(2)) packed[r(packed.length)] ^= 1 << r(8)
       else packed = packed.subarray(0, r(packed.length))
       let right: Uint8Array | undefined
+      let used = -1
       try {
-        right = inflateRawSync(packed, { maxOutputLength: 100_000 })
+        const { buffer, engine } = inflateRawSync(packed, { maxOutputLength: 100_000, info: true }) as unknown as { buffer: Uint8Array; engine: { bytesWritten: number } }
+        ;[right, used] = [buffer, engine.bytesWritten]
       } catch {
         refused++
       }
       const own = inflate(packed, 100_000)
       if (right) expect(isSame(own, right)).toBe(true)
-      // codes that could have been fewer are an error to zlib alone; nothing is made up
-      else if (own) expect(own.length).toBeLessThanOrEqual(100_000)
+      // codes that could have been fewer are an error to zlib alone, and never taken over
+      if (own) expect(isPackedFrom(packed, own)).toBe(used === packed.length)
     }
     expect(refused).toBeGreaterThan(200)
   })
@@ -140,7 +146,8 @@ describe('a damaged file', () => {
 
   it('takes no more room than it has letters, also if what is missing could be read as more of them', () => {
     // where the bits 0000… are a letter, a cut file would go on up to the limit
-    const packed = deflateRawSync(LONG.subarray(0, 3000).map((letter, i) => (i % 7 ? 0 : letter)), { strategy: constants.Z_HUFFMAN_ONLY })
+    const letters = deflateRawSync(LONG.subarray(0, 3000).map((letter, i) => (i % 7 ? 0 : letter)), { strategy: constants.Z_HUFFMAN_ONLY })
+    const matches = deflateRawSync(new Uint8Array(3000))
     let largest = 0
     const Plain = Uint8Array
     vi.stubGlobal('Uint8Array', class extends Plain {
@@ -150,7 +157,7 @@ describe('a damaged file', () => {
       }
     })
     try {
-      for (let cut = 1; cut < packed.length; cut++) expect(inflate(packed.subarray(0, cut), 1_000_000)).toBeUndefined()
+      for (const packed of [letters, matches]) for (let cut = 1; cut < packed.length; cut++) expect(inflate(packed.subarray(0, cut), 1_000_000)).toBeUndefined()
     } finally {
       vi.unstubAllGlobals()
     }

@@ -1117,6 +1117,7 @@ describe('the files of a book', () => {
       'must be inside the archive': ['https://x.test/a.css', 'C%3A/a.css'],
       'cannot use the reserved META-INF directory': ['META-INF/a.css', 'meta%2Dinf/a.css'],
       'is escaped twice': ['a%252Fb.css'],
+      'has half a character': ['\ud800.css', 'a\udc00b.css'],
       'is owned by writeEpub': ['mimetype', 'content.opf', 'content%2Eopf'],
       'needs a real file name': ['7', '12', '__proto__'],
       'is too long': ['a/'.repeat(80) + 'a.css', `${'a'.repeat(5000)}.css`],
@@ -1368,6 +1369,9 @@ describe('a spec that cannot make a book', () => {
     const metadata = { title: 'Small', authors, identifier: { value: 'x' } }
     const nulls = { metadata: { ...metadata, authors: [{ ...authors[0], fileAs: null, role: null }, authors[1]], language: null, dates: null }, chapters: [chapters[0], { ...chapters[1], href: null, tocChildren: null }], cover: null, toc: null }
     expect(writeEpub(nulls as unknown as EpubSpec)).toEqual(writeEpub({ metadata, chapters }))
+    // a gap in a list stays one
+    const gap = [, { name: 'Ann', role: null }] as unknown as typeof authors
+    expect(writeEpub({ metadata: { title: 'T', authors: gap }, chapters })).toEqual(writeEpub({ metadata: { title: 'T', authors: [, { name: 'Ann' }] as typeof authors }, chapters }))
   })
 
   it('is refused if its parts do not fit together', () => {

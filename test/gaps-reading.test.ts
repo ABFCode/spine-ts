@@ -1,6 +1,7 @@
 // The way from the bytes of a file to its pages: archive, encoding, package, contents
 // lists, and blocks. Rare forms that files really have, and damage that must stay small.
 import { deflateRawSync } from 'node:zlib'
+import { zipSync } from 'fflate'
 import { describe, expect, it } from 'vitest'
 import { blockInlines, parse, type Block, type Inline, type TocItem } from '../src'
 import { Archive, decodeText, isLegacyEncoded, parseContainer } from '../src/container'
@@ -124,6 +125,18 @@ describe('an archive', () => {
     const read = (data: Uint8Array) => readCentralDirectory(data).map((entry) => [entry.name, Buffer.from(readEntry(data, entry)!).toString()])
     expect(read(both)).toEqual([['a.xhtml', 'One'], ['b.xhtml', 'Two']])
     expect(read(both)).toEqual(read(zip))
+    // with numbers for large archives, of which the end says where it is itself
+    const large = zipOf([{ name: 'a.xhtml', text: 'One' }, { name: 'b.xhtml', text: 'Two' }], { count: 0xffff, at: WIDE, zip64: true })
+    expect(read(new Uint8Array([0, ...large]))).toEqual(read(zip))
+  })
+
+  it('may have other bytes in front of it, and in its place what looks like a list of files', () => {
+    const zip = zipSync({ a: [Uint8Array.of(0x50, 0x4b, 1, 2), { level: 0 }] })
+    expect(textsOf(new Uint8Array([0, 0, 0, 0, ...zip]))).toEqual(['PK\x01\x02'])
+  })
+
+  it('may have the sign for a wrong letter in a name', () => {
+    expect(new Archive(zipOf([{ name: '\ufffd.css' }])).names).toEqual(['\ufffd.css'])
   })
 
   it('may end in a comment, as long as the format allows', () => {

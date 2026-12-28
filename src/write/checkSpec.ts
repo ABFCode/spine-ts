@@ -154,7 +154,7 @@ function withoutNulls<T>(value: T): T {
     value.forEach((item, i) => {
       const kept = withoutNulls(item)
       if (kept === item) return
-      if (items === value) items = [...value]
+      if (items === value) items = value.slice()
       items[i] = kept
     })
     return items as T

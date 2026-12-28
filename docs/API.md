@@ -47,8 +47,10 @@ the compatibility promise for all four subpaths (`.`, `/write`, `/text`, `/kindl
   discriminator.
 - **Deterministic output.** For a given package version, identical input
   produces byte-identical `writeEpub`/`textToEpub` output: nothing is taken from
-  the clock or at random. Auto-derived `urn:spine:` identifiers are stable within
-  a MAJOR version.
+  the clock or at random. For a rewritten book, the way its source was packed is
+  part of the input: a copy of its spec, such as one that went through JSON, gives the
+  same files in a zip that can differ, unless a `compressionLevel` is set. Auto-derived
+  `urn:spine:` identifiers are stable within a MAJOR version.
 - **Absent values.** What `parse` returns has `''` or `[]` where the book says
   nothing. Fields marked `?` are left out instead.
 - **Byte ownership.** Bytes spine hands out are freshly allocated
@@ -471,21 +473,23 @@ what is in the book, the options how to write it:
 ```ts
 interface WriteOptions {
   prettyPrint?: boolean       // line breaks and indentation; default true
-  compressionLevel?: number   // 0 to 9; by default 6, and unchanged files stay as they were packed
+  compressionLevel?: number   // 0 (stored) to 9 (most effort); by default 6, and unchanged files stay as they were packed
   onWarning?: (warning: Warning) => void
 }
 ```
 
-Files that came out of `parse` and are still the same go in as they were packed in the
-source: that is most of the time of a rewrite. So two specs with equal data give books with
-equal files, but the zip around them can differ if only one of them holds the bytes that
-`parse` gave. Pictures, sound, and fonts are only packed where that makes them smaller. With
-a `compressionLevel` everything is packed anew.
+Files that came out of `parse` packed, and are still the same, go in as they were packed in
+the source: packing them again was most of the time of a rewrite. Spine unpacks them to see
+that they are the same, so bytes changed in place are written as they are now. So two specs
+with equal data give books with equal files, but the zip around them can differ if only one
+of them holds the bytes that `parse` gave. With a `compressionLevel` everything is packed
+anew, and equal data gives equal bytes. Without one, larger pictures, sound, and fonts are
+stored where a sample shows that packing would save next to nothing.
 
 Pass `onWarning`, at least while developing: everything in a spec that has no effect or
 leads nowhere is reported there, and some of it is only looked for when you do.
 
-Identical input gives identical bytes. So `metadata.modified` is 2000-01-01 unless you
+Nothing is taken from the clock. So `metadata.modified` is 2000-01-01 unless you
 set it; `new Date().toISOString()` will do. `metadata.language` is `'und'`,
 undetermined, unless you set it, and readers choose fonts, hyphenation, and voices by it.
 

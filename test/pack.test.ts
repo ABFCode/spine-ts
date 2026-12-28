@@ -20,8 +20,21 @@ const files = {
   'OEBPS/é.css': CSS,
 }
 /** Packed as no other tool here does, so that it can be known again. */
-const zipOf = (level: 0 | 1) => zipSync(Object.fromEntries(Object.entries(files).map(([name, text]) => [name, [new TextEncoder().encode(text), { level }]])))
+const zipOf = (level: 0 | 1 | 6, others = {}) => zipSync(Object.fromEntries(Object.entries({ ...files, ...others }).map(([name, text]) => [name, [typeof text === 'string' ? new TextEncoder().encode(text) : text as Uint8Array, { level }]])))
 const source = zipOf(1)
+/** A book whose style sheet, an empty file, is packed as these bytes. */
+function withPacked(packed: Uint8Array): Uint8Array {
+  const zip = zipOf(0, { 'OEBPS/é.css': packed })
+  const view = new DataView(zip.buffer)
+  const { offset } = readCentralDirectory(zip).find(({ name }) => name === 'OEBPS/é.css')!
+  // in both headers: the method, and no checksum and size, as of an empty file
+  for (const at of [offset + 8, Buffer.from(zip).lastIndexOf('OEBPS/é.css') - 36]) {
+    view.setUint16(at, 8, true)
+    view.setUint32(at + 6, 0, true)
+    view.setUint32(at + 14, 0, true)
+  }
+  return zip
+}
 
 /** Each file as it is packed. */
 const packedOf = (zip: Uint8Array) =>
@@ -51,8 +64,11 @@ describe('a rewritten book', () => {
     const [end, count] = [zip.length - 22, Object.keys(contents).length]
     expect([view.getUint32(end, true), view.getUint16(end + 8, true), view.getUint16(end + 10, true)]).toEqual([0x06054b50, count, count])
     expect(view.getUint32(end + 12, true) + view.getUint32(end + 16, true)).toBe(end)
-    for (const { name, offset, crc, declaredSize, compressedSize, method } of readCentralDirectory(zip)) {
-      expect(view.getUint16(offset + 6, true)).toBe(name.includes('é') ? 0x800 : 0) // names in UTF-8 say so
+    let central = view.getUint32(end + 16, true)
+    for (const { name, offset, declaredSize, compressedSize, method } of readCentralDirectory(zip)) {
+      const crc = view.getUint32(central + 16, true)
+      for (const at of [offset + 6, central + 8]) expect(view.getUint16(at, true)).toBe(name.includes('é') ? 0x800 : 0) // names in UTF-8 say so
+      central += 46 + view.getUint16(central + 28, true)
       expect([crc, declaredSize]).toEqual([crc32(contents[name]), contents[name].length])
       expect([view.getUint16(offset + 8, true), view.getUint32(offset + 14, true), view.getUint32(offset + 18, true), view.getUint32(offset + 22, true)]).toEqual([method, crc, compressedSize, declaredSize])
     }
@@ -90,13 +106,38 @@ describe('a rewritten book', () => {
     expect(Buffer.compare(writeEpub(specOf()), usual)).toBe(0)
   })
 
+  /** The checksum in the list of files. */
+  const checksumAt = (zip: Uint8Array, name: string) => new DataView(zip.buffer, zip.byteOffset + Buffer.from(zip).lastIndexOf(name) - 46 + 16)
+
+  it('has the bytes that the app gives, also where their checksum stays the same', () => {
+    const [old, other] = ['plumless', 'buckeroo'].map((word) => new TextEncoder().encode(word))
+    expect(crc32(old)).toBe(crc32(other))
+    for (const isBrowser of [false, true]) {
+      if (isBrowser) vi.stubGlobal('process', { ...process, getBuiltinModule: undefined })
+      const spec = specOf(zipOf(6, { 'OEBPS/é.css': 'plumless' }))
+      spec.resources!.find(({ href }) => href === 'OEBPS/é.css')!.bytes!.set(other)
+      expect(textOf(writeEpub(spec), 'OEBPS/é.css')).toBe('buckeroo')
+    }
+  })
+
+  it.each([
+    ['codes that strict readers refuse', '05de81000000000090ff6b2900'],
+    ['bytes behind the end', '030000'],
+  ])('does not take over %s', (_, packed) => {
+    const odd = withPacked(Uint8Array.from(Buffer.from(packed, 'hex')))
+    for (const isBrowser of [false, true]) {
+      if (isBrowser) vi.stubGlobal('process', { ...process, getBuiltinModule: undefined })
+      const own = packedOf(writeEpub(specOf(odd)))['OEBPS/é.css']
+      expect(own.bytes).toBe('0300')
+    }
+  })
+
   it('does not take over a wrong checksum, or a file that was not packed', () => {
     const wrong = source.slice()
-    const [entry] = readCentralDirectory(wrong).filter(({ name }) => name === 'OEBPS/a.xhtml')
-    const at = Buffer.from(wrong).lastIndexOf('OEBPS/a.xhtml') - 46
-    new DataView(wrong.buffer).setUint32(at + 16, entry.crc ^ 1, true)
+    const right = crc32(new TextEncoder().encode(files['OEBPS/a.xhtml']))
+    checksumAt(wrong, 'OEBPS/a.xhtml').setUint32(0, right ^ 1, true)
     const zip = writeEpub(specOf(wrong))
-    expect(readCentralDirectory(zip).find(({ name }) => name === 'OEBPS/a.xhtml')!.crc).toBe(entry.crc)
+    expect(checksumAt(zip, 'OEBPS/a.xhtml').getUint32(0, true)).toBe(right)
     const stored = writeEpub(specOf(zipOf(0)))
     expect(packedOf(stored)['OEBPS/é.css'].method).toBe(8)
     expect(textOf(stored, 'OEBPS/é.css')).toBe(CSS)

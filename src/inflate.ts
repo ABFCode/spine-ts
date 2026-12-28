@@ -39,7 +39,8 @@ class Table {
     this.entries = new Int32Array(room)
   }
 
-  build(lengths: Uint8Array, from: number, size: number): void {
+  /** False if some rows of bits would be no code, which zlib refuses, though it need not do harm. */
+  build(lengths: Uint8Array, from: number, size: number): boolean {
     const { entries, symbols, root, count, next } = this
     count.fill(0)
     for (let i = 0; i < size; i++) count[lengths[from + i]]++
@@ -71,6 +72,11 @@ class Table {
       }
     }
     next.fill(0)
+    return room === 0
+  }
+  /** Has it no code, or one of a single bit? Then it cannot be without gaps. */
+  get isTiny(): boolean {
+    return this.count.every((count, length) => count === 0 || (length === 1 && count === 1))
   }
 }
 
@@ -99,6 +105,8 @@ class Unpacker {
   private have = 0
   private out: Uint8Array<ArrayBuffer>
   private written = 0
+  /** Does it keep to all rules, also those that only strict readers know? */
+  private isStrict = true
   constructor(private data: Uint8Array, private limit: number, size: number) {
     this.out = new Uint8Array(Math.min(limit, size))
   }
@@ -116,6 +124,9 @@ class Unpacker {
       } else fail()
     }
     return this.written === this.out.length ? this.out : this.out.slice(0, this.written)
+  }
+  get isWell(): boolean {
+    return this.isStrict && this.at === this.data.length
   }
 
   private take(count: number): number {
@@ -160,7 +171,7 @@ class Unpacker {
     const distanceCount = this.take(5) + 1
     const own = new Uint8Array(19)
     for (let i = 0, count = this.take(4) + 4; i < count; i++) own[ORDER[i]] = this.take(3)
-    table.build(own, 0, 19)
+    if (!table.build(own, 0, 19) || letterCount > 286 || distanceCount > 30) this.isStrict = false
     const lengths = new Uint8Array(letterCount + distanceCount)
     for (let i = 0; i < lengths.length; ) {
       while (this.have < 7 && this.at < this.data.length) {
@@ -181,8 +192,8 @@ class Unpacker {
       if (i + run > lengths.length) fail()
       lengths.fill(value, i, (i += run))
     }
-    letters.build(lengths, 0, letterCount)
-    distances.build(lengths, letterCount, distanceCount)
+    if (!letters.build(lengths, 0, letterCount) && !letters.isTiny) this.isStrict = false
+    if (!distances.build(lengths, letterCount, distanceCount) && !distances.isTiny) this.isStrict = false
   }
 
   /** `take`, written out each time: this is nearly all of the work. */
@@ -254,7 +265,7 @@ class Unpacker {
       const distance = (entry >> 10) + (hold & ((1 << extra) - 1))
       hold >>>= extra
       have -= extra
-      if (distance > written) fail()
+      if (distance > written || at > size + 4) fail() // here too: matches may find enough bits each time
       if (written + length > room) {
         this.written = written
         this.grow(length)
@@ -276,8 +287,26 @@ class Unpacker {
 /** The file, or undefined if it is damaged or larger than `limit`. `size`: what it is
  *  said to be, which makes it quicker if true. */
 export function inflate(data: Uint8Array, limit: number, size = data.length * 4): Uint8Array<ArrayBuffer> | undefined {
+  return unpack(new Unpacker(data, limit, size))
+}
+
+/** Is `packed` these bytes, in a form that every reader takes, and nothing behind them? */
+export function isPackedFrom(packed: Uint8Array, bytes: Uint8Array): boolean {
+  const unpacker = new Unpacker(packed, bytes.length, bytes.length)
+  const own = unpack(unpacker)
+  return own !== undefined && unpacker.isWell && isSame(own, bytes)
+}
+
+export function isSame(a: Uint8Array, b: Uint8Array): boolean {
+  if (a.length !== b.length) return false
+  let i = 0
+  while (i < a.length && a[i] === b[i]) i++
+  return i === a.length
+}
+
+function unpack(unpacker: Unpacker): Uint8Array<ArrayBuffer> | undefined {
   try {
-    return new Unpacker(data, limit, size).run()
+    return unpacker.run()
   } catch (e) {
     if (e instanceof Damaged) return undefined
     throw e

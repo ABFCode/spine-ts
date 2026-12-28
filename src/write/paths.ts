@@ -29,6 +29,7 @@ export function pathProblem(href: string, allowMetaInf = false): string | undefi
   if (!allowMetaInf && openedPath(href).toLowerCase().startsWith('meta-inf/')) return 'cannot use the reserved META-INF directory'
   if (/(?:^|\/)(?:\.|%2e){1,2}(?:\/|$)/i.test(href)) return 'must be a clean archive path'
   if (/%25[0-9a-f]{2}/i.test(href)) return 'is escaped twice'
+  if (/\p{Surrogate}/u.test(href)) return 'has half a character'
   if (WRITER_ENTRIES.has(openedPath(href))) return 'is owned by writeEpub'
   // object keys to the zip library: a number would come before the mimetype
   if (/^\d+$/.test(href) || href === '__proto__') return 'needs a real file name'

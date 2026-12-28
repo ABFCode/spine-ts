@@ -45,6 +45,8 @@ const LOCAL = 30
 const CENTRAL = 46
 const END = 22
 const MAX_SIZE = 0xfffffffe
+/** The packer counts places in 31 bits. */
+const MAX_PACKED = 1024 * 1024 * 1024
 const tooLarge = (): never => {
   throw new SpineError('invalid_spec', 'invalid epub spec: the book is larger than 4 GB')
 }
@@ -56,10 +58,8 @@ export function pack(files: readonly FileToPack[]): Uint8Array<ArrayBuffer> {
   let size = END
   const entries = Array.from(byName.values(), ([name, bytes, level]) => {
     const crc = checksum(bytes)
-    const origin = level === undefined ? originOf(bytes) : undefined
-    // who has the bytes may have changed them
-    const packed = origin?.crc === crc ? origin.packed : undefined
-    const isStored = !packed && (level === 0 || (level === undefined && IS_PACKED.test(name) && isDense(bytes)))
+    const packed = level === undefined ? originOf(bytes) : undefined
+    const isStored = !packed && (level === 0 || bytes.length > MAX_PACKED || (level === undefined && IS_PACKED.test(name) && isDense(bytes)))
     const method = isStored ? 0 : 8
     const data = packed ?? (isStored ? bytes : deflate(bytes, level))
     const id = encodeUtf8(name)
@@ -68,9 +68,10 @@ export function pack(files: readonly FileToPack[]): Uint8Array<ArrayBuffer> {
     return { id, isUnicode: id.length !== name.length, method, crc, data, size: bytes.length, at: 0 }
   })
 
-  if (size > MAX_SIZE) tooLarge()
   const isMany = entries.length >= 0xffff // the usual end cannot count them
-  const zip = new Uint8Array(size + (isMany ? 76 : 0))
+  if (isMany) size += 76
+  if (size > MAX_SIZE) tooLarge()
+  const zip = new Uint8Array(size)
   const view = new DataView(zip.buffer)
   let at = 0
   const u16 = (value: number) => {
