@@ -281,6 +281,7 @@ describe('arguments', () => {
     ['bytes of a file', () => parse(loose<Uint8Array>(undefined))],
     ['fallbacks', () => parse(bytes, loose<ParseOptions>({ fallbacks: true }))],
     ['maxInflatedBytes', () => parse(bytes, loose<ParseOptions>({ maxInflatedBytes: '5' }))],
+    ['rootfilePath', () => parse(bytes, loose<ParseOptions>({ rootfilePath: 5 }))],
     ['mode', () => parse(bytes).chunks({ mode: loose('sentence') })],
     ['maxChars', () => parse(bytes).chunks({ maxChars: 10.5 })],
     ['granularity', () => parse(bytes).iterChapters({ granularity: loose('page') })],

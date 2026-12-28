@@ -113,3 +113,10 @@ describe('reading', () => {
     expect(parse(writeEpub(bookToSpec(book))).chapters()[0].text).toBe(book.chapters()[0].text)
   })
 })
+
+describe('what is stored as JSON', () => {
+  it('comes back the same, with no field that is there but undefined', () => {
+    const blocks = parseXhtmlBlocks('<p id="a"><a href="#x" id="y"></a>One <a href="#n"><b>two</b></a><a href="#z"> </a></p><hr/><ul><li>three</li></ul><table><tr><td><a href="#q"></a>four</td></tr></table>')
+    expect(JSON.parse(JSON.stringify(blocks))).toStrictEqual(blocks)
+  })
+})

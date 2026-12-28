@@ -443,6 +443,7 @@ export function parse(input: Uint8Array | ArrayBuffer, options?: ParseOptions): 
   if (!ArrayBuffer.isView(bytes) || bytes.BYTES_PER_ELEMENT !== 1) invalidInput('parse needs the bytes of a file, as a Uint8Array or ArrayBuffer')
   if (typeof (opts.fallbacks ?? {}) !== 'object') invalidInput('fallbacks must be an object')
   renamed(opts.fallbacks, 'generateTOC', 'generateToc')
+  if (opts.rootfilePath != null && typeof opts.rootfilePath !== 'string') invalidInput('rootfilePath must be a path in the archive')
   const { maxInflatedBytes: limit } = opts
   if (limit != null && !(typeof limit === 'number' && limit >= 1)) invalidInput(`maxInflatedBytes must be a number from 1, got ${String(limit)}`)
   const fallbacks: FallbackPolicy = {
