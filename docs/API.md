@@ -190,7 +190,7 @@ degrade to the fallback scaffolding.
 | `pageInfo(spineIndex)` | `{ language?, dir? }`, what the page says of all its text in `<html>` and `<body>`; blocks do not repeat it |
 | `chunks(opts?)` | flat `Chunk[]` across the book, kept and shared per set of options |
 | `chapters(opts?)` / `iterChapters(opts?)` | chapter objects (see below): all in a new list each time, or one by one |
-| `resolveAnchor(href)` | where an internal href leads: `{ href, spineIndex, blockIndex, id? }` for `path#id`, `path`, or `#id` (searched for in reading order). No `id` on the result means the document has no such id, and the position is its start. Undefined for a page that is not in `spine`, as some keep their notes: `blocksByHref` reads those |
+| `resolveAnchor(href)` | where an internal href leads: `{ href, spineIndex, blockIndex, id? }` for `path#id`, `path`, or `#id` (searched for in reading order): the first block from there that shows something, since many books put the id on an empty line above a heading, even at the end of the page before. No `id` on the result means the document has no such id, and the position is its start. Undefined for a page that is not in `spine`, as some keep their notes: `blocksByHref` reads those |
 | `cover()` | `{ href, mediaType, bytes }` or undefined |
 | `openResource(href)` | raw bytes for any archive path, a new copy each time |
 | `openTextResource(href)` | decoded text for any archive path (EPUB BOM handling included); of a page, its HTML as it is in the book |
@@ -331,7 +331,8 @@ own (`inline.epubType === 'noteref'`) — enough to build popup footnotes:
 on a `noteref` link, look up its target with `resolveAnchor(link.href)`, check
 that the result has an `id`, and render that block inline. A note of several
 paragraphs is several blocks: if the first has an `epubType`, go on with those after it that
-have the same one and no `anchors`, since an anchor starts the next note.
+have the same one and no `anchors`, since an anchor starts the next note. (So a note with an id
+in its middle seems to end there.)
 
 **Reading direction**: `book.pageProgression` says which way pages turn: `'rtl'` or `'ltr'` where
 the book says so, as manga and many Arabic and Hebrew books do, else `'default'`. The direction

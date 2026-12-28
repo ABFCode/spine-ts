@@ -295,6 +295,10 @@ function placeOf({ page, block, letter }: Point, shown: HTMLElement, isStart: bo
 }
 ```
 
+The letters are those on the screen. In `blockToText` a line break counts as one more, and a picture as
+the letters of its `alt`, so an offset of the one does not fit the other: to mark a found sentence, look for its words in the `textContent` of
+the block.
+
 Where you show one page at a time, store its `spineIndex` with it. To color it without a change to the page, use
 `CSS.highlights.set('marks', new Highlight(range))` and `::highlight(marks)`. Like a `Position`,
 a mark is exact for one version of Spine: keep a [bookmark](#bookmarks-that-last) of its block and

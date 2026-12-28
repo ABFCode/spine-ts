@@ -6,7 +6,7 @@ Importing a text takes 84% of the time of 0.26.0, on 50 real texts, and `textToS
 does not write the book, 73%. Reading a Kindle file is a little faster too. All results are the
 same: of 2,062 books, texts, and Kindle files, and of 300 texts in several shapes and modes.
 
-Six developers who had only the docs built six different apps with 0.26.0. What they ran into is fixed
+Twelve apps were built by newcomers who had only the docs. What they ran into is fixed
 or explained. No code has to change.
 
 ### Changed
@@ -15,6 +15,8 @@ or explained. No code has to change.
   capitals, and for chapters and prologues in other languages.
 - A chunk starts at its first block with text. It started at an empty one above, which can be in the
   chapter before: 138 of the 2,854 chunks of Moby-Dick had the wrong chapter by `start`. Ids are the same.
+- `resolveAnchor` gives the first block that shows something, not the empty line that has the id. In one
+  book of nine, some links led to the chapter before the one they name; in Moby-Dick all 138 did.
 - `bookToSpec` and `kindleToSpec` set `excludeFromToc` only on pages that the contents do not list. So
   `delete spec.toc` gives a list made from the chapters, not an empty one.
 - `writeEpub` warns when no page uses a stylesheet of the book.

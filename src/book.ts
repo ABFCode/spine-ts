@@ -3,7 +3,7 @@ import { resolveSubset } from './doctype'
 import { Archive, parseContainer, findOpfs } from './container'
 import { parseOpf, resolveCover, emptyMetadata, type OpfData } from './opf'
 import { resolveNavPath, resolveNcxPath, parseToc, assignTocIds, resolveTocHrefs, isNcx } from './toc'
-import { blockToText, chunkBook } from './chunk'
+import { blockInlines, blockToText, chunkBook } from './chunk'
 import { iterChaptersOf, blocksInRangeOf, spineIndexByHref } from './chapters'
 import { collapseWhitespace, parseXhtmlBlocks } from './xhtml'
 import { findUnknownEntities } from './entities'
@@ -269,7 +269,7 @@ export class Book {
         spine: this.spine,
         toc: this.toc,
         blocks: (i) => this.blocks(i),
-        resolveAnchor: (href) => this.resolveAnchor(href),
+        resolveAnchor: (href) => this.placeOf(href),
         size: (i) => this.archive.compressedSize(this.spine[i].href),
         isSettled: this.metadata.namedMeta.some(({ name, content }) => name === 'spine:chapters' && content === 'settled'),
         warn: (message) => {
@@ -301,8 +301,27 @@ export class Book {
    * the book. An id the document does not have resolves to the document's
    * start, as in a browser, and leaves `id` unset on the result. Undefined
    * when no document in the reading order matches.
+   *
+   * Many books put the id on an empty line above a heading, even at the end of
+   * the page before. The result is the first block from there that shows something.
    */
   resolveAnchor(href: string): AnchorRef | undefined {
+    const at = this.placeOf(href)
+    if (!at) return undefined
+    let { spineIndex, blockIndex } = at
+    // but a link to a page, not to a place on it, stays there
+    const last = at.id === undefined ? spineIndex : this.spine.length - 1
+    for (; spineIndex <= last; spineIndex++, blockIndex = 0) {
+      const blocks = this.blocks(spineIndex)
+      for (; blockIndex < blocks.length; blockIndex++) {
+        if (showsSomething(blocks[blockIndex])) return { ...at, href: this.spine[spineIndex].href, spineIndex, blockIndex }
+      }
+    }
+    return at
+  }
+
+  /** The very block that has the id, or the start of the page. */
+  private placeOf(href: string): AnchorRef | undefined {
     const [path, fragment] = splitHrefAnchor(href)
     // hrefs escape an id, `id` attributes do not; some books escape both
     const candidates = fragment === '' ? [] : [fragment, decodeFragment(fragment)]
@@ -395,6 +414,13 @@ export class Book {
       if (!isExternalHref(path) && this.archive.has(path)) foundCover(path)
     }
   }
+}
+
+/** Has it text, a picture, or a line of its own? */
+function showsSomething(block: Block): boolean {
+  if (block.kind === 'hr' || block.table) return true
+  for (const { kind, text } of blockInlines([block])) if (kind === 'image' || (text && text.trim() !== '')) return true
+  return false
 }
 
 const imagePage = (src: string): Block[] => [
