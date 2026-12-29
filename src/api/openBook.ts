@@ -1,12 +1,10 @@
 // A book that is read: chapters, places, and what stands there, over the pages that the engine reads.
 import { readBook, placesOf, type Book as Epub } from '../book'
-import { tocCutPoints, type ChapterSource } from '../chapters'
-import { recoverCuts } from '../recoverChapters'
 import { isHtmlMedia, scanPageInfo } from '../fallback'
 import { isBalanced } from './elements'
 import { traceXhtmlBlocks } from '../xhtml'
 import type { SourceRange, Trace } from '../trace'
-import type { AnchorRef, PageInfo, TocItem } from '../types'
+import type { AnchorRef, PageInfo } from '../types'
 import { decodeFragment, isExternalHref, mediaTypeFromHref, posixClean, splitHrefAnchor } from '../util'
 import type { Book } from './book'
 import { PackageReader, type EpubPackage } from './epub'
@@ -14,33 +12,22 @@ import { readMetadata, type Metadata } from './metadata'
 import { lostFile, notShown, problemOf } from './problems'
 import { XhtmlWriter } from './xhtml'
 import { bookmarkOf, locateIn, type Bookmark } from './bookmark'
+import { ChapterList, type Anchor } from './chapters'
 import { contentOf, missingContent, type Content, type Leaf } from './content'
 import { elementsById } from './elements'
 import { asNewErrors, invalidArgument } from './errors'
 import { readCentralDirectory } from '../zip'
 import { checkSpan, lettersOf, partsOf, placeOf, type Place, type Span } from './place'
-import { isForAllBelow, roleOfTitle, roleOfType } from './roles'
 import { base64 } from './base64'
 import { HtmlWriter } from './html'
 import { PassageCutter, type Passage, type PassageOptions } from './passages'
 import { search, type Match, type SearchOptions } from './search'
 import { checkNames, cutBlocks, cutLeaf, earlier, firstOf, hasLetters, later, leavesIn, plainText, textOf } from './spans'
-import type { Block, BookFile, Chapter, ChapterRole, HtmlOptions, LeafBlock, Problem, TextBlock, TextOptions } from './types'
+import type { Block, BookFile, Chapter, HtmlOptions, LeafBlock, Problem, TextBlock, TextOptions } from './types'
 
 interface Document {
   href: string
   isInReadingOrder: boolean
-}
-
-/** An entry of the contents list, and the block it leads to. */
-interface Entry {
-  title: string
-  depth: number
-  document: number
-  leaf: number
-  /** What the book says of that block. */
-  type?: string
-  href?: string
 }
 
 /** How far each leaf of a file is into it, in letters; a block without any counts as one. */
@@ -59,8 +46,7 @@ export class BookReader implements Book {
   /** Files that are pages, not pictures or lost. */
   private readonly pages = new Set<number>()
   private readonly measures = new Map<number, Measured>()
-  private chapterList: readonly Chapter[] | undefined
-  private chapterHrefs: readonly (string | undefined)[] = []
+  private chapterLists: ChapterList | undefined
   private byPath: Map<string, number> | undefined
   private traced: { document: number; trace: Trace; elements: Map<string, { start: number; end: number }>; leafOf: readonly number[] } | undefined
   private printed: Map<number, { place: Place; label: string }[]> | undefined
@@ -243,51 +229,23 @@ export class BookReader implements Book {
 
   // ── chapters ──
 
+  private get chapterList(): ChapterList {
+    return (this.chapterLists ??= new ChapterList({
+      source: this.source,
+      documents: this.documents,
+      documentOf: (href) => this.documentOf(href),
+      anchorOf: (href) => this.anchorOf(href),
+      leafAt: (document, block) => this.leafAt(document, block),
+      headingOf: (document) => this.headingOf(document),
+    }))
+  }
+
   get chapters(): readonly Chapter[] {
-    return (this.chapterList ??= this.readChapters())
-  }
-
-  private readChapters(): readonly Chapter[] {
-    const entries = this.entries()
-    this.chapterHrefs = entries.map(({ title, href }) => (title === '' ? '' : href))
-    const starts = entries.map(({ document, leaf }) => placeOf(document, leaf))
-    /** The entries around the one at hand, from the outside in. */
-    const around: { depth: number; title: string; role: ChapterRole | undefined }[] = []
-    const landmarks = this.landmarkRoles()
-    /** Of each entry, the next one that is not below it, and begins further on: two at one place are both the text there. */
-    const next = new Array<number>(entries.length)
-    const open: number[] = []
-    entries.forEach(({ depth }, i) => {
-      while (open.length > 0 && entries[open[open.length - 1]].depth >= depth && starts[open[open.length - 1]] !== starts[i]) next[open.pop()!] = i
-      open.push(i)
-    })
-    return entries.map(({ title, depth, type }, i): Chapter => {
-      while (around.length > 0 && around[around.length - 1].depth >= depth) around.pop()
-      const role = roleOfType(type) ?? landmarks.get(starts[i]) ?? roleOfTitle(title) ?? (isForAllBelow(around.at(-1)?.role) ? around.at(-1)?.role : undefined)
-      around.push({ depth, title, role })
-      return {
-        title,
-        path: around.map((entry) => entry.title).filter(Boolean),
-        depth,
-        whole: { start: starts[i], end: starts[next[i]] ?? this.span.end },
-        own: { start: starts[i], end: starts[i + 1] ?? this.span.end },
-        ...(role && { role }),
-      }
-    })
-  }
-
-  private landmarkRoles(): Map<Place, ChapterRole> {
-    const roles = new Map<Place, ChapterRole>()
-    for (const { epubType, href } of this.source.landmarks) {
-      const role = roleOfType(epubType)
-      const at = role && this.anchorOf(href)
-      if (at) roles.set(placeOf(at.document, at.leaf), role)
-    }
-    return roles
+    return this.chapterList.chapters
   }
 
   /** The very block that has the id, or the start of the file. */
-  private anchorOf(href: string): { document: number; leaf: number; type?: string } | undefined {
+  private anchorOf(href: string): Anchor | undefined {
     const at = this.source['placeOf'](href) as AnchorRef | undefined
     if (at) return this.leafAt(at.spineIndex, at.blockIndex)
     const document = this.documentOf(href)
@@ -298,42 +256,9 @@ export class BookReader implements Book {
     return this.leafAt(document, Math.max(0, block))
   }
 
-  private leafAt(document: number, block: number): { document: number; leaf: number; type?: string } {
+  private leafAt(document: number, block: number): Anchor {
     const type = this.source.blocksByHref(this.documents[document].href)[block]?.epubType
     return { document, leaf: this.content(document).leafOf[block] ?? 0, ...(type && { type }) }
-  }
-
-  private entries(): Entry[] {
-    const epub = this.source
-    const source: ChapterSource = {
-      spine: epub.spine,
-      toc: epub.toc,
-      blocks: (i) => epub.blocks(i),
-      resolveAnchor: (href) => epub['placeOf'](href) as AnchorRef | undefined,
-      size: (i) => epub['archive'].compressedSize(epub.spine[i].href),
-      warn: (message) => epub.warnings.push({ code: 'toc', message, path: '' }),
-    }
-    const isSettled = epub.metadata.namedMeta.some(({ name, content }) => name === 'spine:chapters' && content === 'settled')
-    const recovered = isSettled ? undefined : recoverCuts(source, tocCutPoints(source, Infinity))
-    let entries = recovered ? recovered.map(({ label, depth, spineIndex, blockIndex }): Entry => ({ title: label, depth, ...this.leafAt(spineIndex, blockIndex) })) : this.listed(epub.toc, 0)
-    if (entries.length === 0) entries = epub.spine.map((_, document): Entry => ({ title: this.headingOf(document), depth: 0, ...this.leafAt(document, 0) }))
-    // stable: of several at one place the order of the list counts
-    entries.sort((a, b) => a.document - b.document || a.leaf - b.leaf)
-    // text that no entry leads to: before the first, and in each file outside the reading order
-    const begins = new Set(entries.filter(({ leaf }) => leaf === 0).map(({ document }) => document))
-    const unlisted = this.documents.flatMap(({ isInReadingOrder }, document): Entry[] =>
-      (document === 0 || !isInReadingOrder) && !begins.has(document) ? [{ title: '', depth: 0, ...this.leafAt(document, 0) }] : [],
-    )
-    return unlisted.length === 0 ? entries : [...unlisted, ...entries].sort((a, b) => a.document - b.document || a.leaf - b.leaf)
-  }
-
-  private listed(items: readonly TocItem[], depth: number): Entry[] {
-    return items.flatMap(({ label, href, children }): Entry[] => {
-      const below = this.listed(children, depth + 1)
-      // a part may be no link: it begins where its first chapter does
-      const at = (href ? this.anchorOf(href) : undefined) ?? below[0]
-      return at ? [{ title: label.replace(/\s+/g, ' ').trim(), depth, document: at.document, leaf: at.leaf, href, ...(at.type && { type: at.type }) }, ...below] : below
-    })
   }
 
   private headingOf(document: number): string {
@@ -342,9 +267,7 @@ export class BookReader implements Book {
   }
 
   chapterAt(place: Place): Chapter {
-    partsOf(place)
-    const { chapters } = this
-    return chapters[Math.max(0, firstOf(chapters.length, (i) => chapters[i].own.start > place) - 1)]
+    return this.chapterList.at(place, partsOf(place).document)
   }
 
   // ── links ──
@@ -546,8 +469,7 @@ export interface Inside {
 }
 
 export function insideBook(book: BookReader): Inside {
-  void book.chapters
-  return { source: book['source'], documents: book['documents'], content: (i) => book['content'](i), hrefs: book['chapterHrefs'], anchorOf: (href) => book['anchorOf'](href) }
+  return { source: book['source'], documents: book['documents'], content: (i) => book['content'](i), hrefs: book['chapterList'].hrefs, anchorOf: (href) => book['anchorOf'](href) }
 }
 
 /** Has it text, a picture, or a line of its own? */
