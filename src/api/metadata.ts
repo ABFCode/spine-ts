@@ -39,6 +39,9 @@ export interface Identifier {
   readonly scheme?: string | undefined
 }
 
+/** A note of Spine to itself: the contents list was made with the text in view, and is not to be doubted. */
+export const SETTLED = 'spine:chapters'
+
 const UUID = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i
 const PREFIXES: readonly [scheme: string, prefix: RegExp][] = [
   ['isbn', /^(?:urn:)?isbn(?:-1[03])?[:\s]\s*/i],
@@ -92,7 +95,7 @@ export function readMetadata(from: Package, ownIdentifier: string, isUntitled: b
   add('dc:language', from.languages.slice(1))
   add('dc:publisher', from.publishers.slice(1).map(({ value }) => value))
   for (const [name, values] of Object.entries(from.properties)) add(name, values)
-  for (const { name, content } of from.namedMeta) add(name, [content])
+  for (const { name, content } of from.namedMeta) if (name !== SETTLED) add(name, [content])
   return {
     title: isUntitled ? '' : from.title,
     ...(subtitle && { subtitle }),

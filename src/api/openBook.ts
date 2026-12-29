@@ -1,5 +1,5 @@
 // The new API over the reader of the old one: chapters, places, and what stands there.
-import { readBook, placesOf, type Book as Epub, type ParseOptions } from '../book'
+import { readBook, placesOf, type Book as Epub } from '../book'
 import { tocCutPoints, type ChapterSource } from '../chapters'
 import { recoverCuts } from '../recoverChapters'
 import { isHtmlMedia, scanPageInfo } from '../fallback'
@@ -15,14 +15,15 @@ import { XhtmlWriter } from './xhtml'
 import { bookmarkOf, locateIn, type Bookmark } from './bookmark'
 import { contentOf, missingContent, type Content, type Leaf } from './content'
 import { elementsById } from './elements'
-import { invalidArgument } from './errors'
+import { asNewErrors, invalidArgument } from './errors'
+import { readCentralDirectory } from '../zip'
 import { checkSpan, lettersOf, partsOf, placeOf, type Place, type Span } from './place'
 import { isForAllBelow, roleOfTitle, roleOfType } from './roles'
 import { base64 } from './base64'
 import { HtmlWriter } from './html'
 import { PassageCutter, type Passage, type PassageOptions } from './passages'
 import { search, type Match, type SearchOptions } from './search'
-import { cutBlocks, cutLeaf, earlier, firstOf, hasLetters, later, leavesIn, plainText, textOf } from './spans'
+import { checkNames, cutBlocks, cutLeaf, earlier, firstOf, hasLetters, later, leavesIn, plainText, textOf } from './spans'
 import type { Block, BookFile, Chapter, ChapterRole, HtmlOptions, LeafBlock, Problem, TextBlock, TextOptions } from './types'
 
 interface Document {
@@ -560,6 +561,51 @@ function shows({ block, isEmptyCell }: Leaf): boolean {
 
 const endOf = ({ block }: Leaf): Place => block.end
 
-export function openBook(bytes: Uint8Array | ArrayBuffer, options?: Pick<ParseOptions, 'maxInflatedBytes'>): Book {
-  return new Book(readBook(bytes, { ...options, blockAttributes: true }, true))
+export interface OpenOptions {
+  /** Bytes that one file inside may unpack to; not the size of `bytes`. What is above it is missing, as if damaged. Default 256 MB. */
+  maxUnpackedFileBytes?: number | undefined
+  /** Characters that all text together may have; what comes after them is missing. Default 256 million. */
+  maxTextLength?: number | undefined
+}
+
+export function checkOpenOptions(options: OpenOptions): void {
+  checkNames('the options', options, ['maxUnpackedFileBytes', 'maxTextLength'])
+  for (const name of ['maxUnpackedFileBytes', 'maxTextLength'] as const) {
+    const value = options[name]
+    if (value !== undefined && !(typeof value === 'number' && value >= 1)) invalidArgument(`${name} must be a number from 1, got ${String(value)}`)
+  }
+}
+
+/** By tag: what comes from an iframe or a worker is no instance of ours. */
+export function bytesIn(given: unknown, what: string): Uint8Array {
+  if (Object.prototype.toString.call(given) === '[object ArrayBuffer]') return new Uint8Array(given as ArrayBuffer)
+  if (!ArrayBuffer.isView(given) || (given as Uint8Array).BYTES_PER_ELEMENT !== 1) invalidArgument(`${what} needs the bytes of a file, as a Uint8Array or ArrayBuffer`)
+  return given as Uint8Array
+}
+
+const text = (bytes: Uint8Array, from: number, to: number): string => String.fromCharCode(...bytes.subarray(from, to))
+const isZip = (bytes: Uint8Array): boolean => text(bytes, 0, 4) === 'PK\x03\x04'
+const isKindle = (bytes: Uint8Array): boolean => /^(?:BOOKMOBI|TEXtREAd)$/.test(text(bytes, 60, 68))
+
+/** What a file is by its bytes, whatever its name. */
+export function detectFormat(bytes: Uint8Array | ArrayBuffer): 'epub' | 'kindle' | 'unknown' {
+  const given = bytesIn(bytes, 'detectFormat')
+  if (isKindle(given)) return 'kindle'
+  if (!isZip(given)) return 'unknown'
+  if (text(given, 0, 200).includes('application/epub+zip')) return 'epub'
+  try {
+    return readCentralDirectory(given).some(({ name }) => /^META-INF\/container\.xml$|\.opf$/i.test(name)) ? 'epub' : 'unknown'
+  } catch {
+    return 'unknown'
+  }
+}
+
+/** Reads an EPUB. Throws a `SpineError` if there is no book to read, whatever else is wrong is in `check()`. Keeps `bytes`: do not change or transfer them. */
+export function openBook(bytes: Uint8Array | ArrayBuffer, options: OpenOptions = {}): Book {
+  checkOpenOptions(options)
+  const given = bytesIn(bytes, 'openBook')
+  const { maxUnpackedFileBytes, maxTextLength } = options
+  // an archive that ends too early is a book that did not come through
+  const codeOf = (code: string) => (code === 'invalid_zip' && isZip(given) && detectFormat(given) === 'epub' ? 'damaged' : undefined)
+  return asNewErrors(() => new Book(readBook(given, { blockAttributes: true, ...(maxUnpackedFileBytes && { maxInflatedBytes: maxUnpackedFileBytes }) }, true, maxTextLength)), codeOf)
 }

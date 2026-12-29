@@ -930,9 +930,9 @@ describe('bytes', () => {
         return [code, message, cause instanceof Error]
       }
     }
-    expect(message('klingon')).toEqual(['unsupported_encoding', 'encoding "klingon" is not supported by this runtime\'s TextDecoder; supply opts.decode (a)', true])
+    expect(message('klingon')).toEqual(['unsupported_encoding', 'encoding "klingon" is not one that this platform knows (a)', true])
     vi.stubGlobal('TextDecoder', undefined)
-    expect(message('windows-1252')).toEqual(['unsupported_encoding', 'encoding "windows-1252" requested but this runtime has no TextDecoder; supply opts.decode (a)', false])
+    expect(message('windows-1252')).toEqual(['unsupported_encoding', 'encoding "windows-1252" requested but this platform has no TextDecoder (a)', false])
   })
 
   it('and text may begin with signs that nobody sees', () => {

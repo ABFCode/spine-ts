@@ -8,6 +8,7 @@ import { checkNames } from '../spans'
 import type { ChapterRole, Problem } from '../types'
 import type { NewBlock } from '../xhtml'
 import { beginsWith, checkContent, renderContent, wellFormed, type ContentPlace } from './content'
+import { SETTLED } from '../metadata'
 import { idsIn } from './links'
 import { checkMetadata, newMetadata } from './metadata'
 import type { NewBook, NewChapter, NewFile, NewImage } from './types'
@@ -145,7 +146,7 @@ export function specOfNew(book: NewBook, report: (problem: Problem) => void): Ep
   if (toc.length === 0) toc.push({ label: book.metadata.title, href: hrefs[0] })
   return {
     target: isEpub2 ? 'epub2' : 'epub3+ncx',
-    metadata: { ...newMetadata(book.metadata), ...(book.pageDirection && { pageProgression: book.pageDirection }) },
+    metadata: { ...newMetadata(book.metadata), namedMeta: [{ name: SETTLED, content: 'settled' }], ...(book.pageDirection && { pageProgression: book.pageDirection }) },
     chapters,
     resources: files,
     toc,

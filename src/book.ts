@@ -473,7 +473,7 @@ export function parse(input: Uint8Array | ArrayBuffer, options?: ParseOptions): 
 }
 
 /** @internal `isTraced`: `placesOf` knows the blocks of its pages. */
-export function readBook(input: Uint8Array | ArrayBuffer, options: ParseOptions | undefined, isTraced: boolean): Book {
+export function readBook(input: Uint8Array | ArrayBuffer, options: ParseOptions | undefined, isTraced: boolean, maxText?: number): Book {
   const opts = options ?? {}
   // by tag: from another realm (an iframe, a worker) it is no instance of ours
   const tag = Object.prototype.toString.call(input)
@@ -491,7 +491,7 @@ export function readBook(input: Uint8Array | ArrayBuffer, options: ParseOptions 
     generateMetadata: true,
     ...given(opts.fallbacks),
   }
-  const archive = new Archive(bytes, limit ?? undefined)
+  const archive = new Archive(bytes, limit ?? undefined, maxText)
   const book = new Book(archive, opts, isTraced)
   const warn: Warn = (code, message, path = '') => {
     book.warnings.push({ code, message, path })

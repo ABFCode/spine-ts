@@ -5,6 +5,7 @@ import { bookToSpec } from '../../write/fromBook'
 import { writeEpub as writeSpec } from '../../write/writeEpub'
 import { isSpineError } from '../../errors'
 import { invalidArgument } from '../errors'
+import { SETTLED } from '../metadata'
 import type { Book } from '../openBook'
 import type { Problem, ProblemCode } from '../types'
 import { Assembler } from './assemble'
@@ -57,6 +58,7 @@ function specOfDraft(draft: Draft, changes: Changes, report: (problem: Problem) 
   }
   spec.metadata = changedMetadata(base.metadata, source.metadata, book.metadata, draft.metadata)
   if (spec.metadata.title.trim() === '') spec.metadata.title = base.metadata.title
+  if (changes.isRearranged) spec.metadata.namedMeta = [...(spec.metadata.namedMeta ?? []).filter(({ name }) => name !== SETTLED), { name: SETTLED, content: 'settled' }]
   if (changes.language?.dir) spec.metadata.pageProgression = changes.language.dir
   return spec
 }

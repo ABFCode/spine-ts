@@ -94,7 +94,7 @@ function decodeRaw(bytes: Uint8Array, opts: DecodeOptions, path: string, warn: W
   if (typeof TextDecoder !== 'function') {
     throw new SpineError(
       'unsupported_encoding',
-      `encoding "${opts.encoding}" requested but this runtime has no TextDecoder; supply opts.decode (${path})`,
+      `encoding "${opts.encoding}" requested but this platform has no TextDecoder (${path})`,
     )
   }
   let decoder: TextDecoder
@@ -103,7 +103,7 @@ function decodeRaw(bytes: Uint8Array, opts: DecodeOptions, path: string, warn: W
   } catch (cause) {
     throw new SpineError(
       'unsupported_encoding',
-      `encoding "${opts.encoding}" is not supported by this runtime's TextDecoder; supply opts.decode (${path})`,
+      `encoding "${opts.encoding}" is not one that this platform knows (${path})`,
       { cause },
     )
   }
