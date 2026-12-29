@@ -87,6 +87,8 @@ export class Book {
   /** The identifier the package declares as its own ('' when it names none);
    *  other entries of `metadata.identifiers` may be ISBNs and the like. */
   uniqueIdentifier = ''
+  /** The book names no cover: `metadata.coverHref` is a picture that may be one. */
+  isCoverGuessed = false
   /** Raw OPF package version, such as `2.0` or `3.0`. */
   packageVersion = ''
   /** Raw EPUB3 package `prefix` declaration. */
@@ -309,6 +311,7 @@ export class Book {
       this.metadata.coverHref = path
       // older books name the page of the cover, or its picture, in the guide
       const isNamed = this.landmarks.some(({ epubType, href }) => /\bcover\b/i.test(epubType ?? '') && [path, first].includes(this.cleanHref(href)))
+      this.isCoverGuessed = !isNamed
       if (!isNamed) this.warn('metadata', 'the book names no cover; took the first picture of its first page', path)
     }
     if (!this.metadata.coverHref && kind === 'image') foundCover(first)

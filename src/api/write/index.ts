@@ -145,6 +145,7 @@ function kindOf(code: string, message: string): [ProblemCode, Problem['severity'
 }
 
 export { editBook } from './draft'
+export { takeChapters } from './take'
 export type { AddedChapter, Draft, EditOptions, Where } from './draft'
 export type { DraftMetadata } from './metadata'
 export type { Content, NewBook, NewChapter, NewFile, NewImage, NewMetadata, WrittenEpub } from './newTypes'

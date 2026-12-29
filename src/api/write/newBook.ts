@@ -1,7 +1,7 @@
 // A new book, as the writer of EPUBs takes it.
 import { escapeAttr, escapeText } from '../../escape'
 import type { ChapterSpec, EpubSpec, ResourceSpec, TocEntrySpec } from '../../write/model'
-import { mediaTypeFromHref } from '../../util'
+import { mediaTypeFromHref, splitHrefAnchor } from '../../util'
 import { pathProblem } from '../../write/paths'
 import { invalidArgument } from '../errors'
 import { checkNames } from '../spans'
@@ -123,8 +123,9 @@ export function specOfNew(book: NewBook, report: (problem: Problem) => void): Ep
   })
   const pages = new Map<string, string>()
   const double = new Set<string>()
-  book.chapters.forEach((chapter, i) => {
-    for (const id of idsOf(chapter)) {
+  const ids = book.chapters.map((chapter) => new Set(idsOf(chapter)))
+  ids.forEach((own, i) => {
+    for (const id of own) {
       if (pages.has(id) && pages.get(id) !== hrefs[i]) double.add(id)
       else pages.set(id, hrefs[i])
     }
@@ -146,7 +147,15 @@ export function specOfNew(book: NewBook, report: (problem: Problem) => void): Ep
       open[open.length - 1].children.push({ label: title, href: hrefs[i], children })
       open.push({ depth, children })
     }
-    const place = { baseHref: hrefs[i], isEpub2, report, what: `the chapter "${title}"`, pageOfId: (id: string) => pages.get(id) }
+    const own = ids[i]
+    const linkTo = (href: string): string | null => {
+      const [path, id] = splitHrefAnchor(href)
+      if (path !== '' && names.has(path) && !hrefs.includes(path)) return href
+      // blocks of another book have its addresses, and pages of the same names would be the wrong ones
+      const page = own.has(id) ? hrefs[i] : path !== '' && double.has(id) ? undefined : pages.get(id)
+      return page === undefined ? null : `${page}#${id}`
+    }
+    const place = { baseHref: hrefs[i], isEpub2, report, what: `the chapter "${title}"`, linkTo }
     return {
       title,
       href: hrefs[i],

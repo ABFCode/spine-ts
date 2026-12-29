@@ -2,6 +2,7 @@
 import { decodeEntities } from '../../entities'
 import { escapeText } from '../../escape'
 import { walkHtml } from '../../tokenizer'
+import { isExternalHref } from '../../util'
 import { traceXhtmlBlocks } from '../../xhtml'
 import { repairDocument } from '../../write/repair'
 import { isWellFormed } from '../../write/wellFormed'
@@ -18,8 +19,8 @@ export interface ContentPlace {
   /** The page it goes to. */
   baseHref: string
   isEpub2: boolean
-  /** Where `#id` leads, as an archive path: of an id in new content. */
-  pageOfId: (id: string) => string | undefined
+  /** Where an address in new content leads, such as `#storm` or `images/map.png`; null if there is no such thing. */
+  linkTo: (href: string) => string | null
   report: (problem: Problem) => void
   /** For messages: which chapter this is. */
   what: string
@@ -63,11 +64,11 @@ export function render(content: Content, place: ContentPlace): Rendered {
 
 const renderText = (text: string): string => textToParagraphBlocks(text).map(({ inlines }) => `<p>${escapeText(inlines?.[0].text ?? '')}</p>`).join('\n')
 
-/** Where a link of new content leads, seen from its page: `#id` may be in another chapter. */
-function linkFrom(href: string, { pageOfId }: ContentPlace): string {
-  if (!href.startsWith('#')) return href
-  const page = pageOfId(href.slice(1))
-  return page === undefined ? href : page + href
+/** Where a link of new content leads. One to nothing would make the book invalid: it becomes plain text, and is told. */
+function linkFrom(href: string, { linkTo, report, what }: ContentPlace): string | null {
+  const to = isExternalHref(href) ? href : linkTo(href)
+  if (to === null) report({ code: 'markup', severity: 'info', message: `the link to ${href} in ${what} leads nowhere, and is plain text now`, href })
+  return to
 }
 
 function renderBlocks(blocks: readonly NewBlock[], place: ContentPlace): Rendered {
@@ -82,11 +83,8 @@ function renderBlocks(blocks: readonly NewBlock[], place: ContentPlace): Rendere
 function renderHtml(html: string, place: ContentPlace): string {
   // addresses are those of the book, whatever folder the page is in
   const sound = wellFormed(html, place)
-  return changeLinks(place.isEpub2 && hasLooseText(sound) ? `<div>${sound}</div>` : sound, '', (href) => {
-    if (!href.startsWith('#')) return href
-    const to = linkFrom(href, place)
-    return to.startsWith('#') ? place.baseHref + to : to
-  }, place.baseHref)
+  const inBlock = place.isEpub2 && hasLooseText(sound) ? `<div>${sound}</div>` : sound
+  return changeLinks(inBlock, '', (href, name) => (name === 'href' ? linkFrom(href, place) : href), place.baseHref)
 }
 
 const BLOCKS = /^(?:p|h[1-6]|div|ul|ol|dl|table|blockquote|pre|hr|address|fieldset|form|ins|del|script|noscript)$/

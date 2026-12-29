@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { Book } from '../src/api/book'
 import { openBook } from '../src/api/openBook'
-import { editBook, writeEpub as write, type Draft, type NewBook } from '../src/api/write/index'
+import { editBook, takeChapters, writeEpub as write, type Draft, type NewBook } from '../src/api/write/index'
 import { spanIn } from '../src/api/place'
 import { isSpineError } from './engine'
 import { writeEpub } from '../src/write/index'
@@ -372,5 +372,65 @@ describe('what EPUBCheck found', () => {
     const make = (html: string) => openBook(write({ metadata: { title: 'T' }, version: '2', chapters: [{ title: '', content: { html } }] }).bytes).epub.source('text/chapter-1.xhtml')
     expect(make('<p>a</p><img src="x.png" alt="">')).toMatch(/<body[^>]*>\s*<div><p>a<\/p><img/)
     expect(make('<p>a <img src="x.png" alt=""></p>')).not.toContain('<div>')
+  })
+})
+
+describe('links that newcomers found broken', () => {
+  const two = () => pages({ 'one.xhtml': '<h1 id="one">One</h1><p id="mid">m</p><p>x</p>', 'two.xhtml': '<h1 id="two">Two</h1><p>go <a href="one.xhtml#mid">there</a></p>' }, { toc: toc(['One', 'one.xhtml'], ['Two', 'two.xhtml']) })
+  /** What each link of a book leads to. */
+  const links = (book: Book) => book.leafBlocks(book.span).flatMap((block) => ('inlines' in block ? block.inlines.flatMap((inline) => (inline.kind === 'text' && inline.href ? [`${inline.text} → ${book.text(book.targetOf(inline.href)!).trim()}`] : [])) : []))
+
+  it('new content links to what the book has, and says what it does not', () => {
+    const book = two()
+    const draft = editBook(book)
+    draft.addChapter({ title: 'Three', content: { html: '<p id="new"><a href="#mid">a</a> <a href="#nope">b</a> <a href="gone.xhtml">c</a></p>' } })
+    draft.replace(book.leafBlocks(chapter(book, 'Two').own)[1], { blocks: [{ kind: 'paragraph', inlines: [{ kind: 'text', text: 'd', href: '#new' }, { kind: 'text', text: 'e', href: '#one' }] }] })
+    draft.setInnerHtml(book.leafBlocks(chapter(book, 'One').own)[2] as TextBlock, '<a href="#two">f</a>')
+    const { book: now, problems } = saved(draft)
+    expect(links(now)).toEqual(['f → Two', 'd → a b c', 'e → One', 'a → m'])
+    expect(problems.map(({ href, severity }) => [href, severity])).toEqual([['#nope', 'info'], ['gone.xhtml', 'info']])
+  })
+
+  it('what is taken out and put in elsewhere keeps its links', () => {
+    const book = two()
+    const draft = editBook(book)
+    const mid = book.leafBlocks(chapter(book, 'One').own)[1]
+    draft.remove(mid)
+    draft.insert({ blocks: [mid] }, { after: book.leafBlocks(chapter(book, 'Two').own)[1] })
+    expect(links(saved(draft).book)).toEqual(['there → m'])
+  })
+
+  it('a new book has no link to a page that only has the same name', () => {
+    const make = (more: Partial<NewBook> & Pick<NewBook, 'chapters'>) => write({ metadata: { title: 'T' }, ...more })
+    const old = openBook(make({ chapters: [{ title: 'One', content: { text: '1' } }, { title: 'Two', id: 'two', content: { text: '2' } }, { title: 'Three', content: { html: '<p><a href="#two">go</a> <a href="#two">on</a></p>' } }] }).bytes)
+    const [one, second, three] = old.chapters.map(({ title, own }) => ({ title, showTitle: false, content: { blocks: old.blocks(own) } }))
+    expect(links(openBook(make({ chapters: [three, one, second] }).bytes))).toEqual(['go → Two', 'on → Two'])
+    const without = make({ chapters: [three, one] })
+    expect([links(openBook(without.bytes)), without.problems.length]).toEqual([[], 1])
+  })
+
+  it('books are put together with the pictures and links of each', () => {
+    const PNG = (n: number) => Uint8Array.from([0x89, 0x50, 0x4e, 0x47, n])
+    const make = (n: number) => openBook(write({ metadata: { title: `Book ${n}`, language: n === 1 ? 'en' : 'fr' }, files: [{ href: 'images/1.png', bytes: PNG(n) }], chapters: [{ title: 'Part', content: { text: '' } }, { title: 'A', depth: 1, content: { html: `<p id="p">${n}a <img src="images/1.png" alt="i"/></p>` } }, { title: 'B', depth: 1, content: { html: '<p><a href="#p">to a</a></p><table><tr><td><a href="#p">too</a></td></tr></table>' } }] }).bytes)
+    const parts = [make(1), make(2)].map((book) => takeChapters(book))
+    const { bytes, problems } = write({ metadata: { title: 'Both' }, chapters: parts.flatMap(({ chapters }) => chapters), files: parts.flatMap(({ files }) => files) })
+    const book = openBook(bytes)
+    expect(problems).toEqual([])
+    expect(links(book)).toEqual(['to a → 1a', 'too → 1a', 'to a → 2a', 'too → 2a'])
+    const pictures = book.leafBlocks(book.span).flatMap((block) => ('inlines' in block ? block.inlines.flatMap((inline) => (inline.kind === 'image' ? [book.file(inline.src)!.bytes[4]] : [])) : []))
+    expect([pictures, shape(book).length, book.leafBlocks(book.chapters[4].own)[1].language]).toEqual([[1, 2], 6, 'fr'])
+    // one chapter with those below it, whose links to others are text
+    const some = takeChapters(make(1), [make(1).chapters[2]])
+    expect([some.chapters.map(({ title, depth }) => [title, depth]), some.files.length]).toEqual([[['B', 0]], 0])
+    expect(links(openBook(write({ metadata: { title: 'T' }, chapters: some.chapters }).bytes))).toEqual([])
+  })
+
+  it('a removed chapter takes its pictures along, and no others', () => {
+    const files = ['a.png', 'b.png', 'both.png', 'free.png'].map((href, i) => ({ href, bytes: Uint8Array.from([0x89, 0x50, 0x4e, 0x47, i]) }))
+    const image = (...names: string[]) => names.map((name) => `<p><img src="${name}" alt="x"/></p>`).join('')
+    const book = openBook(write({ metadata: { title: 'T' }, files, chapters: [{ title: 'A', content: { html: image('a.png', 'both.png') } }, { title: 'B', content: { html: image('b.png', 'both.png') } }] }).bytes)
+    const draft = editBook(book)
+    draft.removeChapter(book.chapters[0])
+    expect(saved(draft).book.epub.files.map(({ href }) => href).filter((href) => href.endsWith('png')).sort()).toEqual(['b.png', 'both.png', 'free.png'])
   })
 })

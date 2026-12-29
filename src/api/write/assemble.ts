@@ -3,6 +3,7 @@
 // stands together it stays the page it was, with what was put between its chapters inside;
 // what has gone elsewhere becomes a part of the page there, or a page of its own.
 import { decodeText } from '../../container'
+import { splitHrefAnchor } from '../../util'
 import { traceXhtmlBlocks } from '../../xhtml'
 import type { SourceRange, Trace } from '../../trace'
 import type { ChapterSpec, EpubSpec, TocEntrySpec } from '../../write/model'
@@ -167,9 +168,10 @@ export class Assembler {
     for (const change of texts) {
       for (const [document, one] of this.splitByFile(change)) byDocument.set(document, [...(byDocument.get(document) ?? []), one])
     }
+    for (const { content } of texts) if (content) for (const id of idsOf({ content })) this.newIds.set(id, '')
     if (!isRearranged) {
       for (const [document, changes] of byDocument) this.setPage(document, this.changedPage(document, changes, [], new Set()))
-      return { ...this.spec }
+      return this.relink({ ...this.spec })
     }
     const elements = this.elementsOf(this.changes.root)
     const cuts = this.piecesGone()
@@ -349,7 +351,34 @@ export class Assembler {
     }
     spec.landmarks = (this.spec.landmarks ?? []).filter(isAlive)
     spec.pageList = (this.spec.pageList ?? []).filter(isAlive)
-    return this.relink(spec)
+    const done = this.relink(spec)
+    if (cuts.length > 0) this.dropUnused(done)
+    return done
+  }
+
+  /** Pictures, sounds, and styles that only what was removed had. */
+  private dropUnused(spec: EpubSpec): void {
+    const filesOf = (source: string | undefined, href: string, to: Set<string>) => {
+      if (source === undefined) return
+      changeLinks(source, href, (link) => {
+        to.add(link.split('#')[0])
+        return undefined
+      })
+    }
+    const [before, after] = [new Set<string>(), new Set<string>()]
+    this.changes.inside.documents.forEach(({ href }) => filesOf(this.changes.inside.source.openTextResource(href), href, before))
+    for (const chapter of spec.chapters) filesOf(sourceOf(chapter), chapter.href!, after)
+    const text = new TextDecoder()
+    let styles = ''
+    for (const { href, mediaType = '', bytes } of spec.resources ?? []) {
+      if (bytes && /html|svg/i.test(mediaType)) filesOf(text.decode(bytes), href, after)
+      else if (bytes && /css|xml|script/i.test(mediaType)) styles += text.decode(bytes)
+    }
+    const cover = spec.cover?.href ?? spec.coverHref
+    spec.resources = spec.resources?.filter(({ href, mediaType = '' }) => {
+      const isUsed = !before.has(href) || after.has(href) || href === cover || /html/i.test(mediaType) || this.changes.files.has(href)
+      return isUsed || styles.includes(href.slice(href.lastIndexOf('/') + 1))
+    })
   }
 
   /** The heaviest of these pieces that still follow one another, where no other page is in between. */
@@ -408,7 +437,21 @@ export class Assembler {
 
   /** The place of new content that goes into a page. */
   private placeIn(href: string, what: string): ContentPlace {
-    return { baseHref: href, isEpub2: this.isEpub2, report: this.report, what, pageOfId: (id) => (this.newIds.has(id) ? NEW : undefined) }
+    const linkTo = (link: string): string | null => {
+      const [path, id] = splitHrefAnchor(link)
+      if (path === '') return this.newIds.has(id) ? NEW + link : this.pageWith(id, href) === undefined ? null : `${this.pageWith(id, href)}${link}`
+      const name = path.replace(/^\//, '')
+      return this.names.has(name) || this.changes.files.has(name) || this.hrefs.includes(name) || this.changes.inside.source.openResource(name) ? link : null
+    }
+    return { baseHref: href, isEpub2: this.isEpub2, report: this.report, what, linkTo }
+  }
+
+  /** The page of the book as it was that has the id: the one at hand, or the first. */
+  private pageWith(id: string, href: string): string | undefined {
+    const { inside } = this.changes
+    const own = this.hrefs.indexOf(href)
+    const document = own !== -1 && inside.hasId(own, id) ? own : inside.documents.findIndex((_, i) => inside.hasId(i, id))
+    return document === -1 ? undefined : this.hrefs[document]
   }
 
   private flatAt(page: Page, leaf: number): number {
@@ -499,6 +542,7 @@ export class Assembler {
     const to = end.document > document ? length : end.leaf
     const href = this.hrefs[document]
     const place = this.placeIn(href, change.kind === 'insert' ? 'what is put in' : 'the new text')
+    if (change.content) for (const id of idsOf({ content: change.content })) this.newIds.set(id, href)
     const { trace } = page
     if (change.kind === 'insert') {
       const leaf = change.isBehind ? (start.document > document ? length : start.leaf) - 1 : from
@@ -537,7 +581,10 @@ export class Assembler {
   private inlineOf(html: string, place: ContentPlace): string {
     return changeLinks(wellFormed(html, place), place.baseHref, (href) => {
       const [path, id] = href.split('#')
-      return path === place.baseHref && id !== undefined && this.newIds.has(id) ? `${NEW}#${id}` : undefined
+      if (path !== place.baseHref || id === undefined) return undefined
+      if (this.newIds.has(id)) return `${NEW}#${id}`
+      const page = this.pageWith(id, path)
+      return page === undefined || page === path ? undefined : `${page}#${id}`
     })
   }
 
@@ -546,7 +593,10 @@ export class Assembler {
     const ids = idsIn(cut)
     if (ids.length === 0) return ''
     this.linked ??= this.allLinks()
-    const kept = ids.filter((id) => this.linked!.has(`${href}#${id}`))
+    const linked = ids.filter((id) => this.linked!.has(`${href}#${id}`))
+    // what was taken from here and put in elsewhere has its links there
+    for (const id of linked) if (this.newIds.has(id)) this.moved.set(`${href}#${id}`, `${NEW}#${id}`)
+    const kept = linked.filter((id) => !this.newIds.has(id))
     return kept.map((id) => `<div id="${id.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"></div>`).join('')
   }
 
@@ -723,7 +773,13 @@ export class Assembler {
   /** Where an address leads now. One with an id that is nowhere follows the page, if that is gone. */
   private movedTo(href: string): string {
     const [path] = href.split('#')
-    return this.moved.get(href) ?? this.moved.get(decodeURIComponentSafely(href)) ?? (this.kept.has(path) ? undefined : this.moved.get(path)) ?? href
+    const to = this.moved.get(href) ?? this.moved.get(decodeURIComponentSafely(href)) ?? (this.kept.has(path) ? undefined : this.moved.get(path)) ?? href
+    if (!to.startsWith(`${NEW}#`)) return to
+    // the page that has it, which may have been moved in turn
+    const id = to.slice(NEW.length + 1)
+    const at = `${this.newIds.get(id) || ''}#${id}`
+    const next = this.moved.get(at)
+    return next === undefined || next.startsWith(NEW) ? at : next
   }
 
   /** Notes what each page had that is nowhere now. */
@@ -750,10 +806,6 @@ export class Assembler {
   private relink(spec: EpubSpec): EpubSpec {
     const dead = new Map<string, number>()
     const change = (href: string): string | null | undefined => {
-      if (href.startsWith(`${NEW}#`)) {
-        const id = href.slice(NEW.length + 1)
-        return `${this.newIds.get(id) || ''}#${id}`
-      }
       const to = this.movedTo(href)
       if (to !== href) return to
       const isDead = this.gone.has(href) || this.gone.has(decodeURIComponentSafely(href)) || this.gone.has(href.split('#')[0])

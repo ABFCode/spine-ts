@@ -512,10 +512,11 @@ export interface Inside {
   /** Of each chapter, the address of its entry in the contents list: '' if it has none, undefined if the list was made by Spine. */
   hrefs: readonly (string | undefined)[]
   anchorOf(href: string): { document: number; leaf: number } | undefined
+  hasId(document: number, id: string): boolean
 }
 
 export function insideBook(book: BookReader): Inside {
-  return { source: book['source'], documents: book['documents'], content: (i) => book['content'](i), hrefs: book['chapterList'].hrefs, anchorOf: (href) => book['anchorOf'](href) }
+  return { source: book['source'], documents: book['documents'], content: (i) => book['content'](i), hrefs: book['chapterList'].hrefs, anchorOf: (href) => book['anchorOf'](href), hasId: (document, id) => book['idsIn'](document).has(id) || book['idsIn'](document).has(decodeFragment(id)) }
 }
 
 /** Has it text, a picture, or a line of its own? */

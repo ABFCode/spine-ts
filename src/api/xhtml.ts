@@ -23,8 +23,8 @@ export interface XhtmlOptions {
   baseHref: string
   /** EPUB2 has no `<figure>`, no `<aside>`, and no `epub:type`. */
   isEpub2?: boolean
-  /** Where a link leads instead. */
-  linkTo?: ((href: string) => string) | undefined
+  /** Where a link leads instead; null: it is none. */
+  linkTo?: ((href: string) => string | null) | undefined
 }
 
 const attribute = (name: string, value: string | number | undefined): string => (value === undefined || value === '' ? '' : ` ${name}="${escapeAttr(String(value))}"`)
@@ -146,7 +146,8 @@ export class XhtmlWriter {
     if (inline.language) xhtml = `<span${attribute('lang', inline.language)}${attribute('xml:lang', inline.language)}>${xhtml}</span>`
     if (inline.href === undefined) return xhtml
     const type = inline.isNoteLink && !this.options.isEpub2 ? ' epub:type="noteref"' : ''
-    const href = this.options.linkTo?.(inline.href) ?? inline.href
+    const href = this.options.linkTo ? this.options.linkTo(inline.href) : inline.href
+    if (href === null) return xhtml
     this.linkHrefs.push(href)
     return `<a${type} href="${escapeAttr(this.href(href))}">${xhtml}</a>`
   }

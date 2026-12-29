@@ -9,7 +9,7 @@ const ADDRESS = /(\s(?:href|src|xlink:href|poster|data)\s*=\s*)(?:"[^"]*"|'[^']*
 
 /** `change` gets each address as an archive path, or as it is if it leaves the book, and gives another one in the
  *  same form, undefined to leave it, or null to take it away. `to`: the page that they are written for, if it is another. */
-export function changeLinks(source: string, from: string, change: (href: string) => string | null | undefined, to = from): string {
+export function changeLinks(source: string, from: string, change: (href: string, attribute: string) => string | null | undefined, to = from): string {
   const given = source
   source = source.replace(/\r\n?/g, '\n') // as the tokenizer counts
   const folder = posixDir(from)
@@ -21,10 +21,11 @@ export function changeLinks(source: string, from: string, change: (href: string)
       if (!NAMES.some((name) => attrs[name] !== undefined)) return
       let isChanged = false
       const tag = source.slice(at.from, at.to).replace(ADDRESS, (all, name: string) => {
-        const raw = attrs[name.slice(0, name.indexOf('=')).trim()]?.trim()
+        const attribute = name.slice(0, name.indexOf('=')).trim()
+        const raw = attrs[attribute]?.trim()
         if (!raw || raw.startsWith('data:')) return all
         const href = isExternalHref(raw) ? raw : raw.startsWith('#') ? from + raw : resolvePath(folder, raw)
-        const next = change(href)
+        const next = change(href, attribute)
         if (next === undefined && to === from) return all
         isChanged = true
         if (next === null) return ''
