@@ -326,7 +326,7 @@ describe('a new book', () => {
       ],
     })
     expect(problems).toEqual([])
-    expect(shape(book)).toEqual(['Part: Part', '  One: One It began. It went on.', '  Two: Two As in One and there. End', 'Three: Three x Unlisted.'])
+    expect(shape(book)).toEqual(['Part: Part', '  One: One It began. It went on.', '  Two: Two As in One and there. End', 'Three: Three x', ': Unlisted.'])
     expect(links(book)).toEqual(['One: One', 'there: x'])
     expect(book.metadata).toMatchObject({ title: 'Two Tales', authors: [{ name: 'Ada Moss' }, { name: 'B', sortAs: 'C' }], identifiers: [{ value: '9780306406157', scheme: 'isbn' }] })
     expect(book.epub.source(book.epub.documents[1].href)).toContain('../style.css')

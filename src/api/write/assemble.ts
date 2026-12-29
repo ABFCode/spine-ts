@@ -499,6 +499,7 @@ export class Assembler {
     }
     spec.landmarks = (this.spec.landmarks ?? []).filter(isAlive)
     spec.pageList = (this.spec.pageList ?? []).filter(isAlive)
+    this.untitled = this.untitledIn(this.changes.root)
     const done = this.relink(spec)
     if (cuts.length > 0) this.dropUnused(done)
     return done
@@ -1064,6 +1065,25 @@ export class Assembler {
       return this.movedTo(file + id)
     }
     return this.movedTo(page) ?? this.moved.get(nodeKey(node))
+  }
+
+  /** Where chapters begin now that have no title, and never had one, and stand behind others. */
+  untitled: string[] = []
+  private untitledIn(root: Node): string[] {
+    const hrefs: string[] = []
+    let isBehind = false
+    const look = (node: Node) => {
+      if (!node.isGone && node.title !== '') isBehind = true
+      else if (!node.isGone && isBehind) {
+        const piece = this.piecesOf(node)[0] as Piece | undefined
+        const wasUntitled = node.added !== undefined || (node.index !== undefined && this.book.chapters[node.index].title === '')
+        const href = !wasUntitled ? undefined : node.added ? this.moved.get(nodeKey(node)) : piece && piece.from === 0 && this.changes.inside.documents[piece.document].isInReadingOrder ? this.movedTo(this.hrefs[piece.document]) : undefined
+        if (href !== undefined) hrefs.push(href)
+      }
+      node.children.forEach(look)
+    }
+    root.children.forEach(look)
+    return hrefs
   }
 
   /** Where an address leads now. One with an id that is nowhere follows the page, if that is gone. */

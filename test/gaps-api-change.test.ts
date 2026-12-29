@@ -979,7 +979,7 @@ describe('a new chapter', () => {
     expect([...now.source('content.opf')!.matchAll(/<itemref[^>]*? properties="([^"]*)"/g)].map(([, one]) => one)).toEqual(['rendition:page-spread-center', 'page-spread-left', 'page-spread-right'])
     expect(now.source('x/a.xhtml')).toBe(book.epub.source('x/a.xhtml'))
     expect(now.problems).toMatchObject([{ code: 'file_lost', severity: 'info', href: 'no.css', message: expect.stringContaining('"X & Y"') }])
-    expect(shape(now.book)).toEqual(['A: A a1', '  S: S s1', 'X & Y: X & Y N', '  Below: Below N plain'])
+    expect(shape(now.book)).toEqual(['A: A a1', '  S: S s1', 'X & Y: X & Y N', '  Below: Below N', ': plain'])
   })
   it('has the look of the page before it, or of the first', () => {
     const styled = (name: string, dir: string) => page(`<h1>${name}</h1>`, `<link rel="stylesheet" type="text/css" href="../${name}.css"/>`, ` dir="${dir}"`)

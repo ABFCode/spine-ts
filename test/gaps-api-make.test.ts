@@ -216,8 +216,8 @@ describe('a new book as a whole', () => {
   it('has the contents list of its chapters, however they are nested', () => {
     const chapter = (title: string, depth?: number): NewChapter => ({ title, content: { text: `${title || 'no title'}.` }, ...(depth !== undefined && { depth }) })
     const { book } = made({ chapters: [chapter('Part 1', 0), chapter('A', 1), chapter('A1', 2), chapter('A2', 2), chapter('B', 1), chapter('Part 2'), chapter('', 1), chapter('C', 1), chapter('End', 0)] })
-    expect(book.chapters.map(({ path }) => path.join(' › '))).toEqual(['Part 1', 'Part 1 › A', 'Part 1 › A › A1', 'Part 1 › A › A2', 'Part 1 › B', 'Part 2', 'Part 2 › C', 'End'])
-    expect(shape(book)[5]).toBe('Part 2: Part 2 Part 2. no title.')
+    expect(book.chapters.map(({ path }) => path.join(' › '))).toEqual(['Part 1', 'Part 1 › A', 'Part 1 › A › A1', 'Part 1 › A › A2', 'Part 1 › B', 'Part 2', 'Part 2', 'Part 2 › C', 'End'])
+    expect(shape(book)[5]).toBe('Part 2: Part 2 Part 2.')
   })
 
   it('has headings as deep as its chapters, down to the sixth level', () => {
@@ -270,7 +270,7 @@ describe('a chapter of a new book', () => {
     expect(shown({ content: html, showTitle: true })).toBe('The Storm\n\nThe STORM\n\nx')
     expect(shown({ content: { html: '<p>The Storm</p>' } })).toBe('The Storm\n\nThe Storm')
     // '' is in neither, whatever is asked
-    expect(shape(made({ chapters: [one, { title: '', showTitle: true, content: { text: 'x' } }] }).book)).toEqual(['A: A a x'])
+    expect(shape(made({ chapters: [one, { title: '', showTitle: true, content: { text: 'x' } }] }).book)).toEqual(['A: A a', ': x'])
     expect(bodyOf(made({ chapters: [{ title: '', showTitle: true, content: { text: 'x' } }] }).book)).toBe('<p>x</p>')
   })
 
@@ -1081,7 +1081,7 @@ describe('a book of a text', () => {
     const chapters = findChapters(novel).map((chapter, i) => (i === 1 ? { ...chapter, title: ' ', depth: 1 } : { ...chapter, depth: i }))
     const made = bookFromText(novel, { chapters })
     expect(made.chapters.map(({ title, depth = 0 }) => [title, depth])).toEqual([['', 0], ['Chapter 1', 0], ['', 1], ['Chapter 3', 2]])
-    expect(shape(read(novel, { chapters }))).toEqual([': The Lanterns', 'Chapter 1: Chapter 1 It began early. It went on.', '  Chapter 3: Chapter 3 It ended.'])
+    expect(shape(read(novel, { chapters }))).toEqual([': The Lanterns', 'Chapter 1: Chapter 1 It began early.', '  : It went on.', '  Chapter 3: Chapter 3 It ended.'])
   })
 
   it('has a line that says the title once, whatever marks and letters it has', () => {

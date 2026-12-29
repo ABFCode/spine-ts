@@ -9,7 +9,7 @@ import type { ChapterRole, Problem } from '../types'
 import type { NewBlock } from '../xhtml'
 import { beginsWith, checkContent, render, wellFormed, type ContentPlace, type Rendered } from './content'
 import { SETTLED } from '../metadata'
-import { idsIn } from './links'
+import { idsIn, untitledMeta } from './links'
 import { checkLanguage, checkMetadata, metadataOf2, newMetadata, prefixesOf } from './metadata'
 import type { NewBook, NewChapter, NewFile, NewImage } from './newTypes'
 
@@ -176,12 +176,14 @@ export function specOfNew(given: NewBook, report: (problem: Problem) => void): E
       ...(pageSide && !isEpub2 && { spineProperties: [pageSide === 'center' ? 'rendition:page-spread-center' : `page-spread-${pageSide}`] }),
     }
   })
+  const first = book.chapters.findIndex(({ title }) => title !== '')
+  const untitled = hrefs.filter((_, i) => first !== -1 && i > first && book.chapters[i].title === '')
   const metadata = isEpub2 ? metadataOf2(newMetadata(book.metadata)) : newMetadata(book.metadata)
   if (toc.length === 0) toc.push({ label: book.metadata.title, href: hrefs[0] })
   return {
     target: isEpub2 ? 'epub2' : 'epub3+ncx',
     packagePrefix: prefixesOf(undefined, metadata),
-    metadata: { ...metadata, namedMeta: [...(metadata.namedMeta ?? []), { name: SETTLED, content: 'settled' }], ...(book.pageDirection && { pageProgression: book.pageDirection }) },
+    metadata: { ...metadata, namedMeta: [...(metadata.namedMeta ?? []), { name: SETTLED, content: 'settled' }, ...untitledMeta(untitled)], ...(book.pageDirection && { pageProgression: book.pageDirection }) },
     chapters,
     resources: files,
     toc,

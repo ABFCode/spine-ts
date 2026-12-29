@@ -3,6 +3,7 @@ import { escapeAttr } from '../../escape'
 import { tokenize } from '../../tokenizer'
 import { isExternalHref, posixDir, relativizeHref, resolvePath } from '../../util'
 import { encodeHref } from '../../write/escape'
+import { UNTITLED } from '../metadata'
 
 const NAMES = ['href', 'src', 'xlink:href', 'poster', 'data', 'srcset', 'style']
 const ADDRESS = /(\s(?:href|src|xlink:href|poster|data|srcset|style)\s*=\s*)(?:"[^"]*"|'[^']*')/g
@@ -81,6 +82,9 @@ export function changeLinks(source: string, from: string, change: (href: string,
 }
 
 const relativeTo = (href: string, baseHref: string): string => (isExternalHref(href) ? href : encodeHref(relativizeHref(href, baseHref)).replace(/ /g, '%20'))
+
+/** For the reader: where chapters begin that have no title and stand behind others. */
+export const untitledMeta = (hrefs: readonly string[]): { name: string; content: string }[] => (hrefs.length === 0 ? [] : [{ name: UNTITLED, content: hrefs.map((href) => encodeURI(href)).join(' ') }])
 
 /** All ids of a page or a piece of one, in order. */
 export function idsIn(source: string): string[] {

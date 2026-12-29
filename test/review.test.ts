@@ -561,6 +561,27 @@ describe('what was known and left', () => {
     const point = without.locate(book.bookmark(picture))!
     expect(point.start).toBe(point.end)
   })
+  it('parts without a title stay by themselves when others move, come, and go, however often', () => {
+    const chapters = ['One', '', '', 'Two', '', 'Three', ''].map((title, i) => ({ title, content: { text: `text ${i}.` } }))
+    const shape = (book: Book) => book.chapters.map(({ title, own }) => `${title}:${book.text(own).match(/\d/g)?.join('') ?? ''}`)
+    const next = (book: Book, what: (draft: Draft, chapters: readonly Chapter[]) => void) => {
+      const draft = editBook(book)
+      what(draft, book.chapters)
+      return openBook(writeEpub(draft).bytes)
+    }
+    let book = openBook(writeEpub({ metadata: { title: 'T' }, chapters }).bytes)
+    expect(shape(book)).toEqual(['One:0', ':1', ':2', 'Two:3', ':4', 'Three:5', ':6'])
+    expect(book.metadata.other).toEqual({})
+    book = next(book, (draft, [one, , , two]) => draft.moveChapter(two, { before: one }))
+    expect(shape(book)).toEqual(['Two:3', 'One:0', ':1', ':2', ':4', 'Three:5', ':6'])
+    book = next(book, (draft, all) => draft.removeChapter(all[3]))
+    expect(shape(book)).toEqual(['Two:3', 'One:0', ':1', ':4', 'Three:5', ':6'])
+    // a title that is taken away joins two chapters, as ever
+    book = next(book, (draft, all) => draft.renameChapter(all[4], ''))
+    expect(shape(book)).toEqual(['Two:3', 'One:0', ':1', ':45', ':6'])
+    book = next(book, (draft, all) => draft.metadata.title = `${all.length}`)
+    expect(shape(book)).toEqual(['Two:3', 'One:0', ':1', ':45', ':6'])
+  })
   it('a line of --- at the edge of a chapter stays', () => {
     const text = 'One\n\na\n\n---\n\nb\n---\nc\n\nTwo\n---\n\nd'
     const lines = text.split('\n')

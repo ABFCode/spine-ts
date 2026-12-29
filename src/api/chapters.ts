@@ -5,7 +5,7 @@ import { tocCutPoints, type ChapterSource } from '../chapters'
 import { recoverCuts } from '../recoverChapters'
 import type { TocItem } from '../types'
 import { decodeFragment, splitHrefAnchor } from '../util'
-import { SETTLED } from './metadata'
+import { SETTLED, UNTITLED } from './metadata'
 import { placeOf, type Place, type Span } from './place'
 import { isForAllBelow, roleOfTitle, roleOfType } from './roles'
 import { firstOf } from './spans'
@@ -54,9 +54,21 @@ export class ChapterList {
   private readonly landmarks = new Map<number, Map<number, ChapterRole>>()
 
   constructor(private readonly pages: Pages) {
+    const { namedMeta } = pages.source.metadata
+    const isSettled = namedMeta.some(({ name, content }) => name === SETTLED && content === 'settled')
     this.entries = this.listed(pages.source.toc, 0)
+    if (isSettled && this.entries.length > 0) {
+      const untitled = namedMeta.filter(({ name }) => name === UNTITLED).flatMap(({ content }) => content.split(' ').filter(Boolean))
+      this.entries.push(...untitled.flatMap((href): Entry[] => {
+        const at = this.target(decodeFragment(href))
+        return at ? [{ title: '', depth: 0, href: '', ...at }] : []
+      }))
+    }
     const isSure = this.sort()
-    const isSettled = pages.source.metadata.namedMeta.some(({ name, content }) => name === SETTLED && content === 'settled')
+    this.entries.forEach((entry, i) => {
+      // in the middle of a part, it is of the part
+      if (entry.title === '') entry.depth = i === 0 ? 0 : (this.entries.slice(i + 1).find(({ title }) => title !== '')?.depth ?? 0)
+    })
     if (this.entries.length === 0 || (!isSettled && !isSure)) this.lookFurther(isSettled)
     this.addUnlisted()
     // `reverse()` by an app would turn the book around
