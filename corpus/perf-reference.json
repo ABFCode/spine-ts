@@ -1,31 +1,33 @@
 {
-  "note": "Releases that every task is compared with by `pnpm verify:perf`, in turns on one machine: how much of that release's time a task may take, on average over the books; one book alone may take half as much again. Set about a tenth above what was measured on 2026-12-27. After a release, put it first with 1.15 for each task, since two equal builds differ by up to 0.09, and keep 0.12.0: many small steps add up.",
+  "note": "Releases that every task is compared with by `pnpm verify:perf`, in turns on one machine: how much of that release's time a task may take, on average over the books; one book alone may take half as much again. Set about a tenth above what was measured on 2026-12-29, with the new API: a block knows its place now, so reading everything takes longer than in 0.27.0, and `page` makes the whole contents list, which it did not before. After a release, put it first with 1.15 for each task, since two equal builds differ by up to 0.09, and keep 0.12.0: many small steps add up.",
   "releases": [
     {
       "version": "0.27.0",
       "tasks": {
         "open": 1.15,
-        "page": 1.15,
-        "blocks": 1.15,
-        "chapters": 1.15,
-        "chunks": 1.15,
-        "rewrite": 1.15,
-        "write": 1.15,
-        "text": 1.15,
+        "contents": 0.36,
+        "page": 4.9,
+        "blocks": 1.45,
+        "chapters": 1.42,
+        "chunks": 1.4,
+        "rewrite": 1.2,
+        "write": 1.05,
+        "text": 1.18,
         "kindle": 1.15
       }
     },
     {
       "version": "0.12.0",
       "tasks": {
-        "open": 0.74,
-        "page": 0.7,
-        "blocks": 0.46,
-        "chapters": 0.5,
-        "chunks": 0.47,
-        "rewrite": 0.32,
-        "write": 1.06,
-        "text": 1.2
+        "open": 0.95,
+        "contents": 0.11,
+        "page": 2.9,
+        "blocks": 0.54,
+        "chapters": 0.58,
+        "chunks": 0.54,
+        "rewrite": 0.31,
+        "write": 0.76,
+        "text": 1.32
       },
       "why": "0.12.0 reads poetry in two thirds of the time, but cuts War and Peace into 780 chapters instead of 383"
     }
