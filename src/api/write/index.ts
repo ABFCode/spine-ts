@@ -77,6 +77,8 @@ function specOfDraft(draft: BookDraft, changes: Changes, report: (problem: Probl
     }
   }
   spec.metadata = changedMetadata(base.metadata, source.metadata, book.metadata, draft.metadata, base.packagePrefix)
+  // how long the recordings of the book are, together
+  if (assembler.readAloud !== undefined) spec.metadata.properties = { ...spec.metadata.properties, 'media:duration': assembler.readAloud ?? [] }
   spec.packagePrefix = prefixesOf(base.packagePrefix, spec.metadata)
   if (spec.metadata.title.trim() === '') spec.metadata.title = base.metadata.title
   if (changes.isRearranged) spec.metadata.namedMeta = [...(spec.metadata.namedMeta ?? []).filter(({ name }) => name !== SETTLED && name !== UNTITLED), { name: SETTLED, content: 'settled' }, ...untitledMeta(assembler.untitled)]

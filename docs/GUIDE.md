@@ -290,6 +290,7 @@ for (const block of book.leafBlocks(chapter.whole)) {
 
 `editBook` gives a draft. You name chapters, spans, and blocks of the book as it was read; the book itself stays as it is.
 Pages that you do not touch stay byte for byte. Links and the contents list follow what moves; the page of the contents list itself is made anew.
+In a book with a recording that lights up the sentences as it reads them, that follows too.
 
 ```ts
 import { editBook, writeEpub } from '@abfcode/spine/write'

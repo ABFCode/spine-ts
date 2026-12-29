@@ -81,7 +81,7 @@ export function changeLinks(source: string, from: string, change: (href: string,
   return done === 0 ? given : parts.join('') + source.slice(done)
 }
 
-const relativeTo = (href: string, baseHref: string): string => (isExternalHref(href) ? href : encodeHref(relativizeHref(href, baseHref)).replace(/ /g, '%20'))
+export const relativeTo = (href: string, baseHref: string): string => (isExternalHref(href) ? href : encodeHref(relativizeHref(href, baseHref)).replace(/ /g, '%20'))
 
 /** For the reader: where chapters begin that have no title and stand behind others. */
 export const untitledMeta = (hrefs: readonly string[]): { name: string; content: string }[] => (hrefs.length === 0 ? [] : [{ name: UNTITLED, content: hrefs.map((href) => encodeURI(href)).join(' ') }])

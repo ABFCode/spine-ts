@@ -24,6 +24,7 @@ import { XhtmlWriter } from '../xhtml'
 import { renderContent, wellFormed, type ContentPlace } from './content'
 import { changeOver, type Changes, type Node, type TextChange } from './draft'
 import { changeLinks, idsIn } from './links'
+import { followTexts, isOverlay, overlayLinks } from './overlays'
 import { idsOf, renderChapter } from './newBook'
 import type { Content, NewChapter } from './newTypes'
 import { tokenize } from '../../tokenizer'
@@ -84,6 +85,9 @@ export class Assembler {
   private readonly firsts = new Map<number, number>()
   private readonly edits = new Map<TextChange, (PageEdit | RangeEdit)[]>()
   private readonly ownIds = new Map<string, string>()
+  /** Ids that a recording is of, and those of them that are not read anymore. */
+  private voiced: Set<string> | undefined
+  private readonly unread = new Set<string>()
   private readonly lastNumbers = new Map<string, number>()
   /** Where chapters begin. */
   private begins: Set<Place> | undefined
@@ -106,12 +110,12 @@ export class Assembler {
     this.names = new Set([...spec.chapters.map(({ href }) => href ?? ''), ...(spec.resources ?? []).map(({ href }) => href), spec.navHref ?? ''])
   }
 
-  private freeName(like: string): string {
+  private freeName(like: string, isPage = true): string {
     const dot = like.lastIndexOf('.')
     const [stem, extension] = dot > like.lastIndexOf('/') ? [like.slice(0, dot), like.slice(dot)] : [like, '.xhtml']
     for (let i = this.lastNumbers.get(stem) ?? 2; ; i++) {
       this.lastNumbers.set(stem, i)
-      const name = `${stem}-${i}${/\.x?html?$/i.test(extension) ? extension : '.xhtml'}`
+      const name = `${stem}-${i}${!isPage || /\.x?html?$/i.test(extension) ? extension : '.xhtml'}`
       if (this.names.has(name)) continue
       this.names.add(name)
       return name
@@ -204,7 +208,9 @@ export class Assembler {
       for (const [document, changes] of this.texts) this.setPage(document, this.changedPage(document, changes, [], new Set()))
       const spec = { ...this.spec }
       this.noteGone(spec, [])
-      return this.relink(spec)
+      const done = this.relink(spec)
+      this.followVoices(done)
+      return done
     }
     const elements = this.elementsOf(this.changes.root)
     const cuts = this.piecesGone()
@@ -501,6 +507,7 @@ export class Assembler {
     spec.pageList = (this.spec.pageList ?? []).filter(isAlive)
     this.untitled = this.untitledIn(this.changes.root)
     const done = this.relink(spec)
+    this.followVoices(done)
     if (cuts.length > 0) this.dropUnused(done)
     return done
   }
@@ -516,11 +523,13 @@ export class Assembler {
     }
     const [before, after] = [new Set<string>(), new Set<string>()]
     this.changes.inside.documents.forEach(({ href }) => filesOf(this.changes.inside.source.openTextResource(href), href, before))
+    for (const { href, mediaType } of this.changes.inside.source.manifest.values()) if (isOverlay({ href, mediaType })) for (const link of overlayLinks(this.changes.inside.source.openTextResource(href) ?? '', href)) before.add(link.split('#')[0])
     for (const chapter of spec.chapters) filesOf(sourceOf(chapter), chapter.href!, after)
     const text = new TextDecoder()
     let styles = ''
     for (const { href, mediaType = '', bytes } of spec.resources ?? []) {
-      if (bytes && /html|svg/i.test(mediaType)) filesOf(text.decode(bytes), href, after)
+      if (bytes && isOverlay({ href, mediaType })) for (const link of overlayLinks(text.decode(bytes), href)) after.add(link.split('#')[0])
+      else if (bytes && /html|svg/i.test(mediaType)) filesOf(text.decode(bytes), href, after)
       else if (bytes && /css|xml|script/i.test(mediaType)) styles += text.decode(bytes)
     }
     const cover = spec.cover?.href ?? spec.coverHref
@@ -776,6 +785,7 @@ export class Assembler {
       if (range) return page.leafOf[first] === from && trace.places[first].inner === range ? [{ from: first, to: first + 1, xhtml, isInside: true }] : [{ ...range, xhtml, isInside: true }]
       return this.cannotPart(href, change)
     }
+    const isRemoved = change.content!.text === ''
     const isWhole = page.leafOf[first] === from && (to === length || page.leafOf[last] === to)
     const cutOf = ({ start: a, end: b }: SourceRange) => trace.source.slice(a, b)
     if (isWhole) {
@@ -786,7 +796,7 @@ export class Assembler {
       if (term) return [{ ...term, xhtml: this.keptIds(cutOf(term), href, 'span') + asLine(withIds(renderContent(change.content!, place), names)), isInside: true }]
       // chapters below that began in it begin behind what is new
       const later = this.startsWithin(change, document)
-      const xhtml = this.keptIds(cutOf(all), href, 'div', (id) => !later.has(id)) + withIds(renderContent(change.content!, place), names) + (later.size > 0 ? this.keptIds(cutOf(all), href, 'div', (id) => later.has(id)) : '')
+      const xhtml = this.keptIds(cutOf(all), href, 'div', (id) => !later.has(id), isRemoved) + withIds(renderContent(change.content!, place), names) + (later.size > 0 ? this.keptIds(cutOf(all), href, 'div', (id) => later.has(id), isRemoved) : '')
       return [change.isAround ? { ...all, xhtml } : { from: first, to: last, xhtml }]
     }
     const names = namesFor(change.content!)
@@ -797,12 +807,12 @@ export class Assembler {
       if (rows.length === 0 && !isCaption) {
         // a block beside the table
         const flat = this.flatAt(page, from + i)
-        return page.leafOf[flat] === from + i ? [{ from: flat, to: flat + 1, xhtml: this.keptIds(trace.source.slice(trace.places[flat].start, trace.places[flat].end), href) + (i > 0 ? '' : xhtml) }] : []
+        return page.leafOf[flat] === from + i ? [{ from: flat, to: flat + 1, xhtml: this.keptIds(trace.source.slice(trace.places[flat].start, trace.places[flat].end), href, 'div', undefined, isRemoved) + (i > 0 ? '' : xhtml) }] : []
       }
       const range = insideOf(content, trace, from + i)
       if (!range) return this.cannotPart(href, change)
       const text = i > 0 ? '' : isCaption ? inCaption(xhtml, this.isEpub2) : xhtml
-      return [{ ...range, xhtml: this.keptIds(trace.source.slice(range.start, range.end), href) + text, isInside: true }]
+      return [{ ...range, xhtml: this.keptIds(trace.source.slice(range.start, range.end), href, 'div', undefined, isRemoved) + text, isInside: true }]
     })
   }
 
@@ -865,12 +875,16 @@ export class Assembler {
   }
 
   /** The ids in what is cut that something leads to, as marks to stay in its place. */
-  private keptIds(cut: string, href: string, tag = 'div', isWanted: (id: string) => boolean = () => true): string {
+  private keptIds(cut: string, href: string, tag = 'div', isWanted: (id: string) => boolean = () => true, isRemoved = false): string {
     const staying = openIdsIn(cut)
     const ids = idsIn(cut).filter((id) => isWanted(id) && !staying.has(id))
     if (ids.length === 0) return ''
     this.linked ??= this.allLinks()
-    const linked = ids.filter((id) => this.linked!.has(`${href}#${decodeEntities(id)}`))
+    this.voiced ??= new Set((this.spec.resources ?? []).filter((file) => isOverlay(file) && file.bytes).flatMap((file) => overlayLinks(decodeText(file.bytes!), file.href)))
+    const isVoiced = (id: string) => this.voiced!.has(`${href}#${decodeEntities(id)}`)
+    // what is taken away without anything in its place is not read either
+    if (isRemoved) for (const id of ids) if (isVoiced(id) && !this.newIds.has(id)) this.unread.add(`${href}#${decodeEntities(id)}`)
+    const linked = ids.filter((id) => this.linked!.has(`${href}#${decodeEntities(id)}`) || (!isRemoved && isVoiced(id)))
     // what was taken from here and put in elsewhere has its links there
     for (const id of linked) if (this.newIds.has(id)) this.moved.set(`${href}#${id}`, `${NEW}#${id}`)
     const kept = linked.filter((id) => !this.newIds.has(id))
@@ -1099,6 +1113,47 @@ export class Assembler {
     return next === undefined || next.startsWith(NEW) ? at : next
   }
 
+  /** Null: it is gone. */
+  private targetNow(href: string): string | null {
+    const to = this.movedTo(href)
+    if (to !== href) return to
+    return this.headless.has(href) || this.gone.has(href) || this.gone.has(decodeURIComponentSafely(href)) || this.gone.has(href.split('#')[0]) ? null : href
+  }
+
+  /** How long all recordings are now, for the metadata: null if there are none anymore, undefined if that is as before. */
+  readAloud: string | null | undefined
+  private followVoices(spec: EpubSpec): void {
+    if (!spec.resources?.some(isOverlay)) return
+    if (this.isEpub2 && !this.changes.inside.source.packageVersion.startsWith('2')) {
+      const links = new Set(spec.resources.filter((file) => isOverlay(file) && file.bytes).flatMap((file) => overlayLinks(decodeText(file.bytes!), file.href)))
+      spec.resources = spec.resources.filter((file) => !isOverlay(file) && !links.has(file.href))
+      for (const page of [...spec.chapters, ...spec.resources]) delete page.mediaOverlayHref
+      this.readAloud = null
+      this.report({ code: 'cannot_show', severity: 'lost', message: 'EPUB 2 has no audio that reads a book aloud: it is left out' })
+      return
+    }
+    const pages = new Map<string, ReadonlyMap<string, number> | undefined>()
+    const readIds = (page: string): ReadonlyMap<string, number> | undefined => {
+      const chapter = spec.chapters.find(({ href }) => href === page)
+      const resource = chapter ? undefined : spec.resources!.find(({ href }) => href === page)
+      const source = chapter ? sourceOf(chapter) : resource?.bytes && decodeText(resource.bytes)
+      return source === undefined ? undefined : new Map(idsIn(source).map((id, i) => [id, i]))
+    }
+    this.readAloud = followTexts(spec, {
+      now: (href) => (this.unread.has(href) || this.unread.has(decodeURIComponentSafely(href)) ? null : this.targetNow(href)),
+      idsOf: (page) => {
+        if (!pages.has(page)) pages.set(page, readIds(page))
+        return pages.get(page)
+      },
+      idsBefore: (page) => {
+        const document = this.hrefs.indexOf(page)
+        const source = document === -1 ? undefined : this.changes.inside.source.openTextResource(this.changes.inside.documents[document].href)
+        return source === undefined ? undefined : new Map(idsIn(source).map((id, i) => [id, i]))
+      },
+      freeName: (like) => this.freeName(like, false),
+    })
+  }
+
   /** Notes what each page had that is nowhere now. */
   private noteGone(spec: EpubSpec, cuts: readonly Piece[]): void {
     const removed = new Set(cuts.map(({ document }) => document))
@@ -1124,11 +1179,9 @@ export class Assembler {
   private relink(spec: EpubSpec): EpubSpec {
     const dead = new Map<string, number>()
     const change = (href: string): string | null | undefined => {
-      const to = this.movedTo(href)
-      if (to !== href) return to
-      const isDead = this.headless.has(href) || this.gone.has(href) || this.gone.has(decodeURIComponentSafely(href)) || this.gone.has(href.split('#')[0])
-      if (isDead) dead.set(href, (dead.get(href) ?? 0) + 1)
-      return isDead ? null : undefined // a link to nothing makes the book invalid
+      const to = this.targetNow(href)
+      if (to === null) dead.set(href, (dead.get(href) ?? 0) + 1)
+      return to === href ? undefined : to // a link to nothing makes the book invalid
     }
     if (this.moved.size > 0 || this.gone.size > 0 || this.newIds.size > 0 || this.led.size > 0 || this.headless.size > 0) {
       spec.chapters = spec.chapters.map((chapter) => {

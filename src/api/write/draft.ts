@@ -33,7 +33,7 @@ export interface AddedChapter {
  *  They work in their order: a later one for the same or a wider span takes the place of the earlier; one inside what is gone, or half over an earlier one, throws `invalid_argument`.
  *  To remove what is already removed does nothing.
  *  What is not changed stays byte for byte, `metadata.modified` as well; only pages which readers refuse are put right.
- *  A picture or style that only removed chapters used goes with them. */
+ *  A picture or style that only removed chapters used goes with them. Recordings that read the book aloud follow the text. */
 export interface Draft {
   readonly book: Book
   /** As in the book, to change. The first of `identifiers` is the one it goes by: give a new book made of parts of this one its own. `draft.metadata.contributors.push(…)`, `draft.metadata.title = …`, `delete draft.metadata.series`. */
