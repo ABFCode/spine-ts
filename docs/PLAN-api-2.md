@@ -21,14 +21,17 @@ kind of place for everything, and changed books through an object that keeps con
 
 1. **Chapters for everyone, files for those who ask.** `book` speaks of chapters, `book.epub` has the files.
 2. **One place, one span.** A `Place` is a text that can be stored, compared, and sorted, exact to the letter.
-   Chapters, passages, hits, links, and blocks are all a `Span` of two places, and `read` and `text` take any.
-3. **A letter is a letter.** It counts the same in a place, in `toText(block)`, and in the page that `toHtml` makes.
-4. **A bookmark is words.** It is found again after an update of Spine and in a corrected edition.
-5. **Content is a tree**, as on the page: lists have items, items have blocks.
-6. **Loss is visible.** A `missing` block stands where text is missing, and `check()` says all that is wrong.
-7. **One way to a file.** A new book is a plain object. An existing one is changed through a `Draft`. `writeEpub`
+   Passages, hits, links, and blocks are all a `Span` of two places; `blocks`, `text`, and `html` take any.
+3. **A chapter has two spans, and you choose.** `whole` is all of it, with the sections or chapters below. `own` stops where
+   the first of them begins, so that the `own` of all chapters are the book once. `book.text(chapter)` does not compile.
+4. **A letter is a letter.** It counts the same in a place, in `book.text(block)`, and in the page that `book.html` makes.
+5. **A bookmark is words.** It is found again after an update of Spine and in a corrected edition.
+6. **Content is a tree**, as on the page: lists have items, items have blocks.
+7. **Loss is visible.** A `missing` block stands where text is missing, and `check()` says all that is wrong.
+8. **One way to a file.** A new book is a plain object. An existing one is changed through a `Draft`. `writeEpub`
    takes both, and gives the bytes and the problems.
-8. **One shape of metadata**, for reading and writing.
+9. **One shape of metadata**, for reading and writing.
+10. **All starts from the book.** What can be asked of a book is a method of it, not a function to be found somewhere.
 
 ## Before and after
 
@@ -44,7 +47,7 @@ for (let i = start.spineIndex; i <= end.spineIndex && i < book.spine.length; i++
 }
 
 // next
-article.innerHTML = toHtml(book.read(chapter), { imageUrl })
+article.innerHTML = book.html(chapter.whole) // with its pictures
 ```
 
 ### Highlight a sentence, and show it next year
@@ -53,10 +56,10 @@ article.innerHTML = toHtml(book.read(chapter), { imageUrl })
 // 0.26: 60 lines to copy, exact for one version of Spine
 
 // next
-const span = spanOfSelection(getSelection().getRangeAt(0))
+const span = spanOfRange(getSelection().getRangeAt(0))
 if (span) save(book.bookmark(span))
 const found = book.locate(saved) // undefined if its words are gone; `saved.progress` says about where
-article.innerHTML = toHtml(book.read(chapter), { imageUrl, marks: found ? [found] : [] })
+article.innerHTML = book.html(chapter.whole, { marks: found ? [found] : [] })
 ```
 
 ### Search, with a citation
@@ -103,9 +106,8 @@ const { bytes, problems } = writeEpub(draft)
 
 // next
 draft.setLanguage('fr')
-for (const block of leafBlocks(book.read(book.span))) {
-  const html = book.epub.innerHtml(block)
-  if (html) draft.setInnerHtml(block, await translate(html))
+for (const block of book.leafBlocks(book.span)) {
+  if ('inlines' in block) draft.setInnerHtml(block, await translate(book.epub.innerHtml(block)))
 }
 ```
 
@@ -136,18 +138,42 @@ const chapters = findChapters(text, { previous: stored })
 
 | gone | because |
 | --- | --- |
-| `spine`, `spineIndex`, `blocks(i)`, `pageInfo(i)` | `read(span)`; the files are in `book.epub.documents` |
+| `spine`, `spineIndex`, `blocks(i)`, `pageInfo(i)` | `blocks(span)`; the files are in `book.epub.documents` |
 | `Position`, `comparePositions`, `indexAt`, `textRange` | `Place`: `a < b` compares two |
 | `chunks`, `mode`, `splitAtChapters`, `Chunk.id` | `passages`; a passage never has two chapters. No app stores the ids |
 | `EpubSpec`, `bookToSpec`, `resources`, `cssHrefs`, and 20 fields of a chapter | `NewBook` and `Draft` |
 | `WriteMetadata` and 6 more types | one `Metadata` |
-| two layers of metadata (`title` and `titles`) | one value each; `other` and `book.epub.metadata` have the rest |
+| two layers of metadata (`title` and `titles`) | one value each; `other` and `book.epub.metadataElements` have the rest |
 | `cellParts`, `tablesAt`, `level` of lists and quotations | the tree |
 | `book.warnings`, `onWarning` | problems are a result, not a callback: `check()`, and `problems` of what is written |
 | `tokenize`, `walkHtml`, `relativizeHref`, `mediaTypeFromHref`, `resolvePath`, `BUILTIN_RULES`, … | parts of the machine |
+| switching repairs off, the choice among several package files, `compressionLevel` | none of the apps uses them; what is left out can come later, what is in can never go |
 | pictures as `[image]` and lines as `---` in the text | read aloud in 292 and 180 of 439 books; ask for them if wanted |
 
-The names are about as many as today. What an app has to know is less: ten functions do nearly all.
+The names are not fewer than today. What an app has to know is less: ten methods of `book` do nearly all.
+
+## The last pass: what the books on API design say
+
+- *When in doubt, leave it out: you can always add, but you can never remove.* And: *if it's hard to name, that's generally
+  a bad sign* ([Bloch](https://www.cin.ufpe.br/~if669/files/MaterialDeEnsino/Referencias/api-design-oopsla-2006.pdf)). So `withSubchapters`, `isOutsideReadingOrder`, `lostShare`, `parentIndex`, `movePlace` went,
+  with what they stood for.
+- Programmers were 2 to 11 times faster at putting objects together when the object they start from had the method
+  ([Stylos and Myers](https://www.cs.cmu.edu/~NatProg/papers/FSE2008-p105-stylos.pdf)). So `toHtml(book.read(span))` became `book.html(span)`.
+- *The same name for the same concept, and different names for different concepts*, and few of them
+  ([Blanchette](https://wwwbroy.in.tum.de/~blanchet/api-design.pdf)). So chapters are one flat list with a depth in every place: read, new, and found in a text.
+- Readium finds places again by [the words before, at, and after](https://readium.org/architecture/models/locators) them, as `Bookmark` does.
+
+**Flat or nested chapters?** Twenty-one developers (AI models, each new to it) wrote for three versions what is asked for every day, such as a sidebar, an audio book, the
+text of one chapter for an AI. A small model of each version ran their code on real books. (Nesting is well defined: in 200 of 439 books
+chapters stand below others, always directly behind them. But in 57 of the 200 one entry holds more than 90% of the text.)
+
+| | work described | everyday requests | the same, declarations without comments |
+| --- | --- | --- | --- |
+| a chapter is its own text only, flat list | 41 of 42 | 30 of 30 | 30 of 30, but each developer calls `text(chapter)` misleading |
+| a chapter is all of its text, nested | 40 of 42 | 30 of 30 | 30 of 30, but each developer calls `chapters` misleading: only the top level |
+| flat list, `whole` and `own` | | | 30 of 30; one says "nothing misled me", one asks "`own`: own what?" |
+
+So the results do not tell them apart, the complaints do. The third has the fewest names, and is what is planned.
 
 ## What was tried
 
@@ -159,25 +185,23 @@ The names are about as many as today. What an app has to know is less: ten funct
 | stored quotations found again, also in a changed book | 2,636 of 2,640; the others stand twice |
 | letters: place, text, and page | the same at 12,464 of 12,464 points; 2 of 3,136 blocks differ as a whole, to be looked at |
 
-**Reviews.** Four of the second draft: a judge of APIs, an engineer who would have to build it, six demanding apps written
+**Reviews.** The last one, of the declarations here, had six changes it called necessary; all are made. Before that, four of the second draft: a judge of APIs, an engineer who would have to build it, six demanding apps written
 against the types, and three real apps. One of the third, which refused to sign it and wrote what the fourth should be.
 
-**Tried cold.** Developers got the declarations and nothing else, no docs and no example, and kept what they wrote first.
+**Tried cold.** Developers (AI models too) got the declarations and nothing else, no docs and no example, and kept what they wrote first.
 The first round had less time with the comments than the others.
 
-| 12 tasks each | right at once | stopped by the compiler | wrong without a sign | impossible |
+| 12 tasks each: draft 3, 4, 5, last | right at once | stopped by the compiler | wrong without a sign | impossible |
 | --- | --- | --- | --- | --- |
-| front-end: third, fourth, fifth draft | 7, 6, 5 | 1, 2, 2 | 4, 4, 5 | 0, 0, 0 |
-| back-end and AI: third, fourth, fifth draft | 1, 3, 4 | 0, 0, 1 | 10, 9, 7 | 1, 0, 0 |
+| front-end | 7, 6, 5, **9** | 1, 2, 2, 0 | 4, 4, 5, **3** | 0, 0, 0, 0 |
+| back-end and AI | 1, 3, 4, **5** | 0, 0, 1, 0 | 10, 9, 7, **6** | 1, 0, 0, 1 |
 
-The back-end side got better, the front-end side did not, though what went wrong changed: links, reading places, and text files were
-wrong before and are right now. Of the last twelve silent mistakes about half were slips, such as a number that nobody checked. The rest:
+One try for each draft and side, judged by the one who wrote the code: the direction counts, not the number. What was still wrong in the last:
 
-- `read(chapter)` stops where its first section begins. It has to: else every section would be read twice. The guide has to say it first.
-- Two books in one: links and pictures of the second go wrong. A method for that can come later.
-- The first identifier is the one a book goes by, and is easily moved.
-
-What they found wrong in the declarations is put right in those here: after the last try, so not tried again.
+- "The third chapter": no book says which entry people call that. Only the title helps.
+- Two books in one: the look of the second is lost. The largest gap; a method for that can come later.
+- How much of the text is lost, as a share: impossible since `lostShare` went. No app asks for it; it can come back.
+- The rest were slips, and sentences that could be read in two ways. Those are put right in the declarations here, and not tried again.
 
 ## What it costs
 
@@ -187,8 +211,8 @@ What they found wrong in the declarations is put right in those here: after the 
    blocks stay as they are, which the present tests prove. *This is the step that can fail.*
 2. **Draft**: add, rename, move, remove, replace, on what `bookToSpec` does today. Proof: the 212 books, EPUBCheck, and
    chapters whose begin and end stand in different elements.
-3. **Places**: `read`, `text`, `targetOf`, `bookmark`, `locate` next to the old functions, and tested against them.
-4. **The tree**, `toHtml`, and writing from it. The large break: most tests know the flat blocks.
+3. **Places**: `blocks`, `text`, `targetOf`, `bookmark`, `locate` next to the old functions, and tested against them.
+4. **The tree**, `html`, and writing from it. The large break: most tests know the flat blocks.
 5. **Passages and search.** Never over the limit costs about six times the text through the counter.
 6. **Metadata, `book.epub`, problems.**
 7. **Out with the old, docs, guide.**
@@ -196,7 +220,7 @@ What they found wrong in the declarations is put right in those here: after the 
 The cold test is made again after steps 3 and 5, with the real thing, and once more at the end with docs. What still misleads is
 changed then, before 1.0.
 
-**Speed** must stay: `chapters()` reads the files that the contents list names, as today (War and Peace: 65 ms).
+**Speed** must stay: `chapters` reads the files that the contents list names, as today (War and Peace: 65 ms).
 
 **The apps** change once. Of three, one needs a few lines, two get much shorter. The work is in what they have stored:
 places from before this change have to be found by their words. For old chapters of one app that works for 93%.
