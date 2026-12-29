@@ -87,6 +87,17 @@ describe('chapters of a book that was read', () => {
     expect(shape(next)).toEqual(['A: A a1 to C', 'C: C c1', 'D: D d1 to B2'])
     expect(next.epub.source('text/one.xhtml')).not.toContain('b1')
     expect(problems.map(({ href }) => href)).toEqual(['text/one.xhtml#b2'])
+    expect(next.epub.source('text/two.xhtml')).toContain('d1 <a>to B2</a>')
+  })
+
+  it('are followed by links also in pages with the line ends of Windows', () => {
+    const book = pages({ 'a.xhtml': '<h1 id="a">A</h1>\r\n<p>x</p>\r\n<h1 id="b">B</h1>\r\n<p>y</p>', 'c.xhtml': '<p>\r\nl\r\n<a href="a.xhtml#a">to A</a> <a href="a.xhtml#b">to B</a></p>' }, { toc: toc(['A', 'a.xhtml#a'], ['B', 'a.xhtml#b'], ['C', 'c.xhtml']) })
+    const draft = editBook(book)
+    draft.moveChapter(chapter(book, 'A'), { after: chapter(book, 'C') })
+    draft.removeChapter(chapter(book, 'B'))
+    const { book: next } = saved(draft)
+    expect(shape(next)).toEqual(['C: l to A to B', 'A: A x'])
+    expect(links(next)).toEqual(['to A: A'])
   })
 
   it('are removed with their file if that is all of it', () => {

@@ -8,8 +8,10 @@ const NAMES = ['href', 'src', 'xlink:href', 'poster', 'data']
 const ADDRESS = /(\s(?:href|src|xlink:href|poster|data)\s*=\s*)(?:"[^"]*"|'[^']*')/g
 
 /** `change` gets each address as an archive path, or as it is if it leaves the book, and gives another one in the
- *  same form, or undefined to leave it. `to`: the page that they are written for, if it is another. */
-export function changeLinks(source: string, from: string, change: (href: string) => string | undefined, to = from): string {
+ *  same form, undefined to leave it, or null to take it away. `to`: the page that they are written for, if it is another. */
+export function changeLinks(source: string, from: string, change: (href: string) => string | null | undefined, to = from): string {
+  const given = source
+  source = source.replace(/\r\n?/g, '\n') // as the tokenizer counts
   const folder = posixDir(from)
   const at = { from: 0, to: 0 }
   const parts: string[] = []
@@ -25,6 +27,7 @@ export function changeLinks(source: string, from: string, change: (href: string)
         const next = change(href)
         if (next === undefined && to === from) return all
         isChanged = true
+        if (next === null) return ''
         return `${name}"${escapeAttr(relativeTo(next ?? href, to))}"`
       })
       if (!isChanged) return
@@ -34,7 +37,7 @@ export function changeLinks(source: string, from: string, change: (href: string)
     endTag() {},
     text() {},
   }, { xml: true, at })
-  return done === 0 ? source : parts.join('') + source.slice(done)
+  return done === 0 ? given : parts.join('') + source.slice(done)
 }
 
 export const relativeTo = (href: string, baseHref: string): string => (isExternalHref(href) ? href : encodeHref(relativizeHref(href, baseHref)))

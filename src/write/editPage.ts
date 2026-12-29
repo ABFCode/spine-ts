@@ -177,11 +177,18 @@ class PageEditor {
   }
 
   insert({ from, xhtml, isApart }: PageEdit): void {
-    const { places, source } = this.trace
-    const isBehind = from >= places.length
-    let at = isBehind ? (places[places.length - 1]?.end ?? this.endOfBody()) : places[from].start
+    const { places } = this.trace
+    if (places.length === 0 || !isApart) {
+      const at = from < places.length ? places[from].start : (places[places.length - 1]?.end ?? this.endOfBody())
+      this.changes.push({ start: at, end: at, text: xhtml })
+      return
+    }
+    // What stands between two blocks, such as an empty element with an id, is of the second.
+    const isBehind = from > 0
+    const last = places[places.length - 1]
+    let at = isBehind ? places[from - 1].end : places[0].start
     const closed: Piece[] = []
-    for (const element of isApart ? this.around(at) : []) {
+    for (const element of this.around(at)) {
       if (isRoot(element)) break
       const holds = HOLDS_CHAPTERS.test(element.name)
       const begins = isBehind ? this.pieces[this.indexAt(at)] === element.mate : this.pieces[this.indexAt(at) - 1] === element
@@ -191,9 +198,11 @@ class PageEditor {
         continue
       }
       // the look of a wrapper around all the rest of the page is wanted
-      if (holds && (isBehind || !element.mate || element.mate.start > places[places.length - 1].start)) break
+      const isAroundRest = isBehind ? from === places.length : !element.mate || element.mate.start > last.start
+      if (holds && isAroundRest) break
       at = isBehind ? element.mate!.end : element.start
     }
+    const { source } = this.trace
     const ends = closed.map(({ name }) => `</${name}>`).join('')
     const starts = [...closed].reverse().map((tag) => again(source.slice(tag.start, tag.end))).join('')
     this.changes.push({ start: at, end: at, text: ends + xhtml + starts })
@@ -221,9 +230,18 @@ class PageEditor {
   take({ start, end }: SourceRange): string {
     const { source } = this.trace
     const halves = this.halves(start, end)
-    const opened = halves.filter(({ type }) => type === 'close').map(({ mate }) => (mate ? source.slice(mate.start, mate.end) : ''))
-    const closed = halves.filter(({ type }) => type === 'open').map(({ name }) => `</${name}>`)
-    return opened.reverse().join('') + source.slice(start, end) + closed.reverse().join('')
+    // an element that is only partly in it stays where it was, with its id
+    const opened = halves.filter(({ type }) => type === 'close').map(({ mate }) => (mate ? again(source.slice(mate.start, mate.end)) : ''))
+    let inside = ''
+    let at = start
+    const closed: string[] = []
+    for (const piece of halves) {
+      if (piece.type !== 'open') continue
+      inside += source.slice(at, piece.start) + again(source.slice(piece.start, piece.end))
+      at = piece.end
+      closed.push(`</${piece.name}>`)
+    }
+    return opened.reverse().join('') + inside + source.slice(at, end) + closed.reverse().join('')
   }
 }
 

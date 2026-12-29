@@ -56,6 +56,8 @@ export class Assembler {
   private readonly gone = new Set<string>()
   private readonly names: Set<string>
   private readonly newIds = new Map<string, string>()
+  /** Entries of the contents list that need an id in their file. */
+  private readonly entries = new Map<Node, number>()
   /** The changes of blocks in each file. */
   private readonly texts = new Map<number, TextChange[]>()
   private count = 0
@@ -177,7 +179,8 @@ export class Assembler {
     const elements = this.elementsOf(this.changes.root)
     const cuts = this.piecesGone()
     this.collectNewIds(elements)
-    const entries = this.entriesNeedingIds(this.changes.root)
+    const { entries } = this
+    this.findEntriesNeedingIds(this.changes.root)
     return this.arrange(elements, cuts, byDocument, entries)
   }
 
@@ -286,6 +289,13 @@ export class Assembler {
     }
     pages.sort((a, b) => a.first - b.first)
     const pageAt = new Map(pages.map((page) => [page.first, page]))
+    // an entry that names a file names its beginning: with something in front of it, it needs an id
+    for (const { document, first, last } of pages) {
+      for (let i = first + 1; i <= last; i++) {
+        const element = elements[i]
+        if (isPiece(element) && element.document === document && element.from === 0 && element.node.title !== '' && this.piecesOf(element.node)[0] !== undefined && !this.changes.inside.hrefs[element.node.index!]?.includes('#')) entries.set(element.node, document)
+      }
+    }
     const resources = new Map((this.spec.resources ?? []).map((resource) => [resource.href, resource]))
     const isLastInOrder = (i: number) => elements.slice(i + 1).every((element) => isPiece(element) && !this.changes.inside.documents[element.document].isInReadingOrder)
 
@@ -298,7 +308,7 @@ export class Assembler {
         const gone = cuts.filter((cut) => cut.document === document)
         const away = elements.flatMap((element, at) => (isPiece(element) && element.document === document && !inPlace.has(at) ? [element] : []))
         const hasMore = between.some((_, n) => !inPlace.has(first + n))
-        const ids = new Set([...entries].filter(([node]) => between.some((element) => element.node === node)).map(([node]) => node))
+        const ids = new Set([...entries.keys()].filter((node) => between.some((element, n) => element.node === node && inPlace.has(first + n))))
         if (hasMore || away.length > 0 || gone.length > 0 || texts.has(document) || ids.size > 0) {
           const source = this.changedPage(document, texts.get(document) ?? [], [...gone, ...away], ids, { elements: between, isInPlace: (n) => inPlace.has(first + n), depthOf: (node) => depthOf(node) })
           this.setPage(document, source)
@@ -333,8 +343,9 @@ export class Assembler {
     }
     const chapters = output.map(({ spec }) => spec)
     if (chapters.length === 0) chapters.push({ title: this.book.metadata.title, href: this.freeName('text/empty.xhtml'), content: { xhtml: '<p></p>' } })
-    for (const cut of cuts) this.noteGone(cut)
     const spec: EpubSpec = { ...this.spec, chapters, resources: [...resources.values()] }
+    for (const { document } of cuts) this.pageOf(document)
+    this.noteGone(spec, cuts)
     spec.toc = this.contentsOf(this.changes.root, entries)
     if (spec.toc.length === 0) spec.toc = [{ label: chapters[0].title || this.book.metadata.title, href: chapters[0].href! }]
     const isAlive = ({ href }: TocEntrySpec) => {
@@ -389,7 +400,9 @@ export class Assembler {
     const chapter = this.specs.get(document)
     if (chapter) {
       const index = this.spec.chapters.indexOf(chapter)
-      const changed = { ...chapter, content: { xhtml: declaredAsUtf8(source) } }
+      // what a page has is looked for again: a drawing may have gone
+      const manifestProperties = chapter.manifestProperties?.filter((property) => !['svg', 'mathml', 'scripted', 'remote-resources'].includes(property))
+      const changed = { ...chapter, ...(manifestProperties && { manifestProperties }), content: { xhtml: declaredAsUtf8(source) } }
       this.specs.set(document, changed)
       if (index !== -1) this.spec.chapters[index] = changed
       return
@@ -469,10 +482,10 @@ export class Assembler {
   }
 
   /** Ids for entries of the contents list that have none. */
-  private idsFor(document: number, nodes: ReadonlySet<Node>, page: Page): RangeEdit[] {
+  private idsFor(document: number, nodes: Iterable<Node>, page: Page): RangeEdit[] {
     return [...nodes].flatMap((node) => {
       const piece = this.piecesOf(node)[0] as Piece | undefined
-      if (piece?.document !== document || piece.from === 0) return []
+      if (piece?.document !== document) return []
       const place = page.trace.places[this.flatAt(page, piece.from)]
       return place ? [{ start: place.start, end: place.start, xhtml: `<a id="${this.idOf(node)}"></a>` }] : []
     })
@@ -604,7 +617,7 @@ export class Assembler {
   }
 
   /** A piece of a file with the changes in it, for another place. */
-  private fragmentOf({ document, from, to }: Piece): string {
+  private fragmentOf({ node, document, from, to }: Piece): string {
     const texts = this.texts.get(document) ?? []
     const page = this.pageOf(document)
     if (!page) return new XhtmlWriter({ baseHref: this.hrefs[document], isEpub2: this.isEpub2 }).blocks(this.changes.inside.content(document).blocks)
@@ -613,10 +626,18 @@ export class Assembler {
     const source = editPage(page.trace, [
       { from: at(from), to: at(from), xhtml: mark(0), isApart: true },
       { from: at(to), to: at(to), xhtml: mark(1), isApart: true },
+      ...(this.entries.has(node) ? this.idsFor(document, [node], page) : []),
       ...texts.flatMap((change) => this.editOf(change, document, page)),
     ])
     const range: SourceRange = { start: source.indexOf(mark(0)) + mark(0).length, end: source.indexOf(mark(1)) }
-    return takeRanges({ source, places: [], cells: new Map() }, [range])[0]
+    const fragment = takeRanges({ source, places: [], cells: new Map() }, [range])[0]
+    if (node.title === '' || this.entries.has(node) || this.piecesOf(node)[0]?.document !== document) return fragment
+    // the id of its entry may be of a wrapper around more than this chapter, which stays
+    const id = this.changes.inside.hrefs[node.index!]?.split('#')[1]
+    const ids = idsIn(fragment)
+    if (id !== undefined && (ids.includes(id) || ids.includes(decodeURIComponentSafely(id)))) return fragment
+    this.entries.set(node, document)
+    return `<div id="${this.idOf(node)}"></div>${fragment}`
   }
 
   private titleOf(node: Node): string {
@@ -636,7 +657,7 @@ export class Assembler {
     const page = this.pageOf(document)
     const source = page?.source ?? this.madeAnew(document)
     const start = source.indexOf('>', source.search(/<body[\s>]/i)) + 1
-    const { fallbackHref: _, mediaOverlayHref: __, ...spec } = this.specs.get(document) ?? { title: '', content: { text: '' } }
+    const { fallbackHref: _, mediaOverlayHref: __, manifestProperties: ___, ...spec } = this.specs.get(document) ?? { title: '', content: { text: '' } }
     return { ...spec, title: this.titleOf(pieces[0].node), href, content: { xhtml: declaredAsUtf8(`${source.slice(0, start)}\n${body}\n</body>\n</html>\n`) } }
   }
 
@@ -668,16 +689,14 @@ export class Assembler {
   // ── contents and links ──
 
   /** Entries that Spine found by itself, or that an app names now: they need an id where their chapter begins. */
-  private entriesNeedingIds(root: Node): Map<Node, number> {
-    const needing = new Map<Node, number>()
+  private findEntriesNeedingIds(root: Node): void {
     const look = (node: Node) => {
       node.children.forEach(look)
       if (node.isGone || node.index === undefined || node.title === '' || this.changes.inside.hrefs[node.index]) return
       const piece = this.piecesOf(node)[0] as Piece | undefined
-      if (piece && piece.from > 0) needing.set(node, piece.document)
+      if (piece && piece.from > 0) this.entries.set(node, piece.document)
     }
     look(root)
-    return needing
   }
 
   private contentsOf(node: Node, entries: ReadonlyMap<Node, number>): TocEntrySpec[] {
@@ -712,27 +731,39 @@ export class Assembler {
     return this.moved.get(href) ?? this.moved.get(decodeURIComponentSafely(href)) ?? (this.kept.has(path) ? undefined : this.moved.get(path)) ?? href
   }
 
-  private noteGone({ document, from, to }: Piece): void {
-    const page = this.pageOf(document)
-    if (!page) return
-    const [first, last] = [this.flatAt(page, from), this.flatAt(page, to)]
-    if (from === 0 && to >= this.changes.inside.content(document).leaves.length) this.gone.add(this.hrefs[document])
-    const { places, source } = page.trace
-    if (first < last) for (const id of idsIn(source.slice(places[first].start, places[last - 1].end))) this.gone.add(`${this.hrefs[document]}#${id}`)
+  /** Notes what each page had that is nowhere now. */
+  private noteGone(spec: EpubSpec, cuts: readonly Piece[]): void {
+    const removed = new Set(cuts.map(({ document }) => document))
+    const pages = new Map(spec.chapters.map((chapter) => [chapter.href!, chapter]))
+    this.pages.forEach((page, document) => {
+      const href = this.hrefs[document]
+      const chapter = pages.get(href)
+      if (!chapter && !spec.resources?.some((resource) => resource.href === href)) this.gone.add(href)
+      if (!page) return
+      const source = chapter && this.sourceOf(chapter)
+      const left = new Set(source === undefined ? [] : idsIn(source))
+      if (chapter && source === undefined) return
+      for (const id of idsIn(page.source)) if (!left.has(id) && !this.moved.has(`${href}#${id}`)) {
+        // of a wrapper that a move has emptied: the page is still right
+        if (removed.has(document) || !chapter) this.gone.add(`${href}#${id}`)
+        else this.moved.set(`${href}#${id}`, href)
+      }
+    })
   }
 
   /** Links to what has moved lead there; those to what is gone are told. */
   private relink(spec: EpubSpec): EpubSpec {
     const dead = new Map<string, number>()
-    const change = (href: string): string | undefined => {
+    const change = (href: string): string | null | undefined => {
       if (href.startsWith(`${NEW}#`)) {
         const id = href.slice(NEW.length + 1)
         return `${this.newIds.get(id) || ''}#${id}`
       }
       const to = this.movedTo(href)
       if (to !== href) return to
-      if (this.gone.has(href)) dead.set(href, (dead.get(href) ?? 0) + 1)
-      return undefined
+      const isDead = this.gone.has(href) || this.gone.has(decodeURIComponentSafely(href)) || this.gone.has(href.split('#')[0])
+      if (isDead) dead.set(href, (dead.get(href) ?? 0) + 1)
+      return isDead ? null : undefined // a link to nothing makes the book invalid
     }
     if (this.moved.size > 0 || this.gone.size > 0 || this.newIds.size > 0) {
       spec.chapters = spec.chapters.map((chapter) => {
@@ -747,11 +778,26 @@ export class Assembler {
         const changed = changeLinks(source, resource.href, change)
         if (changed !== source) resource.bytes = new TextEncoder().encode(declaredAsUtf8(changed))
       }
-      const follow = (entries: TocEntrySpec[]): TocEntrySpec[] => entries.map((entry) => ({ ...entry, href: change(entry.href) ?? entry.href, children: follow(entry.children ?? []) }))
+      const follow = (entries: TocEntrySpec[]): TocEntrySpec[] => entries.flatMap((entry) => {
+        const href = this.movedTo(entry.href)
+        return this.gone.has(href) ? [] : [{ ...entry, href, children: follow(entry.children ?? []) }]
+      })
+      const ids = new Map<string, Set<string>>()
+      const has = (href: string): boolean => {
+        const [path, id] = href.split('#')
+        const chapter = id === undefined ? undefined : spec.chapters.find((one) => one.href === path)
+        const source = chapter && this.sourceOf(chapter)
+        if (id === undefined || source === undefined) return true
+        if (!ids.has(path)) ids.set(path, new Set(idsIn(source)))
+        return ids.get(path)!.has(id) || ids.get(path)!.has(decodeURIComponentSafely(id))
+      }
+      const alive = (entries: TocEntrySpec[]): TocEntrySpec[] => entries.map((entry) => ({ ...entry, href: has(entry.href) ? entry.href : entry.href.split('#')[0], children: alive(entry.children ?? []) }))
+      spec.toc = alive(spec.toc ?? [])
       spec.landmarks = follow(spec.landmarks ?? [])
-      spec.pageList = follow(spec.pageList ?? [])
+      spec.pageList = follow(spec.pageList ?? []).filter((entry) => has(entry.href))
+      spec.landmarks = spec.landmarks.filter((entry) => has(entry.href))
     }
-    for (const [href, count] of dead) this.report({ code: 'markup', severity: 'info', message: `${count} link(s) lead to ${href}, which was removed`, href })
+    for (const [href, count] of dead) this.report({ code: 'markup', severity: 'info', message: `${count} link(s) to ${href}, which was removed, are plain text now`, href })
     return spec
   }
 }
