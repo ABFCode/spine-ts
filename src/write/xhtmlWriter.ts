@@ -516,7 +516,9 @@ export function documentXhtml(body: string, opts?: XhtmlWriterOptions): string {
     .join(pretty ? '\n' : '')
   const inlineCss = (opts?.inlineStyles ?? [])
     .map((style) => {
-      const type = style.type ? ` type="${escapeAttr(style.type)}"` : ''
+      // XHTML 1.1 asks for it
+      const styleType = style.type ?? (opts?.target === 'epub2' ? 'text/css' : undefined)
+      const type = styleType ? ` type="${escapeAttr(styleType)}"` : ''
       const media = style.media ? ` media="${escapeAttr(style.media)}"` : ''
       const title = style.title ? ` title="${escapeAttr(style.title)}"` : ''
       const extra = extraAttrs(style.attributes, ['media', 'type', 'title'])

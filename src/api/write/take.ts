@@ -7,13 +7,13 @@ import type { Chapter } from '../types'
 import type { NewBlock } from '../xhtml'
 import type { NewChapter, NewFile } from './newTypes'
 
-const squeeze = (text: string): string => text.replace(/\s+/g, ' ').trim().toLowerCase()
+const squeeze = (text: string): string => text.replace(/\s+/g, ' ').trim()
 
 /** The chapters of a book, for a new book or for `draft.addChapter`, with the pictures in them: to join books, or to make a selection.
  *  Links from one of them to another lead there, and all others are plain text. The look of the book stays behind.
  *  `chapters`: with those below each, in the order of the book; default all that have a title or text. Sort what comes out as you like. */
 export function takeChapters(book: Book, chapters: readonly Chapter[] = book.chapters): { chapters: NewChapter[]; files: NewFile[] } {
-  const { chapters: all, metadata } = book
+  const { chapters: all, epub } = book
   const taken = new Set<number>()
   for (const chapter of chapters) {
     const at = all.findIndex((one) => one === chapter || (one.own.start === chapter.own?.start && one.title === chapter.title && one.depth === chapter.depth))
@@ -22,7 +22,8 @@ export function takeChapters(book: Book, chapters: readonly Chapter[] = book.cha
     for (let i = at + 1; i < all.length && all[i].depth > all[at].depth; i++) taken.add(i)
   }
   const list = [...taken].sort((a, b) => a - b).filter((i) => all[i].title !== '' || book.leafBlocks(all[i].own).length > 0)
-  const name = stableId(metadata.identifiers[0]?.value ?? '', metadata.title, ...metadata.authors.map((author) => author.name)).slice(3, 11)
+  // two editions of a book often have one identifier
+  const name = stableId(book.metadata.title, epub.source(epub.path) ?? '').slice(3, 11)
   const idOf = (id: string) => `b${name}-${id}`
 
   /** Of each file, its ids by their new names: two files may have the same. */
@@ -100,7 +101,7 @@ export function takeChapters(book: Book, chapters: readonly Chapter[] = book.cha
         depth: open.length - 1,
         showTitle: contents[n].isTitle,
         ...(role && { role }),
-        ...(metadata.language && { language: metadata.language }),
+        ...(book.metadata.language && { language: book.metadata.language }),
         content: {
           blocks: contents[n].blocks.map((block) => {
             at = documentOf(block.start)

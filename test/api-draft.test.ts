@@ -512,6 +512,8 @@ describe('what the second newcomers ran into', () => {
     // another version is written from the blocks, with the look
     const other = saved(editBook(book, { version: '2' })).book.epub.source('a.xhtml')
     expect(other).toMatch(/main\.css[^]*class="lead"/)
+    const styled = pages({ 'a.xhtml': page('<p>a</p>', '<style>p{margin:0}</style>') })
+    expect(saved(editBook(styled, { version: '2' })).book.epub.source('a.xhtml')).toContain('<style type="text/css">p{margin:0}</style>') // XHTML 1.1 asks for it
   })
 
   it('takes the cover of a book as it is', () => {
