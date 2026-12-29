@@ -1,4 +1,4 @@
-// The new API over the reader of the old one: chapters, places, and what stands there.
+// A book that is read: chapters, places, and what stands there, over the pages that the engine reads.
 import { readBook, placesOf, type Book as Epub } from '../book'
 import { tocCutPoints, type ChapterSource } from '../chapters'
 import { recoverCuts } from '../recoverChapters'
@@ -8,7 +8,8 @@ import { traceXhtmlBlocks } from '../xhtml'
 import type { SourceRange, Trace } from '../trace'
 import type { AnchorRef, PageInfo, TocItem } from '../types'
 import { decodeFragment, isExternalHref, mediaTypeFromHref, posixClean, splitHrefAnchor } from '../util'
-import { EpubPackage } from './epub'
+import type { Book } from './book'
+import { PackageReader, type EpubPackage } from './epub'
 import { readMetadata, type Metadata } from './metadata'
 import { lostFile, notShown, problemOf } from './problems'
 import { XhtmlWriter } from './xhtml'
@@ -48,12 +49,10 @@ interface Measured {
   total: number
 }
 
-export class Book {
+export class BookReader implements Book {
   readonly format: 'epub' | 'kindle'
   readonly metadata: Metadata
-  /** 'rtl': pages turn as in manga and Hebrew books. */
   readonly pageDirection: 'ltr' | 'rtl' | 'default'
-  /** The whole book, from the first letter to the last. */
   readonly span: Span
   private readonly documents: Document[]
   private readonly contents = new Map<number, Content>()
@@ -68,11 +67,9 @@ export class Book {
   /** How much of the reading order stands before each of its files, by their size. */
   private sizes: number[] | undefined
 
-  /** The EPUB itself. Of a Kindle book, the one that Spine made of it. */
   readonly epub: EpubPackage
   private problemList: readonly Problem[] | undefined
 
-  /** @internal Books come from `openBook` and `openKindle`. */
   constructor(private readonly source: Epub, format: 'epub' | 'kindle' = 'epub', private readonly known: readonly Problem[] = []) {
     this.format = format
     this.metadata = readMetadata(source.metadata, source.uniqueIdentifier, source.warnings.some(({ message }) => message === 'missing title'))
@@ -85,7 +82,7 @@ export class Book {
     )
     this.documents = [...order, ...others.map(({ href }) => ({ href, isInReadingOrder: false }))]
     this.span = { start: placeOf(0, 0), end: placeOf(this.documents.length, 0) }
-    this.epub = new EpubPackage(source, {
+    this.epub = new PackageReader(source, {
       list: () => this.documents.map((document, i) => ({ ...document, ...this.pageInfo(document.href), start: placeOf(i, 0), end: placeOf(i + 1, 0) })),
       indexAt: (place) => partsOf(place).document,
       innerHtml: (block) => this.innerHtml(block),
@@ -104,7 +101,6 @@ export class Book {
     return new XhtmlWriter({ baseHref: this.documents[document]?.href ?? '' }).inlines(block)
   }
 
-  /** Reads the whole book, once, and gives all that is wrong with it. */
   check(): readonly Problem[] {
     this.problemList ??= this.readAll()
     return this.problemList
@@ -230,7 +226,6 @@ export class Book {
 
   // ── files ──
 
-  /** A picture, style, or font: a new copy each time. */
   file(href: string): BookFile | undefined {
     if (typeof href !== 'string') invalidArgument('file needs an address')
     const [path] = splitHrefAnchor(href)
@@ -550,7 +545,7 @@ export interface Inside {
   anchorOf(href: string): { document: number; leaf: number } | undefined
 }
 
-export function insideBook(book: Book): Inside {
+export function insideBook(book: BookReader): Inside {
   void book.chapters
   return { source: book['source'], documents: book['documents'], content: (i) => book['content'](i), hrefs: book['chapterHrefs'], anchorOf: (href) => book['anchorOf'](href) }
 }
@@ -609,5 +604,5 @@ export function openBook(bytes: Uint8Array | ArrayBuffer, options: OpenOptions =
   const { maxUnpackedFileBytes, maxTextLength } = options
   // an archive that ends too early is a book that did not come through
   const codeOf = (code: string) => (code === 'invalid_zip' && isZip(given) && detectFormat(given) === 'epub' ? 'damaged' : undefined)
-  return asNewErrors(() => new Book(readBook(given, { blockAttributes: true, ...(maxUnpackedFileBytes && { maxInflatedBytes: maxUnpackedFileBytes }) }, true, maxTextLength)), codeOf)
+  return asNewErrors(() => new BookReader(readBook(given, { blockAttributes: true, ...(maxUnpackedFileBytes && { maxInflatedBytes: maxUnpackedFileBytes }) }, true, maxTextLength)), codeOf)
 }

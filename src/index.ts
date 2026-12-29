@@ -1,7 +1,8 @@
 // @abfcode/spine — reads ebooks, by chapters and places in the text.
 export { VERSION } from './version'
-export { Book, detectFormat, openBook } from './api/openBook'
+export { detectFormat, openBook } from './api/openBook'
 export type { OpenOptions } from './api/openBook'
+export type { Book } from './api/book'
 export { isPlace, offsetIn, spanIn } from './api/place'
 export type { Place, Span } from './api/place'
 export { isSpineError } from './api/errors'

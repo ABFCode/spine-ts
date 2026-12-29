@@ -6,13 +6,13 @@ import { writeEpub as writeSpec } from '../../write/writeEpub'
 import { isSpineError } from '../../errors'
 import { invalidArgument } from '../errors'
 import { SETTLED } from '../metadata'
-import type { Book } from '../openBook'
+import type { Book } from '../book'
 import type { Problem, ProblemCode } from '../types'
 import { Assembler } from './assemble'
-import { changesIn, Draft, type Changes } from './draft'
+import { BookDraft, changesIn, type Changes, type Draft } from './draft'
 import { changedMetadata } from './metadata'
 import { specOfNew } from './newBook'
-import type { NewBook, WrittenEpub } from './types'
+import type { NewBook, WrittenEpub } from './newTypes'
 
 /** The one way to a file: a new book, or a changed one. The same input gives the same bytes. */
 export function writeEpub(book: NewBook | Draft): WrittenEpub {
@@ -24,8 +24,8 @@ export function writeEpub(book: NewBook | Draft): WrittenEpub {
     const problem = problemOf(warning)
     if (problem) report(problem)
   }
-  const changes = book instanceof Draft ? changesIn(book) : undefined
-  const spec = changes ? specOfDraft(book as Draft, changes, report, onWarning) : specOfNew(book as NewBook, report)
+  const changes = book instanceof BookDraft ? changesIn(book) : undefined
+  const spec = changes ? specOfDraft(book as BookDraft, changes, report, onWarning) : specOfNew(book as NewBook, report)
   try {
     return { bytes: writeSpec(spec, { onWarning }), problems }
   } catch (error) {
@@ -35,7 +35,7 @@ export function writeEpub(book: NewBook | Draft): WrittenEpub {
   }
 }
 
-function specOfDraft(draft: Draft, changes: Changes, report: (problem: Problem) => void, onWarning: (warning: Warning) => void): EpubSpec {
+function specOfDraft(draft: BookDraft, changes: Changes, report: (problem: Problem) => void, onWarning: (warning: Warning) => void): EpubSpec {
   draft.check()
   const { book } = draft
   const { source } = changes.inside
@@ -117,8 +117,8 @@ function kindOf(code: string, message: string): [ProblemCode, Problem['severity'
   return [code === 'content' ? 'markup' : 'package', 'info']
 }
 
-export { editBook, Draft } from './draft'
-export type { AddedChapter, EditOptions, Where } from './draft'
+export { editBook } from './draft'
+export type { AddedChapter, Draft, EditOptions, Where } from './draft'
 export type { DraftMetadata } from './metadata'
-export type { Content, NewBook, NewChapter, NewFile, NewImage, NewMetadata, WrittenEpub } from './types'
+export type { Content, NewBook, NewChapter, NewFile, NewImage, NewMetadata, WrittenEpub } from './newTypes'
 export type { NewBlock } from '../xhtml'

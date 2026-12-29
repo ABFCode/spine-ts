@@ -20,8 +20,8 @@ import { renderContent, wellFormed, type ContentPlace } from './content'
 import type { Changes, Node, TextChange } from './draft'
 import { changeLinks, idsIn } from './links'
 import { idsOf, renderChapter } from './newBook'
-import type { NewChapter } from './types'
-import type { Book } from '../openBook'
+import type { NewChapter } from './newTypes'
+import type { Book } from '../book'
 
 /** A chapter's own part of one file: its leaves `from` up to `to`. */
 interface Piece {

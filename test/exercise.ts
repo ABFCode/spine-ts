@@ -1,5 +1,5 @@
 // Everything that an app may ask of a book, for damaged and hostile ones: nothing of it may throw or hang.
-import type { Book } from '../src/api/openBook'
+import type { Book } from '../src/api/book'
 
 export function exerciseBook(book: Book): void {
   for (const { own, whole } of book.chapters.slice(0, 20)) {

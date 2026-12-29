@@ -11,7 +11,7 @@ import { beginsWith, checkContent, renderContent, wellFormed, type ContentPlace 
 import { SETTLED } from '../metadata'
 import { idsIn } from './links'
 import { checkMetadata, newMetadata } from './metadata'
-import type { NewBook, NewChapter, NewFile, NewImage } from './types'
+import type { NewBook, NewChapter, NewFile, NewImage } from './newTypes'
 
 export const bytesOf = (bytes: unknown, what: string): Uint8Array => {
   const tag = Object.prototype.toString.call(bytes)

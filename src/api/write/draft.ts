@@ -1,6 +1,7 @@
 // Changes to a book that was read, noted as they are asked for. What they come to is
 // worked out when the book is written; what can never be right throws at once.
-import { insideBook, type Book, type Inside } from '../openBook'
+import type { Book } from '../book'
+import { BookReader, insideBook, type Inside } from '../openBook'
 import { invalidArgument } from '../errors'
 import { checkSpan, partsOf, placeOf, type Place, type Span } from '../place'
 import { checkNames } from '../spans'
@@ -9,7 +10,7 @@ import type { ResourceSpec } from '../../write/model'
 import { checkContent } from './content'
 import { checkMetadata, type DraftMetadata } from './metadata'
 import { checkChapter, checkFile, checkImage } from './newBook'
-import type { Content, NewChapter, NewFile, NewImage, OneOf } from './types'
+import type { Content, NewChapter, NewFile, NewImage, OneOf } from './newTypes'
 
 export interface EditOptions {
   /** 'plain' makes every page anew from its blocks: clean, but without the look of the book. Default 'keep'. */
@@ -23,6 +24,42 @@ export type Where = OneOf<{ after: Chapter | AddedChapter; before: Chapter | Add
 
 export interface AddedChapter {
   readonly addedId: number
+}
+
+/** The calls name chapters, spans, and blocks of `book` as it was read, whatever was changed before, wherever they have moved. A copy, from a worker, will do.
+ *  They work in their order: a later one for the same or a wider span takes the place of the earlier; one inside what is gone, or half over an earlier one, throws `invalid_argument`.
+ *  To remove what is already removed does nothing.
+ *  What is not changed stays byte for byte, `metadata.modified` as well; only pages which readers refuse are put right.
+ *  A picture or style that only removed chapters used goes with them. */
+export interface Draft {
+  readonly book: Book
+  /** As in the book, to change. The first of `identifiers` is the one it goes by: give a new book made of parts of this one its own. `draft.metadata.contributors.push(…)`, `draft.metadata.title = …`, `delete draft.metadata.series`. */
+  readonly metadata: DraftMetadata
+  /** Of the book, and of every page and element that says the old one. With `dir`, pages also turn that way. */
+  setLanguage(language: string, dir?: 'ltr' | 'rtl'): void
+  /** Undefined takes it away. */
+  setCover(image: NewImage | undefined): void
+  /** Adds it, or takes the place of the one with this `href`. */
+  setFile(file: NewFile): void
+
+  /** Default: at the end of the book, at depth 0. Its depth comes from `where`. Of several added at one place, the later stands later. */
+  addChapter(chapter: Omit<NewChapter, 'depth'>, where?: Where): AddedChapter
+  /** In the contents list, and in its heading if that said the same when it was read. One that was not listed is then. */
+  renameChapter(chapter: Chapter | AddedChapter, title: string): void
+  /** With all below it. Throws if `where` is the chapter or one below it. */
+  moveChapter(chapter: Chapter | AddedChapter, where: Where): void
+  /** With all below it. It may still be named in `where`: that is where it stood. Links to it lose their target; the problems say which. */
+  removeChapter(chapter: Chapter | AddedChapter): void
+
+  /** `span` must begin and end where blocks do, as `chapter.own`, a block, and `targetOf` do: a search hit throws `invalid_argument`. For part of a block: `setInnerHtml`.
+   *  A list, quote, or table goes once all of it is in. Ids that links lead to stay, on the first new block. Contents entries stay: `removeChapter` takes them away. */
+  replace(span: Span, content: Content): void
+  /** Beside a block, in the same item or cell. Of several at one place, the later stands later. */
+  insert(content: Content, where: OneOf<{ before: Span; after: Span }>): void
+  /** As `replace`, with nothing in its place. */
+  remove(span: Span): void
+  /** What stands inside the element of a block; the element stays, with its class and ids. If no element is this block alone, the block is replaced. */
+  setInnerHtml(block: TextBlock, html: string): void
 }
 
 /** A chapter of the book as it will be. */
@@ -65,19 +102,13 @@ export interface Changes {
 const changesOf = new WeakMap<Draft, Changes>()
 export const changesIn = (draft: Draft): Changes | undefined => changesOf.get(draft)
 
-/** What is not changed stays byte for byte, `metadata.modified` as well; only pages which readers refuse are put right.
- *  The calls name chapters, spans, and blocks of `book` as it was read, whatever was changed before, wherever they have moved. A copy, from a worker, will do.
- *  They work in their order: a later one for the same or a wider span takes the place of the earlier; one inside what is gone, or half over an earlier one, throws `invalid_argument`.
- *  To remove what is already removed does nothing. */
-export class Draft {
+export class BookDraft implements Draft {
   readonly book: Book
-  /** As in the book, to change. The first of `identifiers` is the one it goes by: give a new book made of parts of this one its own. */
   readonly metadata: DraftMetadata
   private readonly nodes: Node[] = []
   private readonly added: Node[] = []
 
-  /** @internal Drafts come from `editBook`. */
-  constructor(book: Book, options: EditOptions) {
+  constructor(book: BookReader, options: EditOptions) {
     this.book = book
     this.metadata = structuredClone(book.metadata) as DraftMetadata
     const root: Node = { title: '', children: [], parent: undefined }
@@ -97,7 +128,6 @@ export class Draft {
     return changesOf.get(this)!
   }
 
-  /** Of the book, and of every page and element that says the old one. With `dir`, pages also turn that way. */
   setLanguage(language: string, dir?: 'ltr' | 'rtl'): void {
     if (typeof language !== 'string' || !/^[A-Za-z]{2,8}(?:-[A-Za-z\d]{1,8})*$/.test(language)) invalidArgument(`the language must be a tag such as en or pt-BR, got ${JSON.stringify(language)}`)
     if (dir !== undefined && dir !== 'ltr' && dir !== 'rtl') invalidArgument("dir must be 'ltr' or 'rtl'")
@@ -105,12 +135,10 @@ export class Draft {
     ;(this.metadata as { language: string }).language = language
   }
 
-  /** Undefined takes it away. */
   setCover(image: NewImage | undefined): void {
     this.changes.cover = { image: image && checkImage(image, 'the cover') }
   }
 
-  /** Adds it, or takes the place of the one with this `href`. */
   setFile(file: NewFile): void {
     const resource = checkFile(file)
     if (this.changes.inside.documents.some(({ href }) => href === resource.href)) invalidArgument(`${resource.href} is a page of the book: change its blocks`)
@@ -149,7 +177,6 @@ export class Draft {
     parent.children.splice(at, 0, node)
   }
 
-  /** Default: at the end of the book, at depth 0. Of several added at one place, the later stands later. */
   addChapter(chapter: Omit<NewChapter, 'depth'>, where?: Where): AddedChapter {
     checkChapter(chapter, true)
     const node: Node = { added: chapter, title: chapter.title, children: [], parent: undefined }
@@ -168,7 +195,6 @@ export class Draft {
     return { addedId: this.added.length - 1 }
   }
 
-  /** In the contents list, and in its heading if that said the same when it was read. One that was not listed is then. */
   renameChapter(chapter: Chapter | AddedChapter, title: string): void {
     const node = this.nodeOf(chapter, 'renameChapter')
     if (typeof title !== 'string' || title.trim() === '') invalidArgument('renameChapter needs a title')
@@ -178,7 +204,6 @@ export class Draft {
     this.changes.isRearranged = true
   }
 
-  /** With all below it. Throws if `where` is the chapter or one below it. */
   moveChapter(chapter: Chapter | AddedChapter, where: Where): void {
     const node = this.nodeOf(chapter, 'moveChapter')
     if (node.isGone) invalidArgument('this chapter was removed')
@@ -198,7 +223,6 @@ export class Draft {
     this.changes.isRearranged = true
   }
 
-  /** With all below it. It may still be named in `where`: that is where it stood. Links to it lose their target; the problems say which. */
   removeChapter(chapter: Chapter | AddedChapter): void {
     const remove = (node: Node) => {
       node.isGone = true
@@ -242,14 +266,11 @@ export class Draft {
     this.changes.texts.push(change)
   }
 
-  /** `span` must begin and end where blocks do, as `chapter.own`, a block, and `targetOf` do: a search hit throws `invalid_argument`. For part of a block: `setInnerHtml`.
-   *  A list, quote, or table goes once all of it is in. Ids that links lead to stay, on the first new block. Contents entries stay: `removeChapter` takes them away. */
   replace(span: Span, content: Content): void {
     checkContent(content, 'replace')
     this.change({ ...this.leavesOf(span, 'replace'), kind: 'replace', content }, 'replace')
   }
 
-  /** Beside a block, in the same item or cell. Of several at one place, the later stands later. */
   insert(content: Content, where: OneOf<{ before: Span; after: Span }>): void {
     checkContent(content, 'insert')
     checkNames('the place of insert', where, ['before', 'after'])
@@ -260,14 +281,12 @@ export class Draft {
     this.change({ start: where.before ? start : end, end: where.before ? start : end, kind: 'insert', content, isBehind: !where.before }, 'insert')
   }
 
-  /** As `replace`, with nothing in its place. */
   remove(span: Span): void {
     const { start, end } = this.leavesOf(span, 'remove')
     const isDone = this.isGone(start, end) || this.changes.texts.some((one) => one.kind === 'replace' && one.content?.text === '' && one.start <= start && end <= one.end)
     if (!isDone) this.change({ start, end, kind: 'replace', content: { text: '' } }, 'remove')
   }
 
-  /** What stands inside the element of a block; the element stays, with its class and ids. If no element is this block alone, the block is replaced. */
   setInnerHtml(block: TextBlock, html: string): void {
     if (typeof html !== 'string') invalidArgument('setInnerHtml needs the HTML as a text')
     if (typeof block !== 'object' || block === null || !('inlines' in block)) invalidArgument("setInnerHtml needs a block with letters: if ('inlines' in block)")
@@ -282,11 +301,11 @@ export class Draft {
 
 /** Changes to a book, which stays as it is. */
 export function editBook(book: Book, options: EditOptions = {}): Draft {
-  if (typeof book !== 'object' || book === null || !('chapters' in book)) invalidArgument('editBook needs a book of openBook')
+  if (!(book instanceof BookReader)) invalidArgument('editBook needs a book of openBook or openKindle')
   checkNames('the options', options, ['pages', 'version'])
   const { pages, version } = options
   if (pages !== undefined && pages !== 'keep' && pages !== 'plain') invalidArgument("pages must be 'keep' or 'plain'")
   if (version !== undefined && version !== '2' && version !== '3') invalidArgument("version must be '2' or '3'")
   if (pages === 'keep' && version !== undefined && !book.epub.version.startsWith(version)) invalidArgument(`the pages of EPUB ${book.epub.version[0]} cannot be kept in EPUB ${version}: leave out pages, or say 'plain'`)
-  return new Draft(book, options)
+  return new BookDraft(book, options)
 }

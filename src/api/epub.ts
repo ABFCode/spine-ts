@@ -38,6 +38,25 @@ export interface MetadataElement {
   readonly refinements: readonly MetadataElement[]
 }
 
+export interface EpubPackage {
+  readonly version: string
+  /** Of the package file, such as `OEBPS/content.opf`. */
+  readonly path: string
+  /** The files with text: first those of the reading order, then the others. `book.blocks(document)`. */
+  readonly documents: readonly EpubDocument[]
+  readonly files: readonly EpubFile[]
+  readonly toc: readonly TocEntry[]
+  readonly landmarks: readonly TocEntry[]
+  readonly printedPages: readonly TocEntry[]
+  /** Every element of the package metadata, in order, as it stands there. */
+  readonly metadataElements: readonly MetadataElement[]
+  documentAt(place: Place): EpubDocument
+  /** The source of a file, decoded. */
+  source(href: string): string | undefined
+  /** The source inside the element of a block, such as `A <span class="sc">Storm</span>`; if no element is this block alone, what Spine writes for it. */
+  innerHtml(block: TextBlock): string
+}
+
 /** What the layer asks of the book. */
 export interface Documents {
   /** Those with text, in the order of the places, and where each stands. */
@@ -46,9 +65,8 @@ export interface Documents {
   innerHtml(block: TextBlock): string
 }
 
-export class EpubPackage {
+export class PackageReader implements EpubPackage {
   readonly version: string
-  /** Of the package file, such as `OEBPS/content.opf`. */
   readonly path: string
   private documentList: readonly EpubDocument[] | undefined
   private fileList: readonly EpubFile[] | undefined
@@ -59,7 +77,6 @@ export class EpubPackage {
     this.path = epub.rootfilePath
   }
 
-  /** The files with text: first those of the reading order, then the others. `book.blocks(document)`. */
   get documents(): readonly EpubDocument[] {
     if (!this.documentList) {
       const files = new Map(this.files.map((file) => [file.href, file]))
@@ -97,7 +114,6 @@ export class EpubPackage {
     return entriesOf(this.epub.pageList)
   }
 
-  /** Every element of the package metadata, in order, as it stands there. */
   get metadataElements(): readonly MetadataElement[] {
     this.elements ??= readElements(this.path ? this.epub.openTextResource(this.path) : undefined)
     return this.elements
@@ -107,12 +123,10 @@ export class EpubPackage {
     return this.documents[Math.min(this.documents.length - 1, this.texts.indexAt(place))]
   }
 
-  /** The source of a file, decoded. */
   source(href: string): string | undefined {
     return this.epub.openTextResource(href)
   }
 
-  /** The source inside the element of a block, such as `A <span class="sc">Storm</span>`; if no element is this block alone, what Spine writes for it. */
   innerHtml(block: TextBlock): string {
     return this.texts.innerHtml(block)
   }

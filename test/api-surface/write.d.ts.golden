@@ -1,7 +1,7 @@
 import { Book } from './openBook.js';
-import { Chapter, Span, TextBlock } from './place.js';
+import { Chapter, Span, TextBlock } from './types.js';
 import { Identifier, Metadata, Person } from './metadata.js';
-import { Content, NewBlock, NewBook, NewChapter, NewFile, NewImage, NewMetadata, OneOf, WrittenEpub } from './types.js';
+import { Content, NewBlock, NewBook, NewChapter, NewFile, NewImage, NewMetadata, OneOf, WrittenEpub } from './newTypes.js';
 
 type DraftMetadata = { -readonly [K in keyof Omit<Metadata, 'language' | 'other' | 'authors' | 'contributors' | 'subjects' | 'identifiers'>]: Metadata[K]; } & {
 
@@ -28,23 +28,16 @@ interface AddedChapter {
     readonly addedId: number;
 }
 
-export declare class Draft {
+interface Draft {
     readonly book: Book;
 
     readonly metadata: DraftMetadata;
-    private readonly nodes;
-    private readonly added;
-
-    constructor(book: Book, options: EditOptions);
-    private get changes();
 
     setLanguage(language: string, dir?: 'ltr' | 'rtl'): void;
 
     setCover(image: NewImage | undefined): void;
 
     setFile(file: NewFile): void;
-    private nodeOf;
-    private put;
 
     addChapter(chapter: Omit<NewChapter, 'depth'>, where?: Where): AddedChapter;
 
@@ -53,10 +46,6 @@ export declare class Draft {
     moveChapter(chapter: Chapter | AddedChapter, where: Where): void;
 
     removeChapter(chapter: Chapter | AddedChapter): void;
-
-    private leavesOf;
-    private isGone;
-    private change;
 
     replace(span: Span, content: Content): void;
 
@@ -68,11 +57,9 @@ export declare class Draft {
     remove(span: Span): void;
 
     setInnerHtml(block: TextBlock, html: string): void;
-
-    check(): void;
 }
 
 export declare function editBook(book: Book, options?: EditOptions): Draft;
 
 export declare function writeEpub(book: NewBook | Draft): WrittenEpub;
-export type { AddedChapter, Content, DraftMetadata, EditOptions, NewBlock, NewBook, NewChapter, NewFile, NewImage, NewMetadata, Where, WrittenEpub };
+export type { AddedChapter, Content, Draft, DraftMetadata, EditOptions, NewBlock, NewBook, NewChapter, NewFile, NewImage, NewMetadata, Where, WrittenEpub };

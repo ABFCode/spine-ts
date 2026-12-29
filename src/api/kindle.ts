@@ -4,7 +4,8 @@ import { kindleToSpec } from '../read/kindle/kindleToSpec'
 import type { Warning } from '../types'
 import { writeEpub } from '../write/writeEpub'
 import { asNewErrors } from './errors'
-import { bytesIn, checkOpenOptions, Book, type OpenOptions } from './openBook'
+import type { Book } from './book'
+import { BookReader, bytesIn, checkOpenOptions, type OpenOptions } from './openBook'
 import type { Problem } from './types'
 
 /** Reads a Kindle or Mobipocket file. Throws a `SpineError` if there is no book to read, whatever else is wrong is in `check()`. */
@@ -19,7 +20,7 @@ export function openKindle(bytes: Uint8Array | ArrayBuffer, options: OpenOptions
   }
   return asNewErrors(() => {
     const epub = writeEpub(kindleToSpec(given, { onWarning, ...(options.maxTextLength && { maxInflatedBytes: options.maxTextLength }) }), { compressionLevel: 0 })
-    return new Book(readBook(epub, { blockAttributes: true, ...(options.maxUnpackedFileBytes && { maxInflatedBytes: options.maxUnpackedFileBytes }) }, true), 'kindle', known)
+    return new BookReader(readBook(epub, { blockAttributes: true, ...(options.maxUnpackedFileBytes && { maxInflatedBytes: options.maxUnpackedFileBytes }) }, true), 'kindle', known)
   })
 }
 

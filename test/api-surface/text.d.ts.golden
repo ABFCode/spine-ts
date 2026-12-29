@@ -1,5 +1,5 @@
-import { Problem } from './place.js';
-import { NewBook, NewMetadata } from './types.js';
+import { Problem } from './types.js';
+import { NewBook, NewMetadata } from './newTypes.js';
 
 export type TextSource = string | readonly {
     readonly name: string;

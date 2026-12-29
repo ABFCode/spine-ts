@@ -5,7 +5,7 @@ import type { WriteMetadata, WriteMetaValue, WritePerson } from '../../write/mod
 import { invalidArgument } from '../errors'
 import { writeIdentifier, type Identifier, type Metadata, type Person } from '../metadata'
 import { checkNames } from '../spans'
-import type { NewMetadata } from './types'
+import type { NewMetadata } from './newTypes'
 
 const FIELDS = ['title', 'subtitle', 'authors', 'contributors', 'language', 'subjects', 'identifiers', 'publisher', 'published', 'modified', 'description', 'rights', 'series', 'other']
 const TEXTS = ['subtitle', 'publisher', 'published', 'modified', 'description', 'rights', 'language'] as const

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { openBook, type Book } from '../src/api/openBook'
+import type { Book } from '../src/api/book'
+import { openBook } from '../src/api/openBook'
 import { editBook, writeEpub as write, type Draft, type NewBook } from '../src/api/write/index'
 import { spanIn } from '../src/api/place'
 import { isSpineError } from './engine'

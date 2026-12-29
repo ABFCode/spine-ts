@@ -1,89 +1,152 @@
-import { Identifier, Metadata, Person } from './metadata.js';
-import { Block, ChapterRole, Problem } from './place.js';
-type WithoutPlaces<T> = T extends readonly (infer U)[] ? readonly WithoutPlaces<U>[] : T extends {
-    start: unknown;
-    end: unknown;
-} ? { [K in keyof Omit<T, 'start' | 'end'>]: WithoutPlaces<T[K & keyof T]>; } & {
-    start?: unknown;
-    end?: unknown;
-} : T extends {
-    readonly cells: unknown;
-} ? { [K in keyof T]: WithoutPlaces<T[K]>; } : T;
+declare const placeBrand: unique symbol;
 
-export type NewBlock = WithoutPlaces<Block>;
-export interface WrittenEpub {
+export type Place = string & {
+    readonly [placeBrand]: true;
+};
+
+export interface Span {
+    readonly start: Place;
+    readonly end: Place;
+}
+
+export declare function isPlace(value: unknown): value is Place;
+
+export declare function spanIn(block: TextBlock, from: number, to: number): Span;
+
+export declare function offsetIn(block: TextBlock, place: Place): number;
+export interface Chapter {
+
+    readonly title: string;
+
+    readonly path: readonly string[];
+
+    readonly depth: number;
+
+    readonly whole: Span;
+
+    readonly own: Span;
+
+    readonly role?: ChapterRole | undefined;
+}
+export type ChapterRole = 'cover' | 'title' | 'contents' | 'copyright' | 'dedication' | 'foreword' | 'preface' | 'introduction' | 'afterword' | 'appendix' | 'notes' | 'bibliography' | 'glossary' | 'index' | (string & {});
+export interface Problem {
+    readonly code: ProblemCode;
+
+    readonly severity: 'lost' | 'repaired' | 'info';
+    readonly message: string;
+    readonly href?: string | undefined;
+    readonly at?: Place | undefined;
+}
+
+export type ProblemCode = 'text_lost' | 'file_lost' | 'too_large' | 'cannot_show' | 'protected' | 'decoding' | 'markup' | 'package' | 'contents' | 'metadata' | (string & {});
+
+export type Block = Paragraph | Heading | List | BlockQuote | Preformatted | Table | Figure | Rule | Missing;
+export interface BlockBase extends Span {
+
+    readonly ids?: readonly string[] | undefined;
+
+    readonly isNote?: boolean | undefined;
+
+    readonly language?: string | undefined;
+    readonly dir?: 'ltr' | 'rtl' | 'auto' | undefined;
+    readonly className?: string | undefined;
+    readonly style?: string | undefined;
+}
+export interface Paragraph extends BlockBase {
+    readonly kind: 'paragraph';
+    readonly inlines: readonly Inline[];
+}
+export interface Heading extends BlockBase {
+    readonly kind: 'heading';
+    readonly level: 1 | 2 | 3 | 4 | 5 | 6;
+    readonly inlines: readonly Inline[];
+}
+export interface List extends BlockBase {
+    readonly kind: 'list';
+    readonly isOrdered: boolean;
+    readonly items: readonly ListItem[];
+}
+export interface ListItem extends BlockBase {
+    readonly number?: number | undefined;
+    readonly blocks: readonly Block[];
+}
+export interface BlockQuote extends BlockBase {
+    readonly kind: 'quote';
+    readonly blocks: readonly Block[];
+}
+export interface Preformatted extends BlockBase {
+    readonly kind: 'pre';
+    readonly inlines: readonly Inline[];
+}
+export interface Table extends BlockBase {
+    readonly kind: 'table';
+    readonly caption?: Paragraph | undefined;
+    readonly rows: readonly TableRow[];
+}
+export interface TableRow {
+    readonly cells: readonly TableCell[];
+}
+export interface TableCell extends BlockBase {
+    readonly blocks: readonly Block[];
+    readonly isHeader?: boolean | undefined;
+    readonly colspan?: number | undefined;
+    readonly rowspan?: number | undefined;
+}
+export interface Figure extends BlockBase {
+    readonly kind: 'figure';
+    readonly images: readonly ImageInline[];
+    readonly caption?: Paragraph | undefined;
+}
+export interface Rule extends BlockBase {
+    readonly kind: 'rule';
+}
+
+export interface Missing extends BlockBase {
+    readonly kind: 'missing';
+    readonly problem: Problem;
+}
+export type LeafBlock = TextBlock | Figure | Rule | Missing;
+
+export type TextBlock = Paragraph | Heading | Preformatted;
+export type Inline = TextInline | ImageInline;
+export interface InlineBase {
+    readonly href?: string | undefined;
+    readonly isWebLink?: boolean | undefined;
+    readonly isNoteLink?: boolean | undefined;
+    readonly language?: string | undefined;
+    readonly em?: boolean | undefined;
+    readonly strong?: boolean | undefined;
+    readonly code?: boolean | undefined;
+    readonly sub?: boolean | undefined;
+    readonly sup?: boolean | undefined;
+}
+export interface TextInline extends InlineBase {
+    readonly kind: 'text';
+    readonly text: string;
+}
+export interface ImageInline extends InlineBase {
+    readonly kind: 'image';
+    readonly src: string;
+    readonly alt: string;
+}
+export interface TextOptions {
+
+    listMarkers?: boolean | undefined;
+
+    headingMarkers?: boolean | undefined;
+
+    imageText?: ((image: ImageInline) => string) | undefined;
+
+    ruleText?: string | undefined;
+}
+export interface HtmlOptions {
+    marks?: readonly Span[] | undefined;
+    imageUrl?: ((src: string) => string | undefined) | undefined;
+    linkUrl?: ((href: string) => string | undefined) | undefined;
+}
+export interface BookFile {
+    readonly href: string;
+    readonly mediaType: string;
     readonly bytes: Uint8Array<ArrayBuffer>;
-
-    readonly problems: readonly Problem[];
-}
-export interface NewBook {
-    metadata: NewMetadata;
-
-    chapters: readonly NewChapter[];
-    cover?: NewImage | undefined;
-
-    css?: string | undefined;
-
-    files?: readonly NewFile[] | undefined;
-    pageDirection?: 'ltr' | 'rtl' | undefined;
-
-    fixedLayout?: {
-        width: number;
-        height: number;
-    } | undefined;
-    version?: '2' | '3' | undefined;
-}
-export interface NewMetadata {
-    title: string;
-    authors?: readonly (string | Person)[] | undefined;
-    contributors?: readonly Person[] | undefined;
-    language?: string | undefined;
-    subjects?: readonly string[] | undefined;
-
-    identifiers?: readonly Identifier[] | undefined;
-    subtitle?: string | undefined;
-    publisher?: string | undefined;
-    published?: string | undefined;
-    description?: string | undefined;
-    rights?: string | undefined;
-
-    modified?: string | undefined;
-    series?: Metadata['series'];
-    other?: Metadata['other'] | undefined;
-}
-export interface NewChapter {
-
-    title: string;
-
-    content: Content;
-
-    depth?: number | undefined;
-
-    showTitle?: boolean | undefined;
-
-    id?: string | undefined;
-    role?: ChapterRole | undefined;
-    language?: string | undefined;
-    dir?: 'ltr' | 'rtl' | undefined;
-
-    stylesheets?: readonly string[] | undefined;
-    pageSide?: 'left' | 'right' | 'center' | undefined;
-}
-export type OneOf<T> = { [K in keyof T]: { [P in K]: T[P]; } & { [P in Exclude<keyof T, K>]?: never; }; }[keyof T];
-export type Content = OneOf<{
-
-    text: string;
-
-    html: string;
-    blocks: readonly NewBlock[];
-}>;
-export interface NewImage {
-    bytes: Uint8Array | ArrayBuffer;
-    mediaType?: string | undefined;
-}
-export interface NewFile {
-    href: string;
-    bytes: Uint8Array | ArrayBuffer;
-    mediaType?: string | undefined;
 }
 export {};

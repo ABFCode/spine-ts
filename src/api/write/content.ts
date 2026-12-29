@@ -12,7 +12,7 @@ import { hasLetters } from '../spans'
 import type { Block, Problem } from '../types'
 import { XhtmlWriter, type NewBlock } from '../xhtml'
 import { changeLinks } from './links'
-import type { Content } from './types'
+import type { Content } from './newTypes'
 
 export interface ContentPlace {
   /** The page it goes to. */

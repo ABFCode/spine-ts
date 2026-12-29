@@ -1,125 +1,13 @@
-import { Block, ManifestItem, Metadata as Metadata$1, Metadata$1 as Metadata, PageInfo, SpineItem, TocItem, Warning } from './metadata.js';
-import { Block as Block$1, BookFile, Chapter, HtmlOptions, LeafBlock, Place, Problem, Span, TextBlock, TextOptions } from './place.js';
+import { Metadata } from './metadata.js';
+import { Block, BookFile, Chapter, HtmlOptions, LeafBlock, Place, Problem, Span, TextBlock, TextOptions } from './types.js';
+export interface Bookmark {
+    readonly text: string;
 
-declare class Archive {
-    private maxText;
-    readonly names: string[];
-    private data;
-    private maxInflatedBytes?;
+    readonly before: string;
+    readonly after: string;
+    readonly progress: number;
 
-    private entryByClean;
-    private entries;
-
-    private hasEscapes;
-
-    private entryByCanonical?;
-
-    private entryByComposed?;
-
-    private textBytes;
-
-    private textTotal;
-    private counted;
-
-    constructor(bytes: Uint8Array, maxInflatedBytes?: number, maxText?: number);
-    private entry;
-    private byCanonical;
-
-    private composed;
-    private key;
-    has(p: string): boolean;
-
-    identity(p: string): number | string;
-
-    compressedSize(p: string): number;
-    bytes(p: string): Uint8Array<ArrayBuffer> | undefined;
-    text(p: string): string | undefined;
-
-    whyLost(p: string): 'missing' | 'too_large' | 'damaged';
-
-    release(p: string): void;
-}
-
-interface FallbackPolicy {
-
-    scanArchive: boolean;
-
-    inferSpine: boolean;
-
-    generateToc: boolean;
-
-    generateMetadata: boolean;
-}
-interface ParseOptions {
-
-    rootfilePath?: string;
-
-    fallbacks?: Partial<FallbackPolicy>;
-
-    blockAttributes?: boolean;
-
-    maxInflatedBytes?: number;
-}
-declare class Book$1 {
-    private isTraced;
-    metadata: Metadata;
-    toc: TocItem[];
-    landmarks: TocItem[];
-    pageList: TocItem[];
-    manifest: Map<string, ManifestItem>;
-    spine: SpineItem[];
-
-    pageProgression: 'ltr' | 'rtl' | 'default';
-
-    warnings: Warning[];
-    rootfilePath: string;
-    basePath: string;
-
-    uniqueIdentifier: string;
-
-    packageVersion: string;
-
-    packagePrefix: string;
-    packageLanguage: string;
-    packageDir: 'ltr' | 'rtl' | 'auto' | '';
-    private archive;
-    private blockAttributes;
-    private spineIndex?;
-
-    private idCache;
-    private blockCache;
-
-    private fallbackPaths;
-    private itemsByPath?;
-
-    constructor(archive: Archive, opts?: Pick<ParseOptions, 'blockAttributes'>, isTraced?: boolean);
-    private warn;
-    private cleanHref;
-
-    openResource(href: string): Uint8Array<ArrayBuffer> | undefined;
-
-    openTextResource(href: string): string | undefined;
-
-    entryNames(): string[];
-
-    blocks(spineIndex: number): Block[];
-
-    pageInfo(spineIndex: number): PageInfo;
-
-    blocksByHref(href: string): Block[];
-    private pageKind;
-    private itemAt;
-
-    private fallbackBlocks;
-
-    private allIds;
-    private idsIn;
-
-    private placeOf;
-
-    deriveTocFromHeadings(): TocItem[];
-
-    fillMissingMetadata(): void;
+    readonly hint?: string | undefined;
 }
 export interface EpubFile {
     readonly href: string;
@@ -149,50 +37,23 @@ export interface MetadataElement {
     readonly attributes: Readonly<Record<string, string>>;
     readonly refinements: readonly MetadataElement[];
 }
-
-interface Documents {
-
-    list(): readonly ({
-        href: string;
-        isInReadingOrder: boolean;
-        language?: string | undefined;
-        dir?: 'ltr' | 'rtl' | 'auto' | undefined;
-    } & Span)[];
-    indexAt(place: Place): number;
-    innerHtml(block: TextBlock): string;
-}
-export declare class EpubPackage {
-    private readonly epub;
-    private readonly texts;
+export interface EpubPackage {
     readonly version: string;
 
     readonly path: string;
-    private documentList;
-    private fileList;
-    private elements;
-    constructor(epub: Book$1, texts: Documents);
 
-    get documents(): readonly EpubDocument[];
-    get files(): readonly EpubFile[];
-    get toc(): readonly TocEntry[];
-    get landmarks(): readonly TocEntry[];
-    get printedPages(): readonly TocEntry[];
+    readonly documents: readonly EpubDocument[];
+    readonly files: readonly EpubFile[];
+    readonly toc: readonly TocEntry[];
+    readonly landmarks: readonly TocEntry[];
+    readonly printedPages: readonly TocEntry[];
 
-    get metadataElements(): readonly MetadataElement[];
+    readonly metadataElements: readonly MetadataElement[];
     documentAt(place: Place): EpubDocument;
 
     source(href: string): string | undefined;
 
     innerHtml(block: TextBlock): string;
-}
-export interface Bookmark {
-    readonly text: string;
-
-    readonly before: string;
-    readonly after: string;
-    readonly progress: number;
-
-    readonly hint?: string | undefined;
 }
 
 export interface Passage extends Span {
@@ -222,81 +83,47 @@ export interface Match extends Span {
     readonly before: string;
     readonly after: string;
 }
-export declare class Book {
-    private readonly source;
-    private readonly known;
+export interface Book {
     readonly format: 'epub' | 'kindle';
-    readonly metadata: Metadata$1;
+    readonly metadata: Metadata;
 
     readonly pageDirection: 'ltr' | 'rtl' | 'default';
 
     readonly span: Span;
-    private readonly documents;
-    private readonly contents;
 
-    private readonly pages;
-    private readonly measures;
-    private chapterList;
-    private chapterHrefs;
-    private byPath;
-    private traced;
-    private printed;
+    readonly chapters: readonly Chapter[];
 
-    private sizes;
+    blocks(span: Span): readonly Block[];
 
-    readonly epub: EpubPackage;
-    private problemList;
-
-    constructor(source: Book$1, format?: 'epub' | 'kindle', known?: readonly Problem[]);
-    private innerHtml;
-
-    check(): readonly Problem[];
-    private readAll;
-    private typeOf;
-    private content;
-    private pageInfo;
-
-    private contentsIn;
-    private leavesIn;
-    blocks(span: Span): readonly Block$1[];
     leafBlocks(span: Span): readonly LeafBlock[];
+
     text(span: Span, options?: TextOptions): string;
+
     html(span: Span, options?: HtmlOptions): string;
-    private dataUrl;
-    search(words: string, options?: SearchOptions): readonly Match[];
+
     passages(options?: PassageOptions): readonly Passage[];
 
-    file(href: string): BookFile | undefined;
-    private types;
-    cover(): BookFile | undefined;
-    get chapters(): readonly Chapter[];
-    private readChapters;
-    private landmarkRoles;
+    search(words: string, options?: SearchOptions): readonly Match[];
 
-    private anchorOf;
-    private leafAt;
-    private entries;
-    private listed;
-    private headingOf;
-    chapterAt(place: Place): Chapter;
-    private documentOf;
     targetOf(href: string): Span | undefined;
 
-    private partAt;
-    private firstShown;
+    chapterAt(place: Place): Chapter;
 
-    private trace;
-    private measure;
+    printedPageAt(place: Place): string | undefined;
 
-    private shares;
     progressAt(place: Place): number;
     placeAt(progress: number): Place;
-    printedPageAt(place: Place): string | undefined;
-    private pageLabels;
 
-    private printedIn;
     bookmark(at: Place | Span): Bookmark;
+
     locate(bookmark: Bookmark): Span | undefined;
+
+    file(href: string): BookFile | undefined;
+    cover(): BookFile | undefined;
+
+    check(): readonly Problem[];
+
+    readonly epub: EpubPackage;
 }
 export interface OpenOptions {
 
@@ -308,4 +135,3 @@ export interface OpenOptions {
 export declare function detectFormat(bytes: Uint8Array | ArrayBuffer): 'epub' | 'kindle' | 'unknown';
 
 export declare function openBook(bytes: Uint8Array | ArrayBuffer, options?: OpenOptions): Book;
-export {};
