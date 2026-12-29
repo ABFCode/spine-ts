@@ -20,15 +20,17 @@ several rounds, and every import has changed: [Coming from 0.x](docs/GUIDE.md#co
 - `editBook` changes a book: chapters are added, renamed, moved, and removed, blocks replaced, and the pages stay as they are but for that. A stylesheet can be put on every page, over the look of the book or in place of it.
 - `takeChapters` takes chapters out of books, with their pictures and working links, for another one.
 - `findChapters(text, { previous })` keeps corrections when a text grows.
-- What came through of a download that stopped is read, and the rest told of. `check()` also compares the checksums of all files, and says when a Kindle
+- What came through of a download that stopped is read, also when bytes are missing in the middle, and the rest told of. `check()` also compares the checksums of all files, and says when a Kindle
   file has less text than it should.
 - `book.check()` and the `problems` of `writeEpub` say what is wrong, with a severity.
+- A Kindle file without a contents list has a chapter for each heading, and not only for the first of each page.
+- Text in UTF-16 is read also without a byte-order mark.
 
 ### Changed
 
 - The list of chapters does not read the book: it takes a fifth of the time that it took to find where the entries of `book.toc` lead.
 - To read all text takes up to 1.3 times as long as in 0.27.0, which did not make a tree or note languages. To write a book takes less time than before,
-  to change one the same. The parser is 61 KB minified and gzipped, and was 41, with HTML, search, passages, and bookmarks now in it.
+  to change one the same. The parser is 64 KB minified and gzipped, and was 41, with HTML, search, passages, and bookmarks now in it.
 - Errors have eight codes, each with something that an app can do about it.
 
 ### Gone

@@ -52,7 +52,8 @@ export interface FindOptions {
 
 export interface BookFromTextOptions {
   metadata?: Partial<NewMetadata> | undefined
-  /** The chapters of the book: these, without those that say `isChapter: false`. Default `findChapters(text)`. */
+  /** The chapters of the book: these, without those that say `isChapter: false`. Default `findChapters(text)`.
+   *  A line such as `# My Book` with all others below it is the title of the book instead, if `metadata` has none. */
   chapters?: readonly TextChapter[] | undefined
   /** 'join' puts wrapped lines together, 'keep' is for verse. Default 'join'. */
   lineBreaks?: 'join' | 'keep' | undefined

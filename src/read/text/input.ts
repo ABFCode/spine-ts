@@ -95,7 +95,7 @@ function decodeRaw(bytes: Uint8Array, opts: DecodeOptions, path: string, warn: W
     const nuls = [0, 0]
     for (let i = bytes.indexOf(0), n = 0; i !== -1 && n < 10_000; i = bytes.indexOf(0, i + 1), n++) nuls[i % 2]++
     const [even, odd] = nuls
-    if (Math.max(even, odd) > 0 && Math.min(even, odd) * 50 < Math.max(even, odd) && (even + odd) * 500 > Math.min(bytes.length, 10_000)) return decodeUtf16(bytes, odd > even, 0)
+    if (Math.max(even, odd) > 1 && Math.min(even, odd) * 50 < Math.max(even, odd) && (even + odd) * 500 > Math.min(bytes.length, 10_000)) return decodeUtf16(bytes, odd > even, 0)
   }
   if (label === '' || UTF8_LABELS.has(label)) return decodeText(bytes)
   if (typeof TextDecoder !== 'function') {
