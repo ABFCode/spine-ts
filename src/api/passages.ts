@@ -168,10 +168,17 @@ export class PassageCutter {
     const hasMore = !own.endsWith(letters.slice(from, to)) || block.inlines.some(({ kind }) => kind === 'image')
     const textOf = (a: number, b: number): string =>
       hasMore ? leafText({ ...leaf, block }, a === offset(start) ? { start, end: spanIn(block, a, b).end } : spanIn(block, a, b), this.how) : (a === offset(start) ? mark : '') + letters.slice(a, b)
+    // where pictures stand: a cut must not fall between a space and one of them
+    const pictures: number[] = []
+    let at = 0
+    for (const inline of block.inlines) {
+      if (inline.kind === 'image') pictures.push(at)
+      else at += inline.text.length
+    }
     let previous = last
     let separator = '\n\n'
     while (from < to) {
-      while (from < to && /\s/.test(letters[from])) from++
+      while (from < to && /\s/.test(letters[from]) && !pictures.includes(from) && !(from === to - 1 && pictures.includes(to))) from++
       if (from >= to) break
       const overlapText = this.overlap > 0 && previous !== '' ? this.overlapOf(previous, separator, textOf(from, from + 1)) : ''
       const fits = (n: number) => this.fits(overlapText + textOf(from, from + n))
@@ -182,7 +189,8 @@ export class PassageCutter {
       while (next > 1 && !fits(next)) next--
       // a character of two halves is never cut
       if (/[\ud800-\udbff]/.test(rest[next - 1]) && /[\udc00-\udfff]/.test(rest[next] ?? '')) next += next > 1 ? -1 : 1
-      const { length } = rest.slice(0, next).trimEnd()
+      const [picture = -1] = pictures.filter((one) => one >= from && (one < from + next || (one === to && from + next === to))).slice(-1)
+      const length = Math.min(next, Math.max(rest.slice(0, next).trimEnd().length, picture + 1 - from))
       const span = spanIn(block, from, from + length)
       previous = textOf(from, from + length)
       emit(from === offset(start) ? { start, end: span.end } : span, previous, overlapText)

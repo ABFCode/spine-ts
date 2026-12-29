@@ -170,6 +170,16 @@ describe('passages', () => {
     for (const passage of passages) expect(book.text(passage, { listMarkers: true })).toBe(passage.text)
   })
 
+  it('lose no picture that stands where a long block is cut', () => {
+    const words = 'word '.repeat(60)
+    const book = pages([`<p>${words}<img src="a.png" alt="A"/> ${words}<img src="b.png" alt="B"/>${words} <img src="c.png" alt="C"/></p>`])
+    for (let maxSize = 20; maxSize < 330; maxSize++) {
+      const all = book.passages({ maxSize, imageText: ({ alt }) => `(${alt})` })
+      expect(all.map(({ text }) => text).join(' ').replace(/[^()A-Z]/g, ''), String(maxSize)).toBe('(A)(B)(C)')
+      expect(Math.max(...all.map(({ text }) => text.length))).toBeLessThanOrEqual(maxSize)
+    }
+  })
+
   it('refuse what cannot be', () => {
     const one2 = one('<p>abc</p>')
     expect(code(() => one2.passages({ maxSize: 5, overlap: 5 }))).toBe('invalid_argument')
