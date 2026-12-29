@@ -51,15 +51,32 @@ npm install @abfcode/spine
 
 ## Usage
 
-```ts
-import { parse } from '@abfcode/spine'
+A whole program, in plain JavaScript for Node:
 
-const book = parse(epubBytes) // Uint8Array or ArrayBuffer
+```js
+import { readFileSync, writeFileSync } from 'node:fs'
+import { isSpineError, parse } from '@abfcode/spine'
 
-book.metadata.title           // 'Moby Dick; Or, The Whale'
-book.toc                      // normalized table of contents
-book.blocks(0)                // structured blocks for spine item 0
+try {
+  const book = parse(readFileSync('book.epub')) // the bytes, not a path
+
+  console.log(book.metadata.title, 'by', book.metadata.authors.join(', '))
+  for (const chapter of book.chapters()) {
+    console.log(chapter.title, chapter.text.length) // the entries of its contents list
+  }
+
+  const cover = book.cover() // { href, mediaType, bytes }, or undefined
+  if (cover) writeFileSync('cover' + cover.href.slice(cover.href.lastIndexOf('.')), cover.bytes)
+
+  for (const { message, path } of book.warnings) console.warn(path, message) // what was damaged
+} catch (error) {
+  if (!isSpineError(error)) throw error
+  console.error(`This is no EPUB that can be read: ${error.message}`) // error.code says why
+}
 ```
+
+In a browser the bytes come from `await file.arrayBuffer()`. Besides chapters, `book.toc` is the contents list,
+and `book.blocks(i)` the paragraphs, headings, and pictures of page `i` of `book.spine`.
 
 ### Writing and normalizing EPUBs
 
@@ -134,11 +151,14 @@ for (const ch of book.iterChapters()) {
 }
 ```
 
+A chapter is an entry of the contents list, so a listed title page is one as well. Where entries are nested,
+`{ maxDepth: 1 }` joins sections to their chapter.
+
 ### Chunks (for search and retrieval)
 
 ```ts
-const chunks = book.chunks({ mode: 'size', maxChars: 2000 })
-// up to 2,000 characters each, with an id unique across books, and start/end
+const chunks = book.chunks({ mode: 'size', maxChars: 2000, splitAtChapters: true })
+// up to 2,000 characters each, with an id that no other book has, and start/end
 // positions to get back to the content: book.blocksInRange(chunk.start, chunk.end)
 ```
 
@@ -171,13 +191,15 @@ import { isSpineError } from '@abfcode/spine'
 
 try {
   const book = parse(bytes)
-  console.warn(book.warnings) // non-fatal recoveries, if any
+  const chapters = book.chapters()
+  console.warn(book.warnings) // what was damaged; complete once all pages are read
 } catch (e) {
-  if (isSpineError(e, 'drm_encrypted')) {
-    // tell the user the book is DRM-protected
-  }
+  if (isSpineError(e, 'drm_encrypted')) console.error('This book is protected.')
+  else throw e
 }
 ```
+
+The guide has [words for each code](docs/GUIDE.md#errors-in-plain-words).
 
 ## Performance
 
@@ -209,10 +231,11 @@ of July 2026 and this one taking turns. Machine measurements, not guarantees:
 
 ## Documentation
 
-- [Guide](docs/GUIDE.md): a reader, bookmarks, search, and changing a book, with code to copy
+- [Guide](docs/GUIDE.md): a reader, bookmarks, search, changing a book, text files, and what to store,
+  with code to copy
 - [API reference](docs/API.md)
-- [Roadmap](ROADMAP.md)
-- [Changelog](CHANGELOG.md)
+- [Roadmap](https://github.com/ABFCode/spine-ts/blob/main/ROADMAP.md)
+- [Changelog](https://github.com/ABFCode/spine-ts/blob/main/CHANGELOG.md)
 
 ## Development
 
@@ -257,12 +280,12 @@ committed baseline:
 Baselines for the corpus, splitter, mutation score, and perf/memory are
 committed under `corpus/`, so a regression shows up as a reviewable diff.
 `pnpm verify:release` runs the complete local release matrix; see the
-[writer release checklist](docs/write-release-checklist.md).
+[writer release checklist](https://github.com/ABFCode/spine-ts/blob/main/docs/write-release-checklist.md).
 
 ## Status & stability
 
 0.x: breaking changes land at minor versions and are called out in the
-[CHANGELOG](CHANGELOG.md). The compatibility promise itself is written down
+[CHANGELOG](https://github.com/ABFCode/spine-ts/blob/main/CHANGELOG.md). The compatibility promise itself is written down
 in the [stability contract](docs/API.md#stability-contract) — in short:
 error codes, warning codes, the block model (including its JSON shape,
 with unknown-kind tolerance for union growth), chapter coordinates, href

@@ -116,6 +116,8 @@ function decodeRaw(bytes: Uint8Array, opts: DecodeOptions, path: string, warn: W
  *  returns the same string — no scan-and-copy for nothing. */
 export function normalizeText(text: string): string {
   if (text.charCodeAt(0) === 0xfeff) text = text.slice(1)
+  // all of the below at once, which few texts have any of
+  if (!/[\0-\x08\v\f\x0e-\x1f\x85\u200b\u2028\u2029\u2060\ufeff\ufffe\uffff]/.test(text)) return text.includes('\r') ? text.replace(/\r\n?/g, '\n') : text
   // line ends of other systems, and what separated fields on old ones
   if (/[\u0085\u2028\u2029\u001c-\u001f]/.test(text)) text = text.replace(/[\u0085\u2028\u2029]/g, '\n').replace(/[\u001c-\u001f]/g, ' ')
   if (/[\v\f]/.test(text)) text = text.replace(/\v/g, '\n').replace(/([^\n\r])\f(?=[^\n\r])/g, '$1\n\n')

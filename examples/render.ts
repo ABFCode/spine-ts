@@ -7,12 +7,15 @@ export interface RenderOptions {
   page?: PageInfo
   /** A URL for a picture of the book, such as that of a `Blob` of `openResource(src)`. */
   pictureUrl: (src: string) => string | undefined
-  /** A link inside the book was clicked: go to `book.resolveAnchor(href)`. */
-  onLink: (href: string) => void
+  /** A link inside the book was clicked: go to `book.resolveAnchor(href)`, or show the
+   *  note if the `epubType` of the link has the word `noteref`. */
+  onLink: (href: string, link: Inline) => void
+  /** Where on its page the first block stands, if these are a part of a page. Default 0. */
+  first?: number
 }
 
 /** Shows a page in `parent`, in place of what is there. Each block becomes an element with
- *  `data-block`, its index, to scroll to. */
+ *  `data-block`, its index on the page, to scroll to. */
 export function renderBlocks(blocks: readonly Block[], parent: HTMLElement, options: RenderOptions): void {
   const doc = parent.ownerDocument
   parent.replaceChildren()
@@ -20,7 +23,7 @@ export function renderBlocks(blocks: readonly Block[], parent: HTMLElement, opti
   parent.dir = options.page?.dir ?? ''
 
   // open lists and quotations, by their level
-  let nest: { kind: Block['kind']; ordered?: boolean; element: HTMLElement }[] = []
+  let nest: { kind: Block['kind']; ordered: boolean | undefined; element: HTMLElement }[] = []
 
   const container = (block: Block): HTMLElement => {
     const { kind, ordered } = block
@@ -31,20 +34,21 @@ export function renderBlocks(blocks: readonly Block[], parent: HTMLElement, opti
     if (nest[0]?.kind !== kind) nest = []
     const level = Math.min(block.level ?? 1, 20)
     nest.length = Math.min(nest.length, level)
-    if (nest.length === level && !nest[level - 1].ordered !== !ordered) nest.length--
-    while (nest.length < level) {
-      const element = doc.createElement(kind === 'blockquote' ? 'blockquote' : ordered ? 'ol' : 'ul')
+    if (nest.length === level && !nest[level - 1]?.ordered !== !ordered) nest.length--
+    let element = nest[level - 1]?.element
+    while (!element || nest.length < level) {
+      element = doc.createElement(kind === 'blockquote' ? 'blockquote' : ordered ? 'ol' : 'ul')
       const outer = nest[nest.length - 1]?.element
       const holder = kind === 'list_item' ? (outer?.lastElementChild ?? outer) : outer
       ;(holder ?? parent).append(element)
       nest.push({ kind, ordered, element })
     }
-    return nest[level - 1].element
+    return element
   }
 
   blocks.forEach((block, index) => {
     const element = blockElement(block, doc, options)
-    element.dataset.block = String(index)
+    element.dataset.block = String((options.first ?? 0) + index)
     if (block.attrs?.lang) element.lang = block.attrs.lang // with { blockAttributes: true }
     if (block.attrs?.dir) element.dir = block.attrs.dir
     // many Hebrew and Arabic books say it only in their stylesheet: go by the first letter
@@ -106,7 +110,7 @@ function addInlines(inlines: readonly Inline[], parent: HTMLElement, options: Re
   for (const inline of inlines) {
     // one link with emphasis in it comes as several inlines
     if (inline.href !== link?.href) {
-      link = inline.href ? { href: inline.href, element: linkElement(inline.href, doc, options) } : undefined
+      link = inline.href ? { href: inline.href, element: linkElement(inline.href, inline, doc, options) } : undefined
       if (link) parent.append(link.element)
     }
     let holder = link?.element ?? parent
@@ -123,13 +127,13 @@ function addInlines(inlines: readonly Inline[], parent: HTMLElement, options: Re
   }
 }
 
-function linkElement(href: string, doc: Document, options: RenderOptions): HTMLElement {
+function linkElement(href: string, inline: Inline, doc: Document, options: RenderOptions): HTMLElement {
   const link = doc.createElement('a')
   if (!isExternalHref(href)) {
     link.href = '#'
     link.addEventListener('click', (event) => {
       event.preventDefault()
-      options.onLink(href)
+      options.onLink(href, inline)
     })
   } else if (/^(?:https?|mailto):/i.test(href)) {
     link.href = href

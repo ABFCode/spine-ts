@@ -178,9 +178,9 @@ export interface FlatTocItem {
 
 /** Where an internal href leads (see `Book.resolveAnchor`). */
 export interface AnchorRef extends Position {
-  /** Archive path of the document. */
+  /** Archive path of the document at this position. */
   href: string
-  /** The element id at this position. Absent when the href names no id, or one
+  /** The element id that led here. Absent when the href names no id, or one
    *  the document does not have: the position is then the document's start. */
   id?: string
 }

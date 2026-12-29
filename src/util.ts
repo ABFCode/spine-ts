@@ -64,11 +64,19 @@ export function posixExt(p: string): string {
  */
 const SCHEME_RE = /^[a-zA-Z][a-zA-Z0-9+.-]*:/
 export function isExternalHref(href: string): boolean {
+  return hasScheme(withoutHidden(href))
+}
+
+function hasScheme(href: string): boolean {
   // ':'-free hrefs (the overwhelming majority) skip the regex — this sits on
   // the per-href resolution hot path.
   if (!href.includes(':')) return href.startsWith('//')
   return SCHEME_RE.test(href)
 }
+
+/** What a browser skips in an address: `java&#10;script:` runs a script as well. */
+const withoutHidden = (href: string): string =>
+  href.charCodeAt(0) <= 32 || /[\t\n\r]/.test(href) ? href.replace(/[\t\n\r]/g, '').replace(/^[\0-\x20]+/, '') : href
 
 /**
  * Percent-decode the path of an internal href, so `my%20pic.png` names the
@@ -108,9 +116,9 @@ export function decodeFragment(fragment: string): string {
 /** The archive path an href leads to from a file in folder `base`: decodes its
  *  path, and keeps any #fragment. */
 export function resolvePath(base: string, href: string): string {
-  href = href.trim() // as in a URL
+  href = withoutHidden(href).trim() // as in a URL
   if (href === '') return ''
-  if (isExternalHref(href)) return href
+  if (hasScheme(href)) return href
   const hashIdx = href.indexOf('#')
   // a backslash is a slash in a URL, and in the paths that Windows tools write
   const path = hashIdx === -1 ? href : href.slice(0, hashIdx)

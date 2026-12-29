@@ -15,15 +15,13 @@ export class ByteSink {
   reserve(more: number): void {
     const needed = this.length + more
     if (needed > this.limit) throw this.tooLarge()
-    if (needed <= this.data.length) return
+    if (needed > this.data.length) this.grow(needed)
+  }
+
+  private grow(needed: number): void {
     const grown = new Uint8Array(Math.max(needed, this.data.length * 2))
     grown.set(this.data.subarray(0, this.length))
     this.data = grown
-  }
-
-  push(byte: number): void {
-    this.reserve(1)
-    this.data[this.length++] = byte
   }
 
   append(bytes: Uint8Array): void {
@@ -32,11 +30,12 @@ export class ByteSink {
     this.length += bytes.length
   }
 
-  /** Repeat what was written `distance` bytes ago; the two may overlap. */
-  copy(distance: number, length: number, start: number): void {
-    if (distance === 0 || this.length - distance < start) return // damaged: leads out of the record
-    this.reserve(length)
-    for (let i = 0; i < length; i++, this.length++) this.data[this.length] = this.data[this.length - distance]
+  /** Let `write` put up to `most` bytes at `at`. It gives the place behind them. */
+  fill(most: number, write: (data: Uint8Array, at: number) => number): void {
+    if (this.length + most > this.data.length) this.grow(this.length + most)
+    const end = write(this.data, this.length)
+    if (end > this.limit) throw this.tooLarge()
+    this.length = end
   }
 
   bytes(): Uint8Array {
@@ -45,21 +44,27 @@ export class ByteSink {
 }
 
 export function unpackPalmDoc(record: Uint8Array, out: ByteSink): void {
-  const start = out.length
-  for (let i = 0; i < record.length; ) {
-    const c = record[i++]
-    if (c >= 1 && c <= 8) {
-      out.append(record.subarray(i, i + c))
-      i += c
-    } else if (c < 0x80) out.push(c)
-    else if (c >= 0xc0) {
-      out.push(0x20)
-      out.push(c ^ 0x80)
-    } else {
-      const pair = ((c << 8) | (record[i++] ?? 0)) & 0x3fff
-      out.copy(pair >> 3, (pair & 7) + 3, start)
+  // two bytes stand for ten at most
+  out.fill((record.length + 1) * 5, (data, start) => {
+    let at = start
+    for (let i = 0; i < record.length; ) {
+      const c = record[i++]
+      if (c >= 1 && c <= 8) {
+        for (const end = Math.min(i + c, record.length); i < end; ) data[at++] = record[i++]
+      } else if (c < 0x80) data[at++] = c
+      else if (c >= 0xc0) {
+        data[at++] = 0x20
+        data[at++] = c ^ 0x80
+      } else {
+        const pair = ((c << 8) | (record[i++] ?? 0)) & 0x3fff
+        const distance = pair >> 3
+        if (distance === 0 || at - distance < start) continue // damaged: leads out of the record
+        // repeats what was written `distance` bytes ago; the two may overlap
+        for (const end = at + (pair & 7) + 3; at < end; at++) data[at] = data[at - distance]
+      }
     }
-  }
+    return at
+  })
 }
 
 interface Phrase {

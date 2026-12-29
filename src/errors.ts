@@ -39,8 +39,11 @@ export const invalidInput = (message: string): never => {
   throw new SpineError('invalid_input', message)
 }
 
+/** A value in a message: '1' is not 1. */
+export const shown = (value: unknown): string => (typeof value === 'string' ? `'${value}'` : String(value))
+
 export function oneOf(name: string, value: unknown, allowed: readonly string[]): void {
-  if (!allowed.includes(value as string)) invalidInput(`${name} must be ${allowed.map((a) => `'${a}'`).join(' or ')}, got ${String(value)}`)
+  if (!allowed.includes(value as string)) invalidInput(`${name} must be ${allowed.map((a) => `'${a}'`).join(' or ')}, got ${shown(value)}`)
 }
 
 /** Names of options up to 0.19 whose silent loss would change the result. */
@@ -50,5 +53,5 @@ export function renamed(options: object | undefined | null, name: string, now: s
 
 /** A whole number from 1, or no limit. */
 export function atLeastOne(name: string, value: unknown): void {
-  if (value !== Infinity && !(Number.isInteger(value) && (value as number) >= 1)) invalidInput(`${name} must be a whole number from 1, got ${String(value)}`)
+  if (value !== Infinity && !(Number.isInteger(value) && (value as number) >= 1)) invalidInput(`${name} must be a whole number from 1, got ${shown(value)}`)
 }

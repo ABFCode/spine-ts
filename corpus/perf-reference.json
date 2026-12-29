@@ -11,7 +11,7 @@
         "chunks": 1.15,
         "rewrite": 1.15,
         "write": 1.15,
-        "text": 1.15,
+        "text": 0.95,
         "kindle": 1.15
       }
     },
@@ -25,9 +25,9 @@
         "chunks": 0.47,
         "rewrite": 0.32,
         "write": 1.06,
-        "text": 1.9
+        "text": 1.2
       },
-      "why": "0.12.0 reads a text in half the time, but cuts War and Peace into 780 chapters instead of 383"
+      "why": "0.12.0 reads poetry in two thirds of the time, but cuts War and Peace into 780 chapters instead of 383"
     }
   ]
 }

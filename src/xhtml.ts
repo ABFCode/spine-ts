@@ -859,7 +859,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
               kind: 'link',
               text: '',
               href: link.href,
-              epubType: link.epubType,
+              ...(link.epubType && { epubType: link.epubType }),
             })
           }
         }

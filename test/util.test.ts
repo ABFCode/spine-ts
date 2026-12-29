@@ -101,6 +101,13 @@ describe('isExternalHref', () => {
     ['../images/a.png', false],
     ['ch1.xhtml#note-3', false],
     ['10:30.xhtml', false], // digit-led colon segment is not a scheme
+    // what a browser skips, before it runs the script
+    ['java\nscript:alert(1)', true],
+    ['java\t\rscript:alert(1)', true],
+    [' javascript:alert(1)', true],
+    ['\x01javascript:alert(1)', true],
+    ['/\n/x.test/a.png', true],
+    ['ch\n1.xhtml', false],
     ['', false],
   ])('%s -> %s', (href, want) => {
     expect(isExternalHref(href)).toBe(want)

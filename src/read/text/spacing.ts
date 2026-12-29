@@ -76,7 +76,8 @@ function blocksOf(lines: readonly string[]): Block[] {
 
 export const canTitle = (text: string, lines: number): boolean =>
   text !== '' &&
-  text.length + 2 * (text.match(WIDE)?.length ?? 0) <= TITLE_LENGTH &&
+  text.length <= TITLE_LENGTH &&
+  (!/[\u1100-\uffff]/.test(text) || text.length + 2 * (text.match(WIDE)?.length ?? 0) <= TITLE_LENGTH) &&
   !/^\p{Ll}|^[—–―-]|@|[,;，；、]$/u.test(text) &&
   // somebody speaks, unless it is “THE LETTER”
   (!/^["“”‘'«»„‚‹›「『]/.test(text) || isCapitals(text)) &&
@@ -154,11 +155,12 @@ const GUTENBERG_END = /^\*{3} ?END OF /
  *  those titles alone, where the headings are guesses.
  *  `hasWords`: the chapters are marked by a word, so a date is only a date. */
 export function withSpacedTitles(headings: readonly Heading[], lines: readonly string[], hasWords: boolean): Heading[] {
-  const all = addSpacedTitles(headings, lines, hasWords)
+  const blocks = blocksOf(lines)
+  const all = addSpacedTitles(headings, lines, blocks, hasWords)
   if (headings.length < ENOUGH) return all
   const areParts = headings.every(({ rule }) => rule === 'roman-numeral') && headings.filter(({ title }) => /^\P{L}*I\P{L}*$/u.test(title)).length >= 2
   if (!areParts && !headings.every(({ rule }) => GUESS.test(rule))) return all
-  const alone = addSpacedTitles([], lines, false)
+  const alone = addSpacedTitles([], lines, blocks, false)
   if (areParts) {
     // Each story of a collection counts its own parts from I.
     const inside = alone.filter(({ line }, i) => headings.some((h) => h.line > line && h.line < (alone[i + 1]?.line ?? lines.length)))
@@ -201,8 +203,7 @@ function holeOf(headings: readonly Heading[], lines: readonly string[]): number 
   return total === 0 ? 0 : Math.max(longest, piece) / total
 }
 
-function addSpacedTitles(headings: readonly Heading[], lines: readonly string[], hasWords: boolean): Heading[] {
-  const blocks = blocksOf(lines)
+function addSpacedTitles(headings: readonly Heading[], lines: readonly string[], blocks: readonly Block[], hasWords: boolean): Heading[] {
   const total = blocks.reduce((sum, { length }) => sum + length, 0)
   const before = [0]
   for (const line of lines) before.push(before[before.length - 1] + line.trim().length)

@@ -139,3 +139,36 @@ describe('writing', () => {
     expect(files['nav.xhtml'].match(/epub:type="bodymatter"/g)).toHaveLength(1)
   })
 })
+
+// What developers who had only the docs ran into, in December 2026.
+describe('writing, for a newcomer', () => {
+  const styles = [{ href: 'styles/book.css', bytes: new Uint8Array([0x70]) }]
+
+  it('says so when no page uses the stylesheet', () => {
+    const chapter = { title: 'A', content: [p('x')] }
+    expect(write(book([chapter], { resources: styles })).messages).toEqual([expect.stringContaining('cssHrefs')])
+    expect(write(book([chapter, { ...chapter, cssHrefs: ['styles/book.css'] }], { resources: styles })).messages).toEqual([])
+    expect(write(book([{ ...chapter, inlineStyles: [{ css: '@import "../styles/book.css";' }] }], { resources: styles })).messages).toEqual([])
+    expect(write(book([{ title: 'A', content: { xhtml: page('<p>x</p>') } }], { resources: styles })).messages).toEqual([])
+  })
+
+  it('says which pages of a damaged book are lost', () => {
+    const file = source()
+    const at = Buffer.from(file).indexOf('OEBPS/b.xhtml') + 'OEBPS/b.xhtml'.length
+    file.fill(0xff, at, at + 20) // where the packed page begins
+    for (const documents of ['repair', 'rebuild', 'keep'] as const) {
+      const warnings: Warning[] = []
+      const spec = bookToSpec(parse(file), { documents, onWarning: (w) => warnings.push(w) })
+      expect(warnings, documents).toEqual([{ code: 'content', path: 'OEBPS/b.xhtml', message: expect.stringContaining('empty in the new book') }])
+      expect(write(spec).book.blocks(0)).toHaveLength(1)
+    }
+  })
+
+  it('makes the contents list from the chapters when that of the book is taken out', () => {
+    const spec = bookToSpec(parse(source({ toc: ['b'] })))
+    expect(spec.chapters.map(({ title, excludeFromToc }) => [title, excludeFromToc])).toEqual([['Section 1', true], ['B', false]])
+    delete spec.toc
+    spec.chapters.push({ title: 'New', content: [p('y')] })
+    expect(write(spec).book.toc.map(({ label }) => label)).toEqual(['B', 'New'])
+  })
+})

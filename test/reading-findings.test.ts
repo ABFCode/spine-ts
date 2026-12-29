@@ -113,3 +113,55 @@ describe('reading', () => {
     expect(parse(writeEpub(bookToSpec(book))).chapters()[0].text).toBe(book.chapters()[0].text)
   })
 })
+
+describe('what is stored as JSON', () => {
+  it('comes back the same, with no field that is there but undefined', () => {
+    const blocks = parseXhtmlBlocks('<p id="a"><a href="#x" id="y"></a>One <a href="#n"><b>two</b></a><a href="#z"> </a></p><hr/><ul><li>three</li></ul><table><tr><td><a href="#q"></a>four</td></tr></table>')
+    expect(JSON.parse(JSON.stringify(blocks))).toStrictEqual(blocks)
+  })
+})
+
+describe('an address', () => {
+  it('that hides a script from us, but not from a browser, is seen as what it is', () => {
+    const href = (written: string) => parseXhtmlBlocks(`<p><a href="${written}">a</a></p>`, { baseHref: 'a.xhtml' })[0].inlines?.[0].href
+    for (const written of ['java&#10;script:x()', '&#9;java&#9;script:x()', '&#1;javascript:x()', 'java\nscript:x()']) expect(href(written)).toBe('javascript:x()')
+    expect(href('b\n.xhtml#c')).toBe('b.xhtml#c')
+  })
+})
+
+describe('a link', () => {
+  const item = (id: string) => `<item id="${id}" href="${id}.xhtml" media-type="application/xhtml+xml"/>`
+  const book = () =>
+    parse(epub({
+      manifest: `<item id="n" href="n.xhtml" media-type="application/xhtml+xml" properties="nav"/>${['a', 'b', 'blank', 'end'].map(item).join('')}`,
+      spine: ['a', 'b', 'blank', 'end'].map((id) => `<itemref idref="${id}"/>`).join(''),
+      files: {
+        'OEBPS/n.xhtml': page('<nav epub:type="toc"><ol><li><a href="a.xhtml">A</a></li><li><a href="a.xhtml#two">Two</a></li><li><a href="b.xhtml#three">Three</a></li></ol></nav>'),
+        'OEBPS/a.xhtml': page('<h2>One</h2><p>x</p><p id="up">&#160;</p><h2 id="two">Two</h2><p id="line"></p><hr/><p id="pic"><img src="p.png"/></p><p id="over"></p>'),
+        'OEBPS/b.xhtml': page('<p></p><h2 id="three">Three</h2><p>y</p>'),
+        'OEBPS/blank.xhtml': page('<p>&#160;</p>'),
+        'OEBPS/end.xhtml': page('<p>z</p><p id="last"></p>'),
+      },
+    }))
+
+  it('leads to what there is to see, in the chapter that it names', () => {
+    const b = book()
+    const chapters = b.chapters()
+    const at = (href: string) => {
+      const found = b.resolveAnchor(`OEBPS/${href}`)!
+      return [found.href.slice(6), found.spineIndex, blocksToText(b.blocks(found.spineIndex).slice(found.blockIndex, found.blockIndex + 1)), found.id, chapters[indexAt(chapters, found)].title]
+    }
+    expect(at('a.xhtml#up')).toEqual(['a.xhtml', 0, 'Two', 'up', 'Two'])
+    expect(at('a.xhtml#line')).toEqual(['a.xhtml', 0, '---', 'line', 'Two'])
+    expect(at('a.xhtml#pic')).toEqual(['a.xhtml', 0, '[image]', 'pic', 'Two'])
+    // the id is at the end of one page, the heading at the start of the next
+    expect(at('a.xhtml#over')).toEqual(['b.xhtml', 1, 'Three', 'over', 'Three'])
+    expect(at('b.xhtml')).toEqual(['b.xhtml', 1, 'Three', undefined, 'Three'])
+  })
+
+  it('stays where it is when nothing follows, or when it names a blank page', () => {
+    const b = book()
+    expect(b.resolveAnchor('OEBPS/blank.xhtml')).toEqual({ href: 'OEBPS/blank.xhtml', spineIndex: 2, blockIndex: 0 })
+    expect(b.resolveAnchor('OEBPS/end.xhtml#last')).toEqual({ href: 'OEBPS/end.xhtml', spineIndex: 3, blockIndex: 1, id: 'last' })
+  })
+})

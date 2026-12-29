@@ -363,6 +363,9 @@ function checkHeads(chapters: readonly ResolvedChapter[], resources: readonly Pa
       return false
     })
   }
+  const isStyled = (ch: ResolvedChapter) => isWhole(ch) || ch.cssHrefs.length + ch.headLinks.length + ch.inlineStyles.length > 0
+  const style = resources.find((r) => r.bytes && (r.mediaType === 'text/css' || /\.css$/i.test(r.href)))
+  if (style && !chapters.some(isStyled)) warn('resource', 'no page uses this stylesheet: name it in cssHrefs of each chapter that should', style.href)
 }
 
 /** The package names the target of a fallback or overlay by its id, so it has to have one. */

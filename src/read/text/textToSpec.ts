@@ -277,7 +277,8 @@ export function textToSpec(input: TextInput, opts: TextIngestOptions = {}): Epub
 
   if (lineBreaks === 'space') {
     const texts = (mode === 'none' ? cleaned : partSegments.flatMap(({ segments }) => segments)).map(({ text }) => text)
-    const separate = hasLineParagraphs(texts) ? separateLines : hasIndents(texts) ? separateIndents : withItems(texts)
+    const lines = texts.map((text) => text.split('\n'))
+    const separate = hasLineParagraphs(lines) ? separateLines : hasIndents(lines) ? separateIndents : withItems(texts, lines)
     for (const { segments } of partSegments) for (const seg of segments) seg.text = separate(seg.text)
     for (const part of cleaned) part.text = separate(part.text)
   }

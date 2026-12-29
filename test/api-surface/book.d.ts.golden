@@ -423,6 +423,8 @@ export declare class Book {
 
     resolveAnchor(href: string): AnchorRef | undefined;
 
+    private placeOf;
+
     deriveTocFromHeadings(): TocItem[];
 
     fillMissingMetadata(): void;

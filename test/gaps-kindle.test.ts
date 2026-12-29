@@ -88,7 +88,7 @@ describe('the text of a Kindle file', () => {
     const sink = new ByteSink(1e6, 4)
     const buffers = new Set<ArrayBufferLike>()
     for (let i = 0; i < 4096; i++) {
-      sink.push(i % 251)
+      sink.append(Uint8Array.of(i % 251))
       buffers.add(sink.bytes().buffer)
     }
     expect(buffers.size).toBeLessThan(15)

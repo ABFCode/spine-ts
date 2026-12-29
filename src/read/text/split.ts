@@ -40,7 +40,10 @@ export interface Heading {
 /** Titles come from real break lines which may carry tabs/double spaces; the
  *  parser's whitespace contract collapses those, so canonicalize here or the
  *  heading block and TOC label diverge after one round-trip. */
-export const canonicalTitle = (s: string) => stripIllegalXml(s).replace(/[^\S\u00a0\u202f]+/g, ' ').trim()
+export function canonicalTitle(s: string): string {
+  const title = stripIllegalXml(s)
+  return (/  |[^\S \u00a0\u202f]/.test(title) ? title.replace(/[^\S\u00a0\u202f]+/g, ' ') : title).trim()
+}
 
 const CODE_INDENT = /^(?: {4}|\t)\s*\S/
 
@@ -80,6 +83,24 @@ function codeBlocks(lines: readonly string[]): Map<number, number> {
   return blocks
 }
 
+/** Is an indent the mark of code? Where all is indented, it says nothing. */
+function hasIndentedCode(lines: readonly string[], visited: readonly { line: number }[]): boolean {
+  let indented = 0
+  let filled = 0
+  for (const line of lines) {
+    if (CODE_INDENT.test(line)) indented++
+    if (/\S/.test(line)) filled++
+  }
+  const isHeading = ({ line }: { line: number }) => MD_HEADING_RULE.match.test(lines[line])
+  return indented < filled / 2 || (visited.some(isHeading) && visited.some((at) => !CODE_INDENT.test(lines[at.line]) && !isHeading(at)))
+}
+
+/** Work that few books need. */
+function once<T>(make: () => T): () => T {
+  let made: { value: T } | undefined
+  return () => (made ??= { value: make() }).value
+}
+
 /** Find headings with the ordered ruleset. First matching rule
  *  wins per line; a line claimed by a rule that turns out to be unusable goes
  *  to the next rule that matches.
@@ -106,9 +127,8 @@ export function findHeadings(
       : rule.match,
   }))
   const weakRules = compiled.filter(({ rule }) => (rule.minMatches ?? 1) > 1 || rule.maxMatches !== undefined)
-  const matchRule = ({ rule, re }: (typeof compiled)[number], line: string, blankAbove: boolean, isIndented?: () => boolean) => {
+  const matchRule = ({ rule, re }: (typeof compiled)[number], line: string, blankAbove: boolean) => {
     if (rule.requireBlankAbove && !blankAbove) return null
-    if (rule === MD_HEADING_RULE && isIndented?.()) return null // code, in Markdown
     if (re.sticky) re.lastIndex = 0 // stays anchored to the line start; a caller's own may be frozen
     return line.match(re)
   }
@@ -153,16 +173,7 @@ export function findHeadings(
         if (opens) bump(openers, candidate.rule)
       }
     }
-    // where all is indented, that says nothing
-    let indented = 0
-    let filled = 0
-    for (const line of lines) {
-      if (CODE_INDENT.test(line)) indented++
-      if (/\S/.test(line)) filled++
-    }
-    const isHeading = ({ line }: { line: number }) => MD_HEADING_RULE.match.test(lines[line])
-    const hasCode = indented < filled / 2 || (visited.some(isHeading) && visited.some((at) => !CODE_INDENT.test(lines[at.line]) && !isHeading(at)))
-    return { path: part.name, lines, visited, matches, hasCode }
+    return { path: part.name, lines, visited, matches, hasCode: once(() => hasIndentedCode(lines, visited)) }
   })
 
   const overused = new Set<HeadingRule>()
@@ -176,8 +187,8 @@ export function findHeadings(
         for (const candidate of opens ? usable : enough) {
           const { rule } = candidate
           if (opens && !enough.includes(candidate) && !isOpener(rule, opens)) continue
-          const m = matchRule(candidate, trimmed, blankAbove, () => hasCode && CODE_INDENT.test(lines[line]))
-          if (!m) continue
+          const m = matchRule(candidate, trimmed, blankAbove)
+          if (!m || (rule === MD_HEADING_RULE && CODE_INDENT.test(lines[line]) && hasCode())) continue
           const raw: unknown = rule.title ? rule.title(trimmed, m) : trimmed
           if (typeof raw !== 'string') throw new SpineError('invalid_input', `the title of rule ${rule.name} must be a string, got ${String(raw)}`)
           // A title fn returning '' must not delete the break line's content —

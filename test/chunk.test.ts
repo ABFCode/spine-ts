@@ -217,6 +217,16 @@ describe('chunks', () => {
     expect(indexAt(split, { spineIndex: 0, blockIndex: 0 })).toBe(0)
   })
 
+  it('starts where its text does, not at the empty line above, which may be in the chapter before', () => {
+    const made = book('<p>&#160;</p><h2 id="two">Two</h2><p>x</p><p id="gap"></p><p>y</p>')
+    const starts = (options?: ChunkingOptions) => made.chunks(options).map(({ start, end, anchors }) => [start.blockIndex, end.blockIndex, anchors])
+    expect(starts()).toEqual([[1, 2, ['two']], [2, 3, []], [4, 0, ['gap']]])
+    expect(starts({ mode: 'size' })).toEqual([[1, 0, ['two', 'gap']]])
+    // a link to the empty line still leads to the text below it
+    expect(indexAt(made.chunks(), made.resolveAnchor('#gap')!)).toBe(2)
+    expect(starts({ maxChars: 1 }).slice(0, 3)).toEqual([[1, 2, ['two']], [1, 2, ['two']], [1, 2, ['two']]])
+  })
+
   it('ids differ between books, options, and repeated paragraphs, and are repeatable', () => {
     const body = '<p>same</p><p>same</p><p>other words here</p>'
     const all = [

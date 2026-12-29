@@ -1129,8 +1129,8 @@ describe('the files of a book', () => {
   })
 
   it('are reported where EPUB does not allow a character in them', () => {
-    const { warnings } = write(book({ resources: ['a*b.css', 'a|b.css', 'q%3Fb.css', 'x/a%3Ab.css', 'end.', 'fine (1), ok!.css'].map((href) => ({ href, bytes: PNG })) }))
-    expect(warnings.map(({ code, path }) => [code, path])).toEqual(['a*b.css', 'a|b.css', 'q?b.css', 'x/a:b.css', 'end.'].map((path) => ['resource', path]))
+    const { warnings } = write(book({ resources: ['a*b.bin', 'a|b.bin', 'q%3Fb.bin', 'x/a%3Ab.bin', 'end.', 'fine (1), ok!.bin'].map((href) => ({ href, bytes: PNG })) }))
+    expect(warnings.map(({ code, path }) => [code, path])).toEqual(['a*b.bin', 'a|b.bin', 'q?b.bin', 'x/a:b.bin', 'end.'].map((path) => ['resource', path]))
   })
 
   it('are the same if a reader opens them by the same name', () => {
@@ -1185,7 +1185,7 @@ describe('the files of a book', () => {
   })
 
   it('that differ only in case are reported', () => {
-    expect(write(book({ resources: ['a.css', 'A.css'].map((href) => ({ href, bytes: PNG })) })).warnings).toEqual([{ code: 'resource', path: 'A.css', message: 'a.css and A.css differ only in case or accents; some readers open the wrong one' }])
+    expect(write(book({ resources: ['a.bin', 'A.bin'].map((href) => ({ href, bytes: PNG })) })).warnings).toEqual([{ code: 'resource', path: 'A.bin', message: 'a.bin and A.bin differ only in case or accents; some readers open the wrong one' }])
   })
 
   it('do without an icon that is gone, but not without a stylesheet', () => {
