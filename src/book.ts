@@ -71,6 +71,9 @@ export interface ParseOptions {
 /** What the blocks of a page stand in, and what the page says of itself, for books that are read with `isTraced`. */
 export const pageOf = new WeakMap<readonly Block[], { places: BlockPlace[]; info: PageInfo }>()
 
+/** Of a contents list that is made from headings, the block of each entry: many have no id that an address could name. */
+export const headingOf = new WeakMap<TocItem, { spineIndex: number; blockIndex: number }>()
+
 export class Book {
   metadata: Metadata = emptyMetadata()
   toc: TocItem[] = []
@@ -276,10 +279,11 @@ export class Book {
   deriveTocFromHeadings(): TocItem[] {
     const toc: TocItem[] = []
     const stack: { level: number; items: TocItem[] }[] = [{ level: 0, items: toc }]
-    for (const item of this.spine) {
+    for (const [spineIndex, item] of this.spine.entries()) {
       if (!item.href) continue
       const blocks = this.blocksByHref(item.href)
-      for (const block of blocks) {
+      let isFirst = true
+      for (const [blockIndex, block] of blocks.entries()) {
         if (block.kind !== 'heading') continue
         const label = collapseWhitespace(blockToText(block, { imagePlaceholder: '' }))
         if (label === '') continue
@@ -290,6 +294,9 @@ export class Book {
         let href = item.href
         if (block.anchors && block.anchors.length > 0) href = anchorKey(item.href, block.anchors[0])
         const newItem: TocItem = { id: '', label, href, children: [] }
+        // a number or a picture above the first heading of a file is of that chapter
+        headingOf.set(newItem, { spineIndex, blockIndex: isFirst ? 0 : blockIndex })
+        isFirst = false
         parent.push(newItem)
         stack.push({ level, items: newItem.children })
       }

@@ -89,6 +89,8 @@ export interface TextChange {
   html?: string
   /** Put in behind the leaf before `start`, not before the one there. */
   isBehind?: boolean
+  /** What it takes the place of, or is put beside, is a list, quotation, or table, and not something in it. */
+  isAround?: boolean
 }
 
 /** What a draft has gathered. */
@@ -189,6 +191,7 @@ export class BookDraft implements Draft {
     const { depth = 0, ...chapter } = given
     if (!Number.isInteger(depth) || depth < 0) invalidArgument(`depth must be a number from 0, got ${String(depth)}`)
     if (where !== undefined && depth > 0) invalidArgument('a chapter with { after }, { before }, or { under } has the depth of that place: leave out depth')
+    if (chapter.id !== undefined && this.added.some((other) => other.added?.id === chapter.id)) invalidArgument(`two chapters have the id ${chapter.id}`)
     const node: Node = { added: chapter, title: chapter.title, children: [], parent: undefined }
     if (where !== undefined) this.put(node, where)
     else {
@@ -266,6 +269,13 @@ export class BookDraft implements Draft {
     return { start, end }
   }
 
+  /** A list with one paragraph has the same span as that paragraph: what was given says which is meant. */
+  private isAround(span: Span & { kind?: unknown }, start: Place, end: Place): boolean {
+    if (typeof span.kind === 'string') return ['list', 'quote', 'table'].includes(span.kind)
+    const [from, to] = [partsOf(start), partsOf(end)]
+    return from.document !== to.document || to.leaf - from.leaf > 1
+  }
+
   private isGone(start: Place, end: Place): boolean {
     return this.nodes.some(({ isGone }, i) => isGone && this.book.chapters[i].own.start <= start && end <= this.book.chapters[i].own.end)
   }
@@ -284,7 +294,8 @@ export class BookDraft implements Draft {
 
   replace(span: Span, content: Content): void {
     checkContent(content, 'replace')
-    this.change({ ...this.leavesOf(span, 'replace'), kind: 'replace', content }, 'replace')
+    const { start, end } = this.leavesOf(span, 'replace')
+    this.change({ start, end, kind: 'replace', content, isAround: this.isAround(span, start, end) }, 'replace')
   }
 
   insert(content: Content, where: OneOf<{ before: Span; after: Span }>): void {
@@ -294,7 +305,7 @@ export class BookDraft implements Draft {
     if (!span || (where.before && where.after)) return invalidArgument('insert needs { before } or { after }, with a block or another span')
     const { start, end } = this.leavesOf(span, 'insert')
     // behind a block is not before the next one, which may be in another item
-    this.change({ start: where.before ? start : end, end: where.before ? start : end, kind: 'insert', content, isBehind: !where.before }, 'insert')
+    this.change({ start: where.before ? start : end, end: where.before ? start : end, kind: 'insert', content, isBehind: !where.before, isAround: this.isAround(span, start, end) }, 'insert')
   }
 
   remove(span: Span): void {

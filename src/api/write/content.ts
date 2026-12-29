@@ -1,7 +1,7 @@
 // What an app gives as content, as XHTML that can stand in a page.
 import { decodeEntities } from '../../entities'
 import { escapeText } from '../../escape'
-import { walkHtml } from '../../tokenizer'
+import { tokenize, walkHtml } from '../../tokenizer'
 import { isExternalHref } from '../../util'
 import { traceXhtmlBlocks } from '../../xhtml'
 import { repairDocument } from '../../write/repair'
@@ -125,8 +125,48 @@ function hasLooseText(xhtml: string): boolean {
   return isLoose
 }
 
+const ENDS_PARAGRAPH = /^(?:address|article|aside|blockquote|details|div|dl|fieldset|figcaption|figure|footer|form|h[1-6]|header|hr|main|menu|nav|ol|p|pre|section|table|ul)$/
+/** In these a paragraph around them goes on. */
+const HOLDS = /^(?:button|object|table|td|th|caption|marquee)$/
+
+/** On the web a block ends the paragraph before it, whose end tag is then one too many. */
+function withEndedParagraphs(html: string): string {
+  if (!/<p[\s>]/i.test(html)) return html
+  const source = html.replace(/\r\n?/g, '\n') // as the tokenizer counts
+  const at = { from: 0, to: 0 }
+  const parts: string[] = []
+  let done = 0
+  /** Of each element that holds paragraphs of its own, whether one is open in it. */
+  const open: { tag: string; hasParagraph: boolean }[] = [{ tag: '', hasParagraph: false }]
+  const put = (text: string) => {
+    parts.push(source.slice(done, at.from), text)
+    done = text === '' ? at.to : at.from
+  }
+  tokenize(source, {
+    startTag(tag, _, isSingle) {
+      const here = open[open.length - 1]
+      if (here.hasParagraph && ENDS_PARAGRAPH.test(tag)) {
+        put('</p>')
+        here.hasParagraph = false
+      }
+      if (isSingle) return
+      if (tag === 'p') here.hasParagraph = true
+      else if (HOLDS.test(tag)) open.push({ tag, hasParagraph: false })
+    },
+    endTag(tag) {
+      const here = open[open.length - 1]
+      if (tag === 'p' && !here.hasParagraph) put('')
+      else if (tag === 'p') here.hasParagraph = false
+      else if (open.length > 1 && here.tag === tag) open.pop()
+    },
+    text() {},
+  }, { cdata: true, at })
+  return done === 0 && parts.length === 0 ? html : parts.join('') + source.slice(done)
+}
+
 /** As XML, which readers want: named letters as the letters, and tags that are left open closed. */
-export function wellFormed(html: string, { isEpub2, report, what }: Pick<ContentPlace, 'isEpub2' | 'report' | 'what'>): string {
+export function wellFormed(given: string, { isEpub2, report, what }: Pick<ContentPlace, 'isEpub2' | 'report' | 'what'>): string {
+  const html = withEndedParagraphs(/<body[\s>]/i.test(given) ? insideBody(given) : given)
   const plain = html.includes('<![CDATA[') ? html : html.replace(/&([A-Za-z][A-Za-z0-9]*);/g, (entity, name) => (/^(?:amp|lt|gt|quot|apos)$/.test(name) ? entity : decodeEntities(entity)))
   if (isWellFormed(pageAround(plain), false)) return plain
   const repaired = repairDocument(pageAround(html), 'x.xhtml', isEpub2)

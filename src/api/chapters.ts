@@ -1,6 +1,6 @@
 // The contents list as chapters. It is made without reading the pages where it can be: a book opens at once, and
 // each chapter reads what it is asked about.
-import type { Book as Epub } from '../book'
+import { headingOf, type Book as Epub } from '../book'
 import { tocCutPoints, type ChapterSource } from '../chapters'
 import { recoverCuts } from '../recoverChapters'
 import type { TocItem } from '../types'
@@ -74,8 +74,11 @@ export class ChapterList {
   }
 
   private listed(items: readonly TocItem[], depth: number): Entry[] {
-    return items.flatMap(({ label, href, children }): Entry[] => {
+    return items.flatMap((item): Entry[] => {
+      const { label, href, children } = item
       const below = this.listed(children, depth + 1)
+      const heading = headingOf.get(item)
+      if (heading) return [{ title: label, depth, document: heading.spineIndex, leaf: this.pages.leafAt(heading.spineIndex, heading.blockIndex) }, ...below]
       // a part may be no link: it begins where its first chapter does
       const at = (href ? this.target(href) : undefined) ?? (below[0] && { document: below[0].document, leaf: below[0].leaf, target: below[0].target })
       return at ? [{ title: label.replace(/\s+/g, ' ').trim(), depth, href, ...at }, ...below] : below

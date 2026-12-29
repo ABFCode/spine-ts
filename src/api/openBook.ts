@@ -1,5 +1,5 @@
 // A book that is read: chapters, places, and what stands there, over the pages that the engine reads.
-import { readBook, pageOf, type Book as Epub } from '../book'
+import { headingOf, readBook, pageOf, type Book as Epub } from '../book'
 import { isHtmlMedia, scanPageInfo } from '../fallback'
 import { isBalanced } from './elements'
 import { parseXhtmlBlocks, traceXhtmlBlocks } from '../xhtml'
@@ -599,10 +599,12 @@ export interface Inside {
   hrefs: readonly (string | undefined)[]
   anchorOf(href: string): { document: number; leaf: number } | undefined
   hasId(document: number, id: string): boolean
+  /** The book has no contents list: Spine made one from its headings. */
+  isListMade: boolean
 }
 
 export function insideBook(book: BookReader): Inside {
-  return { source: book['source'], documents: book['documents'], content: (i) => book['content'](i), hrefs: book['chapterList'].hrefs, anchorOf: (href) => book['anchorOf'](href), hasId: (document, id) => book['idsIn'](document).has(id) || book['idsIn'](document).has(decodeFragment(id)) }
+  return { source: book['source'], documents: book['documents'], content: (i) => book['content'](i), hrefs: book['chapterList'].hrefs, anchorOf: (href) => book['anchorOf'](href), isListMade: book['source'].toc.some((item) => headingOf.has(item)), hasId: (document, id) => book['idsIn'](document).has(id) || book['idsIn'](document).has(decodeFragment(id)) }
 }
 
 /** Has it text, a picture, or a line of its own? */

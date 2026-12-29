@@ -3,13 +3,16 @@ import type { Warning } from '../../types'
 import type { EpubSpec } from '../../write/model'
 import { escapeText } from '../../escape'
 import { mediaTypeFromHref, relativizeHref } from '../../util'
-import { declaredAsUtf8 } from '../../write/documentMetadata'
+import { decodeText } from '../../container'
+import { declaredAsUtf8, hasLegacyXhtmlDoctype } from '../../write/documentMetadata'
+import { repairDocument } from '../../write/repair'
+import { isWellFormed } from '../../write/wellFormed'
 import { bookToSpec } from '../../write/fromBook'
 import { imageType } from '../../write/resolveSpec'
 import { writeEpub as writeSpec } from '../../write/writeEpub'
 import { isSpineError } from '../../errors'
 import { invalidArgument } from '../errors'
-import { SETTLED } from '../metadata'
+import { languageTag, SETTLED } from '../metadata'
 import type { Book } from '../book'
 import type { Problem, ProblemCode } from '../types'
 import { Assembler, sourceOf } from './assemble'
@@ -58,6 +61,7 @@ function specOfDraft(draft: BookDraft, changes: Changes, report: (problem: Probl
   const assembler = new Assembler(book, changes, spec, report)
   if (isPlain || isOther) assembler.makeAllAnew(isPlain)
   spec = assembler.assemble()
+  mendOthers(spec, changes)
   // what was wrong with a page that is not in the new book is no matter
   const left = new Set(spec.chapters.map(({ href }) => href))
   for (const warning of early) if (warning.code !== 'content' || !warning.path || left.has(warning.path) || !base.chapters.some(({ href }) => href === warning.path)) onWarning(warning)
@@ -99,6 +103,19 @@ function setCover(spec: EpubSpec, image: { bytes: Uint8Array; mediaType?: string
   })
 }
 
+/** Pages outside the reading order that are no XML: readers refuse them, as those in it, which are put right already. */
+function mendOthers(spec: EpubSpec, { inside }: Changes): void {
+  const others = new Set(inside.documents.filter(({ isInReadingOrder }) => !isInReadingOrder).map(({ href }) => href))
+  const isEpub2 = spec.target === 'epub2'
+  spec.resources = spec.resources?.map((resource) => {
+    if (!others.has(resource.href) || !resource.bytes) return resource
+    const source = decodeText(resource.bytes)
+    if (isWellFormed(source, isEpub2 && hasLegacyXhtmlDoctype(source))) return resource
+    const mended = repairDocument(source, resource.href, isEpub2)
+    return mended === undefined ? resource : { ...resource, bytes: new TextEncoder().encode(declaredAsUtf8(mended)) }
+  })
+}
+
 /** One more stylesheet for every page. */
 function addStyle(spec: EpubSpec, css: string): void {
   const taken = new Set([...spec.chapters, ...(spec.resources ?? [])].map(({ href }) => href))
@@ -128,10 +145,11 @@ function setFiles(spec: EpubSpec, { files }: Changes): void {
 /** Pages and elements that say the old language say the new one. */
 function setLanguage(spec: EpubSpec, book: Book, { language, dir }: { language: string; dir?: 'ltr' | 'rtl' }): void {
   const old = book.metadata.language
-  const isOld = (value: string) => old === '' || value.toLowerCase() === old.toLowerCase()
+  // of a book that does not say its language only the pages as a whole have the old one
+  const isOld = (value: string, tag = '') => (old === '' ? /^<(?:html|body)\b/i.test(tag) || tag === '' : languageTag(value).toLowerCase() === old.toLowerCase())
   const change = (source: string): string => {
     const pattern = /(\s(?:xml:)?lang=)(["'])([^"']*)\2/g
-    let changed = source.replace(/<[a-z][^<>]*>/gi, (tag) => (tag.includes('lang=') ? tag.replace(pattern, (all, name: string, quote: string, value: string) => (isOld(value) ? `${name}${quote}${language}${quote}` : all)) : tag))
+    let changed = source.replace(/<[a-z][^<>]*>/gi, (tag) => (tag.includes('lang=') ? tag.replace(pattern, (all, name: string, quote: string, value: string) => (isOld(value, tag) ? `${name}${quote}${language}${quote}` : all)) : tag))
     if (dir) {
       changed = changed.replace(/<html\b[^<>]*>/i, (tag) => {
         const without = tag.replace(/\sdir=(?:"[^"]*"|'[^']*')/i, '')
@@ -161,14 +179,14 @@ const inOurWords = (message: string): string =>
   !message.startsWith('EPUB2 has no place for') ? message : message.replace('EPUB2', 'EPUB 2').replace('titles.type', 'a subtitle, which is a second title now').replace(/metadata\.(\w+)/g, '$1').replace('spineProperties', 'pageSide').replace(/; left out$/, '')
 
 function kindOf(code: string, message: string): [ProblemCode, Problem['severity']] {
-  if (/has no effect|have no effect|names? of its own|is not in the contents list|no page uses this stylesheet|title_defaulted/.test(message)) return ['', 'info'] // of the writer's own fields
+  if (/cover replaces|has no effect|have no effect|names? of its own|is not in the contents list|no page uses this stylesheet|title_defaulted/.test(message)) return ['', 'info'] // of the writer's own fields
   if (/is damaged, over the size limit/.test(message)) return [code === 'content' ? 'text_lost' : 'file_lost', 'lost']
   if (/put right|rebuilt/.test(message)) return ['markup', 'repaired']
   if (/drops what blocks cannot hold/.test(message)) return ['cannot_show', 'lost']
   if (/not among the files|not in the archive/.test(message)) return ['file_lost', 'lost']
   if (code === 'toc') return ['contents', 'info']
   if (code === 'metadata') return ['metadata', 'info']
-  if (code === 'resource') return ['file_lost', /was not preserved|cover replaces/.test(message) ? 'info' : 'repaired']
+  if (code === 'resource') return ['file_lost', /was not preserved/.test(message) ? 'info' : 'repaired']
   return [code === 'content' ? 'markup' : 'package', 'info']
 }
 

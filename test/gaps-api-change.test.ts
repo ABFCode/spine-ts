@@ -4,11 +4,13 @@ import { unzipSync, zipSync } from 'fflate'
 import { describe, expect, it } from 'vitest'
 import type { Book } from '../src/api/book'
 import { openBook } from '../src/api/openBook'
+import type { Span } from '../src/api/place'
 import type { Chapter, TextBlock } from '../src/api/types'
 import { editBook, writeEpub, type AddedChapter, type Content, type Draft, type EditOptions, type NewBook, type NewChapter, type Where } from '../src/api/write/index'
 import { isWellFormed } from '../src/write/wellFormed'
 import { isSpineError } from './engine'
-import { makeZip, simpleEpub } from './helpers'
+import { writeEpub as writeSpec } from '../src/write/index'
+import { CONTAINER_XML, makeZip, simpleEpub } from './helpers'
 
 interface Entry {
   label: string
@@ -345,7 +347,7 @@ describe('a change of blocks', () => {
     ['behind a quotation stays in it', '<blockquote><p>a</p></blockquote><p>b</p>', (draft, the) => draft.insert(N, { after: the('a') }), '<blockquote><p>a</p><p>N</p></blockquote><p>b</p>'],
     ['behind several blocks is behind the last', '<p>a</p><p>b</p><p>c</p>', (draft, the) => draft.insert(N, { after: from(the('a'), the('b')) }), '<p>a</p><p>b</p><p>N</p><p>c</p>'],
     ['before several blocks is before the first', '<p>a</p><p>b</p><p>c</p>', (draft, the) => draft.insert(N, { before: from(the('b'), the('c')) }), '<p>a</p><p>N</p><p>b</p><p>c</p>'],
-    ['at one place stands in the order of the calls', '<p>a</p><p>b</p>', (draft, the) => { draft.insert({ text: '1' }, { after: the('a') }); draft.insert({ text: '2' }, { before: the('b') }); draft.insert({ text: '3' }, { after: the('a') }) }, '<p>a</p><p>1</p><p>2</p><p>3</p><p>b</p>'],
+    ['behind one block stands in the order of the calls, and before what is put before the next', '<p>a</p><p>b</p>', (draft, the) => { draft.insert({ text: '1' }, { after: the('a') }); draft.insert({ text: '2' }, { before: the('b') }); draft.insert({ text: '3' }, { after: the('a') }) }, '<p>a</p><p>1</p><p>3</p><p>2</p><p>b</p>'],
     ['stays beside a block that is replaced', '<p>a</p><p>b</p>', (draft, the) => { draft.insert({ text: '1' }, { after: the('a') }); draft.insert({ text: '0' }, { before: the('a') }); draft.replace(the('a'), N); draft.insert({ text: '3' }, { after: the('a') }) }, '<p>0</p><p>N</p><p>1</p><p>3</p><p>b</p>'],
     ['stays beside a block that changes inside', '<p>a</p><p>b</p>', (draft, the) => { draft.insert({ text: '1' }, { after: the('a') }); draft.insert({ text: '0' }, { before: the('a') }); draft.setInnerHtml(the('a'), 'A') }, '<p>0</p><p>A</p><p>1</p><p>b</p>'],
     ['goes with what stood around it, but not from beside it', '<p>a</p><p>b</p><p>c</p>', (draft, the) => { draft.insert({ text: '0' }, { before: the('a') }); draft.insert({ text: '1' }, { before: the('b') }); draft.insert({ text: '2' }, { after: the('b') }); draft.replace(from(the('a'), the('b')), N) }, '<p>0</p><p>N</p><p>2</p><p>c</p>'],
@@ -1705,10 +1707,10 @@ describe('content that an app gives', () => {
     expect(made(content, { showTitle: false }).body.startsWith(H.trim())).toBe(false)
   })
 
-  it('that is a whole page, or has what no page can have, keeps its words, and that is told', () => {
+  it('that is a whole page has what stands in it', () => {
     const { body, problems } = made({ html: '<body class="x"><p id="i">one <a href="https://x.test/">two</a></p><h2>three</h2></body></html>' })
     expect(body).toMatch(/^<h1>Title<\/h1>\n<p[^>]*>one <a href="https:\/\/x\.test\/">two<\/a><\/p>\s*<h2>three<\/h2>$/)
-    expect(problems).toMatchObject([{ code: 'markup', severity: 'repaired', message: expect.stringContaining('"Title"') }])
+    expect(problems).toEqual([])
   })
   it('has no second heading for a title of several words, whatever stands between them', () => {
     const title = 'The Long  Way'
@@ -1855,5 +1857,156 @@ describe('the problems of a written book', () => {
     expect(writeEpub(draft).bytes).toEqual(writeEpub(draft).bytes)
     expect(shape(book)).toEqual(new Model(book).shape)
     expect(writeEpub(editBook(book)).bytes).toEqual(writeEpub(editBook(open(TALES()))).bytes)
+  })
+})
+
+describe('what these tests found', () => {
+  const X = 'xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"'
+  const page = (body: string, head = '') => `<html ${X}><head><title>t</title>${head}</head><body>${body}</body></html>`
+  type Entry = [label: string, href: string]
+  const open = (pages: Record<string, string>, toc: Entry[], more: object = {}) =>
+    openBook(writeSpec({ metadata: { title: 'T', language: 'en' }, chapters: Object.entries(pages).map(([href, body]) => ({ title: href, href, content: { xhtml: body.startsWith('<html') ? body : page(body) } })), toc: toc.map(([label, href]) => ({ label, href })), ...more }))
+  const inside = (book: Book, href: string) => /<body[^>]*>([^]*)<\/body>/.exec(book.epub.source(href)!)![1].trim()
+  const write = (draft: Draft) => {
+    const { bytes, problems } = writeEpub(draft)
+    return { book: openBook(bytes), problems }
+  }
+  const words = (book: Book, title: string) => book.text(book.chapters.find((one) => one.title === title)!.own).replace(/\s+/g, ' ')
+  const link = (book: Book, name: string) => {
+    for (const block of book.leafBlocks(book.span)) if ('inlines' in block) for (const inline of block.inlines) if (inline.kind === 'text' && inline.text === name) return inline.href === undefined ? 'no link' : book.text(book.targetOf(inline.href)!)
+    return 'no such words'
+  }
+  const TWO = { 'a.xhtml': '<h1 id="a">A</h1><p>a1</p><h1 id="b">B</h1><p>b1</p>' }
+  const LIST: Entry[] = [['A', 'a.xhtml#a'], ['B', 'a.xhtml#b']]
+  const leaf = (book: Book, text: string) => book.leafBlocks(book.span).find((block) => book.text(block) === text)!
+
+  it('what is put behind the last block of a chapter is a part of it, whatever happens to the next', () => {
+    for (const next of ['remove', 'move', 'add'] as const) {
+      const book = open(TWO, LIST)
+      const draft = editBook(book)
+      const [a, b] = book.chapters
+      draft.insert({ text: 'New.' }, { after: leaf(book, 'a1') })
+      if (next === 'remove') draft.removeChapter(b)
+      else if (next === 'move') draft.moveChapter(b, { before: a })
+      else draft.addChapter({ title: 'X', content: { text: 'x' } }, { before: b })
+      expect(words(write(draft).book, 'A'), next).toBe('A a1 New.')
+    }
+  })
+
+  it('a removed file outside the reading order is gone', () => {
+    const book = open({ 'a.xhtml': '<p>a</p>' }, [['A', 'a.xhtml']], { resources: [{ href: 'n.xhtml', bytes: new TextEncoder().encode(page('<p>secret</p>')), mediaType: 'application/xhtml+xml' }] })
+    const draft = editBook(book)
+    draft.removeChapter(book.chapters.at(-1)!)
+    expect(write(draft).book.file('n.xhtml')).toBeUndefined()
+  })
+
+  it('a list that is replaced goes, and what is put beside one is beside it', () => {
+    const body = '<p>x</p><ul id="l"><li><p>a</p></li><li><p>b</p></li></ul><blockquote><p>q</p></blockquote>'
+    const change = (what: (draft: Draft, list: Span, quote: Span) => void) => {
+      const book = open({ 'a.xhtml': body }, [['A', 'a.xhtml']])
+      const draft = editBook(book)
+      const [, list, quote] = book.blocks(book.span)
+      what(draft, list, quote)
+      return inside(write(draft).book, 'a.xhtml')
+    }
+    expect(change((draft, list) => draft.replace(list, { text: 'N' }))).toBe('<p>x</p><p>N</p><blockquote><p>q</p></blockquote>')
+    expect(change((draft, list) => draft.insert({ text: 'N' }, { after: list }))).toBe(body.replace('</ul>', '</ul><p>N</p>'))
+    expect(change((draft, list) => draft.insert({ text: 'N' }, { before: list }))).toBe(body.replace('<ul', '<p>N</p><ul'))
+    expect(change((draft, _, quote) => draft.insert({ text: 'N' }, { before: quote }))).toBe(body.replace('<blockquote>', '<p>N</p><blockquote>'))
+    expect(change((draft, _, quote) => draft.replace(quote, { text: 'N' }))).toBe(body.replace('<blockquote><p>q</p></blockquote>', '<p>N</p>'))
+  })
+
+  it('captions and cells take text of several paragraphs, and a page stays well-formed', () => {
+    const book = open({ 'a.xhtml': '<p>x</p><table><caption>cap</caption><tr><td>a</td><td>b</td></tr></table>' }, [['A', 'a.xhtml']])
+    const draft = editBook(book)
+    draft.replace(leaf(book, 'cap'), { text: 'N\n\nM' })
+    expect(inside(write(draft).book, 'a.xhtml')).toContain('<caption><p>N</p>\n<p>M</p></caption>')
+    const other = editBook(book)
+    other.replace({ start: leaf(book, 'x').start, end: leaf(book, 'a').end }, { text: 'N' })
+    expect(inside(write(other).book, 'a.xhtml')).toBe('<p>N</p><table><caption></caption><tr><td></td><td>b</td></tr></table>')
+  })
+
+  it('text beside a table in a cell cannot be changed, and that is told', () => {
+    const book = open({ 'a.xhtml': '<table><tr><td>a<table><tr><td>i</td></tr></table>b</td></tr></table>' }, [['A', 'a.xhtml']])
+    for (const change of [(draft: Draft) => draft.replace(leaf(book, 'a'), { text: 'N' }), (draft: Draft) => draft.insert({ text: 'N' }, { after: leaf(book, 'a') })]) {
+      const draft = editBook(book)
+      change(draft)
+      expect(write(draft).problems).toMatchObject([{ severity: 'lost', at: expect.any(String) }])
+    }
+  })
+
+  it.each([
+    ['<p>three<hr>four', '<p>three</p><hr/>four'],
+    ['<p>e<ul><li>f<p>g</ul>', '<p>e</p><ul><li>f<p>g</p></li></ul>'],
+    ['<p>a<p>b', '<p>a</p><p>b</p>'],
+    ['<div><p>a</div><p>b</p>', '<div><p>a</p></div><p>b</p>'],
+  ])('a paragraph ends where a block begins: %s', (html, made) => {
+    const { bytes } = writeEpub({ metadata: { title: 'T' }, chapters: [{ title: '', content: { html } }] })
+    expect(inside(openBook(bytes), 'text/chapter-1.xhtml')).toBe(made)
+  })
+
+  it('an id that the page has already gets another name, and links of the new content follow it', () => {
+    const book = open({ 'a.xhtml': '<h1 id="a">A</h1><p id="n">a1</p><p><a href="#n">old</a></p><h1 id="b">B</h1>' }, LIST)
+    const draft = editBook(book)
+    draft.addChapter({ title: 'X', id: 'a', content: { html: '<p id="n">x</p><p><a href="#n">new</a> <a href="#a">top</a></p>' } }, { before: book.chapters[1] })
+    const { book: now } = write(draft)
+    const ids = [...now.epub.source('a.xhtml')!.matchAll(/\sid="([^"]*)"/g)].map(([, id]) => id)
+    expect(new Set(ids).size).toBe(ids.length)
+    expect([link(now, 'old'), link(now, 'new'), link(now, 'top').startsWith('X')]).toEqual(['a1', 'x', true])
+    expect(() => draft.addChapter({ title: 'Y', id: 'a', content: { text: '' } })).toThrow('two chapters have the id a')
+  })
+
+  it('ids keep apart when two pages become one, also odd ones', () => {
+    const book = open({ 'a.xhtml': '<h1 id="a">A</h1><p id="n">1</p><p id="x&amp;y">2</p><h1 id="z">Z</h1>', 'b.xhtml': '<h1 id="b">B</h1><p id="n">3</p><p id="n-2">4</p><p id="x&amp;y">5</p><p><a href="#n">l3</a> <a href="#n-2">l4</a> <a href="#x&amp;y">l5</a> <a href="a.xhtml#x%26y">l2</a></p>' }, [['A', 'a.xhtml'], ['Z', 'a.xhtml#z'], ['B', 'b.xhtml']])
+    const draft = editBook(book)
+    draft.moveChapter(book.chapters[2], { before: book.chapters[1] })
+    const { book: now } = write(draft)
+    expect(['l2', 'l3', 'l4', 'l5'].map((name) => link(now, name))).toEqual(['2', '3', '4', '5'])
+  })
+
+  it('links to what is outside the reading order stay when something else moves', () => {
+    const book = open({ 'a.xhtml': '<p><a href="n.xhtml#n">note</a></p>' }, [['A', 'a.xhtml']], { resources: [{ href: 'n.xhtml', bytes: new TextEncoder().encode(page('<p id="n">N</p>')), mediaType: 'application/xhtml+xml' }] })
+    const draft = editBook(book)
+    draft.setInnerHtml(leaf(book, 'N') as TextBlock, 'M')
+    draft.renameChapter(book.chapters[0], 'New')
+    const { book: now, problems } = write(draft)
+    expect([link(now, 'note'), problems]).toEqual(['M', []])
+  })
+
+  it('a link to an id with letters of its own, or of a list that goes, still leads somewhere', () => {
+    const book = open({ 'a.xhtml': '<p id="é">e</p><ul id="u"><li id="i">x</li></ul><p>z <a href="#%C3%A9">l1</a> <a href="#u">l2</a></p>' }, [['A', 'a.xhtml']])
+    const draft = editBook(book)
+    draft.replace(leaf(book, 'e'), { text: 'new' })
+    draft.remove(book.blocks(book.span)[1])
+    const { book: now } = write(draft)
+    expect(link(now, 'l1')).toBe('new')
+    expect(link(now, 'l2')).not.toBe('')
+    expect(now.check()).toEqual([])
+  })
+
+  it('a book that does not say its language gets one, and its Latin words stay Latin', () => {
+    const book = open({ 'a.xhtml': page('<p>a <i lang="la">b</i></p>').replace('<html ', '<html lang="und" ') }, [['A', 'a.xhtml']], { metadata: { title: 'T' } })
+    const draft = editBook(book)
+    draft.setLanguage('en')
+    const source = write(draft).book.epub.source('a.xhtml')
+    expect(source).toMatch(/<html[^>]* lang="en"/)
+    expect(source).toContain('<i lang="la">')
+  })
+
+  it('a book without a contents list has its chapters at the headings, and is written with a list', () => {
+    const opf = '<package xmlns="http://www.idpf.org/2007/opf" xmlns:dc="http://purl.org/dc/elements/1.1/" version="3.0" unique-identifier="u"><metadata><dc:title>T</dc:title><dc:identifier id="u">x</dc:identifier><dc:language>en</dc:language></metadata><manifest><item id="p" href="p.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="p"/></spine></package>'
+    const book = openBook(makeZip({ 'META-INF/container.xml': CONTAINER_XML, 'OEBPS/content.opf': opf, 'OEBPS/p.xhtml': page('<p>1</p><h1>One</h1><p>a</p><h1>Two</h1><p>b</p><h2>Part</h2><p>c</p>') }))
+    const shape = (one: Book) => one.chapters.map(({ title, own }) => `${title}: ${one.text(own).replace(/\s+/g, ' ')}`)
+    const wanted = ['One: 1 One a', 'Two: Two b', 'Part: Part c']
+    expect(shape(book)).toEqual(wanted)
+    expect(shape(write(editBook(book)).book)).toEqual(wanted)
+  })
+
+  it('a link that is put in and leads nowhere is told, and so is a video that a new version cannot have', () => {
+    const book = open({ 'a.xhtml': '<p>a</p><video src="v.mp4"></video>' }, [['A', 'a.xhtml']])
+    const draft = editBook(book)
+    draft.setInnerHtml(leaf(book, 'a') as TextBlock, '<a href="#nope">b</a>')
+    expect(write(draft).problems).toContainEqual(expect.objectContaining({ severity: 'info', href: '#nope' }))
+    expect(write(editBook(book, { version: '2' })).problems).toContainEqual(expect.objectContaining({ code: 'cannot_show', severity: 'lost' }))
   })
 })
