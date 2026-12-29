@@ -248,14 +248,14 @@ const NAV = `<?xml version="1.0" encoding="UTF-8"?>
   <li><a href="text/night.xhtml">Night</a></li>
 </ol>
 </nav>
-<nav epub:type="landmarks">
+<nav epub:type="landmarks" hidden="">
 <h1>Landmarks</h1>
 <ol>
   <li><a epub:type="bodymatter" href="text/dawn.xhtml">Start</a></li>
   <li><a epub:type="copyright-page" href="text/night.xhtml">Rights</a></li>
 </ol>
 </nav>
-<nav epub:type="page-list">
+<nav epub:type="page-list" hidden="">
 <h1>Pages</h1>
 <ol>
   <li><a href="text/dawn.xhtml#top">iv</a></li>
