@@ -1,0 +1,409 @@
+// The new API over the reader of the old one: chapters, places, and what stands there.
+import { readBook, placesOf, type Book as Epub, type ParseOptions } from '../book'
+import { tocCutPoints, type ChapterSource } from '../chapters'
+import { recoverCuts } from '../recoverChapters'
+import { isHtmlMedia, scanPageInfo } from '../fallback'
+import { traceXhtmlBlocks } from '../xhtml'
+import type { Trace } from '../trace'
+import type { AnchorRef, PageInfo, TocItem } from '../types'
+import { decodeFragment, isExternalHref, posixClean, splitHrefAnchor } from '../util'
+import { bookmarkOf, locateIn, type Bookmark } from './bookmark'
+import { contentOf, missingContent, type Content, type Leaf } from './content'
+import { elementsById } from './elements'
+import { invalidArgument } from './errors'
+import { checkSpan, lettersOf, partsOf, placeOf, type Place, type Span } from './place'
+import { isForAllBelow, roleOfTitle, roleOfType } from './roles'
+import { cutBlocks, cutLeaf, firstOf, hasLetters, leavesIn, plainText, textOf } from './spans'
+import type { Block, Chapter, ChapterRole, LeafBlock, TextOptions } from './types'
+
+interface Document {
+  href: string
+  isInReadingOrder: boolean
+}
+
+/** An entry of the contents list, and the block it leads to. */
+interface Entry {
+  title: string
+  depth: number
+  document: number
+  leaf: number
+  /** What the book says of that block. */
+  type?: string
+}
+
+/** How far each leaf of a file is into it, in letters; a block without any counts as one. */
+interface Measured {
+  offsets: number[]
+  total: number
+}
+
+export class Book {
+  /** The whole book, from the first letter to the last. */
+  readonly span: Span
+  private readonly documents: Document[]
+  private readonly contents = new Map<number, Content>()
+  /** Files that are pages, not pictures or lost. */
+  private readonly pages = new Set<number>()
+  private readonly measures = new Map<number, Measured>()
+  private chapterList: readonly Chapter[] | undefined
+  private byPath: Map<string, number> | undefined
+  private traced: { document: number; trace: Trace; elements: Map<string, { start: number; end: number }>; leafOf: readonly number[] } | undefined
+  private printed: Map<number, { place: Place; label: string }[]> | undefined
+  /** How much of the reading order stands before each of its files, by their size. */
+  private sizes: number[] | undefined
+
+  constructor(private readonly epub: Epub) {
+    const order = epub.spine.map(({ href }) => ({ href, isInReadingOrder: true }))
+    const paths = new Set(order.map(({ href }) => href))
+    const others = [...epub.manifest.values()].filter(
+      ({ href, mediaType, properties }) => href && !paths.has(href) && isHtmlMedia(mediaType) && !properties.includes('nav') && !isExternalHref(href) && epub.openTextResource(href) !== undefined,
+    )
+    this.documents = [...order, ...others.map(({ href }) => ({ href, isInReadingOrder: false }))]
+    this.span = { start: placeOf(0, 0), end: placeOf(this.documents.length, 0) }
+  }
+
+  // ── content ──
+
+  private content(document: number): Content {
+    let content = this.contents.get(document)
+    if (!content) {
+      const { href } = this.documents[document]
+      const info = this.pageInfo(href) // first, so that the page is unpacked once
+      const blocks = this.epub.blocksByHref(href)
+      const isLost = blocks.length === 0 && this.epub.openTextResource(href) === undefined
+      const places = placesOf.get(blocks)
+      if (places) this.pages.add(document)
+      const page = { blocks, places, info }
+      content = isLost ? missingContent(document, { code: 'text_lost', severity: 'lost', message: 'the page is damaged, over the size limit, or not in the file', href }) : contentOf(document, page, this.epub.metadata.language)
+      this.contents.set(document, content)
+      placesOf.delete(blocks) // found again when a link asks for them
+    }
+    return content
+  }
+
+  private pageInfo(href: string): PageInfo {
+    const source = this.epub.openTextResource(href)
+    return source === undefined ? {} : scanPageInfo(source)
+  }
+
+  /** The files that a span has a part of, and the content of each. */
+  private *contentsIn(span: Span): Generator<Content> {
+    checkSpan(span)
+    const [from, to] = [partsOf(span.start), partsOf(span.end)]
+    const { length } = this.documents
+    if (to.document > length || (to.document === length && to.leaf + to.letter > 0)) invalidArgument('this place is not in this book')
+    for (let document = from.document; document <= Math.min(to.document, length - 1); document++) {
+      const content = this.content(document)
+      if (document === from.document && from.leaf > content.leaves.length) invalidArgument('this place is not in this book')
+      yield content
+    }
+  }
+
+  private *leavesIn(span: Span): Generator<Leaf> {
+    for (const { leaves } of this.contentsIn(span)) yield* leavesIn(leaves, span)
+  }
+
+  blocks(span: Span): readonly Block[] {
+    const parts = [...this.contentsIn(span)].map(({ blocks }) => cutBlocks(blocks, span))
+    return parts.length === 1 ? parts[0] : parts.flat()
+  }
+
+  leafBlocks(span: Span): readonly LeafBlock[] {
+    const blocks: LeafBlock[] = []
+    for (const { block, isEmptyCell } of this.leavesIn(span)) if (!isEmptyCell) blocks.push(cutLeaf(block, span))
+    return blocks
+  }
+
+  text(span: Span, options?: TextOptions): string {
+    return textOf(this.leavesIn(span), span, plainText(options))
+  }
+
+  // ── chapters ──
+
+  get chapters(): readonly Chapter[] {
+    return (this.chapterList ??= this.readChapters())
+  }
+
+  private readChapters(): readonly Chapter[] {
+    const entries = this.entries()
+    const starts = entries.map(({ document, leaf }) => placeOf(document, leaf))
+    /** The entries around the one at hand, from the outside in. */
+    const around: { depth: number; title: string; role: ChapterRole | undefined }[] = []
+    const landmarks = this.landmarkRoles()
+    /** Of each entry, the next one that is not below it, and begins further on: two at one place are both the text there. */
+    const next = new Array<number>(entries.length)
+    const open: number[] = []
+    entries.forEach(({ depth }, i) => {
+      while (open.length > 0 && entries[open[open.length - 1]].depth >= depth && starts[open[open.length - 1]] !== starts[i]) next[open.pop()!] = i
+      open.push(i)
+    })
+    return entries.map(({ title, depth, type }, i): Chapter => {
+      while (around.length > 0 && around[around.length - 1].depth >= depth) around.pop()
+      const role = roleOfType(type) ?? landmarks.get(starts[i]) ?? roleOfTitle(title) ?? (isForAllBelow(around.at(-1)?.role) ? around.at(-1)?.role : undefined)
+      around.push({ depth, title, role })
+      return {
+        title,
+        path: around.map((entry) => entry.title).filter(Boolean),
+        depth,
+        whole: { start: starts[i], end: starts[next[i]] ?? this.span.end },
+        own: { start: starts[i], end: starts[i + 1] ?? this.span.end },
+        ...(role && { role }),
+      }
+    })
+  }
+
+  private landmarkRoles(): Map<Place, ChapterRole> {
+    const roles = new Map<Place, ChapterRole>()
+    for (const { epubType, href } of this.epub.landmarks) {
+      const role = roleOfType(epubType)
+      const at = role && this.anchorOf(href)
+      if (at) roles.set(placeOf(at.document, at.leaf), role)
+    }
+    return roles
+  }
+
+  /** The very block that has the id, or the start of the file. */
+  private anchorOf(href: string): { document: number; leaf: number; type?: string } | undefined {
+    const at = this.epub['placeOf'](href) as AnchorRef | undefined
+    if (at) return this.leafAt(at.spineIndex, at.blockIndex)
+    const document = this.documentOf(href)
+    if (document === undefined) return undefined
+    const [, fragment] = splitHrefAnchor(href)
+    const ids = new Set([fragment, decodeFragment(fragment)])
+    const block = this.epub.blocksByHref(this.documents[document].href).findIndex(({ anchors }) => anchors?.some((id) => id && ids.has(id)))
+    return this.leafAt(document, Math.max(0, block))
+  }
+
+  private leafAt(document: number, block: number): { document: number; leaf: number; type?: string } {
+    const type = this.epub.blocksByHref(this.documents[document].href)[block]?.epubType
+    return { document, leaf: this.content(document).leafOf[block] ?? 0, ...(type && { type }) }
+  }
+
+  private entries(): Entry[] {
+    const { epub } = this
+    const source: ChapterSource = {
+      spine: epub.spine,
+      toc: epub.toc,
+      blocks: (i) => epub.blocks(i),
+      resolveAnchor: (href) => epub['placeOf'](href) as AnchorRef | undefined,
+      size: (i) => epub['archive'].compressedSize(epub.spine[i].href),
+    }
+    const isSettled = epub.metadata.namedMeta.some(({ name, content }) => name === 'spine:chapters' && content === 'settled')
+    const recovered = isSettled ? undefined : recoverCuts(source, tocCutPoints(source, Infinity))
+    let entries = recovered ? recovered.map(({ label, depth, spineIndex, blockIndex }): Entry => ({ title: label, depth, ...this.leafAt(spineIndex, blockIndex) })) : this.listed(epub.toc, 0)
+    if (entries.length === 0) entries = epub.spine.map((_, document): Entry => ({ title: this.headingOf(document), depth: 0, ...this.leafAt(document, 0) }))
+    // stable: of several at one place the order of the list counts
+    entries.sort((a, b) => a.document - b.document || a.leaf - b.leaf)
+    // text that no entry leads to: before the first, and in each file outside the reading order
+    const begins = new Set(entries.filter(({ leaf }) => leaf === 0).map(({ document }) => document))
+    const unlisted = this.documents.flatMap(({ isInReadingOrder }, document): Entry[] =>
+      (document === 0 || !isInReadingOrder) && !begins.has(document) ? [{ title: '', depth: 0, ...this.leafAt(document, 0) }] : [],
+    )
+    return unlisted.length === 0 ? entries : [...unlisted, ...entries].sort((a, b) => a.document - b.document || a.leaf - b.leaf)
+  }
+
+  private listed(items: readonly TocItem[], depth: number): Entry[] {
+    return items.flatMap(({ label, href, children }): Entry[] => {
+      const below = this.listed(children, depth + 1)
+      // a part may be no link: it begins where its first chapter does
+      const at = (href ? this.anchorOf(href) : undefined) ?? below[0]
+      return at ? [{ title: label.replace(/\s+/g, ' ').trim(), depth, document: at.document, leaf: at.leaf, ...(at.type && { type: at.type }) }, ...below] : below
+    })
+  }
+
+  private headingOf(document: number): string {
+    const heading = this.content(document).leaves.find(({ block }) => block.kind === 'heading' && lettersOf(block).trim() !== '')
+    return heading ? lettersOf(heading.block as Extract<LeafBlock, { kind: 'heading' }>).replace(/\s+/g, ' ').trim() : ''
+  }
+
+  chapterAt(place: Place): Chapter {
+    partsOf(place)
+    const { chapters } = this
+    return chapters[Math.max(0, firstOf(chapters.length, (i) => chapters[i].own.start > place) - 1)]
+  }
+
+  // ── links ──
+
+  private documentOf(href: string): number | undefined {
+    if (!this.byPath) {
+      this.byPath = new Map()
+      this.documents.forEach((document, i) => {
+        const path = posixClean(document.href)
+        if (!this.byPath!.has(path)) this.byPath!.set(path, i)
+      })
+    }
+    const [path] = splitHrefAnchor(href)
+    return path === '' ? undefined : this.byPath.get(posixClean(path.replace(/^\//, '')))
+  }
+
+  targetOf(href: string): Span | undefined {
+    if (typeof href !== 'string') invalidArgument('targetOf needs the address of a link')
+    if (isExternalHref(href)) return undefined
+    const [path, fragment] = splitHrefAnchor(href)
+    const anywhere = path === '' && fragment !== '' ? (this.epub['placeOf'](href) as AnchorRef | undefined)?.spineIndex : undefined
+    const document = path === '' ? anywhere : this.documentOf(href)
+    if (document === undefined) return undefined
+    const whole = { start: placeOf(document, 0), end: placeOf(document + 1, 0) }
+    if (fragment === '') return whole
+    const { trace, elements, leafOf } = this.trace(document) ?? {}
+    const element = elements?.get(fragment) ?? elements?.get(decodeFragment(fragment))
+    if (!trace || !element) return whole
+    const { leaves } = this.content(document)
+    const { places } = trace
+    const from = firstOf(places.length, (i) => places[i].start >= element.start)
+    const to = firstOf(places.length, (i) => places[i].end > element.end)
+    const inside = leaves.slice(leafOf![from] ?? leaves.length, leafOf![to] ?? leaves.length)
+    if (from < to && inside.some(shows)) return { start: inside[0].block.start, end: endOf(inside[inside.length - 1]) }
+    // in a block, or between two: that one, or the next that shows something
+    const id = this.anchorOf(href)!
+    const part = from > 0 && places[from - 1].end > element.start ? this.partAt(document, from - 1, element.start) : undefined
+    return this.firstShown(document, part ?? id.leaf) ?? whole
+  }
+
+  /** The cell or caption at this place in the source, if it is in one. */
+  private partAt(document: number, block: number, at: number): number | undefined {
+    const { trace, leafOf } = this.trace(document)!
+    const { leaves, cells } = this.content(document)
+    let found: number | undefined
+    let index = 0
+    // the innermost one begins last
+    for (const { start, end } of trace.cells.values()) {
+      if (start > at) break
+      if (end >= at) found = cells[index]
+      index++
+    }
+    const { caption } = trace.places[block]
+    if (found === undefined && caption && at >= caption.start && at <= caption.end) return leaves[leafOf[block]].block.kind === 'figure' ? leafOf[block] + 1 : leafOf[block]
+    return found
+  }
+
+  private firstShown(document: number, leaf: number): Span | undefined {
+    for (let at = document; at < this.documents.length && this.documents[at].isInReadingOrder === this.documents[document].isInReadingOrder; at++) {
+      const { leaves } = this.content(at)
+      for (let i = at === document ? leaf : 0; i < leaves.length; i++) {
+        if (shows(leaves[i])) return { start: leaves[i].block.start, end: endOf(leaves[i]) }
+      }
+    }
+    return undefined
+  }
+
+  /** The source of a file and where all stands in it: of the last one asked for, as links come in groups. */
+  private trace(document: number) {
+    if (this.traced?.document !== document) {
+      const { href } = this.documents[document]
+      const source = this.epub.openTextResource(href)
+      const { leafOf } = this.content(document)
+      if (source === undefined || !this.pages.has(document)) return undefined
+      const { trace } = traceXhtmlBlocks(source, { baseHref: href, blockAttributes: true })
+      this.traced = { document, trace, elements: elementsById(trace.source), leafOf }
+    }
+    return this.traced
+  }
+
+  // ── progress and pages ──
+
+  private measure(document: number): Measured {
+    let measured = this.measures.get(document)
+    if (!measured) {
+      let total = 0
+      const offsets = this.content(document).leaves.map(({ block }) => {
+        const at = total
+        total += hasLetters(block) ? Math.max(1, lettersOf(block).length) : 1
+        return at
+      })
+      this.measures.set(document, (measured = { offsets, total }))
+    }
+    return measured
+  }
+
+  /** Where each file of the reading order begins, and where the last ends, from 0 to 1. */
+  private shares(): number[] {
+    if (!this.sizes) {
+      const sizes = this.documents.filter(({ isInReadingOrder }) => isInReadingOrder).map(({ href }) => Math.max(1, this.epub['archive'].compressedSize(href)))
+      const total = sizes.reduce((sum, size) => sum + size, 0)
+      let sum = 0
+      this.sizes = [0, ...sizes.map((size) => (sum += size) / total)]
+    }
+    return this.sizes
+  }
+
+  progressAt(place: Place): number {
+    const { document, leaf, letter } = partsOf(place)
+    const shares = this.shares()
+    if (document >= shares.length - 1) return 1
+    const { offsets, total } = this.measure(document)
+    const into = total === 0 ? 0 : Math.min(total, (offsets[leaf] ?? total) + letter) / total
+    return shares[document] + (shares[document + 1] - shares[document]) * into
+  }
+
+  placeAt(progress: number): Place {
+    if (typeof progress !== 'number' || Number.isNaN(progress)) invalidArgument(`placeAt needs a number from 0 to 1, got ${String(progress)}`)
+    const shares = this.shares()
+    const at = Math.min(1, Math.max(0, progress))
+    const document = Math.min(shares.length - 2, Math.max(0, firstOf(shares.length, (i) => shares[i] > at) - 1))
+    if (document < 0) return this.span.start
+    const { offsets, total } = this.measure(document)
+    const letters = Math.min(total, Math.floor(((at - shares[document]) / (shares[document + 1] - shares[document])) * total + 1e-6))
+    const leaf = Math.max(0, firstOf(offsets.length, (i) => offsets[i] > letters) - 1)
+    return placeOf(document, leaf, letters - (offsets[leaf] ?? 0))
+  }
+
+  printedPageAt(place: Place): string | undefined {
+    const { document } = partsOf(place)
+    if (!this.printed) {
+      const labels = new Map<number, { href: string; label: string }[]>()
+      this.printed = new Map()
+      for (const { href, label } of this.epub.pageList) {
+        const at = this.documentOf(href)
+        if (at !== undefined) labels.set(at, [...(labels.get(at) ?? []), { href, label }])
+      }
+      this.pageLabels = labels
+    }
+    for (let at = Math.min(document, this.documents.length - 1); at >= 0; at--) {
+      const pages = this.printedIn(at)
+      const last = firstOf(pages.length, (i) => pages[i].place > place) - 1
+      if (last >= 0) return pages[last].label
+    }
+    return undefined
+  }
+
+  private pageLabels = new Map<number, { href: string; label: string }[]>()
+
+  /** The printed pages that begin in this file. */
+  private printedIn(document: number): { place: Place; label: string }[] {
+    let pages = this.printed!.get(document)
+    if (!pages) {
+      pages = (this.pageLabels.get(document) ?? []).flatMap(({ href, label }) => {
+        const at = this.anchorOf(href)
+        return at && label ? [{ place: placeOf(at.document, at.leaf), label }] : []
+      })
+      pages.sort((a, b) => (a.place < b.place ? -1 : a.place > b.place ? 1 : 0))
+      this.printed!.set(document, pages)
+    }
+    return pages
+  }
+
+  // ── bookmarks ──
+
+  bookmark(at: Place | Span): Bookmark {
+    const span = typeof at === 'string' ? { start: at, end: at } : at
+    checkSpan(span)
+    return bookmarkOf({ leavesOf: (i) => this.content(i).leaves, progressAt: (place) => this.progressAt(place) }, span)
+  }
+
+  locate(bookmark: Bookmark): Span | undefined {
+    return locateIn({ leavesOf: (i) => this.content(i).leaves, count: this.documents.length, progressAt: (place) => this.progressAt(place) }, bookmark)
+  }
+}
+
+/** Has it text, a picture, or a line of its own? */
+function shows({ block, isEmptyCell }: Leaf): boolean {
+  if (isEmptyCell) return false
+  return !hasLetters(block) || block.inlines.some((inline) => inline.kind === 'image' || inline.text.trim() !== '')
+}
+
+const endOf = ({ block }: Leaf): Place => block.end
+
+export function openBook(bytes: Uint8Array | ArrayBuffer, options?: Pick<ParseOptions, 'maxInflatedBytes'>): Book {
+  return new Book(readBook(bytes, { ...options, blockAttributes: true }, true))
+}

@@ -136,7 +136,7 @@ export function blocksInRangeOf(
   return out
 }
 
-function tocCutPoints(src: ChapterSource, maxDepth: number): CutPoint[] {
+export function tocCutPoints(src: ChapterSource, maxDepth: number): CutPoint[] {
   if (src.toc.length === 0) return []
   const points = new Map<string, CutPoint>()
   for (const item of flattenToc(src.toc)) {

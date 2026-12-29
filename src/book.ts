@@ -5,7 +5,8 @@ import { parseOpf, resolveCover, emptyMetadata, type OpfData } from './opf'
 import { resolveNavPath, resolveNcxPath, parseToc, assignTocIds, resolveTocHrefs, isNcx } from './toc'
 import { blockInlines, blockToText, chunkBook } from './chunk'
 import { iterChaptersOf, blocksInRangeOf, spineIndexByHref } from './chapters'
-import { collapseWhitespace, parseXhtmlBlocks } from './xhtml'
+import { collapseWhitespace, parseXhtmlBlocks, traceXhtmlBlocks } from './xhtml'
+import type { BlockPlace } from './trace'
 import { findUnknownEntities } from './entities'
 import { isExternalHref,
   posixClean,
@@ -74,6 +75,9 @@ export interface ParseOptions {
   maxInflatedBytes?: number
 }
 
+/** Where the blocks of a page stand, for books that are read with `isTraced`. */
+export const placesOf = new WeakMap<readonly Block[], BlockPlace[]>()
+
 export class Book {
   metadata: Metadata = emptyMetadata()
   toc: TocItem[] = []
@@ -109,7 +113,7 @@ export class Book {
 
   /** @internal Construct via `parse()` (or `textToBook()`) — this signature
    *  may change in a minor release. */
-  constructor(archive: Archive, opts: Pick<ParseOptions, 'blockAttributes'> = {}) {
+  constructor(archive: Archive, opts: Pick<ParseOptions, 'blockAttributes'> = {}, private isTraced = false) {
     this.archive = archive
     this.blockAttributes = opts.blockAttributes === true
   }
@@ -191,10 +195,13 @@ export class Book {
         clean,
       )
     }
-    const blocks = parseXhtmlBlocks(text, {
-      baseHref: clean,
-      blockAttributes: this.blockAttributes,
-    })
+    const options = { baseHref: clean, blockAttributes: this.blockAttributes }
+    let blocks: Block[]
+    if (this.isTraced) {
+      const read = traceXhtmlBlocks(text, options)
+      blocks = read.blocks
+      placesOf.set(blocks, read.trace.places)
+    } else blocks = parseXhtmlBlocks(text, options)
     this.archive.release(clean)
     this.blockCache.set(clean, blocks)
     return blocks
@@ -462,6 +469,11 @@ const given = <T extends object>(options: T | undefined): Partial<T> =>
  * is no readable book; whatever else is wrong is in `book.warnings`.
  */
 export function parse(input: Uint8Array | ArrayBuffer, options?: ParseOptions): Book {
+  return readBook(input, options, false)
+}
+
+/** @internal `isTraced`: `placesOf` knows the blocks of its pages. */
+export function readBook(input: Uint8Array | ArrayBuffer, options: ParseOptions | undefined, isTraced: boolean): Book {
   const opts = options ?? {}
   // by tag: from another realm (an iframe, a worker) it is no instance of ours
   const tag = Object.prototype.toString.call(input)
@@ -480,7 +492,7 @@ export function parse(input: Uint8Array | ArrayBuffer, options?: ParseOptions): 
     ...given(opts.fallbacks),
   }
   const archive = new Archive(bytes, limit ?? undefined)
-  const book = new Book(archive, opts)
+  const book = new Book(archive, opts, isTraced)
   const warn: Warn = (code, message, path = '') => {
     book.warnings.push({ code, message, path })
   }

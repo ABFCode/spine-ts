@@ -1055,7 +1055,7 @@ function readBlocks(source: string, opts: BlockParserOptions | undefined, isTrac
       startTag(tag, attrs, selfClosing) {
         const kind = TAG_KINDS.get(tag) ?? 0
         doubtful ||= mayBeWords(tag, attrs, (kind & IS_ELEMENT) !== 0)
-        tracer?.token(tag, false)
+        tracer?.token(tag, false, false, attrs)
         parser.onStart(tag, attrs, kind)
         if (!selfClosing && !(kind & IS_VOID)) return
         tracer?.token(tag, true, true)

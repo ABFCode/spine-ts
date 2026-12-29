@@ -1,0 +1,188 @@
+// A place or span as words, which are found again in another edition and by a later Spine.
+import { invalidArgument } from './errors'
+import type { Leaf } from './content'
+import { isPlace, lettersOf, partsOf, placeOf, type Place, type Span } from './place'
+import { firstOf, hasLetters } from './spans'
+
+export interface Bookmark {
+  readonly text: string
+  /** Up to 40 letters each. */
+  readonly before: string
+  readonly after: string
+  readonly progress: number
+  /** Where it was, to choose among equal words. */
+  readonly hint?: string | undefined
+}
+
+export interface Source {
+  leavesOf(document: number): readonly Leaf[]
+  progressAt(place: Place): number
+}
+
+const AROUND = 40
+
+/** All letters of a file, a line for each block, and where each block begins. */
+interface Letters {
+  text: string
+  starts: number[]
+}
+
+function lettersIn(leaves: readonly Leaf[]): Letters {
+  const starts: number[] = []
+  const lines: string[] = []
+  let at = 0
+  for (const { block } of leaves) {
+    const line = hasLetters(block) ? lettersOf(block) : ''
+    starts.push(at)
+    lines.push(line)
+    at += line.length + 1
+  }
+  return { text: lines.join('\n'), starts }
+}
+
+const clamp = (at: number, low: number, high: number): number => Math.min(high, Math.max(low, at))
+
+function offsetOf({ text, starts }: Letters, leaves: readonly Leaf[], leaf: number, letter: number): number {
+  if (leaf >= starts.length) return text.length
+  const { block } = leaves[leaf]
+  return starts[leaf] + clamp(letter, 0, hasLetters(block) ? lettersOf(block).length : 0)
+}
+
+export function bookmarkOf(source: Source, { start, end }: Span): Bookmark {
+  const [from, to] = [partsOf(start), partsOf(end)]
+  const leaves = source.leavesOf(from.document)
+  const letters = lettersIn(leaves)
+  const first = offsetOf(letters, leaves, from.leaf, from.letter)
+  let text: string
+  let after: string
+  if (to.document === from.document) {
+    const last = Math.max(first, offsetOf(letters, leaves, to.leaf, to.letter))
+    text = letters.text.slice(first, last)
+    after = letters.text.slice(last, last + AROUND)
+  } else {
+    // a span that ends where a file begins ends with the file before
+    const parts = [letters.text.slice(first)]
+    for (let i = from.document + 1; i < to.document; i++) parts.push(lettersIn(source.leavesOf(i)).text)
+    const isAtStart = to.leaf + to.letter === 0
+    const lastLeaves = isAtStart ? [] : source.leavesOf(to.document)
+    const lastLetters = lettersIn(lastLeaves)
+    const last = offsetOf(lastLetters, lastLeaves, to.leaf, to.letter)
+    if (!isAtStart) parts.push(lastLetters.text.slice(0, last))
+    text = parts.join('\n')
+    after = lastLetters.text.slice(last, last + AROUND)
+  }
+  return { text, before: letters.text.slice(Math.max(0, first - AROUND), first), after, progress: source.progressAt(start), hint: start }
+}
+
+// ── finding it again ──
+
+/** White space, soft hyphens, and quotation marks may differ from one edition to the next. */
+interface Folded {
+  text: string
+  /** Of each letter, where it stood. */
+  from: Uint32Array
+}
+
+const QUOTES: Record<string, string> = { '\u2018': "'", '\u2019': "'", '\u201a': "'", '\u201b': "'", '\u201c': '"', '\u201d': '"', '\u201e': '"', '\u00ab': '"', '\u00bb': '"', '\u2010': '-', '\u2011': '-' }
+
+function fold(text: string): Folded {
+  const from = new Uint32Array(text.length + 1)
+  const letters: string[] = []
+  let wasSpace = true
+  for (let i = 0; i < text.length; i++) {
+    const code = text.charCodeAt(i)
+    if (code === 0xad || (code >= 0x200b && code <= 0x200d) || code === 0xfeff) continue
+    const isSpace = code <= 32 || code === 0xa0 || (code >= 0x2000 && code <= 0x200a) || code === 0x202f || code === 0x3000 || code === 0x2028 || code === 0x2029
+    if (isSpace && wasSpace) continue
+    wasSpace = isSpace
+    from[letters.length] = i
+    const letter = text[i]
+    letters.push(isSpace ? ' ' : code >= 0xab && code <= 0x201e ? (QUOTES[letter] ?? letter) : letter)
+  }
+  from[letters.length] = text.length
+  return { text: letters.join(''), from }
+}
+
+const sameAtEnd = (a: string, b: string): number => {
+  let n = 0
+  while (n < a.length && n < b.length && a[a.length - 1 - n] === b[b.length - 1 - n]) n++
+  return n
+}
+const sameAtStart = (a: string, b: string): number => {
+  let n = 0
+  while (n < a.length && n < b.length && a[n] === b[n]) n++
+  return n
+}
+
+/** Texts that stand this often are told apart by the first ones; a page of "a" has no better one. */
+const MAX_LOOKS = 20_000
+
+/** Longer texts, which may go on in the next file, are found by their two ends. */
+const LONG = 400
+const END = 150
+
+export function locateIn(source: Source & { count: number }, bookmark: Bookmark): Span | undefined {
+  const found = locateText(source, bookmark)
+  if (found || bookmark.text.length <= LONG) return found
+  const { text, before, after, progress, hint } = bookmark
+  const first = locateText(source, { text: text.slice(0, END), before, after: text.slice(END, END + AROUND), progress, hint })
+  const last = first && locateText(source, { text: text.slice(-END), before: text.slice(-END - AROUND, -END), after, progress })
+  return first && last && last.end > first.start ? { start: first.start, end: last.end } : undefined
+}
+
+function locateText(source: Source & { count: number }, bookmark: Bookmark): Span | undefined {
+  const { text, before, after, progress, hint } = (bookmark as Bookmark | undefined) ?? invalidArgument('locate needs a bookmark')
+  if (typeof text !== 'string' || typeof before !== 'string' || typeof after !== 'string' || typeof progress !== 'number') invalidArgument('this is no bookmark: { text, before, after, progress }')
+  const at = isPlace(hint) ? hint : undefined
+  if (at) {
+    // the same file: exactly as it was
+    const { document, leaf, letter } = partsOf(at)
+    const leaves = document < source.count ? source.leavesOf(document) : []
+    const letters = lettersIn(leaves)
+    const first = offsetOf(letters, leaves, leaf, letter)
+    const last = first + text.length
+    const isSame = letters.text.startsWith(text, first) && letters.text.slice(Math.max(0, first - AROUND), first) === before && letters.text.slice(last, last + AROUND) === after
+    if (leaf < leaves.length && isSame) return { start: at, end: text === '' ? at : placeIn(letters, leaves, document, last, true) }
+  }
+  const [wanted, wantedBefore, wantedAfter] = [fold(text).text.trim(), fold(before).text, fold(after).text]
+  if (wanted + wantedBefore.trim() + wantedAfter.trim() === '') return at && partsOf(at).document < source.count ? { start: at, end: at } : undefined
+  // of a place, the words behind it are looked for, or those before it
+  const [needle, shift] = wanted !== '' ? [wanted, 0] : wantedAfter.trim() !== '' ? [wantedAfter.trim(), 0] : [wantedBefore.trim(), 1]
+
+  let best: { document: number; from: number; to: number; score: number } | undefined
+  const seen = new Set<number>()
+  const search = (document: number, isHint: boolean): void => {
+    if (seen.has(document) || document < 0 || document >= source.count) return
+    seen.add(document)
+    const leaves = source.leavesOf(document)
+    const letters = lettersIn(leaves)
+    const { text: all, from } = fold(letters.text)
+    let looks = 0
+    for (let i = all.indexOf(needle); i !== -1 && looks < MAX_LOOKS; i = all.indexOf(needle, i + 1), looks++) {
+      const [first, last] = wanted !== '' ? [i, i + needle.length] : shift === 0 ? [i, i] : [i + needle.length, i + needle.length]
+      const near = sameAtEnd(all.slice(Math.max(0, first - AROUND - 2), first).trimEnd(), wantedBefore.trimEnd()) + sameAtStart(all.slice(last, last + AROUND + 2).trimStart(), wantedAfter.trimStart())
+      // where a file begins or ends there are fewer letters around
+      const isAtEdge = Number(before.length < AROUND && Math.abs(first - before.length) <= 2) + Number(after.length < AROUND && Math.abs(all.length - last - after.length) <= 2)
+      const [a, b] = [from[first], wanted === '' ? from[first] : from[last - 1] + 1]
+      const start = placeIn(letters, leaves, document, a, false)
+      const isSame = isHint && start === at
+      const score = near * 1000 + isAtEdge * 3000 + (isSame ? 500 : 0) - Math.min(400, Math.abs(source.progressAt(start) - progress) * 400)
+      if (!best || score > best.score) best = { document, from: a, to: b, score }
+    }
+  }
+  const isSure = () => best !== undefined && best.score >= (Math.min(AROUND, wantedBefore.trimEnd().length) + Math.min(AROUND, wantedAfter.trimStart().length)) * 1000 + 400
+  if (at) search(partsOf(at).document, true)
+  if (!isSure()) for (let i = 0; i < source.count; i++) search(i, false)
+  if (!best) return undefined
+  const leaves = source.leavesOf(best.document)
+  const letters = lettersIn(leaves)
+  const start = placeIn(letters, leaves, best.document, best.from, false)
+  return { start, end: best.to === best.from ? start : placeIn(letters, leaves, best.document, best.to, true) }
+}
+
+/** The place of a letter; `isEnd`: behind the last letter of a block, not before the next one. */
+function placeIn({ starts }: Letters, leaves: readonly Leaf[], document: number, at: number, isEnd: boolean): Place {
+  const leaf = Math.max(0, firstOf(starts.length, (i) => (isEnd ? starts[i] >= at : starts[i] > at)) - 1)
+  const block = leaves[leaf]?.block
+  return placeOf(document, leaf, clamp(at - (starts[leaf] ?? 0), 0, block && hasLetters(block) ? lettersOf(block).length : 0))
+}

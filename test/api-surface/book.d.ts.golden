@@ -358,6 +358,7 @@ export interface ParseOptions {
     maxInflatedBytes?: number;
 }
 export declare class Book {
+    private isTraced;
     metadata: Metadata;
     toc: TocItem[];
     landmarks: TocItem[];
@@ -389,7 +390,7 @@ export declare class Book {
     private fallbackPaths;
     private itemsByPath?;
 
-    constructor(archive: Archive, opts?: Pick<ParseOptions, 'blockAttributes'>);
+    constructor(archive: Archive, opts?: Pick<ParseOptions, 'blockAttributes'>, isTraced?: boolean);
     private warn;
     private cleanHref;
 

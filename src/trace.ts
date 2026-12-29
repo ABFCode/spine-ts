@@ -27,6 +27,8 @@ export interface BlockPlace extends SourceRange {
   /** What stands inside the caption of a table or figure, if it has one and no more. */
   caption?: SourceRange
   parent?: Container
+  /** Of `<li><p>`, those of the `<p>`: the block has those of the item. */
+  attrs?: Record<string, string>
 }
 
 export interface Trace {
@@ -53,10 +55,11 @@ export class Tracer {
   from = 0
   to = 0
   private tag = ''
+  private attrs: Record<string, string> = {}
   private isEnd = false
   /** Where the last tag that bounds blocks ends, and which it is if it is a start tag. */
   private border = { from: 0, to: 0, tag: '' }
-  private open: { start: number; inner: number; tag: string; parent?: Container; caption?: SourceRange; hasMore?: boolean } | undefined
+  private open: { start: number; inner: number; tag: string; parent?: Container; caption?: SourceRange; hasMore?: boolean; attrs?: Record<string, string> } | undefined
   private containers: Container[] = []
   /** Where the body ends. */
   private limit: number | undefined
@@ -64,10 +67,11 @@ export class Tracer {
   constructor(private readonly source: string) {}
 
   /** Before each event of the parser. `tag` is '' for text; `isVoid`: a tag that ends itself has no end tag to stand anywhere. */
-  token(tag: string, isEnd: boolean, isVoid = false): void {
+  token(tag: string, isEnd: boolean, isVoid = false, attrs: Record<string, string> = {}): void {
     if (isVoid) this.from = this.to
     const { from, to } = this
     this.tag = tag
+    this.attrs = attrs
     this.isEnd = isEnd
     if (isEnd && (tag === 'body' || tag === 'html')) this.limit ??= from
     else if (tag === 'body' || (tag === '' && this.limit !== undefined && this.source.slice(from, to).trim() !== '')) {
@@ -100,7 +104,7 @@ export class Tracer {
 
   /** `<li><p>`: the open block, still empty, is this element. */
   narrow(): void {
-    if (this.open) Object.assign(this.open, { start: this.from, inner: this.to, tag: this.tag })
+    if (this.open) Object.assign(this.open, { start: this.from, inner: this.to, tag: this.tag, attrs: this.attrs })
   }
 
   drop(): void {
@@ -126,6 +130,7 @@ export class Tracer {
       place.caption = { start: within(start), end: within(end === -1 ? all.end : end) }
     }
     if (open.parent) place.parent = open.parent
+    if (open.attrs) place.attrs = open.attrs
     this.places.push(place)
   }
 
