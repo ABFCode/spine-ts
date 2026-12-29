@@ -14,7 +14,7 @@ import { isWellFormed } from '../../write/wellFormed'
 import { insideOf } from '../openBook'
 import { escapeText } from '../../escape'
 import { firstOf, hasLetters } from '../spans'
-import { lettersOf, partsOf, placeOf } from '../place'
+import { lettersOf, partsOf, placeOf, type Place } from '../place'
 import type { Problem } from '../types'
 import { XhtmlWriter } from '../xhtml'
 import { renderContent, wellFormed, type ContentPlace } from './content'
@@ -64,6 +64,8 @@ export class Assembler {
   private count = 0
   private readonly isEpub2: boolean
   private linked: Set<string> | undefined
+  /** Where chapters begin. */
+  private begins: Set<Place> | undefined
 
   constructor(private readonly book: Book, private readonly changes: Changes, private readonly spec: EpubSpec, private readonly report: (problem: Problem) => void) {
     const { documents, source } = changes.inside
@@ -222,10 +224,25 @@ export class Assembler {
     for (let document = start.document; document <= Math.min(end.document, inside.documents.length - 1); document++) {
       if (document === end.document && end.leaf === 0) break
       const { length } = inside.content(document).leaves
-      const [from, to] = [document === start.document ? start.leaf : 0, document === end.document ? end.leaf : length]
+      const [from, to] = [document === start.document ? this.edge(document, start.leaf) : 0, document === end.document ? this.edge(document, end.leaf) : length]
       if (from < to || length === 0) pieces.push({ node, document, from, to })
     }
     return pieces
+  }
+
+  /** Where a chapter begins that is said to begin at this leaf. Many books have an empty paragraph above its heading, with the id that links name. */
+  private edge(document: number, leaf: number): number {
+    if (leaf === 0) return 0
+    this.begins ??= new Set(this.book.chapters.map(({ own }) => own.start))
+    const { leaves } = this.changes.inside.content(document)
+    let edge = leaf
+    for (let at = leaf - 1; at >= 0 && leaves[at].rows.length === 0; at--) {
+      const { block } = leaves[at]
+      if (!hasLetters(block) || block.inlines.some((inline) => inline.kind === 'image' || inline.text.trim() !== '')) break
+      if (this.begins.has(placeOf(document, at))) break
+      if (block.ids) edge = at
+    }
+    return edge
   }
 
   private elementsOf(node: Node): Element[] {

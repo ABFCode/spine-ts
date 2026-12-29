@@ -409,6 +409,15 @@ describe('links that newcomers found broken', () => {
     expect(links(saved(draft).book)).toEqual(['there → m'])
   })
 
+  it('an empty paragraph above a heading, which links name, is of the chapter below', () => {
+    const book = pages({ 'a.xhtml': '<p><a href="#c2">two</a></p><h2 id="h1">One</h2><p>1</p><p><a id="c2"></a></p><p><br/></p><h2 id="h2">Two</h2><p>2</p>' }, { toc: toc(['One', 'a.xhtml#h1'], ['Two', 'a.xhtml#h2']) })
+    const draft = editBook(book)
+    draft.addChapter({ title: 'New', content: { text: 'n' } }, { before: chapter(book, 'Two') })
+    expect(links(saved(draft).book)).toEqual(['two → Two'])
+    draft.moveChapter(chapter(book, 'Two'), { before: chapter(book, 'One') })
+    expect(links(saved(draft).book)).toEqual(['two → Two'])
+  })
+
   it('a new book has no link to a page that only has the same name', () => {
     const make = (more: Partial<NewBook> & Pick<NewBook, 'chapters'>) => write({ metadata: { title: 'T' }, ...more })
     const old = openBook(make({ chapters: [{ title: 'One', content: { text: '1' } }, { title: 'Two', id: 'two', content: { text: '2' } }, { title: 'Three', content: { html: '<p><a href="#two">go</a> <a href="#two">on</a></p>' } }] }).bytes)
