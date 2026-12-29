@@ -18,11 +18,11 @@ const check = (what, is, wanted) => {
 const book = openBook(read('fixtures/moby-dick.epub'))
 const { chapters } = book
 check('title', book.metadata.title, 'Moby Dick; Or, The Whale')
-check('chapters', chapters.length, 147)
-check('chapter text', book.text(chapters[7].own).startsWith('CHAPTER 1. Loomings.'), true)
+check('chapters', chapters.length, 148)
+check('chapter text', book.text(chapters[8].own).startsWith('CHAPTER 1. Loomings.'), true)
 check('problems', JSON.stringify(book.check()), '[]')
 check('search', book.search('call me ishmael').length, 1)
-check('html', book.html(chapters[7].own).includes('Loomings'), true)
+check('html', book.html(chapters[8].own).includes('Loomings'), true)
 check('passages', book.passages({ maxSize: 2000 }).length > 500, true)
 check('version', typeof VERSION, 'string')
 

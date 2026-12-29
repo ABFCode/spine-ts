@@ -186,8 +186,9 @@ export class ChapterList {
       const first = firsts.get(document)
       const isApart = document <= listed || !isInReadingOrder || aside.has(document)
       // most first entries begin their file: a quick look saves reading it
-      if (!isApart || (document === listed && document > 0 && !this.hasTextBefore(first))) return []
-      return first === undefined || this.leafOf(first) > 0 ? [document] : []
+      if (!isApart) return []
+      const isBelow = document === listed && document > 0 ? this.hasTextBefore(first) : undefined
+      return (isBelow ?? (first === undefined || this.leafOf(first) > 0)) ? [document] : []
     })
     // from the end, so that the numbers of those before stay
     for (const document of documents.reverse()) {
@@ -197,8 +198,8 @@ export class ChapterList {
     }
   }
 
-  /** Something may stand in its file above the entry. */
-  private hasTextBefore(i: number | undefined): boolean {
+  /** Whether a block with something to show stands in its file above the entry. Undefined: only reading it can tell. */
+  private hasTextBefore(i: number | undefined): boolean | undefined {
     if (i === undefined) return true
     const { document, leaf, target } = this.entries[i]
     if (leaf !== undefined) return leaf > 0
@@ -206,9 +207,14 @@ export class ChapterList {
     const ids = page === undefined ? undefined : idsIn(page)
     const fragment = fragmentOf(target)
     const at = ids?.get(fragment) ?? ids?.get(decodeFragment(fragment))
-    if (page === undefined || at === undefined) return true
+    if (page === undefined || at === undefined) return undefined
     const above = page.slice(Math.max(0, page.search(/<body[\s>]/i)), page.lastIndexOf('<', at))
-    return /<(?:img|image|hr|video|audio|object)[\s/>]/i.test(above) || above.replace(/<[^<>]*>/g, '').trim() !== ''
+    const shows = (part: string) => /<(?:img|image|hr)[\s/>]/i.test(part) || part.replace(/<[^<>]*>/g, '').trim() !== ''
+    if (!shows(above)) return false
+    // in a block that ends before it, and not in that of the entry
+    const ends = [...above.matchAll(/<\/(?:p|h[1-6]|li|td|th|dd|dt|pre|blockquote|figure)\s*>|<hr[^<>]*>/gi)]
+    const last = ends.at(-1)
+    return last && shows(above.slice(0, last.index + last[0].length)) ? true : undefined
   }
 
   /** Reads the file of the entry, unless that leads to its start. */
