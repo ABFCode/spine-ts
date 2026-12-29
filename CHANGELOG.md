@@ -31,7 +31,7 @@ several rounds, and every import has changed: [Coming from 0.x](docs/GUIDE.md#co
 
 - The list of chapters does not read the book: it takes a fifth of the time that it took to find where the entries of `book.toc` lead.
 - To read all text takes up to 1.3 times as long as in 0.27.0, which did not make a tree or note languages. To write a book takes less time than before,
-  to change one a tenth more. The parser is 64 KB minified and gzipped, and was 41, with HTML, search, passages, and bookmarks now in it.
+  to change one a tenth more. The parser is 65 KB minified and gzipped, and was 41, with HTML, search, passages, and bookmarks now in it.
 - Errors have eight codes, each with something that an app can do about it.
 
 ### Gone
