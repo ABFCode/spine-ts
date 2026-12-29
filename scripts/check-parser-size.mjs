@@ -43,6 +43,8 @@
 //     the runtime, paths that are clean already) took 5,000; the limit went to 180,000.
 //     An unzipper and UTF-8 of its own, in place of the last dependency, took 11,000: 189,400;
 //     the limit went to 195,000. A minified app got 5,000 smaller.
+//     Where blocks stand in the source, for the new API, took 7,000: 201,900; the limit went to 205,000.
+//     It will grow until the old API goes.
 import { readFileSync } from 'node:fs'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -93,7 +95,7 @@ const bytes = files.reduce((sum, f) => sum + meta.outputs[f].bytes, 0)
 // legitimate parser features (ruby suppression, ReDoS-safe helpers,
 // canonical serialization) grow it, so it's bumped deliberately with headroom
 // rather than tracking every KB. Baseline at the 1.0-hardening work: ~88KB.
-const maxBytes = 195_000
+const maxBytes = 205_000
 if (bytes > maxBytes) {
   throw new Error(
     `parser entry closure is ${bytes} bytes (${files.join(', ')}); limit is ${maxBytes}`,

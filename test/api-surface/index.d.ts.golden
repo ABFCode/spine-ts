@@ -38,6 +38,11 @@ interface TokenizeOptions {
     cdata?: boolean;
 
     keepCase?: boolean;
+
+    at?: {
+        from: number;
+        to: number;
+    };
 }
 export declare function tokenize(source: string, sink: TokenSink, opts?: TokenizeOptions): void;
 

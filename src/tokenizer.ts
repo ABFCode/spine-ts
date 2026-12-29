@@ -24,6 +24,8 @@ export interface TokenizeOptions {
   cdata?: boolean
   /** Give the names of tags and attributes as written, as always in XML mode. */
   keepCase?: boolean
+  /** @internal Told, before each event, where its tag or text stands in the source, with line ends as `\n`. */
+  at?: { from: number; to: number }
 }
 
 // Content of these elements is raw text: no tags, no character references.
@@ -57,6 +59,7 @@ export function tokenize(source: string, sink: TokenSink, opts?: TokenizeOptions
   // Input preprocessing: normalize CRLF / lone CR to LF.
   if (source.includes('\r')) source = source.replace(/\r\n?/g, '\n')
   const n = source.length
+  const at = opts?.at
   let i = 0
   /** Where the name that was read last ends. */
   let afterName = 0
@@ -65,18 +68,19 @@ export function tokenize(source: string, sink: TokenSink, opts?: TokenizeOptions
   const hasReferences = source.includes('&')
   const fixNul = (s: string): string => (hasNul ? s.split(NUL).join(REPLACEMENT) : s)
 
-  const emitText = (raw: string, decode: boolean) => {
+  const emitText = (raw: string, decode: boolean, from: number) => {
     if (raw === '') return
+    if (at) [at.from, at.to] = [from, from + raw.length]
     sink.text(decode && hasReferences ? decodeEntities(raw, false, xml) : raw)
   }
 
   while (i < n) {
     const lt = source.charCodeAt(i) === 60 ? i : source.indexOf('<', i) // often right here
     if (lt === -1) {
-      emitText(source.slice(i), true)
+      emitText(source.slice(i), true, i)
       break
     }
-    if (lt > i) emitText(source.slice(i, lt), true)
+    if (lt > i) emitText(source.slice(i, lt), true, i)
     i = lt
 
     const next = i + 1 < n ? source.charCodeAt(i + 1) : -1
@@ -90,7 +94,7 @@ export function tokenize(source: string, sink: TokenSink, opts?: TokenizeOptions
       i = readBogus(i + 1) // <? ... > processing instruction (bogus comment)
     } else {
       // lone '<': literal text
-      emitText('<', false)
+      emitText('<', false, i)
       i++
     }
   }
@@ -114,7 +118,7 @@ export function tokenize(source: string, sink: TokenSink, opts?: TokenizeOptions
   function readEndTag(from: number): number {
     const start = from + 2
     if (start >= n) {
-      emitText('</', false)
+      emitText('</', false, from)
       return n
     }
     if (!isLetter(source.charCodeAt(start))) {
@@ -125,6 +129,7 @@ export function tokenize(source: string, sink: TokenSink, opts?: TokenizeOptions
     const name = readName(start)
     const gt = source.charCodeAt(afterName) === 62 ? afterName : source.indexOf('>', afterName)
     if (gt === -1) return n // EOF inside tag: emit nothing
+    if (at) [at.from, at.to] = [from, gt + 1]
     sink.endTag(name)
     return gt + 1
   }
@@ -212,6 +217,7 @@ export function tokenize(source: string, sink: TokenSink, opts?: TokenizeOptions
 
     if (!closed) return n // EOF inside tag: emit nothing
 
+    if (at) [at.from, at.to] = [from, j]
     sink.startTag(name, attrs, selfClosing)
 
     if (xml || selfClosing) return j
@@ -224,17 +230,19 @@ export function tokenize(source: string, sink: TokenSink, opts?: TokenizeOptions
     const endTag = RAW_END.get(name.toLowerCase())!
     endTag.lastIndex = from
     for (let m = endTag.exec(source); m; m = endTag.exec(source)) {
-      const at = m.index
+      const close = m.index
       const after = endTag.lastIndex
       const c = after < n ? source.charCodeAt(after) : -1
       if (c === -1 || isWs(c) || c === 47 || c === 62) {
-        emitText(source.slice(from, at), decode)
+        emitText(source.slice(from, close), decode, from)
         const gt = source.indexOf('>', after)
+        const end = gt === -1 ? n : gt + 1
+        if (at) [at.from, at.to] = [close, end]
         sink.endTag(name)
-        return gt === -1 ? n : gt + 1
+        return end
       }
     }
-    emitText(source.slice(from), decode)
+    emitText(source.slice(from), decode, from)
     return n
   }
 
@@ -246,7 +254,7 @@ export function tokenize(source: string, sink: TokenSink, opts?: TokenizeOptions
     if (source.startsWith('[CDATA[', from + 2)) {
       if (xml || opts?.cdata) {
         const end = source.indexOf(']]>', from + 9)
-        emitText(source.slice(from + 9, end === -1 ? n : end), false)
+        emitText(source.slice(from + 9, end === -1 ? n : end), false, from + 9)
         return end === -1 ? n : end + 3
       }
       // HTML: bogus comment up to the first '>'
