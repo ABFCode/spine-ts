@@ -8,6 +8,7 @@ import { isPlace, offsetIn, placeOf, spanIn, type Place, type Span } from '../sr
 import { roleOfTitle, roleOfType } from '../src/api/roles'
 import type { SearchOptions } from '../src/api/search'
 import type { Block, LeafBlock, TextBlock, TextOptions } from '../src/api/types'
+import { writeEpub as writeSpec } from '../src/write/index'
 import { isSpineError } from './engine'
 import { CONTAINER_XML, makeZip } from './helpers'
 
@@ -939,5 +940,56 @@ describe('roles', () => {
       const [, a, b, dedication, c, d] = made(['', 'a', 'b', 'c', 'd', 'e'].map((text) => `<p>${text}.</p>`), { toc }).chapters.map(({ role }) => role)
       expect([title, a, b, dedication, c, d]).toEqual([title, below, below, 'dedication', undefined, undefined])
     }
+  })
+})
+
+describe('what these tests found', () => {
+  const open = (bodies: string[], toc?: [string, string][]) =>
+    openBook(writeSpec({ metadata: { title: 'T', language: 'en' }, chapters: bodies.map((body, i) => ({ title: `P${i}`, href: `p${i}.xhtml`, content: { xhtml: `<html xmlns="http://www.w3.org/1999/xhtml"><head><title>t</title></head><body>${body}</body></html>` } })), ...(toc && { toc: toc.map(([label, href]) => ({ label, href })) }) }))
+
+  it.each([
+    ['in the text', '<p>Set id="b" there.</p>'],
+    ['in a comment', '<!-- <p id="b"> -->'],
+  ])('an id that only stands %s is none', (_, before) => {
+    const book = open([`<p>x</p>${before}<h2 id="a">A</h2><p>1</p><h2 id="b">B</h2><p>2</p>`], [['A', 'p0.xhtml#a'], ['B', 'p0.xhtml#b']])
+    expect(book.chapters.filter(({ title }) => title).map(({ title, own }) => `${title}: ${book.text(own).replace(/\s+/g, ' ')}`)).toEqual(['A: A 1', 'B: B 2'])
+  })
+
+  it('the end of a book can be kept as a bookmark', () => {
+    const book = open(['<p>One.</p><p>The end.</p>'])
+    expect(book.locate(book.bookmark(book.span.end))?.start).toBe(book.leafBlocks(book.span)[1].end)
+  })
+
+  it('a bookmark without words is not found where the book has no such place', () => {
+    const pictures = (n: number) => open([Array.from({ length: n }, () => '<p><img src="a.png" alt=""/></p>').join('')])
+    const old = pictures(5)
+    expect(pictures(1).locate(old.bookmark(old.leafBlocks(old.span)[4].start))).toBeUndefined()
+  })
+
+  it('a Chinese word is found though the paragraph before it has gone', () => {
+    const old = open(['<p>新。</p><p>他走进村子，天黑了。老人坐着。</p>'])
+    const now = open(['<p>他走进村子，天黑了。老人坐着。</p>'])
+    expect(now.text(now.locate(old.bookmark(old.search('老人')[0]))!)).toBe('老人')
+  })
+
+  it('a hit that does not count hides none that begins in it', () => {
+    const book = open(['<p>the he he</p>', '<p>aaa</p>'])
+    expect(book.search('he he', { wholeWords: true })).toHaveLength(1)
+    const [, letters] = book.leafBlocks(book.span)
+    if (letters.kind !== 'paragraph') throw new Error('another block')
+    expect(book.search('aa', { span: spanIn(letters, 1, 3) })).toHaveLength(1)
+  })
+
+  it('an overlap has whole words, and what parts the cells of a row', () => {
+    const overlaps = (body: string, maxSize: number, overlap: number) => open([body]).passages({ maxSize, overlap }).map(({ overlapText }) => overlapText)
+    expect(overlaps('<p>Incomprehensible.</p><p>Yes.</p>', 26, 8)).toEqual([''])
+    expect(overlaps('<p>Incomprehensible things.</p><p>Yes, they are.</p>', 26, 9)).toEqual(['', 'things.\n\n'])
+    expect(overlaps('<table><tr><td>One two.</td><td>Six ten.</td></tr></table>', 15, 6)).toEqual(['', 'two.\t'])
+  })
+
+  it('a span with nothing in it shows nothing', () => {
+    const book = open(['<figure><img src="a.png" alt="A"/><figcaption>cap</figcaption></figure>'])
+    const caption = book.leafBlocks(book.span)[1]
+    expect(book.html({ start: caption.start, end: caption.start })).toBe('')
   })
 })

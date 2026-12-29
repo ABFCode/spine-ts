@@ -555,7 +555,20 @@ export class BookReader implements Book {
   bookmark(at: Place | Span): Bookmark {
     const span = typeof at === 'string' ? { start: at, end: at } : at
     checkSpan(span)
+    if (partsOf(span.start).document >= this.documents.length) {
+      // the end of the book is behind its last letter
+      const last = this.contentsLast()
+      return this.bookmark(last ?? invalidArgument('this place is not in this book'))
+    }
     return bookmarkOf({ leavesOf: (i) => this.content(i).leaves, progressAt: (place) => this.progressAt(place) }, span)
+  }
+
+  private contentsLast(): Place | undefined {
+    for (let i = this.documents.length - 1; i >= 0; i--) {
+      const last = this.content(i).leaves.at(-1)
+      if (last) return last.block.end
+    }
+    return undefined
   }
 
   locate(bookmark: Bookmark): Span | undefined {

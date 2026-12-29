@@ -103,8 +103,9 @@ function fold(text: string): Folded {
   return { text: letters.join(''), from }
 }
 
-/** Words, or letters where a text has no gaps between words. */
-const unitsOf = (text: string): string[] => (/\s/.test(text.trim()) ? (text.match(/[\p{L}\p{N}\p{M}']+/gu) ?? []) : [...text].filter((letter) => /[\p{L}\p{N}]/u.test(letter)))
+/** Words, or letters in scripts that have no gaps between words. */
+const UNITS = /[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Thai}\p{sc=Lao}\p{sc=Khmer}\p{sc=Myanmar}]|[^\P{L}\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Thai}\p{sc=Lao}\p{sc=Khmer}\p{sc=Myanmar}][\p{L}\p{M}\p{N}']*|\p{N}+/gu
+const unitsOf = (text: string): string[] => text.match(UNITS) ?? []
 const lengthOf = (units: readonly string[]): number => units.reduce((sum, unit) => sum + unit.length, 0)
 
 /** How many letters of the words around a text are around another too, in the same order: a corrected word does not part it from the rest. */
@@ -193,7 +194,7 @@ function locateText(source: Source & { count: number }, bookmark: Bookmark): Spa
     if (same) return same
   }
   const [wanted, wantedBefore, wantedAfter] = [fold(text).text.trim(), fold(before).text, fold(after).text]
-  if (wanted + wantedBefore.trim() + wantedAfter.trim() === '') return at && partsOf(at).document < source.count ? { start: at, end: at } : undefined
+  if (wanted + wantedBefore.trim() + wantedAfter.trim() === '') return at && partsOf(at).document < source.count && partsOf(at).leaf < source.leavesOf(partsOf(at).document).length ? { start: at, end: at } : undefined
   // of a place, the words behind it are looked for, or those before it
   const [needle, shift] = wanted !== '' ? [wanted, 0] : wantedAfter.trim() !== '' ? [wantedAfter.trim(), 0] : [wantedBefore.trim(), 1]
 
@@ -213,14 +214,14 @@ function locateText(source: Source & { count: number }, bookmark: Bookmark): Spa
     let looks = 0
     for (let i = all.indexOf(needle); i !== -1 && looks < MAX_LOOKS; i = all.indexOf(needle, i + 1), looks++) {
       const [first, last] = wanted !== '' ? [i, i + needle.length] : shift === 0 ? [i, i] : [i + needle.length, i + needle.length]
-      const near = inCommon(unitsOf(all.slice(Math.max(0, first - AROUND - 2), first)), unitsBefore) + inCommon(unitsOf(all.slice(last, last + AROUND + 2)), unitsAfter)
+      const near = inCommon(unitsOf(all.slice(Math.max(0, first - wantedBefore.length), first)), unitsBefore) + inCommon(unitsOf(all.slice(last, last + wantedAfter.length)), unitsAfter)
       if (!isEnough(near)) continue
       // where a file begins or ends there are fewer letters around
       const isAtEdge = Number(before.length < AROUND && Math.abs(first - before.length) <= 2) + Number(after.length < AROUND && Math.abs(all.length - last - after.length) <= 2)
       const [a, b] = [from[first], wanted === '' ? from[first] : from[last - 1] + 1]
       const start = placeIn(letters, leaves, document, a, false)
       const isSame = isHint && start === at
-      const score = near * 1000 + isAtEdge * 3000 + (isSame ? 500 : 0) - Math.min(400, Math.abs(source.progressAt(start) - progress) * 400)
+      const score = near * 1000 + isAtEdge * 6000 + (isSame ? 500 : 0) - Math.min(400, Math.abs(source.progressAt(start) - progress) * 400)
       if (!best || score > best.score) best = { document, from: a, to: b, score }
     }
   }

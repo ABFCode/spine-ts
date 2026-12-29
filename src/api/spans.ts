@@ -62,6 +62,7 @@ export function cutLeaf<T extends LeafBlock>(block: T, span: Span): T {
 }
 
 export const cutBlocks = (blocks: readonly Block[], span: Span): readonly Block[] => {
+  if (span.start >= span.end) return []
   const inside = within(blocks, span)
   // only the first and the last can reach out of it
   return inside.length === 0 || (inside[0].start >= span.start && inside[inside.length - 1].end <= span.end) ? inside : inside.map((block) => cutBlock(block, span))
@@ -150,7 +151,7 @@ export function leafText({ block, item }: Leaf, span: Span, how: PlainText): str
 }
 
 /** What stands between the texts of two leaves. */
-function between(a: Leaf, b: Leaf): string {
+export function between(a: Leaf, b: Leaf): string {
   if (a.rows.length === 0 || b.rows.length === 0 || a.rows[0].table !== b.rows[0].table) return '\n\n'
   const [rowA, rowB] = [a.rows[a.rows.length - 1], b.rows[b.rows.length - 1]]
   return rowA.row === rowB.row && a.rows.length === b.rows.length ? '\t' : '\n'

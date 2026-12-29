@@ -3,7 +3,7 @@ import { cutPoint } from '../chunk'
 import { invalidArgument } from './errors'
 import type { Leaf } from './content'
 import { checkSpan, lettersOf, spanIn, type Place, type Span } from './place'
-import { hasLetters, leafText, plainText, TextBuilder, type PlainText } from './spans'
+import { between, hasLetters, leafText, plainText, TextBuilder, type PlainText } from './spans'
 import type { Chapter, TextOptions } from './types'
 
 /** Its key within a book is `start`. What is new in another edition: compare `overlapText + text`. */
@@ -108,7 +108,10 @@ export class PassageCutter {
       isSure = true
       return isRight
     }
+    let before: Leaf | undefined
     for (const leaf of leaves) {
+      const gap = (before && between(before, leaf)) || '\n\n'
+      before = leaf
       const own = leafText(leaf, this.span, this.how)
       if (own.trim() === '') {
         // a gap, and what parts the cells of a row
@@ -135,14 +138,14 @@ export class PassageCutter {
       }
       if (!flush()) return false
       if (ownSize <= this.maxSize) {
-        overlapText = this.overlapOf(last, '\n\n', own)
+        overlapText = this.overlapOf(last, gap, own)
         builder = new TextBuilder(this.span, this.how)
         builder.add(leaf)
         ends = { start, end }
         size = overlapText === '' ? ownSize : ownSize + this.measure(overlapText)
         isSure = overlapText === ''
-      } else last = this.split(leaf, own, last, (span, text, before) => {
-        overlapText = before
+      } else last = this.split(leaf, own, last, gap, (span, text, around) => {
+        overlapText = around
         emit(span, text)
       })
     }
@@ -155,7 +158,7 @@ export class PassageCutter {
   }
 
   /** One block that is too long, in pieces that end at a sentence or a word. */
-  private split(leaf: Leaf, own: string, last: string, emit: (span: Span, text: string, overlapText: string) => void): string {
+  private split(leaf: Leaf, own: string, last: string, gap: string, emit: (span: Span, text: string, overlapText: string) => void): string {
     const { block } = leaf
     if (!hasLetters(block)) invalidArgument('the text for a picture or a line is longer than maxSize')
     const letters = lettersOf(block)
@@ -176,25 +179,28 @@ export class PassageCutter {
       else at += inline.text.length
     }
     let previous = last
-    let separator = '\n\n'
+    let separator = gap
+    let done: number | undefined
     while (from < to) {
       while (from < to && /\s/.test(letters[from]) && !pictures.includes(from) && !(from === to - 1 && pictures.includes(to))) from++
       if (from >= to) break
+      if (done !== undefined) separator = letters.slice(done, from) // as it stands there: a line break in verse
       const overlapText = this.overlap > 0 && previous !== '' ? this.overlapOf(previous, separator, textOf(from, from + 1)) : ''
       const fits = (n: number) => this.fits(overlapText + textOf(from, from + n))
       const rest = letters.slice(from, to)
       const room = most(rest.length, fits)
-      if (room === 0) invalidArgument(`one letter, or the text for one picture, measures more than maxSize (${this.maxSize})`)
+      const isPair = /^[\ud800-\udbff][\udc00-\udfff]/.test(rest)
+      if (room < (isPair ? 2 : 1)) invalidArgument(`one letter, or the text for one picture, measures more than maxSize (${this.maxSize})`)
       let next = room >= rest.length ? rest.length : cutPoint(rest, 0, room)
       while (next > 1 && !fits(next)) next--
       // a character of two halves is never cut
-      if (/[\ud800-\udbff]/.test(rest[next - 1]) && /[\udc00-\udfff]/.test(rest[next] ?? '')) next += next > 1 ? -1 : 1
+      if (/[\ud800-\udbff]/.test(rest[next - 1]) && /[\udc00-\udfff]/.test(rest[next] ?? '')) next--
       const [picture = -1] = pictures.filter((one) => one >= from && (one < from + next || (one === to && from + next === to))).slice(-1)
       const length = Math.min(next, Math.max(rest.slice(0, next).trimEnd().length, picture + 1 - from))
       const span = spanIn(block, from, from + length)
       previous = textOf(from, from + length)
       emit(from === offset(start) ? { start, end: span.end } : span, previous, overlapText)
-      separator = /\s/.test(letters[from + length] ?? '') ? ' ' : ''
+      done = from + length
       from += next
     }
     return previous
@@ -209,7 +215,8 @@ export class PassageCutter {
     // most often there is room for all of it, and one look is enough
     if (!this.fits(tail(letters) + text)) letters = most(letters, (n) => this.fits(tail(n) + text))
     const earliest = last.length - letters
-    const hasSpaces = /\s/.test(last.slice(earliest))
+    // only scripts without gaps between words are cut anywhere
+    const hasSpaces = /[\s\p{L}]/u.test(last.slice(earliest)) && !/[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Thai}\p{sc=Lao}\p{sc=Khmer}\p{sc=Myanmar}]/u.test(last.slice(earliest))
     for (let i = earliest; i < last.length; i++) {
       if (/[\udc00-\udfff]/.test(last[i])) continue
       if (!/\s/.test(last[i]) && (i === 0 || /\s/.test(last[i - 1]) || !hasSpaces)) starts.push(i)

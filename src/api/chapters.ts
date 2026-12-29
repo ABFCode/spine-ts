@@ -277,9 +277,9 @@ export class ChapterList {
 
 /** Where each id stands in a page, by a quick look. Undefined if that might be wrong. */
 function idsIn(page: string): Map<string, number> | undefined {
-  if (/<!\[CDATA\[|<!ENTITY/i.test(page)) return undefined
+  if (/<!\[CDATA\[|<!ENTITY|<(?:script|style|textarea)\b[^>]*>[^<]*\sid\s*=/i.test(page)) return undefined
   const ids = new Map<string, number>()
-  let from = 0 // behind the last comment that began
+  let from = Math.max(0, page.search(/<body[\s>]/i)) // or behind the last comment that began
   let comment = page.indexOf('<!--')
   for (const { index, 1: a, 2: b } of page.matchAll(/\sid\s*=\s*(?:"([^"&]*)"|'([^'&]*)')/gi)) {
     while (comment !== -1 && comment < index) {
@@ -288,7 +288,8 @@ function idsIn(page: string): Map<string, number> | undefined {
       comment = page.indexOf('<!--', from)
     }
     const id = a ?? b
-    if (index >= from && !ids.has(id)) ids.set(id, index)
+    // in a tag, not in the text
+    if (index >= from && !ids.has(id) && page.lastIndexOf('<', index) > page.lastIndexOf('>', index)) ids.set(id, index)
   }
   return ids
 }

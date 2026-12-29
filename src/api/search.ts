@@ -102,12 +102,15 @@ export function* search(leavesIn: (span: Span) => Iterable<Leaf>, whole: Span, w
     if (!hasLetters(block)) continue
     const letters = lettersOf(block)
     const { text, from } = foldText(letters, matchCase)
-    for (let at = text.indexOf(wanted); at !== -1 && left >= 1; at = text.indexOf(wanted, at + wanted.length)) {
+    let step = 0
+    for (let at = text.indexOf(wanted); at !== -1 && left >= 1; at = text.indexOf(wanted, at + step)) {
+      step = 1 // one that does not count may stand over one that does
       const [a, b] = from ? [from[at], from[at + wanted.length]] : [at, at + wanted.length]
       if (wholeWords && (isInWord(letters, a) || isInWord(letters, b))) continue
       const found = spanIn(block, a, b)
       if (found.start < span.start || found.end > span.end) continue
       left--
+      step = wanted.length
       yield { ...found, text: letters.slice(a, b), before: wordsBefore(letters, a), after: wordsAfter(letters, b) }
     }
   }

@@ -117,7 +117,7 @@ describe('passages', () => {
     expect(texts('<p>alpha beta gamma</p>', { maxSize: 12 })).toEqual(['alpha beta', 'gamma'])
     expect(texts('<p>abcdefghij</p>', { maxSize: 4 })).toEqual(['abcd', 'efgh', 'ij'])
     expect(texts('<p>😀😀😀</p>', { maxSize: 3 })).toEqual(['😀', '😀', '😀'])
-    expect(texts('<p>😀😀</p>', { maxSize: 1 })).toEqual(['😀', '😀'])
+    expect(() => texts('<p>😀😀</p>', { maxSize: 1 })).toThrow('one letter')
   })
 
   it('splits a long sentence after a comma rather than a word, in any script', () => {
