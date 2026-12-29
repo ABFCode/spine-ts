@@ -10,9 +10,9 @@ import type {
   TextOptions,
 } from './types'
 
-export type ResolvedTextOptions = Required<TextOptions>
+type ResolvedTextOptions = Required<TextOptions>
 
-export const DEFAULT_TEXT_OPTIONS: ResolvedTextOptions = {
+const DEFAULT_TEXT_OPTIONS: ResolvedTextOptions = {
   preserveLineBreaks: true,
   includeHeadings: true,
   headingMarkers: false,
@@ -53,7 +53,7 @@ export function* blockInlines(blocks: readonly Block[]): Generator<Inline, void,
 }
 
 /** Fill unset text-option fields with the defaults. */
-export function resolveTextOptions(given?: TextOptions): ResolvedTextOptions {
+function resolveTextOptions(given?: TextOptions): ResolvedTextOptions {
   const options = given ?? {}
   if (typeof options !== 'object') invalidInput('the text options must be an object')
   for (const [name, preset] of Object.entries(DEFAULT_TEXT_OPTIONS)) {
@@ -118,7 +118,7 @@ export function blocksToText(blocks: readonly Block[], options?: TextOptions): s
 }
 
 /** The same with options that are checked already. */
-export function extractAll(blocks: readonly Block[], opts: ResolvedTextOptions): string {
+function extractAll(blocks: readonly Block[], opts: ResolvedTextOptions): string {
   let all = ''
   for (const block of blocks) {
     const text = extract(block, opts)

@@ -41,7 +41,7 @@ export function changeLinks(source: string, from: string, change: (href: string,
   return done === 0 ? given : parts.join('') + source.slice(done)
 }
 
-export const relativeTo = (href: string, baseHref: string): string => (isExternalHref(href) ? href : encodeHref(relativizeHref(href, baseHref)))
+const relativeTo = (href: string, baseHref: string): string => (isExternalHref(href) ? href : encodeHref(relativizeHref(href, baseHref)))
 
 /** All ids of a page or a piece of one, in order. */
 export function idsIn(source: string): string[] {

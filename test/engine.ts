@@ -9,6 +9,9 @@ import type { AnchorRef, Block, CoverInfo, Position } from '../src/types'
 import { mediaTypeFromHref, splitHrefAnchor } from '../src/util'
 import { collapseWhitespace } from '../src/xhtml'
 import { textToSpec, type TextIngestOptions, type TextInput } from '../src/read/text'
+import { cutAtHeadings, findHeadings, type Segment } from '../src/read/text/split'
+import type { HeadingRule } from '../src/read/text/rules'
+import type { Warn } from '../src/read/text/input'
 import { kindleToSpec, type KindleOptions } from '../src/read/kindle/kindleToSpec'
 import { writeEpub } from '../src/write/writeEpub'
 import type { WriteOptions } from '../src/write/model'
@@ -29,6 +32,10 @@ export type { SpineErrorCode } from '../src/errors'
 export * from '../src/read/text'
 export { kindleToSpec }
 export type { KindleOptions }
+
+/** One text cut at every heading that the rules find. */
+export const splitByRules = (text: string, rules: readonly HeadingRule[], warn: Warn, path: string): Segment[] =>
+  cutAtHeadings({ name: path, text }, findHeadings([{ name: path, text }], rules, warn)[0], warn)
 
 export const textToEpub = (input: TextInput, options?: TextIngestOptions & WriteOptions) => writeEpub(textToSpec(input, options), options)
 export const textToBook = (input: TextInput, options?: TextIngestOptions): Book => parse(textToEpub(input, { ...options, compressionLevel: 0 }))

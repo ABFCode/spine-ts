@@ -159,7 +159,7 @@ export function createBlockParser(opts?: BlockParserOptions, tracer?: Outline): 
   const styleDepth: Record<StyleFlag, number> = { emph: 0, strong: 0, code: 0, sub: 0, sup: 0 }
   // One entry per open <a>; href '' for anchor-only <a name> so pops balance.
   const linkStack: { href: string; epubType?: string; hadContent: boolean }[] = []
-  /** Languages of words in a text, for the new API: `sameTag` counts as for `epubTypeStack`. */
+  /** Languages of words in a text: `sameTag` counts as for `epubTypeStack`. */
   const languages: { tag: string; language: string; sameTag: number }[] = []
   const topLink = (): { href: string; epubType?: string; hadContent: boolean } | null =>
     linkStack.length > 0 ? linkStack[linkStack.length - 1] : null

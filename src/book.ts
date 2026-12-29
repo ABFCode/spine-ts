@@ -105,7 +105,7 @@ export class Book {
   private fallbackPaths = new Map<string, string>()
   private itemsByPath?: Map<string, ManifestItem>
 
-  /** @internal Construct via `parse()` (or `textToBook()`) — this signature
+  /** @internal Construct via `readBook()` — this signature
    *  may change in a minor release. */
   constructor(archive: Archive, opts: Pick<ParseOptions, 'blockAttributes'> = {}, private isTraced = false) {
     this.archive = archive

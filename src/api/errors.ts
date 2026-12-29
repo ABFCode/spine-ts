@@ -1,4 +1,4 @@
-// The errors of the new API: few codes, each with something that an app can do about it.
+// Errors: few codes, each with something that an app can do about it.
 import { isSpineError as isError, SpineError as OldError, type SpineErrorCode } from '../errors'
 
 /** empty: no bytes. not_a_book: neither format. wrong_format: a Kindle file for `openBook`, an EPUB for `openKindle`, or a kind of either that

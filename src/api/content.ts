@@ -1,4 +1,4 @@
-// One file of the book as the new API gives it: a tree of blocks, and its leaf blocks
+// One file of the book as an app gets it: a tree of blocks, and its leaf blocks
 // in order, each with its place. Made from the flat blocks of the parser and the
 // lists, items, and quotations that it noted for each.
 import { cellParts } from '../chunk'

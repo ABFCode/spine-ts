@@ -47,20 +47,6 @@ export function canonicalTitle(s: string): string {
 
 const CODE_INDENT = /^(?: {4}|\t)\s*\S/
 
-/** Split one text on the ordered ruleset; see splitPartsByRules. */
-export function splitByRules(text: string, rules: readonly HeadingRule[], warn: Warn, path: string): Segment[] {
-  return splitPartsByRules([{ name: path, text }], rules, warn)[0]
-}
-
-/** Split the parts of one document at every heading the rules find. */
-export function splitPartsByRules(
-  parts: readonly { name: string; text: string }[],
-  rules: readonly HeadingRule[],
-  warn: Warn,
-): Segment[][] {
-  return findHeadings(parts, rules, warn).map((found, i) => cutAtHeadings(parts[i], found, warn))
-}
-
 /** Where fenced code starts and ends. A bare `~~~`, or one with blank lines
  *  around it, divides scenes; and no code has several chapters. */
 function codeBlocks(lines: readonly string[]): Map<number, number> {

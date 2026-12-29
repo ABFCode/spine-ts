@@ -134,7 +134,7 @@ export function locateIn(source: Source & { count: number }, bookmark: Bookmark)
 }
 
 /** A short text that begins at the end of a file and goes on in the next: cut where that must be. */
-function overTwo(source: Source & { count: number }, { text, before, after, progress, hint }: Bookmark): Span | undefined {
+function overTwo(source: Source & { count: number }, { text, before, progress, hint }: Bookmark): Span | undefined {
   for (let cut = text.indexOf('\n'); cut !== -1; cut = text.indexOf('\n', cut + 1)) {
     const [head, tail] = [text.slice(0, cut), text.slice(cut + 1)]
     if (head.trim() === '' || tail.trim() === '') continue
