@@ -9,7 +9,7 @@
 //   pnpm bench:compare --task open,blocks --book moby
 //   pnpm verify:perf                         # the same, and fails where a task got slower
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { cpSync, rmSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
@@ -52,14 +52,21 @@ function published(version) {
 }
 
 const read = (...path) => new Uint8Array(readFileSync(join(root, ...path)))
-const now = await load(join(root, 'dist'))
+// Each build is loaded from a folder of its own beside the others: the same build ran up to a tenth
+// slower from `dist` than from there. `made` prepares the books, so that what is timed is as cold as the rest.
+const beside = join(out, 'versions', 'now', 'node_modules', '@abfcode', 'spine', 'dist')
+rmSync(join(out, 'versions', 'now'), { recursive: true, force: true })
+cpSync(join(root, 'dist'), beside, { recursive: true })
+writeFileSync(join(beside, '..', 'package.json'), '{"type":"module"}\n')
+const now = await load(beside)
+const made = await load(join(root, 'dist'))
 
 // ── the books ────────────────────────────────────────────────────────────────
 const epubs = readdirSync(join(root, 'test/fixtures')).filter((name) => name.endsWith('.epub')).sort().map((name) => [name.replace('.epub', ''), read('test/fixtures', name)])
 const scale = generateScaleFixture(out)
 epubs.push(['webnovel-3000', new Uint8Array(scale.bytes)])
 const plainText = (name) => {
-  const chapters = now.parse(epubs.find(([book]) => book === name)[1]).chapters()
+  const chapters = made.parse(epubs.find(([book]) => book === name)[1]).chapters()
   return new TextEncoder().encode(chapters.map(({ text }) => text).join('\n\n\n'))
 }
 const texts = ['frankenstein', 'moby-dick', 'war-and-peace', 'leaves-of-grass'].map((name) => [name, plainText(name)])
@@ -76,7 +83,7 @@ const TASKS = {
   rewrite: [epubs, (l, b) => l.writeEpub(l.bookToSpec(l.parse(b))).length, 'bookToSpec'],
   write: [epubs, (l, b) => {
     if (!specOf.has(b)) {
-      const book = now.parse(b)
+      const book = made.parse(b)
       specOf.set(b, { metadata: { title: 'T', language: 'en' }, chapters: book.spine.map((_, i) => ({ title: `${i + 1}`, content: book.blocks(i).filter(({ kind }) => kind !== 'figure').map(({ kind, level, inlines }) => ({ kind: kind === 'heading' ? kind : 'paragraph', level, inlines: (inlines ?? []).filter((inline) => inline.kind === 'text') })) })) })
     }
     return l.writeEpub(specOf.get(b)).length
