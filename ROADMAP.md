@@ -261,9 +261,16 @@ By the [plan after 0.22.0](docs/PLAN-2027-readers.md):
 - [x] A rewritten book says what the damaged one lost.
 - [x] Text import in 84% of the time.
 
+## Milestone 23 — the API for 1.0 (0.28.0) — DONE
+
+- [x] A [new API](docs/PLAN-api-2.md): a book of chapters, places exact to the letter, bookmarks that last, HTML, search, passages, and drafts
+      that change a book and keep its links right. The old one is out.
+- [x] Tried by developers new to Spine in several rounds, reviewed five times, and run on 1,428 real books.
+- [x] Tests on Node 24 and 26.
+
 ## Next (unscheduled, demand-driven)
 
-- [ ] 1.0, with the [new API](docs/PLAN-api-2.md): built, tried by newcomers, and waiting for its release.
+- [ ] 1.0, once apps have used the API of 0.28 for a while without needing a break.
 - [ ] Execute the [post-0.12 product quality, performance, and 1.0 evidence
       plan](docs/PLAN-post-0.12.md): release verification and consumer dogfood.
 - [ ] Optional full HTML5 entity table as a separate opt-in module.

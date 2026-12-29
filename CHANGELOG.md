@@ -1,10 +1,15 @@
 # Changelog
 
-## Unreleased
+## 0.28.0 - 2026-12-29
 
 A new API, for 1.0. All that apps had to work out themselves is now asked of the book: the HTML of a chapter, search,
 passages for AI, exact places, bookmarks that last, and changes that keep links and contents right. It was tried out by newcomers in
-several rounds, and every import has changed: [Coming from 0.x](docs/GUIDE.md#coming-from-0x) has the old names beside the new ones.
+several rounds, and reviewed five times.
+
+**Every app has to change with it.** The old API is gone. [Coming from 0.27 or earlier](docs/GUIDE.md#coming-from-027-or-earlier) has the old names beside the new ones, and
+shows how stored positions become bookmarks. Passages that are stored, as for AI, are to be made anew. Who cannot change yet stays with 0.27.0.
+
+This is meant to become 1.0 as it is, once apps have used it for a while.
 
 ### New
 
