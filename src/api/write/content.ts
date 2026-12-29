@@ -1,6 +1,6 @@
 // What an app gives as content, as XHTML that can stand in a page.
 import { decodeEntities } from '../../entities'
-import { escapeText } from '../../escape'
+import { escapeText, stripIllegalXml } from '../../escape'
 import { tokenize, walkHtml } from '../../tokenizer'
 import { isExternalHref } from '../../util'
 import { traceXhtmlBlocks } from '../../xhtml'
@@ -166,7 +166,7 @@ function withEndedParagraphs(html: string): string {
 
 /** As XML, which readers want: named letters as the letters, and tags that are left open closed. */
 export function wellFormed(given: string, { isEpub2, report, what }: Pick<ContentPlace, 'isEpub2' | 'report' | 'what'>): string {
-  const html = withEndedParagraphs(/<body[\s>]/i.test(given) ? insideBody(given) : given)
+  const html = stripIllegalXml(withEndedParagraphs(/<body[\s>]/i.test(given) ? insideBody(given) : given)).replace(/\p{Cs}/gu, '\ufffd')
   const plain = html.includes('<![CDATA[') ? html : html.replace(/&([A-Za-z][A-Za-z0-9]*);/g, (entity, name) => (/^(?:amp|lt|gt|quot|apos)$/.test(name) ? entity : decodeEntities(entity)))
   if (isWellFormed(pageAround(plain), false)) return plain
   const repaired = repairDocument(pageAround(html), 'x.xhtml', isEpub2)

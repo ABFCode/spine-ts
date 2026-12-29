@@ -6,7 +6,9 @@ import { elementAt, rangeOfSpan, spanOfRange } from '../src/api/dom'
 import { openKindle } from '../src/api/kindle'
 import { openBook } from '../src/api/openBook'
 import { spanIn } from '../src/api/place'
-import { writeEpub } from '../src/api/write/index'
+import type { Book } from '../src/api/book'
+import type { Chapter, TextBlock } from '../src/api/types'
+import { editBook, writeEpub, type Draft, type EditOptions } from '../src/api/write/index'
 import { CONTAINER_XML, makeZip } from './helpers'
 
 const simpleEpub = (files: Record<string, string | Uint8Array>, { manifest = '' } = {}) =>
@@ -115,5 +117,153 @@ describe('the public face', () => {
     const { bytes } = writeEpub({ metadata: { title: 'T' }, chapters: [{ title: '', content: { blocks: book.blocks(book.span) } }] })
     const again = openBook(bytes)
     expect(again.text(again.span)).toBe('Only a caption\n\nafter')
+  })
+})
+
+describe('changing books', () => {
+  const X = 'xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"'
+  /** Pages by name, and entries of the contents list: title and address. */
+  const made = (pages: Record<string, string>, toc: [string, string][], { spine = Object.keys(pages), files = {} as Record<string, string | Uint8Array> } = {}) => {
+    const names = [...Object.keys(pages), ...Object.keys(files)]
+    const typeOf = (name: string) => (name.endsWith('.png') ? 'image/png' : name.endsWith('.woff') ? 'font/woff' : 'application/xhtml+xml')
+    return openBook(
+      makeZip({
+        mimetype: 'application/epub+zip',
+        'META-INF/container.xml': CONTAINER_XML,
+        'OEBPS/content.opf': `<package xmlns="http://www.idpf.org/2007/opf" xmlns:dc="http://purl.org/dc/elements/1.1/" version="3.0" unique-identifier="u"><metadata><dc:title>Book</dc:title><dc:identifier id="u">x</dc:identifier><dc:language>en</dc:language></metadata><manifest><item id="nav" href="nav.xhtml" properties="nav" media-type="application/xhtml+xml"/>${names.map((name, i) => `<item id="i${i}" href="${name}" media-type="${typeOf(name)}"/>`).join('')}</manifest><spine>${spine.map((name) => `<itemref idref="i${names.indexOf(name)}"/>`).join('')}</spine></package>`,
+        'OEBPS/nav.xhtml': `<html ${X}><head><title>n</title></head><body><nav epub:type="toc"><ol>${toc.map(([title, href]) => `<li><a href="${href}">${title}</a></li>`).join('')}</ol></nav></body></html>`,
+        ...Object.fromEntries(Object.entries(pages).map(([name, body]) => [`OEBPS/${name}`, body.startsWith('<html') ? body : `<html ${X}><head><title>${name}</title></head><body>${body}</body></html>`])),
+        ...Object.fromEntries(Object.entries(files).map(([name, content]) => [`OEBPS/${name}`, content])),
+      }),
+    )
+  }
+  const change = (book: Book, what: (draft: Draft, chapters: readonly Chapter[]) => void, options?: EditOptions) => {
+    const draft = editBook(book, options)
+    what(draft, book.chapters)
+    const { bytes, problems } = writeEpub(draft)
+    return { now: openBook(bytes), problems }
+  }
+  const shape = (book: Book) => book.chapters.map(({ title, own }) => `${title}: ${book.text(own).replace(/\s+/g, ' ')}`)
+  const link = (book: Book, words: string) => {
+    for (const block of book.leafBlocks(book.span)) if ('inlines' in block) for (const inline of block.inlines) if (inline.kind === 'text' && inline.text === words) return inline.href === undefined ? 'no link' : book.chapterAt(book.targetOf(inline.href)!.start).title
+    return 'no such words'
+  }
+  const body = (book: Book, name: string) => /<body[^>]*>([^]*)<\/body>/.exec(book.epub.source(`OEBPS/${name}`)!)![1].trim()
+  const block = (book: Book, words: string) => book.leafBlocks(book.span).find((one) => book.text(one) === words) as TextBlock
+
+  it('a new title keeps the ids in its heading, and the link around it', () => {
+    const book = made({ 'a.xhtml': '<h2><a id="one"></a>One</h2><p>1</p><h2><a href="#one"><span id="two"></span>Two</a></h2><p>2</p><p><a href="#two">to two</a></p>' }, [['One', 'a.xhtml#one'], ['Two', 'a.xhtml#two']])
+    const { now } = change(book, (draft, [, two]) => draft.renameChapter(two, 'Zwei'))
+    expect(shape(now)).toEqual(['One: One 1', 'Zwei: Zwei 2 to two'])
+    expect([link(now, 'to two'), link(now, 'Zwei')]).toEqual(['Zwei', 'One'])
+  })
+  it('new HTML inside a block keeps the ids that something leads to', () => {
+    const book = made({ 'a.xhtml': '<h1>A</h1><p>x</p>', 'b.xhtml': '<p>y</p><h1>B</h1><p>old <i id="n">note</i></p><p><a href="#n">to n</a></p>' }, [['A', 'a.xhtml'], ['B', 'b.xhtml']])
+    const { now } = change(book, (draft) => draft.setInnerHtml(block(book, 'old note'), 'new'))
+    expect(now.text(now.targetOf('OEBPS/b.xhtml#n')!)).toBe('new')
+  })
+
+  const ABOVE: [string, string][] = [
+    ['an anchor in the wrapper', '<div class="chapter"><a id="ID"></a><h2>TITLE</h2><p>TEXT</p></div>'],
+    ['an empty paragraph', '<p><a id="ID"></a></p><h2>TITLE</h2><p>TEXT</p>'],
+    ['the wrapper itself', '<div id="ID"><h2>TITLE</h2><p>TEXT</p></div>'],
+    ['an anchor beside it', '<span id="ID"></span><h2>TITLE</h2><p>TEXT</p>'],
+  ]
+  it.each(ABOVE)('links follow a chapter whose id stands above it: %s', (_, pattern) => {
+    const part = (id: string, title: string, text: string) => pattern.replace('ID', id).replace('TITLE', title).replace('TEXT', text)
+    const to = '<a href="a.xhtml#one">l1</a></p><p><a href="a.xhtml#two">l2</a>'
+    const book = made({ 'a.xhtml': part('one', 'One', 'see <a href="#one">top</a>') + part('two', 'Two', '2'), 'b.xhtml': `<h2>Three</h2><p>${to}</p>` }, [['One', 'a.xhtml#one'], ['Two', 'a.xhtml#two'], ['Three', 'b.xhtml']])
+    const changes: ((draft: Draft, chapters: readonly Chapter[]) => void)[] = [
+      (draft, [one, , three]) => draft.moveChapter(one, { after: three }),
+      (draft, [one, two]) => draft.moveChapter(one, { after: two }),
+      (draft, [, two, three]) => draft.moveChapter(two, { after: three }),
+      (draft, [one]) => draft.addChapter({ title: 'New', content: { text: 'n' } }, { before: one }),
+    ]
+    for (const what of changes) {
+      const { now, problems } = change(book, what)
+      expect([link(now, 'l1'), link(now, 'l2'), link(now, 'top'), problems]).toEqual(['One', 'Two', 'One', []])
+    }
+    const { now, problems } = change(book, (draft, [one]) => draft.removeChapter(one))
+    expect([link(now, 'l1'), link(now, 'l2')]).toEqual(['no link', 'Two'])
+    expect(problems).toHaveLength(1)
+  })
+  it('links follow a chapter whose id stands at the end of the file before', () => {
+    const book = made({ 'a.xhtml': '<h2>One</h2><p>1</p><p><a id="two"></a></p>', 'b.xhtml': '<p></p><h2 id="h">Two</h2><p>2</p>', 'c.xhtml': '<h2>Three</h2><p><a href="a.xhtml#two">l2</a></p>' }, [['One', 'a.xhtml'], ['Two', 'b.xhtml#h'], ['Three', 'c.xhtml']])
+    expect(link(book, 'l2')).toBe('Two')
+    expect(link(change(book, (draft, [one, , three]) => draft.moveChapter(one, { after: three })).now, 'l2')).toBe('Two')
+    expect(link(change(book, (draft, [, two, three]) => draft.moveChapter(two, { after: three })).now, 'l2')).toBe('Two')
+    expect(link(change(book, (draft, [one]) => draft.removeChapter(one)).now, 'l2')).toBe('Two')
+    expect(link(change(book, (draft, [, two]) => draft.removeChapter(two)).now, 'l2')).toBe('no link')
+  })
+  it('a link to a file whose first chapter is gone leads nowhere, not to the next', () => {
+    const book = made({ 'a.xhtml': '<h2>One</h2><p>1</p><h2 id="two">Two</h2><p>2</p>', 'c.xhtml': '<h2>Three</h2><p><a href="a.xhtml">l1</a></p>' }, [['One', 'a.xhtml'], ['Two', 'a.xhtml#two'], ['Three', 'c.xhtml']])
+    const { now, problems } = change(book, (draft, [one]) => draft.removeChapter(one))
+    expect([link(now, 'l1'), problems.length]).toEqual(['no link', 1])
+    expect(shape(now)).toEqual(['Two: Two 2', 'Three: Three l1'])
+  })
+  it('new text in place of a part is in the part, not in the last chapter below it', () => {
+    const book = made({ 'a.xhtml': '<h1 id="part">Part</h1><h2 id="c1">C1</h2><p>1</p><h2 id="c2">C2</h2><p>2</p><h1 id="end">End</h1>' }, [['Part', 'a.xhtml#part'], ['C1', 'a.xhtml#c1'], ['C2', 'a.xhtml#c2'], ['End', 'a.xhtml#end']])
+    const { now } = change(book, (draft, [part, , c2]) => draft.replace({ start: part.own.start, end: c2.own.end }, { text: 'All of it.' }))
+    expect(shape(now)).toEqual(['Part: All of it.', 'C1: ', 'C2: ', 'End: End'])
+  })
+  it('a page that comes twice in the reading order is no obstacle', () => {
+    const book = made({ 'a.xhtml': '<h1>A</h1><p>a</p>', 'b.xhtml': '<h1>B</h1><p>b</p>', 'c.xhtml': '<h1>C</h1><p>c</p>' }, [['A', 'a.xhtml'], ['B', 'b.xhtml'], ['C', 'c.xhtml']], { spine: ['a.xhtml', 'b.xhtml', 'a.xhtml', 'c.xhtml'] })
+    expect(shape(change(book, (draft, [, b]) => draft.renameChapter(b, 'Bee')).now)).toEqual(['A: A a', 'Bee: Bee b', 'C: C c'])
+    const all = change(book, (draft) => book.leafBlocks(book.span).forEach((one) => draft.setInnerHtml(one as TextBlock, `${book.text(one)}!`)))
+    expect(shape(all.now)).toEqual(['A: A! a!', 'B: B! b!', 'C: C! c!'])
+  })
+  it('what is put behind a picture is not in its caption', () => {
+    const book = made({ 'a.xhtml': '<figure><img src="i.png" alt=""/><figcaption>Cap</figcaption></figure><p>x</p>' }, [['A', 'a.xhtml']], { files: { 'i.png': 'x' } })
+    const [figure] = book.blocks(book.span)
+    for (const place of [figure, block(book, 'Cap')]) expect(body(change(book, (draft) => draft.insert({ text: 'N' }, { after: place })).now, 'a.xhtml')).toContain('Cap</figcaption></figure><p>N</p><p>x</p>')
+  })
+  it('an id that the page has gets another name in what is put in', () => {
+    const book = made({ 'a.xhtml': '<p id="p">a <a href="#p">old</a></p><p>b</p>' }, [['A', 'a.xhtml']])
+    const { now } = change(book, (draft) => {
+      draft.insert({ html: '<p id="p">N <a href="#p">new</a></p>' }, { after: block(book, 'b') })
+      draft.setInnerHtml(block(book, 'b'), '<i id="p">c</i>')
+    })
+    const ids = [...body(now, 'a.xhtml').matchAll(/ id="([^"]*)"/g)].map(([, id]) => id)
+    expect([ids.length, new Set(ids).size]).toEqual([3, 3])
+  })
+  it('what is left without a contents list has the name of the book', () => {
+    const book = made({ 'a.xhtml': '<p>For you.</p><h1 id="s">Story</h1><p>x</p>' }, [['Story', 'a.xhtml#s']])
+    expect(shape(change(book, (draft, [, story]) => draft.removeChapter(story)).now)).toEqual(['Book: For you.'])
+  })
+  it('a title may have any signs, also where a page has no head', () => {
+    const title = "Win $' and $& and $`"
+    const book = made({ 'a.xhtml': `<html ${X}><body><p>x</p></body></html>` }, [[title.replace('&', '&amp;'), 'a.xhtml']])
+    expect(change(book, () => {}, { css: 'p{}' }).now.epub.source('OEBPS/a.xhtml')).toContain("<title>Win $' and $&amp; and $`</title>")
+  })
+  it('a file that a page has in a style, or for large screens, stays when a chapter goes', () => {
+    const files = { 'one.png': 'a', 'two.png': 'b', 'three.woff': 'c' }
+    const book = made({ 'a.xhtml': `<html ${X}><head><title>a</title><style>@font-face{src:url(three.woff)}</style></head><body><p style="background:url(one.png)">a</p><img srcset="two.png 2x" src="four.png" alt=""/></body></html>`, 'b.xhtml': '<p><img src="one.png" alt=""/><img src="two.png" alt=""/><a href="three.woff">f</a></p>' }, [['A', 'a.xhtml'], ['B', 'b.xhtml']], { files })
+    const { now } = change(book, (draft, [, b]) => draft.removeChapter(b))
+    for (const name of Object.keys(files)) expect(now.file(`OEBPS/${name}`), name).toBeDefined()
+  })
+  it('a term keeps its element', () => {
+    const book = made({ 'a.xhtml': '<dl><dt>T</dt><dd>D</dd></dl>' }, [['A', 'a.xhtml']])
+    expect(body(change(book, (draft) => draft.replace(block(book, 'T'), { text: 'N\n\nM' })).now, 'a.xhtml')).toBe('<dl><dt>N<br/>M</dt><dd>D</dd></dl>')
+    expect(body(change(book, (draft) => draft.insert({ text: 'N' }, { after: block(book, 'D') })).now, 'a.xhtml')).toBe('<dl><dt>T</dt><dd>D<p>N</p></dd></dl>')
+  })
+  it('a chapter that one draft gave is none of another', () => {
+    const book = made({ 'a.xhtml': '<p>x</p>' }, [['A', 'a.xhtml']])
+    const [one, two] = [editBook(book), editBook(book)]
+    const added = one.addChapter({ title: 'N', content: { text: '' } })
+    two.addChapter({ title: 'M', content: { text: '' } })
+    expect(() => two.renameChapter(added, 'X')).toThrow('was not added to this draft')
+  })
+  it('who is put with the authors is one', () => {
+    const book = made({ 'a.xhtml': '<p>x</p>' }, [['A', 'a.xhtml']])
+    const { now } = change(book, (draft) => draft.metadata.authors.push({ name: 'Ann', role: 'ill' }))
+    expect(now.metadata).toMatchObject({ authors: [{ name: 'Ann' }], contributors: [] })
+  })
+  it('a change of every block takes no longer the more there are', () => {
+    const book = openBook(new Uint8Array(readFileSync('test/fixtures/war-and-peace.epub')))
+    const blocks = book.leafBlocks(book.span).filter((one): one is TextBlock => 'inlines' in one)
+    const draft = editBook(book)
+    const start = performance.now()
+    for (const one of blocks) draft.setInnerHtml(one, 'x')
+    expect(performance.now() - start).toBeLessThan(600)
   })
 })

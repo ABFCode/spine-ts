@@ -592,7 +592,7 @@ describe('metadata that is changed in a book that has much more of it', () => {
       metadata.authors.reverse()
       metadata.authors.push(metadata.contributors.pop()!)
     })
-    expect(facts(book).filter((line) => /creator|contributor/.test(line))).toEqual(['dc:creator: Bo Reed (cy)', ann, cy.replace('contributor', 'creator')])
+    expect(facts(book).filter((line) => /creator|contributor/.test(line))).toEqual(['dc:creator: Bo Reed (cy)', ann, cy.replace('contributor', 'creator').replace('trl', 'aut')])
   })
 
   it('has the subjects and identifiers in the order that they were given', () => {

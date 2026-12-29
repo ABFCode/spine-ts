@@ -21,10 +21,12 @@ import { roleOfType } from '../roles'
 import type { Problem } from '../types'
 import { XhtmlWriter } from '../xhtml'
 import { renderContent, wellFormed, type ContentPlace } from './content'
-import type { Changes, Node, TextChange } from './draft'
+import { changeOver, type Changes, type Node, type TextChange } from './draft'
 import { changeLinks, idsIn } from './links'
 import { idsOf, renderChapter } from './newBook'
-import type { NewChapter } from './newTypes'
+import type { Content, NewChapter } from './newTypes'
+import { tokenize } from '../../tokenizer'
+import { encodeHref } from '../../write/escape'
 import type { Book } from '../book'
 
 /** A chapter's own part of one file: its leaves `from` up to `to`. */
@@ -68,6 +70,20 @@ export class Assembler {
   private count = 0
   private readonly isEpub2: boolean
   private linked: Set<string> | undefined
+  /** Ids that stand before the first block of their chapter, and do not go along with it: where they lead. */
+  private readonly led = new Map<string, string>()
+  /** Pages that began with a chapter that is gone. */
+  private readonly headless = new Set<string>()
+  /** Pieces that go to another place, by their file, and what was made of them. */
+  private readonly away = new Map<number, Piece[]>()
+  private readonly fragments = new Map<Piece, string>()
+  /** The ids of a page, with those that came into it. */
+  private readonly idsOn = new Map<number, Set<string>>()
+  /** Of a page that comes again in the reading order, the number of its first. */
+  private readonly firsts = new Map<number, number>()
+  private readonly edits = new Map<TextChange, (PageEdit | RangeEdit)[]>()
+  private readonly ownIds = new Map<string, string>()
+  private readonly lastNumbers = new Map<string, number>()
   /** Where chapters begin. */
   private begins: Set<Place> | undefined
 
@@ -76,11 +92,12 @@ export class Assembler {
     this.hrefs = documents.map(({ href }) => href)
     this.isEpub2 = spec.target === 'epub2'
     // the same page twice in the reading order is written once
-    const seen = new Set<string>()
+    const seen = new Map<string, number>()
     let at = 0
     source.spine.forEach(({ href }, i) => {
+      if (href && seen.has(href)) this.firsts.set(i, seen.get(href)!)
       if (!href || seen.has(href)) return
-      seen.add(href)
+      seen.set(href, i)
       const chapter = spec.chapters[at++]
       this.specs.set(i, chapter)
       this.hrefs[i] = chapter.href ?? href
@@ -91,7 +108,8 @@ export class Assembler {
   private freeName(like: string): string {
     const dot = like.lastIndexOf('.')
     const [stem, extension] = dot > like.lastIndexOf('/') ? [like.slice(0, dot), like.slice(dot)] : [like, '.xhtml']
-    for (let i = 2; ; i++) {
+    for (let i = this.lastNumbers.get(stem) ?? 2; ; i++) {
+      this.lastNumbers.set(stem, i)
       const name = `${stem}-${i}${/\.x?html?$/i.test(extension) ? extension : '.xhtml'}`
       if (this.names.has(name)) continue
       this.names.add(name)
@@ -177,7 +195,7 @@ export class Assembler {
     const texts = [...this.changes.texts, ...this.renamedHeadings(this.changes.root)]
     const byDocument = this.texts
     for (const change of texts) {
-      for (const [document, one] of this.splitByFile(change)) byDocument.set(document, [...(byDocument.get(document) ?? []), one])
+      for (const [document, one] of this.splitByFile(change)) this.addText(document, one)
     }
     for (const { content, html } of texts) for (const id of content ? idsOf({ content }) : html !== undefined ? idsOf({ content: { html } }) : []) this.newIds.set(id, '')
     // a book without a contents list gets one, whose entries need something to name
@@ -196,6 +214,25 @@ export class Assembler {
     return this.arrange(elements, cuts, byDocument, entries)
   }
 
+  private addText(document: number, change: TextChange): void {
+    const first = this.firsts.get(document)
+    if (first === undefined) {
+      const others = this.texts.get(document)
+      if (others) others.push(change)
+      else this.texts.set(document, [change])
+      return
+    }
+    // the page is there once, whatever its place in the order: what was done to it already counts
+    const { length } = this.changes.inside.content(document).leaves
+    const at = (place: Place) => {
+      const parts = partsOf(place)
+      return parts.document < document ? placeOf(first, 0) : parts.document > document ? placeOf(first, length) : placeOf(first, parts.leaf, parts.letter)
+    }
+    const same = { ...change, start: at(change.start), end: at(change.end) }
+    const isThere = this.texts.get(first)?.some((one) => (one.kind === 'insert') === (same.kind === 'insert') && (one.start === same.start || (one.start < same.end && same.start < one.end)))
+    if (!isThere) this.addText(first, same)
+  }
+
   /** A new title goes into the heading of its chapter too, if that says the old one. */
   private renamedHeadings(node: Node): TextChange[] {
     const own = (): TextChange[] => {
@@ -211,7 +248,7 @@ export class Assembler {
       const { document, leaf } = partsOf(heading.start)
       const [start, end] = [heading.start, placeOf(document, leaf + 1)]
       // unless the app has a heading of its own
-      return this.changes.texts.some((one) => one.kind !== 'insert' && one.start <= start && end <= one.end) ? [] : [{ start, end, kind: 'inside', html: escapeText(node.title) }]
+      return changeOver(this.changes, start, end) ? [] : [{ start, end, kind: 'inside', html: escapeText(node.title), isTitle: true }]
     }
     return [...own(), ...node.children.flatMap((child) => this.renamedHeadings(child))]
   }
@@ -236,6 +273,7 @@ export class Assembler {
     const pieces: Piece[] = []
     for (let document = start.document; document <= Math.min(end.document, inside.documents.length - 1); document++) {
       if (document === end.document && end.leaf === 0) break
+      if (this.firsts.has(document)) continue
       const { length } = inside.content(document).leaves
       const [from, to] = [document === start.document ? this.edge(document, start.leaf) : 0, document === end.document ? this.edge(document, end.leaf) : length]
       if (from < to || length === 0) pieces.push({ node, document, from, to })
@@ -244,7 +282,7 @@ export class Assembler {
   }
 
   /** Where a chapter begins that is said to begin at this leaf. Many books have an empty paragraph above its heading, with the id that links name. */
-  private edge(document: number, leaf: number): number {
+  private edge(document: number, leaf: number, isEnd = false): number {
     if (leaf === 0) return 0
     this.begins ??= new Set(this.book.chapters.map(({ own }) => own.start))
     const { leaves } = this.changes.inside.content(document)
@@ -253,7 +291,7 @@ export class Assembler {
       const { block } = leaves[at]
       if (!hasLetters(block) || block.inlines.some((inline) => inline.kind === 'image' || inline.text.trim() !== '')) break
       if (this.begins.has(placeOf(document, at))) break
-      if (block.ids) edge = at
+      if (block.ids || isEnd) edge = at
     }
     return edge
   }
@@ -266,6 +304,74 @@ export class Assembler {
   private piecesGone(): Piece[] {
     const collect = (node: Node): Piece[] => [...(node.isGone ? this.piecesOf(node) : []), ...node.children.flatMap(collect)]
     return collect(this.changes.root)
+  }
+
+  /** Ids of a page from a leaf on, up to another. */
+  private idsFrom(document: number, from: number, to = Infinity): string[] {
+    return this.changes.inside.content(document).marks.filter(({ leaf }) => from <= leaf && leaf < to).flatMap(({ ids }) => ids)
+  }
+
+  /** Links to a chapter often name an empty element above it, in the wrapper around it or at the end of the file before. Where the chapter goes
+   *  and that stays, they are led to the chapter itself. */
+  private leadIds(elements: readonly Element[], cuts: readonly Piece[], isInPlace: (i: number) => boolean): void {
+    const lead = (document: number, ids: readonly string[], to: string | undefined) => {
+      for (const id of ids) {
+        const from = `${this.hrefs[document]}#${id}`
+        if (to === undefined) this.gone.add(from)
+        else this.led.set(from, to)
+      }
+    }
+    const { inside } = this.changes
+    /** Those of elements that stand wholly between two blocks. */
+    const above = (piece: Piece): string[] => {
+      const ids = this.idsFrom(piece.document, piece.from, piece.from + 1)
+      const page = ids.length === 0 ? undefined : this.pageOf(piece.document)
+      if (!page) return []
+      const { places } = page.trace
+      const at = this.flatAt(page, piece.from)
+      return places[at] ? emptyIdsIn(page.source.slice(at === 0 ? Math.max(0, page.source.search(/<body[\s>]/i)) : places[at - 1].end, places[at].start)) : []
+    }
+    /** At the end of a file, what nobody sees is of the chapter that begins the next. */
+    const below = (piece: Piece): string[] => {
+      const { document, from, node } = piece
+      if (document === 0 || (from > 0 && this.edge(document, from, true) > 0) || this.book.chapters[node.index!].own.start < placeOf(document, 0)) return []
+      const { length } = inside.content(document - 1).leaves
+      return length > 0 ? this.idsFrom(document - 1, this.edge(document - 1, length, true)) : []
+    }
+    /** Is all that was before a piece, up to the end of the file before, still there? */
+    const isBehindFile = (i: number): boolean => {
+      const { document, from } = elements[i] as Piece
+      const before = elements[i - 1] as Element | undefined
+      if (!before || !isPiece(before)) return false
+      if (from === 0) return before.document === document - 1 && before.to >= inside.content(document - 1).leaves.length
+      return before.document === document && before.to === from && isBehindFile(i - 1)
+    }
+    elements.forEach((element, i) => {
+      if (!isPiece(element)) return
+      const { document, from, node } = element
+      const isFirst = i === 0 || !isPiece(elements[i - 1]) || (elements[i - 1] as Piece).document !== document
+      const isMoved = !isInPlace(i) || (from === 0 && !isFirst)
+      if (isMoved) {
+        const ids = above(element)
+        if (ids.length > 0 && from > 0) this.entries.set(node, document)
+        lead(document, ids, from === 0 ? this.hrefs[document] : `${this.hrefs[document]}#${this.idOf(node)}`)
+      }
+      const ids = below(element)
+      if (ids.length === 0 || isBehindFile(i)) return
+      if (from > 0) this.entries.set(node, document)
+      lead(document - 1, ids, from === 0 ? this.hrefs[document] : `${this.hrefs[document]}#${this.idOf(node)}`)
+    })
+    for (const cut of cuts) {
+      lead(cut.document, above(cut), undefined)
+      if (below(cut).length > 0) lead(cut.document - 1, below(cut), undefined)
+      if (cut.from > 0) continue
+      // a part that begins there may still be in the book
+      if (!this.isBegun(this.changes.root, placeOf(cut.document, 0))) this.headless.add(this.hrefs[cut.document])
+    }
+  }
+
+  private isBegun(node: Node, place: Place): boolean {
+    return (!node.isGone && node.index !== undefined && node.title !== '' && this.book.chapters[node.index].own.start === place) || node.children.some((child) => this.isBegun(child, place))
   }
 
   private collectNewIds(elements: readonly Element[]): void {
@@ -305,24 +411,37 @@ export class Assembler {
       if (kept.length > 0) claim(document, kept)
     }
 
+    this.leadIds(elements, cuts, (i) => inPlace.has(i))
+    elements.forEach((element, i) => {
+      if (!isPiece(element) || inPlace.has(i)) return
+      const others = this.away.get(element.document)
+      if (others) others.push(element)
+      else this.away.set(element.document, [element])
+    })
+
     const output: { spec: ChapterSpec; at: number }[] = []
     const base = this.spec.chapters
+    let last = 0
+    let beside = -1
+    /** The last page of the book up to here. */
     const neighbour = (i: number): ChapterSpec | undefined => {
-      for (let at = i; at >= 0; at--) {
-        const element = elements[at]
-        if (isPiece(element) && this.specs.has(element.document)) return this.specs.get(element.document)
+      for (; last <= i; last++) {
+        const element = elements[last]
+        if (isPiece(element) && this.specs.has(element.document)) beside = element.document
       }
-      return base[0]
+      return beside === -1 ? base[0] : this.specs.get(beside)
     }
     pages.sort((a, b) => a.first - b.first)
     const pageAt = new Map(pages.map((page) => [page.first, page]))
     // the address of a file names its beginning: with something in front of that, it needs an id
     for (const { document, first, last } of pages) {
       const start = elements.findIndex((element) => isPiece(element) && element.document === document && element.from === 0)
-      if (start > first && start <= last) this.moved.set(this.hrefs[document], `${this.hrefs[document]}#${startId(document)}`)
+      if (start > first && start <= last) this.moved.set(this.hrefs[document], `${this.hrefs[document]}#${this.startId(document)}`)
     }
     const resources = new Map((this.spec.resources ?? []).map((resource) => [resource.href, resource]))
-    const isLastInOrder = (i: number) => elements.slice(i + 1).every((element) => isPiece(element) && !this.changes.inside.documents[element.document].isInReadingOrder)
+    let lastInOrder = elements.length - 1
+    while (lastInOrder >= 0 && isPiece(elements[lastInOrder]) && !this.changes.inside.documents[(elements[lastInOrder] as Piece).document].isInReadingOrder) lastInOrder--
+    const isLastInOrder = (i: number) => i >= lastInOrder
 
     for (let i = 0; i < elements.length; ) {
       const page = pageAt.get(i)
@@ -377,7 +496,7 @@ export class Assembler {
     for (const { document } of cuts) this.pageOf(document)
     this.noteGone(spec, cuts)
     spec.toc = this.contentsOf(this.changes.root, entries)
-    if (spec.toc.length === 0) spec.toc = [{ label: chapters[0].title || this.book.metadata.title, href: chapters[0].href! }]
+    if (spec.toc.length === 0) spec.toc = [{ label: this.book.metadata.title || chapters[0].title, href: chapters[0].href! }]
     const isAlive = ({ href }: TocEntrySpec) => {
       const at = this.changes.inside.anchorOf(href)
       return !at || !cuts.some((cut) => cut.document === at.document && cut.from <= at.leaf && at.leaf < cut.to)
@@ -403,14 +522,17 @@ export class Assembler {
     for (const chapter of spec.chapters) filesOf(sourceOf(chapter), chapter.href!, after)
     const text = new TextDecoder()
     let styles = ''
+    // a page may name a file in a style too, or in `srcset`
+    const isInPage = (name: string) => spec.chapters.some((chapter) => sourceOf(chapter)?.includes(name))
     for (const { href, mediaType = '', bytes } of spec.resources ?? []) {
       if (bytes && /html|svg/i.test(mediaType)) filesOf(text.decode(bytes), href, after)
       else if (bytes && /css|xml|script/i.test(mediaType)) styles += text.decode(bytes)
     }
     const cover = spec.cover?.href ?? spec.coverHref
     spec.resources = spec.resources?.filter(({ href, mediaType = '' }) => {
+      const name = href.slice(href.lastIndexOf('/') + 1)
       const isUsed = !before.has(href) || after.has(href) || href === cover || /html/i.test(mediaType) || this.changes.files.has(href)
-      return isUsed || styles.includes(href.slice(href.lastIndexOf('/') + 1))
+      return isUsed || [name, encodeHref(name)].some((one) => styles.includes(one) || isInPage(one))
     })
   }
 
@@ -525,24 +647,25 @@ export class Assembler {
     if (order) {
       const start = order.elements.findIndex((element) => isPiece(element) && element.document === document && element.from === 0)
       const place = start > 0 && order.isInPlace(start) ? page.trace.places[this.flatAt(page, 0)] : undefined
-      if (place) edits.push({ start: place.start, end: place.start, xhtml: `<a id="${startId(document)}"></a>` })
+      if (place) edits.push({ start: place.start, end: place.start, xhtml: `<a id="${this.startId(document)}"></a>` })
       // only where something goes away or comes: a mark in a list parts it
       for (const piece of without) {
         markAt(piece.from)
         markAt(piece.to)
       }
-      order.elements.forEach((_, n) => {
-        if (order.isInPlace(n)) return
-        const next = order.elements.findIndex((__, k) => k > n && order.isInPlace(k))
-        markAt(next === -1 ? length : (order.elements[next] as Piece).from)
-      })
+      let next = length
+      for (let n = order.elements.length - 1; n >= 0; n--) {
+        if (order.isInPlace(n)) next = (order.elements[n] as Piece).from
+        else markAt(next)
+      }
     }
     edits.push(...this.idsFor(document, ids, page), ...texts.filter((change) => !change.isBehind).flatMap((change) => this.editOf(change, document, page)))
     // what stands behind a block is of the chapter that ends there, so its place comes before the border
     edits.unshift(...texts.filter((change) => change.isBehind).flatMap((change) => this.editOf(change, document, page)))
     let source = editPage(page.trace, edits)
     if (order) {
-      const at = (n: number) => source.indexOf(mark(n))
+      const found = placesOfMarks(source)
+      const at = (n: number) => found.get(n) ?? -1
       const ranges: RangeEdit[] = without.map((piece) => ({ start: at(markAt(piece.from)) + mark(markAt(piece.from)).length, end: at(markAt(piece.to)), xhtml: '' }))
       // what stands between two pieces of this page goes in front of the second
       let next = length
@@ -550,7 +673,7 @@ export class Assembler {
       for (let n = order.elements.length - 1; n >= 0; n--) {
         const element = order.elements[n]
         if (order.isInPlace(n)) next = (element as Piece).from
-        else inserts.unshift({ start: at(markAt(next)), end: at(markAt(next)), xhtml: this.partOf(element, document, order.depthOf(element.node), source) })
+        else inserts.unshift({ start: at(markAt(next)), end: at(markAt(next)), xhtml: this.partOf(element, document, order.depthOf(element.node)) })
       }
       source = editPage({ source, places: [], cells: new Map() }, [...ranges, ...inserts])
     }
@@ -568,10 +691,33 @@ export class Assembler {
   }
 
   private idOf(node: Node): string {
-    return `spine-chapter-${node.index ?? 0}`
+    return this.freeId(`spine-chapter-${node.index ?? 0}`, this.piecesOf(node)[0]?.document ?? 0)
+  }
+
+  /** The id of what a file began with, where that is no longer its beginning. */
+  private startId(document: number): string {
+    return this.freeId(`spine-page-${document}`, document)
+  }
+
+  /** An earlier change may have given the same name to something else. */
+  private freeId(like: string, document: number): string {
+    let id = this.ownIds.get(like)
+    if (id === undefined) {
+      const taken = this.idsOnPage(document)
+      this.ownIds.set(like, (id = freeNames([like], taken).get(like)!))
+      taken.add(id)
+    }
+    return id
   }
 
   private editOf(change: TextChange, document: number, page: Page): (PageEdit | RangeEdit)[] {
+    // a page of which something goes elsewhere is asked twice
+    let edits = this.edits.get(change)
+    if (!edits) this.edits.set(change, (edits = this.makeEdit(change, document, page)))
+    return edits
+  }
+
+  private makeEdit(change: TextChange, document: number, page: Page): (PageEdit | RangeEdit)[] {
     const { inside } = this.changes
     const content = inside.content(document)
     const [start, end] = [partsOf(change.start), partsOf(change.end)]
@@ -580,33 +726,57 @@ export class Assembler {
     const to = end.document > document ? length : end.leaf
     const href = this.hrefs[document]
     const place = this.placeIn(href, change.kind === 'insert' ? 'what is put in' : 'the new text')
-    if (change.content) for (const id of idsOf({ content: change.content })) this.newIds.set(id, `${href}#${id}`)
     const { trace } = page
+    /** An id that is on the page already, and stays there, is not free. */
+    const namesFor = (content: Content, cut = ''): Map<string, string> => {
+      const ids = idsOf({ content })
+      if (ids.length === 0) return new Map()
+      const here = this.idsOnPage(document)
+      for (const id of idsIn(cut)) here.delete(id)
+      const names = freeNames(ids, here)
+      for (const [id, name] of names) {
+        here.add(name)
+        this.newIds.set(id, `${href}#${name}`)
+      }
+      return names
+    }
     if (change.kind === 'insert') {
       const leaf = change.isBehind ? (start.document > document ? length : start.leaf) - 1 : from
       const flat = this.flatAt(page, leaf + 1) - 1
-      const isIn = !change.isAround && (page.leafOf[flat] !== leaf || content.leaves[leaf]?.rows.length > 0)
-      const range = change.isAround ? this.aroundOf(trace, change.isBehind ? 'end' : 'start', flat) : isIn ? insideOf(content, trace, leaf) : trace.places[flat]
+      const isFigure = content.leaves[page.leafOf[flat]]?.block.kind === 'figure'
+      const isIn = !change.isAround && !isFigure && (page.leafOf[flat] !== leaf || content.leaves[leaf]?.rows.length > 0)
+      const names = namesFor(change.content!)
+      const range = change.isAround ? this.aroundOf(trace, change.isBehind ? 'end' : 'start', flat) : isIn ? insideOf(content, trace, leaf) : (isTerm(page, flat) && trace.places[flat].inner) || trace.places[flat]
       if (!range) return isIn ? this.cannotPart(href, change) : []
       const at = change.isBehind ? range.end : range.start
-      return [{ start: at, end: at, xhtml: renderContent(change.content!, place), isInside: true }]
+      return [{ start: at, end: at, xhtml: withIds(renderContent(change.content!, place), names), isInside: true }]
     }
     const [first, last] = [this.flatAt(page, from), this.flatAt(page, to)]
     if (change.kind === 'inside') {
       const range = insideOf(content, trace, from)
-      for (const id of idsOf({ content: { html: change.html! } })) this.newIds.set(id, `${href}#${id}`)
-      const xhtml = this.inlineOf(change.html!, place)
+      const cut = range ? trace.source.slice(range.start, range.end) : ''
+      const link = change.isTitle ? linkAround(cut) : undefined
+      const names = namesFor({ html: change.html! }, cut)
+      const kept = this.keptIds(link ? cut.replace(link, '') : cut, href, 'span')
+      const xhtml = `${link ?? ''}${kept}${withIds(this.inlineOf(change.html!, place), names)}${link ? '</a>' : ''}`
       if (range) return page.leafOf[first] === from && trace.places[first].inner === range ? [{ from: first, to: first + 1, xhtml, isInside: true }] : [{ ...range, xhtml, isInside: true }]
       return this.cannotPart(href, change)
     }
     const isWhole = page.leafOf[first] === from && (to === length || page.leafOf[last] === to)
-    const xhtml = renderContent(change.content!, place)
+    const cutOf = ({ start: a, end: b }: SourceRange) => trace.source.slice(a, b)
     if (isWhole) {
       const { places } = trace
       const all = change.isAround ? this.wholeOf(trace, first, last - 1) : { start: places[first].start, end: places[last - 1].end }
-      const kept = this.keptIds(trace.source.slice(all.start, all.end), href)
-      return [change.isAround ? { ...all, xhtml: kept + xhtml } : { from: first, to: last, xhtml: kept + xhtml }]
+      const names = namesFor(change.content!, cutOf(all))
+      const term = last === first + 1 && change.content!.text !== '' && isTerm(page, first) ? places[first].inner : undefined
+      if (term) return [{ ...term, xhtml: this.keptIds(cutOf(term), href, 'span') + asLine(withIds(renderContent(change.content!, place), names)), isInside: true }]
+      // chapters below that began in it begin behind what is new
+      const later = this.startsWithin(change, document)
+      const xhtml = this.keptIds(cutOf(all), href, 'div', (id) => !later.has(id)) + withIds(renderContent(change.content!, place), names) + (later.size > 0 ? this.keptIds(cutOf(all), href, 'div', (id) => later.has(id)) : '')
+      return [change.isAround ? { ...all, xhtml } : { from: first, to: last, xhtml }]
     }
+    const names = namesFor(change.content!)
+    const xhtml = withIds(renderContent(change.content!, place), names)
     // cells and captions of a table, one by one
     return Array.from({ length: to - from }, (_, i) => i).flatMap((i): (PageEdit | RangeEdit)[] => {
       const { isCaption, rows } = content.leaves[from + i]
@@ -620,6 +790,23 @@ export class Assembler {
       const text = i > 0 ? '' : isCaption ? inCaption(xhtml, this.isEpub2) : xhtml
       return [{ ...range, xhtml: this.keptIds(trace.source.slice(range.start, range.end), href) + text, isInside: true }]
     })
+  }
+
+  private idsOnPage(document: number): Set<string> {
+    let ids = this.idsOn.get(document)
+    if (!ids) this.idsOn.set(document, (ids = new Set(idsIn(this.pageOf(document)?.source ?? ''))))
+    return ids
+  }
+
+  /** The ids of chapters that begin in what is replaced, but for those at its start. */
+  private startsWithin({ start, end }: TextChange, document: number): Set<string> {
+    const { chapters } = this.book
+    const ids = new Set<string>()
+    for (let i = firstOf(chapters.length, (n) => chapters[n].whole.start > start); i < chapters.length && chapters[i].whole.start < end; i++) {
+      const [path, id] = splitHrefAnchor(this.changes.inside.hrefs[i] ?? '')
+      if (id !== '' && path === this.changes.inside.documents[document].href) ids.add(id).add(decodeURIComponentSafely(id))
+    }
+    return ids
   }
 
   private cannotPart(href: string, { start }: TextChange): [] {
@@ -664,15 +851,15 @@ export class Assembler {
   }
 
   /** The ids in what is cut that something leads to, as marks to stay in its place. */
-  private keptIds(cut: string, href: string): string {
-    const ids = idsIn(cut)
+  private keptIds(cut: string, href: string, tag = 'div', isWanted: (id: string) => boolean = () => true): string {
+    const ids = idsIn(cut).filter(isWanted)
     if (ids.length === 0) return ''
     this.linked ??= this.allLinks()
     const linked = ids.filter((id) => this.linked!.has(`${href}#${decodeEntities(id)}`))
     // what was taken from here and put in elsewhere has its links there
     for (const id of linked) if (this.newIds.has(id)) this.moved.set(`${href}#${id}`, `${NEW}#${id}`)
     const kept = linked.filter((id) => !this.newIds.has(id))
-    return kept.map((id) => `<div id="${id.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"></div>`).join('')
+    return kept.map((id) => `<${tag} id="${id.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"></${tag}>`).join('')
   }
 
   /** Every address that a page or a list of the book leads to. */
@@ -703,12 +890,13 @@ export class Assembler {
   // ── what is new in a place ──
 
   /** A chapter as a part of the page of `document`: a new one, or one that stood elsewhere. */
-  private partOf(element: Element, document: number, depth: number, around: string): string {
+  private partOf(element: Element, document: number, depth: number): string {
     const href = this.hrefs[document]
     if (!isPiece(element)) {
       const { added, node } = element
-      const taken = new Set(idsIn(around))
+      const taken = this.idsOnPage(document)
       const names = freeNames(idsOf({ ...added, id: added.id ?? `spine-new-${++this.count}` }), taken)
+      for (const name of names.values()) taken.add(name)
       const [id] = names.keys()
       this.moved.set(nodeKey(node), `${href}#${names.get(id)}`)
       for (const [one, name] of names) this.newIds.set(one, `${href}#${name}`)
@@ -718,17 +906,19 @@ export class Assembler {
     }
     const fragment = this.fragmentOf(element)
     const own = this.hrefs[element.document]
-    const taken = new Set(idsIn(around))
+    const taken = this.idsOnPage(document)
     // in its own page it takes its ids along
     const isOwn = element.document === document
-    if (isOwn && element.from === 0 && this.moved.has(own)) return `<div id="${startId(document)}">${fragment}</div>`
+    if (isOwn && element.from === 0 && this.moved.has(own)) return `<div id="${this.startId(document)}">${fragment}</div>`
     let part = isOwn ? fragment : changeLinks(fragment, own, () => undefined, href)
     if (!isOwn) {
       const names = freeNames(idsIn(part), taken)
       part = withIds(part, names)
+      for (const name of names.values()) taken.add(name)
       for (const [id, name] of names) this.moved.set(`${own}#${id}`, `${href}#${name}`)
       if (element.from === 0) {
-        const id = startId(element.document)
+        const [id] = freeNames([`spine-page-${element.document}`], taken).values()
+        taken.add(id)
         this.moved.set(own, `${href}#${id}`)
         part = `<div id="${id}">${part}</div>`
       }
@@ -736,27 +926,43 @@ export class Assembler {
     return part
   }
 
-  /** A piece of a file with the changes in it, for another place. */
-  private fragmentOf({ node, document, from, to }: Piece): string {
+  /** All pieces of a file that go elsewhere, with the changes in them: its page is looked at once. */
+  private cutFragments(document: number, page: Page): void {
+    const pieces = this.away.get(document)!
     const texts = this.texts.get(document) ?? []
-    const page = this.pageOf(document)
-    if (!page) return new XhtmlWriter({ baseHref: this.hrefs[document], isEpub2: this.isEpub2 }).blocks(this.changes.inside.content(document).blocks)
     const { length } = this.changes.inside.content(document).leaves
-    const at = (leaf: number) => (leaf >= length ? page.trace.places.length : this.flatAt(page, leaf))
+    const leaves = [...new Set(pieces.flatMap(({ from, to }) => [from, to]))]
+    const marks = leaves.map((leaf, n) => {
+      const at = leaf >= length ? page.trace.places.length : this.flatAt(page, leaf)
+      return { from: at, to: at, xhtml: mark(n), isApart: true }
+    })
     const source = editPage(page.trace, [
       ...texts.filter((change) => change.isBehind).flatMap((change) => this.editOf(change, document, page)),
-      { from: at(from), to: at(from), xhtml: mark(0), isApart: true },
-      { from: at(to), to: at(to), xhtml: mark(1), isApart: true },
-      ...(this.entries.has(node) ? this.idsFor(document, [node], page) : []),
+      ...marks,
+      ...this.idsFor(document, new Set(pieces.map(({ node }) => node).filter((node) => this.entries.has(node))), page),
       ...texts.filter((change) => !change.isBehind).flatMap((change) => this.editOf(change, document, page)),
     ])
-    const range: SourceRange = { start: source.indexOf(mark(0)) + mark(0).length, end: source.indexOf(mark(1)) }
-    const fragment = takeRanges({ source, places: [], cells: new Map() }, [range])[0]
-    if (node.title === '' || this.entries.has(node) || this.piecesOf(node)[0]?.document !== document) return fragment
-    // the id of its entry may be of a wrapper around more than this chapter, which stays
-    const id = this.changes.inside.hrefs[node.index!]?.split('#')[1]
-    const ids = idsIn(fragment)
-    if (id !== undefined && (ids.includes(id) || ids.includes(decodeURIComponentSafely(id)))) return fragment
+    const found = placesOfMarks(source)
+    const at = (leaf: number) => found.get(leaves.indexOf(leaf))!
+    const ranges = pieces.map(({ from, to }): SourceRange => ({ start: at(from), end: at(to) }))
+    takeRanges({ source, places: [], cells: new Map() }, ranges).forEach((fragment, i) => this.fragments.set(pieces[i], fragment.replace(MARKS, '')))
+  }
+
+  /** A piece of a file with the changes in it, for another place. */
+  private fragmentOf(piece: Piece): string {
+    const { node, document } = piece
+    const page = this.pageOf(document)
+    if (!page) return new XhtmlWriter({ baseHref: this.hrefs[document], isEpub2: this.isEpub2 }).blocks(this.changes.inside.content(document).blocks)
+    if (!this.fragments.has(piece)) this.cutFragments(document, page)
+    const fragment = this.fragments.get(piece)!
+    const own = this.hrefs[document]
+    const ids = new Set(idsIn(fragment))
+    // an id may be of a wrapper around more than this chapter, which stays
+    const left = this.idsFrom(document, piece.from, piece.from + 1).filter((id) => !ids.has(id) && !this.led.has(`${own}#${id}`))
+    if (left.length === 0) return fragment
+    if (piece.from === 0) for (const id of left) this.led.set(`${own}#${id}`, own)
+    else for (const id of left) this.led.set(`${own}#${id}`, `${own}#${this.idOf(node)}`)
+    if (piece.from === 0 || this.entries.has(node)) return fragment
     this.entries.set(node, document)
     return `<div id="${this.idOf(node)}"></div>${fragment}`
   }
@@ -847,7 +1053,8 @@ export class Assembler {
   }
 
   /** Where an address leads now. One with an id that is nowhere follows the page, if that is gone. */
-  private movedTo(href: string): string {
+  private movedTo(given: string): string {
+    const href = this.led.get(given) ?? this.led.get(decodeURIComponentSafely(given)) ?? given
     const [path] = href.split('#')
     const to = this.moved.get(href) ?? this.moved.get(decodeURIComponentSafely(href)) ?? (this.kept.has(path) ? undefined : this.moved.get(path)) ?? href
     if (!to.startsWith(`${NEW}#`)) return to
@@ -885,11 +1092,11 @@ export class Assembler {
     const change = (href: string): string | null | undefined => {
       const to = this.movedTo(href)
       if (to !== href) return to
-      const isDead = this.gone.has(href) || this.gone.has(decodeURIComponentSafely(href)) || this.gone.has(href.split('#')[0])
+      const isDead = this.headless.has(href) || this.gone.has(href) || this.gone.has(decodeURIComponentSafely(href)) || this.gone.has(href.split('#')[0])
       if (isDead) dead.set(href, (dead.get(href) ?? 0) + 1)
       return isDead ? null : undefined // a link to nothing makes the book invalid
     }
-    if (this.moved.size > 0 || this.gone.size > 0 || this.newIds.size > 0) {
+    if (this.moved.size > 0 || this.gone.size > 0 || this.newIds.size > 0 || this.led.size > 0 || this.headless.size > 0) {
       spec.chapters = spec.chapters.map((chapter) => {
         const source = sourceOf(chapter)
         if (source === undefined) return chapter
@@ -907,9 +1114,10 @@ export class Assembler {
         return this.gone.has(href) ? [] : [{ ...entry, href, children: follow(entry.children ?? []) }]
       })
       const ids = new Map<string, Set<string>>()
+      const byHref = new Map(spec.chapters.map((chapter) => [chapter.href, chapter]))
       const has = (href: string): boolean => {
         const [path, id] = href.split('#')
-        const chapter = id === undefined ? undefined : spec.chapters.find((one) => one.href === path)
+        const chapter = id === undefined ? undefined : byHref.get(path)
         const source = chapter && sourceOf(chapter)
         if (id === undefined || source === undefined) return true
         if (!ids.has(path)) ids.set(path, new Set(idsIn(source)))
@@ -950,21 +1158,65 @@ const depthOf = (node: Node): number => {
   return Math.max(0, depth)
 }
 
-/** The id of what a file began with, where that is no longer its beginning. */
-const startId = (document: number): string => `spine-page-${document}`
-
 /** A name for each of these ids that no other has. */
 function freeNames(ids: readonly string[], taken: ReadonlySet<string>): Map<string, string> {
-  const all = new Set([...taken, ...ids])
+  const own = new Set(ids)
   const names = new Map<string, string>()
   for (const id of ids) {
     if (names.has(id)) continue
     let name = id
-    for (let n = 2; taken.has(id) && all.has(name); n++) name = `${id}-${n}`
-    all.add(name)
+    for (let n = 2; taken.has(id) && (taken.has(name) || own.has(name)); n++) name = `${id}-${n}`
+    own.add(name)
     names.set(id, name)
   }
   return names
+}
+
+function placesOfMarks(source: string): Map<number, number> {
+  const places = new Map<number, number>()
+  for (const { 0: { length }, index } of source.matchAll(MARKS)) {
+    const n = Number(source.slice(index + 13, index + length - 2))
+    if (!places.has(n)) places.set(n, index)
+  }
+  return places
+}
+
+/** Ids of elements that begin and end in this piece of a page. */
+function emptyIdsIn(source: string): string[] {
+  const found: string[] = []
+  const open: { tag: string; id: string | undefined }[] = []
+  tokenize(source, {
+    startTag(tag, attrs, isSingle) {
+      const id = attrs['id'] || (tag === 'a' ? attrs['name'] : undefined)
+      if (!isSingle) open.push({ tag, id })
+      else if (id) found.push(id)
+    },
+    endTag(tag) {
+      const id = open[open.length - 1]?.tag === tag ? open.pop()!.id : undefined
+      if (id) found.push(id)
+    },
+    text() {},
+  }, { xml: true })
+  return found
+}
+
+/** The start tag of a link that has all the words of a heading in it, as to a contents page. */
+function linkAround(inside: string): string | undefined {
+  const [start] = /<a\s[^<>]*\bhref\s*=[^<>]*>/i.exec(inside) ?? []
+  const end = inside.toLowerCase().lastIndexOf('</a>')
+  if (start === undefined || start.endsWith('/>') || end === -1) return undefined
+  const outside = inside.slice(0, inside.indexOf(start)) + inside.slice(end + 4)
+  const isOnly = !/<a\s[^<>]*\bhref\s*=/i.test(inside.slice(inside.indexOf(start) + start.length))
+  return isOnly && outside.replace(/<[^<>]*>/g, '').trim() === '' ? start : undefined
+}
+
+/** Beside or in place of these stands no paragraph. */
+const isTerm = ({ trace }: Page, flat: number): boolean => /^<(?:dt|dd|summary)[\s>]/i.test(trace.source.slice(trace.places[flat].start, trace.places[flat].start + 9))
+
+/** Paragraphs as lines of one block. */
+function asLine(xhtml: string): string {
+  const paragraphs = xhtml.match(PARAGRAPHS) ?? []
+  return paragraphs.join('\n') === xhtml ? paragraphs.map((one) => one.slice(3, -4)).join('<br/>') : xhtml
 }
 
 /** All at once: a new name may be the old one of another. */
@@ -976,11 +1228,11 @@ function withIds(source: string, names: ReadonlyMap<string, string>): string {
   })
 }
 
+const PARAGRAPHS = /<p>(?:[^<]|<(?!\/?p>))*<\/p>/g
+
 /** In a caption one paragraph needs no element, and EPUB 2 allows none. */
 function inCaption(xhtml: string, isEpub2: boolean): string {
-  const paragraphs = xhtml.match(/<p>(?:[^<]|<(?!\/?p>))*<\/p>/g) ?? []
-  if (paragraphs.join('\n') !== xhtml || (paragraphs.length > 1 && !isEpub2)) return xhtml
-  return paragraphs.map((one) => one.slice(3, -4)).join('<br/>')
+  return isEpub2 || (xhtml.match(PARAGRAPHS) ?? []).length < 2 ? asLine(xhtml) : xhtml
 }
 
 export function sourceOf({ content, mediaType }: ChapterSpec): string | undefined {

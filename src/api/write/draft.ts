@@ -4,7 +4,7 @@ import type { Book } from '../book'
 import { BookReader, insideBook, type Inside } from '../openBook'
 import { invalidArgument } from '../errors'
 import { checkSpan, partsOf, placeOf, type Place, type Span } from '../place'
-import { checkNames } from '../spans'
+import { checkNames, firstOf } from '../spans'
 import type { Chapter, TextBlock } from '../types'
 import type { ResourceSpec } from '../../write/model'
 import { checkContent } from './content'
@@ -24,6 +24,7 @@ export interface EditOptions {
 /** `after`: behind it and all below it, at its depth. `under`: as the last below it. */
 export type Where = OneOf<{ after: Chapter | AddedChapter; before: Chapter | AddedChapter; under: Chapter | AddedChapter }>
 
+/** For the draft that gave it. */
 export interface AddedChapter {
   readonly addedId: number
 }
@@ -57,7 +58,7 @@ export interface Draft {
   /** `span` must begin and end where blocks do, as `chapter.own`, a block, and `targetOf` do: a search hit throws `invalid_argument`. For part of a block: `setInnerHtml`.
    *  A list, quote, or table goes once all of it is in. Ids that links lead to stay, on the first new block. Contents entries stay: `removeChapter` takes them away. */
   replace(span: Span, content: Content): void
-  /** Beside a block, in the same item or cell. Of several at one place, the later stands later. */
+  /** Beside a block, in the same item or cell; beside a caption of a picture, beside the figure. Of several at one place, the later stands later. */
   insert(content: Content, where: OneOf<{ before: Span; after: Span }>): void
   /** As `replace`, with nothing in its place. */
   remove(span: Span): void
@@ -91,6 +92,8 @@ export interface TextChange {
   isBehind?: boolean
   /** What it takes the place of, or is put beside, is a list, quotation, or table, and not something in it. */
   isAround?: boolean
+  /** The new title of a chapter, in its heading. */
+  isTitle?: boolean
 }
 
 /** What a draft has gathered. */
@@ -98,21 +101,36 @@ export interface Changes {
   inside: Inside
   options: EditOptions
   root: Node
-  texts: TextChange[]
+  /** In the order of the calls. */
+  texts: Set<TextChange>
+  /** Those that take the place of something, which never overlap, by where they begin. */
+  spans: TextChange[]
   files: Map<string, ResourceSpec>
   cover?: { image: { bytes: Uint8Array; mediaType?: string } | undefined }
   language?: { language: string; dir?: 'ltr' | 'rtl' }
   isRearranged: boolean
 }
 
+/** The change that has taken the place of all of this. */
+export function changeOver({ spans }: Changes, start: Place, end: Place): TextChange | undefined {
+  const one = spans[firstOf(spans.length, (i) => spans[i].end > start)] as TextChange | undefined
+  return one && one.start <= start && end <= one.end ? one : undefined
+}
+
 const changesOf = new WeakMap<Draft, Changes>()
 export const changesIn = (draft: Draft): Changes | undefined => changesOf.get(draft)
+
+/** Of all drafts: what one gave is no chapter of another. */
+let count = 0
 
 export class BookDraft implements Draft {
   readonly book: Book
   readonly metadata: DraftMetadata
   private readonly nodes: Node[] = []
-  private readonly added: Node[] = []
+  private readonly added = new Map<number, Node>()
+  private readonly addedIds = new Set<string>()
+  /** Chapters of the book that were removed. */
+  private readonly gone: Chapter[] = []
 
   constructor(book: BookReader, options: EditOptions) {
     this.book = book
@@ -127,7 +145,7 @@ export class BookDraft implements Draft {
       this.nodes.push(node)
       open.push({ depth, node })
     })
-    changesOf.set(this, { inside: insideBook(book), options, root, texts: [], files: new Map(), isRearranged: false })
+    changesOf.set(this, { inside: insideBook(book), options, root, texts: new Set(), spans: [], files: new Map(), isRearranged: false })
   }
 
   private get changes(): Changes {
@@ -156,7 +174,7 @@ export class BookDraft implements Draft {
 
   private nodeOf(chapter: Chapter | AddedChapter | undefined, what: string): Node {
     if (typeof chapter !== 'object' || chapter === null) return invalidArgument(`${what} needs a chapter, one of book.chapters or what addChapter gave`)
-    if ('addedId' in chapter) return this.added[chapter.addedId] ?? invalidArgument(`${what}: this chapter was not added to this draft`)
+    if ('addedId' in chapter) return this.added.get(chapter.addedId) ?? invalidArgument(`${what}: this chapter was not added to this draft`)
     const { chapters } = this.book
     const isSame = (one: Chapter) => one === chapter || (one.whole.start === chapter.whole?.start && one.whole.end === chapter.whole.end && one.depth === chapter.depth && one.title === chapter.title)
     const index = chapters.indexOf(chapter)
@@ -191,7 +209,7 @@ export class BookDraft implements Draft {
     const { depth = 0, ...chapter } = given
     if (!Number.isInteger(depth) || depth < 0) invalidArgument(`depth must be a number from 0, got ${String(depth)}`)
     if (where !== undefined && depth > 0) invalidArgument('a chapter with { after }, { before }, or { under } has the depth of that place: leave out depth')
-    if (chapter.id !== undefined && this.added.some((other) => other.added?.id === chapter.id)) invalidArgument(`two chapters have the id ${chapter.id}`)
+    if (chapter.id !== undefined && this.addedIds.has(chapter.id)) invalidArgument(`two chapters have the id ${chapter.id}`)
     const node: Node = { added: chapter, title: chapter.title, children: [], parent: undefined }
     if (where !== undefined) this.put(node, where)
     else {
@@ -210,8 +228,9 @@ export class BookDraft implements Draft {
       parent.children.splice(at, 0, node)
     }
     this.changes.isRearranged = true
-    this.added.push(node)
-    return { addedId: this.added.length - 1 }
+    if (chapter.id !== undefined) this.addedIds.add(chapter.id)
+    this.added.set(++count, node)
+    return { addedId: count }
   }
 
   renameChapter(chapter: Chapter | AddedChapter, title: string): void {
@@ -244,6 +263,7 @@ export class BookDraft implements Draft {
 
   removeChapter(chapter: Chapter | AddedChapter): void {
     const remove = (node: Node) => {
+      if (!node.isGone && node.index !== undefined) this.gone.push(this.book.chapters[node.index])
       node.isGone = true
       node.children.forEach(remove)
     }
@@ -277,19 +297,24 @@ export class BookDraft implements Draft {
   }
 
   private isGone(start: Place, end: Place): boolean {
-    return this.nodes.some(({ isGone }, i) => isGone && this.book.chapters[i].own.start <= start && end <= this.book.chapters[i].own.end)
+    return this.gone.some(({ own }) => own.start <= start && end <= own.end)
   }
 
   private change(change: TextChange, what: string): void {
     const { start, end, kind } = change
     if (this.isGone(start, end)) invalidArgument(`${what}: the chapter there was removed`)
-    const isIn = (one: TextChange) => (one.kind === 'insert' ? start < one.start && one.start < end : start <= one.start && one.end <= end)
-    for (const one of this.changes.texts) {
-      if (one.kind === 'insert' || (kind === 'insert' ? !(one.start < start && start < one.end) : one.end <= start || end <= one.start || isIn(one))) continue
-      invalidArgument(`${what}: a part of this was replaced or removed before`)
+    const { texts, spans } = this.changes
+    const from = firstOf(spans.length, (i) => spans[i].end > start)
+    if (kind === 'insert') {
+      const one = spans[from] as TextChange | undefined
+      if (one && one.start < start) invalidArgument(`${what}: a part of this was replaced or removed before`)
+    } else {
+      let to = from
+      for (; to < spans.length && spans[to].start < end; to++) if (spans[to].start < start || end < spans[to].end) invalidArgument(`${what}: a part of this was replaced or removed before`)
+      for (const one of spans.splice(from, to - from, change)) texts.delete(one)
+      if (partsOf(end).leaf - partsOf(start).leaf !== 1) for (const one of texts) if (one.kind === 'insert' && start < one.start && one.start < end) texts.delete(one)
     }
-    if (kind !== 'insert') this.changes.texts = this.changes.texts.filter((one) => !isIn(one))
-    this.changes.texts.push(change)
+    texts.add(change)
   }
 
   replace(span: Span, content: Content): void {
@@ -310,7 +335,8 @@ export class BookDraft implements Draft {
 
   remove(span: Span): void {
     const { start, end } = this.leavesOf(span, 'remove')
-    const isDone = this.isGone(start, end) || this.changes.texts.some((one) => one.kind === 'replace' && one.content?.text === '' && one.start <= start && end <= one.end)
+    const over = changeOver(this.changes, start, end)
+    const isDone = this.isGone(start, end) || (over?.kind === 'replace' && over.content?.text === '')
     if (!isDone) this.change({ start, end, kind: 'replace', content: { text: '' } }, 'remove')
   }
 

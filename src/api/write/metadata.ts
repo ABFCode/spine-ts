@@ -3,7 +3,7 @@
 import type { Book as Package } from '../../book'
 import type { WriteMetadata, WriteMetaValue, WritePerson } from '../../write/model'
 import { invalidArgument } from '../errors'
-import { writeIdentifier, type Identifier, type Metadata, type Person } from '../metadata'
+import { isAuthor, writeIdentifier, type Identifier, type Metadata, type Person } from '../metadata'
 import { checkNames } from '../spans'
 import type { NewMetadata } from './newTypes'
 
@@ -57,7 +57,9 @@ export function checkMetadata(given: NewMetadata | DraftMetadata | undefined): v
 
 const personOf = (person: string | Person, role?: string): WritePerson => {
   const { name, sortAs, role: own } = typeof person === 'string' ? { name: person } : person as Person
-  return { name, ...(sortAs && { fileAs: sortAs }), ...((own ?? role) && { role: own ?? role }) }
+  // who stands with the authors is one, whatever else they were before
+  const as = role === 'aut' && !isAuthor({ role: own ?? '' }) ? role : (own ?? role)
+  return { name, ...(sortAs && { fileAs: sortAs }), ...(as && { role: as }) }
 }
 
 /** Of a new book. */
@@ -134,7 +136,7 @@ export function changedMetadata(from: WriteMetadata, source: Package['metadata']
       const [detailed] = left.splice(at, 1)
       return known.some((other) => isSame(other, one)) ? detailed : { ...detailed, ...personOf(one, role), ...(one.sortAs === undefined && { fileAs: undefined }) }
     }
-    to.authors = now.authors.map((one) => person(one, 'aut'))
+    to.authors = now.authors.map((one) => person(one, 'aut')).map((one) => (isAuthor({ role: one.role ?? '' }) ? one : { ...one, role: 'aut' }))
     to.contributors = now.contributors.map((one) => person(one))
   }
   if (now.language !== was.language) {

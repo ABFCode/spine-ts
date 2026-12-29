@@ -126,7 +126,7 @@ function addStyle(spec: EpubSpec, css: string): void {
     const source = sourceOf(chapter)
     if (source === undefined || !/<html[\s>]/i.test(source)) return { ...chapter, cssHrefs: [...(chapter.cssHrefs ?? []), href] }
     const link = `<link rel="stylesheet" type="text/css" href="${relativizeHref(href, chapter.href!)}"/>\n`
-    const changed = /<\/head\s*>/i.test(source) ? source.replace(/(?=<\/head\s*>)/i, link) : source.replace(/(?=<body[\s>])/i, `<head><title>${escapeText(chapter.title)}</title>${link}</head>`)
+    const changed = /<\/head\s*>/i.test(source) ? source.replace(/(?=<\/head\s*>)/i, () => link) : source.replace(/(?=<body[\s>])/i, () => `<head><title>${escapeText(chapter.title)}</title>${link}</head>`)
     return { ...chapter, content: { xhtml: declaredAsUtf8(changed) } }
   })
 }
