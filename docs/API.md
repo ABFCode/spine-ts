@@ -95,6 +95,9 @@ interface Book {
   /** A picture, style, or font: a new copy each time. */
   file(href: string): BookFile | undefined
   cover(): BookFile | undefined
+  /** False: a part of the file is missing, as after a download that stopped, or pages that the book lists are not in it. Known at once, without reading the book.
+   *  True does not say that nothing is damaged: for that, and for what is missing, see `check()`. */
+  readonly isComplete: boolean
   /** Reads the whole book, once, and gives all that is wrong with it. `[]`: nothing. */
   check(): readonly Problem[]
   /** The EPUB itself. Of a Kindle book, the one that Spine made of it. */
@@ -206,6 +209,8 @@ interface List extends BlockBase {
 interface ListItem extends BlockBase {
   /** What it shows in an ordered list. */
   readonly number?: number | undefined
+  /** The book has no item here, only text or a list right in the list: Spine put one around it. */
+  readonly isImplied?: boolean | undefined
   readonly blocks: readonly Block[]
 }
 
@@ -377,7 +382,8 @@ interface Metadata {
     readonly name: string
     readonly position?: string | undefined
   } | undefined
-  /** All else by its EPUB 3 name, such as `schema:accessMode` or `dc:source`. */
+  /** All else by its EPUB 3 name, such as `schema:accessMode` or `dc:source`. What a book says more than once has the rest here: other titles in `dc:title`,
+   *  and so `dc:description`, `dc:rights`, `dc:date`, `dc:publisher`, and `dc:language`; other series and sets in `belongs-to-collection`. */
   readonly other: Readonly<Record<string, readonly string[]>>
 }
 
@@ -622,7 +628,7 @@ interface EditOptions {
  *  A picture or style that only removed chapters used goes with them. Recordings that read the book aloud follow the text. */
 interface Draft {
   readonly book: Book
-  /** As in the book, to change. The first of `identifiers` is the one it goes by: give a new book made of parts of this one its own. `draft.metadata.contributors.push(…)`, `draft.metadata.title = …`, `delete draft.metadata.series`. */
+  /** As in the book, to change. The first of `identifiers` is the one it goes by: give a new book made of parts of this one its own. `draft.metadata.contributors.push(…)`, `draft.metadata.title = …`, `delete draft.metadata.series`. To take one away takes all of its kind; other copies stand in `metadata.other`. */
   readonly metadata: DraftMetadata
   /** Of the book, and of every page and element that says the old one. With `dir`, pages also turn that way. */
   setLanguage(language: string, dir?: 'ltr' | 'rtl'): void

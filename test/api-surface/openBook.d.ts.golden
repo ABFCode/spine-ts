@@ -126,6 +126,8 @@ export interface Book {
     file(href: string): BookFile | undefined;
     cover(): BookFile | undefined;
 
+    readonly isComplete: boolean;
+
     check(): readonly Problem[];
 
     readonly epub: EpubPackage;

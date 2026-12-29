@@ -210,10 +210,10 @@ describe('lists and quotations', () => {
   })
 
   it.each([
-    ['<ul><p>a</p></ul>', 'a paragraph that stands in no item', [list([li(p('a'))])]],
-    ['<ul><ul><li>a</li></ul></ul>', 'a list right in a list', [list([li(list([li(p('a'))]))])]],
-    ['<ul><li>a</li><ul><li>b</li></ul><li>c</li></ul>', 'a list between items', [list([li(p('a')), li(list([li(p('b'))])), li(p('c'))])]],
-    ['<ul><blockquote><p>a</p></blockquote></ul>', 'a quotation right in a list', [list([li({ kind: 'quote', blocks: [p('a')] })])]],
+    ['<ul><p>a</p></ul>', 'a paragraph that stands in no item', [list([{ isImplied: true, ...li(p('a')) }])]],
+    ['<ul><ul><li>a</li></ul></ul>', 'a list right in a list', [list([{ isImplied: true, ...li(list([li(p('a'))])) }])]],
+    ['<ul><li>a</li><ul><li>b</li></ul><li>c</li></ul>', 'a list between items', [list([li(p('a')), { isImplied: true, ...li(list([li(p('b'))])) }, li(p('c'))])]],
+    ['<ul><blockquote><p>a</p></blockquote></ul>', 'a quotation right in a list', [list([{ isImplied: true, ...li({ kind: 'quote', blocks: [p('a')] }) }])]],
     ['<blockquote><li>a</li></blockquote>', 'an item in a quotation', [{ kind: 'quote', blocks: [list([li(p('a'))])] }]],
     ['<li>a</li><li>b</li>', 'items without a list', [expect.objectContaining({ kind: 'list' })]],
     ['<ul></ul><p>a</p><ul><li></li></ul>', 'a list with nothing in it', [p('a')]],

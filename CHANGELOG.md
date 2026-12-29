@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+What the first app that uses the new API ran into. No code has to change.
+
+- `book.isComplete` says at once, without reading the book, that a part of the file is missing or that pages it lists are not in it. `check()` says which.
+- A series that is taken away is gone, also where a book has it twice or does not say what kind of collection it is.
+- Whatever a book says more than once can be seen and changed: other titles, descriptions, rights, dates, and series stand in `metadata.other`.
+- `isImplied` marks a list item that the book does not have, but only text right in the list.
+- `targetOf` is quick also where links lead to many files in turn: 400 links into 20 long files take 0.2 seconds the first time and next to nothing then, and took 1.6 each time.
+
 ## 0.28.0 - 2026-12-29
 
 A new API, for 1.0. All that apps had to work out themselves is now asked of the book: the HTML of a chapter, search,

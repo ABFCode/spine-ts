@@ -3,7 +3,7 @@
 import type { Book as Package } from '../../book'
 import type { WriteMetadata, WriteMetaValue, WritePerson } from '../../write/model'
 import { invalidArgument } from '../errors'
-import { isAuthor, writeIdentifier, type Identifier, type Metadata, type Person } from '../metadata'
+import { isAuthor, partTitles, seriesIn, writeIdentifier, type Identifier, type Metadata, type Person } from '../metadata'
 import { checkNames } from '../spans'
 import type { NewMetadata } from './newTypes'
 
@@ -107,10 +107,25 @@ export function prefixesOf(prefixes: string | undefined, { properties = {} }: Wr
 function setOther(metadata: WriteMetadata, name: string, values: readonly string[] | undefined, prefixes: string): void {
   const list = values?.length ? [...values] : undefined
   const element = /^dc:(.+)$/.exec(name)?.[1]
-  if (element === 'language') metadata.languages = [metadata.language ?? 'und', ...(list ?? [])]
+  const lists = { 'dc:description': ['description', 'descriptions'], 'dc:rights': ['rights', 'rightsEntries'], 'dc:date': ['date', 'dates'] } as const
+  const valueOf = (entry: string | WriteMetaValue) => (typeof entry === 'string' ? entry : entry.value)
+  if (name === 'dc:title') {
+    const { main = { value: metadata.title, type: 'main' }, subtitle, others } = partTitles(metadata.titles ?? [])
+    metadata.titles = [main, ...(subtitle ? [subtitle] : []), ...(list ?? []).map((value) => others.find((one) => one.value === value) ?? { value })]
+  } else if (Object.hasOwn(lists, name)) {
+    const [simple, many] = lists[name as keyof typeof lists]
+    const [first, ...others] = metadata[many] ?? []
+    const main = metadata[simple] === undefined ? [] : [first ?? metadata[simple]]
+    metadata[many] = [...main, ...(list ?? []).map((value) => others.find((one) => valueOf(one) === value) ?? value)]
+  } else if (name === 'belongs-to-collection') {
+    const all = metadata.collections ?? []
+    const series = metadata.series && (seriesIn(all) ?? { name: metadata.series.name, type: 'series', ...(metadata.series.index !== undefined && { position: String(metadata.series.index) }) })
+    // without a type it would be taken for the series
+    metadata.collections = [...(series ? [series] : []), ...(list ?? []).map((value) => all.find((one) => one !== series && one.name === value) ?? { name: value, type: 'set' })]
+  } else if (element === 'language') metadata.languages = [metadata.language ?? 'und', ...(list ?? [])]
   else if (element === 'publisher') metadata.publishers = [...(metadata.publisher ? [metadata.publisher] : []), ...(list ?? [])]
   else if (element) {
-    const known = DUBLIN_CORE.find((one) => one === element) ?? invalidArgument(`metadata.other cannot have ${name}: only dc:${DUBLIN_CORE.join(', dc:')}, dc:language, and dc:publisher`)
+    const known = DUBLIN_CORE.find((one) => one === element) ?? invalidArgument(`metadata.other cannot have ${name}: only dc:${[...DUBLIN_CORE, 'title', 'description', 'rights', 'date', 'language', 'publisher'].join(', dc:')}`)
     metadata.dublinCore = { ...metadata.dublinCore, [known]: list }
     if (!list) delete metadata.dublinCore[known]
   } else {
@@ -172,10 +187,10 @@ export function changedMetadata(from: WriteMetadata, source: Package['metadata']
   if (now.modified !== was.modified) to.modified = now.modified
   if (!isSame(now.series, was.series)) {
     to.series = now.series && { name: now.series.name, ...(now.series.position && { index: now.series.position }) }
-    // others stay: a book may be in several
-    const at = from.collections?.findIndex(({ type, name }) => type === 'series' && name === was.series?.name) ?? -1
-    const others = from.collections?.filter((_, i) => i !== at)
-    to.collections = now.series ? [{ name: now.series.name, type: 'series', position: now.series.position }, ...(others ?? [])] : others
+    const isSeries = ({ type }: { type?: string }) => !type || type === 'series'
+    // of what the book says twice no other copy is left; without a series there is none at all
+    const others = (from.collections ?? []).filter((one) => !isSeries(one) || (now.series && one.name !== was.series?.name && one.name !== now.series.name))
+    to.collections = now.series ? [{ name: now.series.name, type: 'series', position: now.series.position }, ...others] : others
   }
   for (const name of new Set([...Object.keys(was.other), ...Object.keys(now.other)])) if (!isSame(was.other[name], now.other[name])) setOther(to, name, now.other[name], prefixes)
   return to

@@ -152,6 +152,13 @@ export const isCutOff = (data: Uint8Array): boolean => {
   return true
 }
 
+/** Is a piece missing in the middle? Then a file is not where it should be, or longer than the room it has. Reads only where each begins. */
+export function hasHole(data: Uint8Array, entries: readonly ZipEntry[]): boolean {
+  const starts = [...new Set(entries.map(({ offset }) => offset))].sort((a, b) => a - b)
+  const next = new Map(starts.map((start, i) => [start, starts[i + 1] ?? data.length]))
+  return entries.some(({ offset: p, compressedSize }) => p + 30 > data.length || u32(data, p) !== LOCAL_SIG || p + 30 + u16(data, p + 26) + u16(data, p + 28) + compressedSize > next.get(p)!)
+}
+
 /** Where the end record of a large archive is, if the locator at `at` tells of one, or -1. */
 function findZip64(data: Uint8Array, at: number): number {
   if (at < 0 || u32(data, at) !== EOCD64_LOCATOR_SIG) return -1
