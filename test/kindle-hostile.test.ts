@@ -4,9 +4,9 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { zlibSync } from 'fflate'
 import { describe, expect, it, vi } from 'vitest'
-import { isSpineError } from '../src'
+import { isSpineError } from './engine'
 import { inflate } from '../src/inflate'
-import { kindleToBook, kindleToSpec } from '../src/read/kindle'
+import { kindleToBook, kindleToSpec } from './engine'
 import { be, bytesOf, codes, headerRecord, huffmanRecords, indexRecords, newBook as pagesFile, oldBook, palmFile, stringTable, type Row } from './kindle-file'
 
 // counted, not replaced

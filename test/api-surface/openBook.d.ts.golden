@@ -1,0 +1,142 @@
+import { Metadata } from './metadata.js';
+import { Block, BookFile, Chapter, HtmlOptions, LeafBlock, Place, Problem, Span, TextBlock, TextOptions } from './types.js';
+export interface Bookmark {
+
+    readonly text: string;
+
+    readonly before: string;
+    readonly after: string;
+    readonly progress: number;
+
+    readonly hint?: string | undefined;
+}
+export interface EpubFile {
+    readonly href: string;
+    readonly mediaType: string;
+    readonly id?: string | undefined;
+    readonly properties: readonly string[];
+    readonly isRemote: boolean;
+    readonly fallbackHref?: string | undefined;
+    readonly mediaOverlayHref?: string | undefined;
+}
+export interface EpubDocument extends EpubFile, Span {
+    readonly isInReadingOrder: boolean;
+
+    readonly isLinear: boolean;
+    readonly language?: string | undefined;
+    readonly dir?: 'ltr' | 'rtl' | 'auto' | undefined;
+}
+export interface TocEntry {
+    readonly label: string;
+    readonly href: string;
+    readonly epubType?: string | undefined;
+    readonly children: readonly TocEntry[];
+}
+export interface MetadataElement {
+    readonly name: string;
+    readonly value: string;
+    readonly attributes: Readonly<Record<string, string>>;
+    readonly refinements: readonly MetadataElement[];
+}
+export interface EpubPackage {
+    readonly version: string;
+
+    readonly path: string;
+
+    readonly documents: readonly EpubDocument[];
+    readonly files: readonly EpubFile[];
+    readonly toc: readonly TocEntry[];
+    readonly landmarks: readonly TocEntry[];
+    readonly printedPages: readonly TocEntry[];
+
+    readonly metadataElements: readonly MetadataElement[];
+    documentAt(place: Place): EpubDocument;
+
+    source(href: string): string | undefined;
+
+    innerHtml(block: TextBlock): string;
+}
+
+export interface Passage extends Span {
+
+    readonly text: string;
+
+    readonly overlapText: string;
+
+    readonly path: readonly string[];
+}
+export interface PassageOptions extends TextOptions {
+
+    maxSize?: number | undefined;
+
+    measure?: ((text: string) => number) | undefined;
+
+    overlap?: number | undefined;
+    span?: Span | undefined;
+}
+export interface SearchOptions {
+    limit?: number | undefined;
+    span?: Span | undefined;
+    matchCase?: boolean | undefined;
+
+    wholeWords?: boolean | undefined;
+}
+export interface Match extends Span {
+    readonly text: string;
+    readonly before: string;
+    readonly after: string;
+}
+export interface Book {
+    readonly format: 'epub' | 'kindle';
+    readonly metadata: Metadata;
+
+    readonly pageDirection: 'ltr' | 'rtl' | 'default';
+
+    readonly span: Span;
+
+    readonly chapters: readonly Chapter[];
+
+    blocks(span: Span): readonly Block[];
+
+    leafBlocks(span: Span): readonly LeafBlock[];
+
+    text(span: Span, options?: TextOptions): string;
+
+    html(span: Span, options?: HtmlOptions): string;
+
+    passages(options?: PassageOptions): readonly Passage[];
+
+    search(words: string, options?: SearchOptions): readonly Match[];
+
+    targetOf(href: string): Span | undefined;
+
+    blockAt(place: Place): LeafBlock | undefined;
+
+    chapterAt(place: Place): Chapter;
+
+    printedPageAt(at: Place | Span): string | undefined;
+
+    progressAt(place: Place): number;
+    placeAt(progress: number): Place;
+
+    bookmark(at: Place | Span): Bookmark;
+
+    locate(bookmark: Bookmark): Span | undefined;
+
+    file(href: string): BookFile | undefined;
+    cover(): BookFile | undefined;
+
+    check(): readonly Problem[];
+
+    readonly epub: EpubPackage;
+}
+export interface OpenOptions {
+
+    maxUnpackedFileBytes?: number | undefined;
+
+    maxTextBytes?: number | undefined;
+}
+
+export declare function detectFormat(bytes: Uint8Array | ArrayBuffer): 'epub' | 'kindle' | 'unknown';
+
+export declare function openBook(bytes: Uint8Array | ArrayBuffer, options?: OpenOptions): Book;

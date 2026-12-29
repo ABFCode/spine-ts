@@ -2,7 +2,7 @@
 // fixtures are authored as raw ZIP/XML and negative controls mutate the raw
 // source directly, proving the oracle turns red for each class of loss.
 import { describe, expect, it } from 'vitest'
-import { parse } from '../src/book'
+import { parse } from './engine'
 import { bookToSpec, writeEpub } from '../src/write'
 import {
   compareEpubFidelity,

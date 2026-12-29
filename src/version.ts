@@ -1,3 +1,3 @@
-// Kept in sync with package.json by a test — consumers use this for
-// cache invalidation ("re-parse stored books when the parser changes").
-export const VERSION = '0.27.0'
+// The same as in package.json: a test looks after it.
+/** Of this package. Anything made from a book, such as passages in a database, may come out different with another: store it with them. */
+export const VERSION: string = '0.27.0'

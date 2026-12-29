@@ -24,6 +24,8 @@ export interface KindleOptions {
   /** Limit of the text of the book after decompression, and of its fonts, in bytes.
    *  Default 64 MiB, many times the longest book. */
   maxInflatedBytes?: number
+  /** Text above the limit is missing, with a warning, where else the file is refused. */
+  isCutAtLimit?: boolean
   /** Decodes the text of older files in other encodings, such as `windows-1251`, where
    *  the platform does not know them. */
   decode?: (bytes: Uint8Array, encoding: string) => string
@@ -145,14 +147,20 @@ export function kindleToSpec(bytes: Uint8Array | ArrayBuffer, options?: KindleOp
   }
 
   for (const { charset } of [outer, header]) charset.decode = options?.decode
-  const text = readText(db, header, limit)
-  if (text.length === 0) throw new SpineError('no_spine', 'this Kindle file has no text')
+  let isCut = false
+  const text = readText(db, header, limit, options?.isCutAtLimit ? () => (isCut = true) : undefined)
+  const noText = () => new SpineError(db.isCutOff ? 'malformed_container' : 'no_spine', db.isCutOff ? 'this Kindle file is cut off before its text' : 'this Kindle file has no text')
+  if (text.length === 0 && !isCut) throw noText()
+  if (isCut) warn('content', `the text is larger than the limit of ${limit} bytes; the rest is missing`)
+  else if (text.length < header.textLength) warn('content', `the text has ${text.length} bytes, and should have ${header.textLength}: parts of the file are damaged or missing`)
+  else if (db.isCutOff) warn('resource', 'the end of the file is missing, and pictures with it')
   if (!canDecode(header.charset)) warn('lossy_decoding', `this platform cannot decode the code page ${header.codepage} of the text; read as Windows-1252 (see the decode option)`)
   const { metadata, isFixedLayout, size } = readMetadata(header)
   if (db.type === 'TEXtREAd') metadata.title = decode(db.name, header.charset).trim() || metadata.title
   const resources = new Resources(db, outer.firstImage, limit, warn)
   const content = header.version === 8 ? readNewer(db, header, text, resources, metadata.title, isFixedLayout ? size : undefined) : readOlder(db, header, text, resources)
-  if (content.chapters.length === 0) throw new SpineError('no_spine', 'this Kindle file has no text')
+  if (content.chapters.length === 0 && isCut) content.chapters.push({ title: metadata.title, content: { text: '' } })
+  if (content.chapters.length === 0) throw noText()
 
   // Long books without a list and without headings were cut by size, often within a
   // chapter. With one entry the reader looks for the chapters in the text.

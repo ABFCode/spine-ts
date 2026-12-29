@@ -2,8 +2,9 @@
 // consistency guards, false-positive fixtures, and the warning stream that
 // pins every decision (docs/PLAN-text-ingestion.md §3).
 import { describe, it, expect } from 'vitest'
-import { textToSpec, textToBook, BUILTIN_RULES } from '../src/read/text/index'
-import { splitByRules, splitByBlankRuns } from '../src/read/text/split'
+import { textToSpec, textToBook, BUILTIN_RULES } from './engine'
+import { splitByBlankRuns } from '../src/read/text/split'
+import { splitByRules } from './engine'
 import type { Warning, Block } from '../src/types'
 import { collectWarnings as collect } from './helpers'
 

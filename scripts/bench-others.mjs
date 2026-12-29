@@ -1,6 +1,6 @@
 // How does this build compare with other EPUB libraries for Node? Two tasks: open a book
 // (title and contents), and get the content of every page in the most finished form that
-// a library has: blocks here, HTML from most. Each library runs in a process of its own,
+// a library has: HTML from most, and from this one. Each library runs in a process of its own,
 // from a file on disk, warmed up. They do different things: read the numbers as a rough guide.
 //
 //   pnpm bench:others [file.epub ...]
@@ -22,9 +22,9 @@ const load = async (name) => {
 }
 const LIBRARIES = {
   spine: async (file) => {
-    const { parse } = await import('../dist/index.js')
-    const open = () => parse(readFileSync(file))
-    return { open: () => open().toc.length, read: () => { const book = open(); return book.spine.map((_, i) => book.blocks(i)).length } }
+    const { openBook } = await import('../dist/index.js')
+    const open = () => openBook(readFileSync(file))
+    return { open: () => open().chapters.length, read: () => { const book = open(); return book.html(book.span).length } }
   },
   epub: async (file) => {
     const all = await load('epub')

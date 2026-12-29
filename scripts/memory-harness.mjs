@@ -18,7 +18,7 @@
 import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs'
 import { resolve, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { parse } from '../dist/index.js'
+import { openBook } from '../dist/index.js'
 
 if (typeof globalThis.gc !== 'function') {
   console.error('memory-harness: run with --expose-gc (use `pnpm verify:memory`)')
@@ -54,9 +54,9 @@ let warnings = 0
 {
   const pass = () => {
     for (const { bytes } of fixtures) {
-      const book = parse(bytes)
-      book.chapters()
-      book.chunks({ mode: 'size', maxChars: 2000 })
+      const book = openBook(bytes)
+      book.html(book.span)
+      book.passages({ maxSize: 2000 })
     }
   }
   // Sample heap across many passes and measure growth over the STEADY-STATE
@@ -91,7 +91,7 @@ let warnings = 0
   const big = fixtures.reduce((a, b) => (a.bytes.length > b.bytes.length ? a : b))
   const retained = async (use) => {
     const before = await heapNow()
-    const book = parse(big.bytes)
+    const book = openBook(big.bytes)
     use(book)
     const during = await heapNow()
     use(book) // so that it is still held above
@@ -99,7 +99,7 @@ let warnings = 0
   }
   const metaOnly = await retained(() => {})
   const full = await retained((b) => {
-    for (let i = 0; i < b.spine.length; i++) b.blocks(i)
+    b.blocks(b.span)
   })
   const mb = (n) => (n / 1024 / 1024).toFixed(2) + 'MB'
   console.log(`lazy zip (${big.name}, ${mb(big.bytes.length)} input): metadata-only retains ${mb(metaOnly)}, full extraction ${mb(full)}`)
@@ -124,11 +124,11 @@ let warnings = 0
     const xs = []
     for (let t = 0; t < 3; t++) {
       const before = await heapNow()
-      const book = parse(bytes)
-      for (let i = 0; i < book.spine.length; i++) book.blocks(i)
-      book.chunks({ mode: 'size', maxChars: 2000 })
+      const book = openBook(bytes)
+      book.blocks(book.span)
+      book.passages({ maxSize: 2000 })
       const during = await heapNow()
-      book.blocks(0) // so that it is still held above
+      book.blocks(book.span) // so that it is still held above
       xs.push((during - before) / bytes.length)
     }
     xs.sort((a, b) => a - b)

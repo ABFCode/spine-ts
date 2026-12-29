@@ -6,12 +6,12 @@
 // hostile binaries are committed.
 import { describe, it, expect } from 'vitest'
 import { deflateSync, strToU8, zipSync } from 'fflate'
-import { parse } from '../src/book'
+import { parse } from './engine'
 import { isSpineError } from '../src/errors'
 import { readCentralDirectory, readEntry } from '../src/zip'
 import { parseXmlLenient } from '../src/minidom'
 import { parseXhtmlBlocks } from '../src/xhtml'
-import { textToSpec } from '../src/read/text/index'
+import { textToSpec } from './engine'
 
 // The point of these budgets is HANG detection (a malicious input must not
 // run unbounded), NOT benchmarking — so the wall-clock bar is generous with

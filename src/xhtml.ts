@@ -1,10 +1,10 @@
 // Block extraction: a state machine over start/text/end events, driven by
 // the in-tree streaming tokenizer.
 import { resolveSubset } from './doctype'
+import { Outline, Tracer, type BlockPlace, type Container, type Trace } from './trace'
 import { ELEMENTS, escapeWords, mayBeWords, UNDRAWN } from './strayTags'
-import { tokenize, VOID_ELEMENTS, walkHtml } from './tokenizer'
+import { tokenize, VOID_ELEMENTS } from './tokenizer'
 import { epubTypeNames, epubTypeOf, posixDir, resolvePath, trimTrailing } from './util'
-import { STYLE_FLAGS } from './types'
 import type { Block, Inline, Table, TableRow, TableCell, Figure, BlockKind, StyleFlag } from './types'
 
 export interface BlockParserOptions {
@@ -110,7 +110,7 @@ interface ListState {
   index: number
   step: 1 | -1
   /** Items of a list that counts down to 1: numbered when it ends. */
-  items?: { item: Block; value?: number }[]
+  items?: { item: Block; value?: number; around?: Container }[]
 }
 
 export interface BlockParser {
@@ -126,7 +126,7 @@ export interface BlockParser {
  * parseXhtmlBlocks so alternative event sources (e.g. the DOM-walk
  * reference used in differential tests) can drive the same machine.
  */
-export function createBlockParser(opts?: BlockParserOptions): BlockParser {
+export function createBlockParser(opts?: BlockParserOptions, tracer?: Outline): BlockParser {
   const baseHref = opts?.baseHref ?? ''
   const baseDir = baseHref ? posixDir(baseHref) : ''
   const resolveRef = (href: string): string => {
@@ -139,7 +139,15 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
   let cur: Block | null = null
   const keepAttrs = opts?.blockAttributes === true
   /** Open elements such as `<div class>` that text can stand in directly. */
-  const containers: { tag: string; attrs: Record<string, string> }[] = []
+  /** With the language and direction that hold in it. */
+  const containers: { tag: string; attrs: Record<string, string>; lang: string | undefined; dir: string | undefined }[] = []
+  const NONE: Record<string, string> = {}
+  /** In XHTML `xml:lang` says more than `lang`. */
+  const enterContainer = (tag: string, attrs: Record<string, string>, isList: boolean) => {
+    const around = containers.length === 0 ? undefined : containers[containers.length - 1]
+    // text that stands in a list itself has no class of it
+    containers.push({ tag, attrs: isList ? NONE : attrs, lang: attrs['xml:lang'] ?? attrs['lang'] ?? around?.lang, dir: attrs['dir'] ?? around?.dir })
+  }
   let pendingAnchors: string[] = []
   /** The last ids of the open block, with no content after them. */
   let closingAnchors = 0
@@ -151,6 +159,8 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
   const styleDepth: Record<StyleFlag, number> = { emph: 0, strong: 0, code: 0, sub: 0, sup: 0 }
   // One entry per open <a>; href '' for anchor-only <a name> so pops balance.
   const linkStack: { href: string; epubType?: string; hadContent: boolean }[] = []
+  /** Languages of words in a text: `sameTag` counts as for `epubTypeStack`. */
+  const languages: { tag: string; language: string; sameTag: number }[] = []
   const topLink = (): { href: string; epubType?: string; hadContent: boolean } | null =>
     linkStack.length > 0 ? linkStack[linkStack.length - 1] : null
   // epub:type context (footnote/endnote/noteref...): nearest enclosing value.
@@ -277,6 +287,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
       a.kind === b.kind &&
       a.href === b.href &&
       a.epubType === b.epubType &&
+      (a as Inline & { lang?: string }).lang === (b as Inline & { lang?: string }).lang &&
       a.emph === b.emph && a.strong === b.strong && a.code === b.code && a.sub === b.sub && a.sup === b.sup
     // in place, and in one pass: a paragraph can have a million runs
     let kept = 0
@@ -290,12 +301,14 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
   /** Number a reversed list, now that its length is known. */
   const countDown = (list: ListState | undefined) => {
     let index = list?.items?.length ?? 0
-    for (const { item, value } of list?.items ?? []) {
+    for (const { item, value, around } of list?.items ?? []) {
       index = value ?? index
+      if (around) around.number = index
       item.listIndex = index--
     }
   }
 
+  let isOver = false
   const flush = () => {
     pendingBreak = false
     if (!cur) return
@@ -310,6 +323,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
       moved = movedIn
       pendingAnchors = cur.anchors! // not a copy: a thousand empty blocks may follow
       cur = null
+      tracer?.drop()
       return
     }
     const empty =
@@ -319,6 +333,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
       !cur.figure
     if (empty) {
       cur = null
+      tracer?.drop()
       return
     }
     // An empty `<a id>` that ends a paragraph marks what follows it; one that
@@ -330,6 +345,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
     }
     closingAnchors = 0
     blocks.push(cur)
+    tracer?.close(isOver)
     cur = null
   }
 
@@ -347,6 +363,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
       block.epubType = epubTypeStack[epubTypeStack.length - 1].value
     }
     cur = block
+    tracer?.begin()
     return block
   }
 
@@ -384,6 +401,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
   const dissolve = () => {
     pendingAnchors = cur?.anchors ?? [] // ids only wait here while no block is open
     cur = null
+    tracer?.drop()
   }
 
   /**
@@ -407,7 +425,10 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
     const blank = cur?.inlines?.length === 0
     if (cur && kind & IS_GENERIC) {
       // `<li><p>` and `<h1><p>`: the item or heading is the block
-      if (blank && (cur.kind === 'list_item' || cur.kind === 'heading')) return true
+      if (blank && (cur.kind === 'list_item' || cur.kind === 'heading')) {
+        if (start && (tag === 'p' || cur.kind === 'list_item')) tracer?.narrow()
+        return true
+      }
       // a <p> after heading text means the heading was never closed
       if (cur.kind === 'pre' || (cur.kind === 'heading' && tag !== 'p')) {
         pendingBreak = true
@@ -427,28 +448,23 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
     } else pendingAnchors.push(id)
   }
 
-  /** In XHTML `xml:lang` says more than `lang`. */
-  const valueOf = (attrs: Record<string, string>, name: 'lang' | 'dir'): string | undefined =>
-    (name === 'lang' ? attrs['xml:lang'] : undefined) ?? attrs[name]
   let hasOwnAttrs = false
   const applyBlockAttrs = (attrs: Record<string, string>) => {
     if (!keepAttrs || !cur) return
-    /** Language and direction hold for all that an element contains. */
-    const around = (name: 'lang' | 'dir'): string | undefined => {
-      for (let i = containers.length - 1; i >= Math.max(0, containers.length - 50); i--) {
-        const value = valueOf(containers[i].attrs, name)
-        if (value !== undefined) return value
-      }
-      return undefined
-    }
+    const { class: className, style, dir: ownDir } = attrs
+    const ownLang = attrs['xml:lang'] ?? attrs['lang']
+    hasOwnAttrs = !!className || !!style || !!ownLang || !!ownDir
+    // language and direction hold for all that an element contains
+    const around = containers.length === 0 ? undefined : containers[containers.length - 1]
+    const lang = ownLang ?? around?.lang
+    const dir = ownDir ?? around?.dir
+    if (!className && !style && !lang && !dir) return
     const a: { class?: string; lang?: string; dir?: string; style?: string } = {}
-    if (attrs['class']) a.class = attrs['class']
-    if (attrs['style']) a.style = attrs['style']
-    hasOwnAttrs = Object.keys(a).length > 0 || !!valueOf(attrs, 'lang') || !!attrs['dir']
-    const [lang, dir] = [valueOf(attrs, 'lang') ?? around('lang'), valueOf(attrs, 'dir') ?? around('dir')]
+    if (className) a.class = className
+    if (style) a.style = style
     if (lang) a.lang = lang // an empty one says that it is not known
     if (dir) a.dir = dir
-    if (Object.keys(a).length > 0) cur.attrs = a
+    cur.attrs = a
   }
 
   // Turn a crossed boundary into the '\n' run <br> would have produced.
@@ -514,6 +530,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
     if (styleDepth.code > 0) inline.code = true
     if (styleDepth.sub > 0) inline.sub = true
     if (styleDepth.sup > 0) inline.sup = true
+    if (languages.length > 0) (inline as Inline & { lang?: string }).lang = languages[languages.length - 1].language
     const link = topLink()
     if (link && link.href !== '') {
       inline.kind = 'link'
@@ -630,11 +647,16 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
     // that was still open.
     const contained = isBlock && boundary(tag, kind, true)
 
-    if (keepAttrs && (tag === 'blockquote' || kind & IS_GENERIC) && tag !== 'p') containers.push({ tag, attrs })
-    // text that stands in a list itself has no class of it
-    if (keepAttrs && (tag === 'ul' || tag === 'ol')) containers.push({ tag, attrs: { ...(attrs['lang'] !== undefined && { lang: attrs['lang'] }), ...(attrs['xml:lang'] !== undefined && { 'xml:lang': attrs['xml:lang'] }), ...(attrs['dir'] !== undefined && { dir: attrs['dir'] }) } })
+    if (keepAttrs && (tag === 'blockquote' || kind & IS_GENERIC) && tag !== 'p') enterContainer(tag, attrs, false)
+    if (keepAttrs && (tag === 'ul' || tag === 'ol')) enterContainer(tag, attrs, true)
     if (attrs['id']) addAnchor(attrs['id'])
     if (attrs['name'] && attrs['name'] !== attrs['id']) addAnchor(attrs['name'])
+    if (tracer && !isBlock) {
+      const language = attrs['xml:lang'] ?? attrs['lang']
+      const top = languages[languages.length - 1]
+      if (language && !(kind & IS_VOID) && tag !== 'body' && tag !== 'html') languages.push({ tag, language, sameTag: 0 })
+      else if (top?.tag === tag) top.sameTag++
+    }
     const epubType = epubTypeOf(attrs, typeNames)
     if (epubType) {
       epubTypeStack.push({ tag, value: epubType, sameTagDepth: 0 })
@@ -664,6 +686,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
         const list = listStack[listStack.length - 1]
         const isNumbered = /^\s*[+-]?\d{1,9}\s*$/.test(attrs['value'] ?? '')
         if (list) list.index = isNumbered ? Number(attrs['value']) : list.index + list.step
+        const around = tracer?.enter('item', attrs, list && { number: list.index })
         if (contained) break
         const item = openBlock('list_item')
         applyBlockAttrs(attrs)
@@ -671,7 +694,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
           item.level = Math.min(listStack.length, MAX_LEVEL)
           item.ordered = list.ordered
           item.listIndex = list.index
-          list.items?.push({ item, value: isNumbered ? list.index : undefined })
+          list.items?.push({ item, value: isNumbered ? list.index : undefined, around })
         }
         break
       }
@@ -680,6 +703,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
         const ordered = tag === 'ol'
         const start = ordered && /^\s*[+-]?\d{1,9}\s*$/.test(attrs['start'] ?? '') ? Number(attrs['start']) : undefined
         const step = ordered && attrs['reversed'] !== undefined ? -1 : 1
+        tracer?.enter('list', attrs, { isOrdered: ordered })
         listStack.push({ ordered, index: (start ?? 1) - step, step, ...(step === -1 && start === undefined ? { items: [] } : {}) })
         break
       }
@@ -713,6 +737,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
         break
       case 'blockquote':
         blockQuoteDepth++
+        tracer?.enter('quote', attrs)
         break
       case 'pre':
         preDepth++
@@ -724,7 +749,10 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
         styleDepth.code++
         break
       case 'hr':
-        if (!contained) blocks.push({ kind: 'hr' })
+        if (!contained) {
+          blocks.push({ kind: 'hr' })
+          tracer?.single()
+        }
         break
       case 'table': {
         const top = topTable()
@@ -751,6 +779,8 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
         if (top) {
           const row: TableRow = { cells: [] }
           placeTable(top)
+          tracer?.endCaption()
+          tracer?.endCell(top.cell)
           top.table.rows.push(row)
           top.row = row
           top.cell = null
@@ -773,6 +803,9 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
           const rowspan = atoiSafe(attrs['rowspan'] ?? '')
           if (colspan > 1) cell.colspan = colspan
           if (rowspan > 1) cell.rowspan = rowspan
+          tracer?.endCaption()
+          tracer?.endCell(top.cell)
+          tracer?.startCell(cell)
           top.row.cells.push(cell)
           top.cell = cell
           pendingBreak = false
@@ -782,22 +815,30 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
       case 'figure':
         if (tableStack.length > 0) break // part of the cell
         figureDepth++
-        if (isEmptyFigure(currentFigure)) break // a wrapper around this one
+        if (isEmptyFigure(currentFigure)) {
+          tracer?.narrow() // the one before is a wrapper around this one
+          break
+        }
         openFigure()
         applyBlockAttrs(attrs)
         break
       case 'figcaption':
         if (currentFigure || tableStack.length > 0) pendingBreak = true
         else openFigure()
-        if (tableStack.length === 0) inFigcaption = true
+        if (tableStack.length === 0) {
+          inFigcaption = true
+          tracer?.startCaption()
+        }
         break
       case 'caption': {
         const top = topTable()
         if (top) startCellStyles(top)
+        if (tableStack.length === 1) tracer?.startCaption()
         pendingBreak = true
         break
       }
     }
+    if (isBlock) tracer?.setBorder()
   }
 
   // Bold and the like that begin in a cell or caption end with it, and its tags do not
@@ -837,6 +878,10 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
     endInDrawing(tag)
     if (isBlock) endRaised(tag)
     updateRuby(tag, false)
+    if (languages.length > 0) {
+      const top = languages[languages.length - 1]
+      if (top.tag === tag && top.sameTag-- === 0) languages.pop()
+    }
     // asked first: item -1 of an empty list is slow to look for, and this is every tag
     if (epubTypeStack.length > 0) {
       const top = epubTypeStack[epubTypeStack.length - 1]
@@ -844,6 +889,11 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
     }
     // tables and figures close themselves below
     if (isBlock && tag !== 'table' && tag !== 'figure') boundary(tag, kind, false)
+    if (tracer) {
+      if (tag === 'li') tracer.leave('item')
+      else if (tag === 'ul' || tag === 'ol') tracer.leave('list')
+      else if (tag === 'blockquote') tracer.leave('quote')
+    }
     switch (tag) {
       case 'ul':
       case 'ol': {
@@ -892,6 +942,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
       case 'table': {
         const closed = tableStack.pop()
         if (closed) {
+          tracer?.endCell(closed.cell)
           endCellStyles(closed)
           placeTable(closed)
         }
@@ -909,6 +960,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
         const top = topTable()
         if (top && top.cell) {
           endCellStyles(top)
+          tracer?.endCell(top.cell)
           const { inlines, tablesAt } = top.cell
           finishCellText(top.cell)
           if (tablesAt?.every((at) => at >= inlines.length)) delete top.cell.tablesAt
@@ -931,15 +983,18 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
         pendingBreak = true
         if (tableStack.length > 0) break
         inFigcaption = false
+        tracer?.endCaption()
         if (figureDepth === 0) closeFigure() // no enclosing figure to end it
         break
       case 'caption': {
         const top = topTable()
         if (top) endCellStyles(top)
+        if (tableStack.length === 1) tracer?.endCaption()
         pendingBreak = true
         break
       }
     }
+    if (isBlock) tracer?.setBorder()
   }
 
   const onText = (raw: string) => {
@@ -972,6 +1027,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
     onText,
     finish: () => {
       endDrawing() // never closed
+      isOver = true
       for (const ctx of tableStack) placeTable(ctx) // never closed
       closeFigure()
       listStack.forEach(countDown) // never closed
@@ -985,6 +1041,7 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
         openBlock('paragraph')
         flush()
       }
+      tracer?.finish()
       return blocks
     },
   }
@@ -992,23 +1049,47 @@ export function createBlockParser(opts?: BlockParserOptions): BlockParser {
 
 /** Parse an (X)HTML content document into structured blocks. */
 export function parseXhtmlBlocks(source: string, opts?: BlockParserOptions): Block[] {
+  return readBlocks(source, opts).blocks
+}
+
+/** The same blocks, and where each of them stands in the source. */
+export function traceXhtmlBlocks(source: string, opts?: BlockParserOptions): { blocks: Block[]; trace: Trace } {
+  const { blocks, outline, source: text } = readBlocks(source, opts, 'trace')
+  return { blocks, trace: { source: text, places: outline!.places, cells: outline!.cells } }
+}
+
+/** The same blocks, and the lists, items, and quotations that each is in. */
+export function outlineXhtmlBlocks(source: string, opts?: BlockParserOptions): { blocks: Block[]; places: BlockPlace[] } {
+  const { blocks, outline } = readBlocks(source, opts, 'outline')
+  return { blocks, places: outline!.places }
+}
+
+function readBlocks(source: string, opts: BlockParserOptions | undefined, more?: 'outline' | 'trace'): { blocks: Block[]; outline?: Outline | undefined; source: string } {
   source = resolveSubset(source)
-  const parser = createBlockParser(opts)
+  if (more === 'trace') source = source.replace(/\r\n?/g, '\n') // as the tokenizer counts
   let doubtful = false
-  // as `walkHtml` does it, with one look at each tag instead of three
-  tokenize(source, {
-    startTag(tag, attrs, selfClosing) {
-      const kind = TAG_KINDS.get(tag) ?? 0
-      doubtful ||= mayBeWords(tag, attrs, (kind & IS_ELEMENT) !== 0)
-      parser.onStart(tag, attrs, kind)
-      if (selfClosing || kind & IS_VOID) parser.onEnd(tag, kind)
-    },
-    endTag: parser.onEnd,
-    text: parser.onText,
-  }, { cdata: true })
+  const read = (text: string): { blocks: Block[]; outline?: Outline | undefined; source: string } => {
+    const tracer = more === 'trace' ? new Tracer(text) : undefined
+    const outline = more === 'outline' ? new Outline() : tracer
+    const parser = createBlockParser(opts, outline)
+    // as `walkHtml` does it, with one look at each tag instead of three
+    tokenize(text, {
+      startTag(tag, attrs, selfClosing) {
+        const kind = TAG_KINDS.get(tag) ?? 0
+        doubtful ||= mayBeWords(tag, attrs, (kind & IS_ELEMENT) !== 0)
+        if (outline) outline.attrs = attrs
+        tracer?.token(tag, false)
+        parser.onStart(tag, attrs, kind)
+        if (!selfClosing && !(kind & IS_VOID)) return
+        tracer?.token(tag, true, true)
+        parser.onEnd(tag, kind)
+      },
+      endTag: tracer ? (tag) => (tracer.token(tag, true), parser.onEnd(tag)) : parser.onEnd,
+      text: tracer ? (raw) => (tracer.token('', false), parser.onText(raw)) : parser.onText,
+    }, { cdata: true, at: tracer })
+    return { blocks: parser.finish(), outline, source: text }
+  }
+  const first = read(source)
   const escaped = doubtful ? escapeWords(source) : source
-  if (escaped === source) return parser.finish()
-  const again = createBlockParser(opts)
-  walkHtml(escaped, again)
-  return again.finish()
+  return escaped === source ? first : read(escaped)
 }

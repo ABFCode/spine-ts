@@ -1,6 +1,6 @@
 // Found by a review of reading with invented books.
 import { describe, it, expect } from 'vitest'
-import { blocksToText, indexAt, parse, parseXhtmlBlocks } from '../src/index'
+import { blocksToText, parse, parseXhtmlBlocks } from './engine'
 import { bookToSpec, writeEpub } from '../src/write'
 import { CONTAINER_XML, makeZip } from './helpers'
 
@@ -67,14 +67,6 @@ describe('reading', () => {
     expect(blocks.map((b) => b.anchors)).toEqual([[], ['p'], ['c2', 'h'], ['end']])
     expect(parseXhtmlBlocks('<p>x <a id="back" href="#ref">^</a></p><p>y</p>')[0].anchors).toEqual(['back'])
     expect(parseXhtmlBlocks('<p>x<a id="e"/></p><hr/>').map((b) => b.anchors)).toEqual([['e'], undefined])
-  })
-
-  it('gives all pieces of a long last paragraph one range', () => {
-    const book = parse(epub({ files: { 'OEBPS/c.xhtml': page(`<p>${'Some words here. '.repeat(20)}</p><p id="end"></p>`) } }))
-    const chunks = book.chunks({ mode: 'size', maxChars: 100 })
-    expect(chunks.length).toBeGreaterThan(2)
-    expect(new Set(chunks.map((c) => JSON.stringify([c.start, c.end, c.anchors]))).size).toBe(1)
-    expect(indexAt(chunks, { spineIndex: 0, blockIndex: 1 })).toBeGreaterThanOrEqual(0)
   })
 
   it('gives blocks the attributes of the container their text stands in', () => {
@@ -149,7 +141,7 @@ describe('a link', () => {
     const chapters = b.chapters()
     const at = (href: string) => {
       const found = b.resolveAnchor(`OEBPS/${href}`)!
-      return [found.href.slice(6), found.spineIndex, blocksToText(b.blocks(found.spineIndex).slice(found.blockIndex, found.blockIndex + 1)), found.id, chapters[indexAt(chapters, found)].title]
+      return [found.href.slice(6), found.spineIndex, blocksToText(b.blocks(found.spineIndex).slice(found.blockIndex, found.blockIndex + 1)), found.id, [...chapters].reverse().find(({ start }) => start.spineIndex < found.spineIndex || (start.spineIndex === found.spineIndex && start.blockIndex <= found.blockIndex))?.title]
     }
     expect(at('a.xhtml#up')).toEqual(['a.xhtml', 0, 'Two', 'up', 'Two'])
     expect(at('a.xhtml#line')).toEqual(['a.xhtml', 0, '---', 'line', 'Two'])

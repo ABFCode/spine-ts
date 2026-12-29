@@ -2,7 +2,7 @@
 // text) must parse correctly and in sane time. Uses a smaller build for the
 // correctness assertions and the full build for a coarse time ceiling.
 import { describe, it, expect } from 'vitest'
-import { parse } from '../src/index'
+import { parse } from './engine'
 import { writeEpub } from '../src/write'
 import { makeWebNovel, makeWebNovelSpec, webNovelTextChars } from './webnovel'
 
@@ -20,8 +20,6 @@ describe('web-novel scale', () => {
     expect(chapters[299].title).toBe('Chapter 300: The sword Rises')
     expect(chapters[137].text).toContain('In chapter 138')
 
-    const chunks = book.chunks({ mode: 'size', maxChars: 2000 })
-    expect(chunks.length).toBeGreaterThan(300)
   })
 
   it('handles 3,000 chapters / ~14MB of text in sane time', () => {

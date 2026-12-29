@@ -13,7 +13,7 @@ export type TextInput = string | Uint8Array | readonly TextPart[]
 /** One file of several, as text or as bytes. Its name, usually a file name,
  *  gives untitled chapters a title and warnings their `path`. */
 export type TextPart =
-  | { name: string; text: string; bytes?: undefined }
+  | { name: string; text: string; bytes?: undefined; /** `normalizeText` was here already. */ isNormal?: boolean }
   | { name: string; bytes: Uint8Array; text?: undefined }
 
 export interface DecodeOptions {
@@ -90,11 +90,25 @@ function decodeRaw(bytes: Uint8Array, opts: DecodeOptions, path: string, warn: W
     // In-tree, TextDecoder-free
     return decodeUtf16(bytes, UTF16LE_LABELS.has(label), 0)
   }
+  // letters of UTF-8 are never 0; in UTF-16 one half of each Latin letter and line end is
+  if (label === '') {
+    // `一` and the wide space of Chinese have their 0 on the other side: line ends and spaces tell more
+    const blanks = [0, 0]
+    const isBlank = (byte: number | undefined) => byte === 0x0a || byte === 0x0d || byte === 0x20
+    const nuls = [0, 0]
+    for (let i = bytes.indexOf(0), n = 0; i !== -1 && n < 10_000; i = bytes.indexOf(0, i + 1), n++) {
+      nuls[i % 2]++
+      if (isBlank(bytes[i % 2 === 0 ? i + 1 : i - 1])) blanks[i % 2]++
+    }
+    if (Math.max(...blanks) > 2 && Math.min(...blanks) * 10 < Math.max(...blanks)) return decodeUtf16(bytes, blanks[1] > blanks[0], 0)
+    const [even, odd] = nuls
+    if (Math.max(even, odd) > 1 && Math.min(even, odd) * 50 < Math.max(even, odd) && (even + odd) * 500 > Math.min(bytes.length, 10_000)) return decodeUtf16(bytes, odd > even, 0)
+  }
   if (label === '' || UTF8_LABELS.has(label)) return decodeText(bytes)
   if (typeof TextDecoder !== 'function') {
     throw new SpineError(
       'unsupported_encoding',
-      `encoding "${opts.encoding}" requested but this runtime has no TextDecoder; supply opts.decode (${path})`,
+      `encoding "${opts.encoding}" requested but this platform has no TextDecoder (${path})`,
     )
   }
   let decoder: TextDecoder
@@ -103,7 +117,7 @@ function decodeRaw(bytes: Uint8Array, opts: DecodeOptions, path: string, warn: W
   } catch (cause) {
     throw new SpineError(
       'unsupported_encoding',
-      `encoding "${opts.encoding}" is not supported by this runtime's TextDecoder; supply opts.decode (${path})`,
+      `encoding "${opts.encoding}" is not one that this platform knows (${path})`,
       { cause },
     )
   }
@@ -169,7 +183,7 @@ export function normalizeInput(input: TextInput, opts: DecodeOptions, warn: Warn
     } else {
       throw new SpineError('invalid_input', `part ${path} needs text or bytes`)
     }
-    parts.push({ name: part.name, text: normalizeText(text), index: i })
+    parts.push({ name: part.name, text: part.isNormal ? text : normalizeText(text), index: i })
   }
   if (!parts.some((p) => hasContent(p.text))) throw new SpineError('empty_input', 'empty input')
   return parts

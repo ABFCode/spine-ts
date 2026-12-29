@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { parse, isSpineError, SpineError } from '../src/index'
+import { parse, isSpineError, SpineError } from './engine'
 import { decodeEntities } from '../src/entities'
 import { parseXmlLenient, textOf, elementsByLocal } from '../src/minidom'
 import {

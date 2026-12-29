@@ -1,6 +1,6 @@
 // Found by a second review, mostly in the fixes for the first one.
 import { describe, it, expect } from 'vitest'
-import { parse, SpineError } from '../src/index'
+import { parse, SpineError } from './engine'
 import { Archive } from '../src/container'
 import { bookToSpec, writeEpub, type ChapterContent, type EpubSpec } from '../src/write'
 import { CONTAINER_XML, makeZip } from './helpers'

@@ -91,15 +91,17 @@ function propertiesOf({ content, manifestProperties, mediaType }: ChapterSpec): 
   if (Array.isArray(content) || 'text' in content) return []
   // `bookToSpec` hands on what the source declares
   if ('bytes' in content && (manifestProperties || (mediaType && mediaType !== XHTML_TYPE))) return []
+  const isRemote = (href: string) => /^(?:https?:)?\/\//i.test(href)
+  if ('xhtml' in content && content.sound) return content.sound.mediaHrefs.some(isRemote) ? ['remote-resources'] : []
   const source = 'xhtml' in content ? content.xhtml : decodeText(content.bytes)
   const { unmodeledFeatures: features, mediaHrefs } = extractDocumentMetadata(source)
   const property = { svg: 'svg', math: 'mathml', script: 'scripted', form: 'scripted' }
   const used = Object.entries(property).flatMap(([tag, name]) => (features.includes(tag) ? [name] : []))
-  return mediaHrefs.some((href) => /^(?:https?:)?\/\//i.test(href)) ? [...used, 'remote-resources'] : used
+  return mediaHrefs.some(isRemote) ? [...used, 'remote-resources'] : used
 }
 
 /** What kind of picture these bytes are, if they say so. */
-function imageType(bytes: Uint8Array): string | undefined {
+export function imageType(bytes: Uint8Array): string | undefined {
   const head = String.fromCharCode(...bytes.subarray(0, 400))
   if (head.startsWith('\x89PNG')) return 'image/png'
   if (head.startsWith('GIF8')) return 'image/gif'

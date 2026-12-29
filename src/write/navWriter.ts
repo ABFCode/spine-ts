@@ -67,10 +67,11 @@ function olOf(entries: NavEntry[], pad: string, nl: string, isLandmarks: boolean
   return `${pad.slice(2)}<ol>${nl}${lis}${nl}${pad.slice(2)}</ol>`
 }
 
+/** Only the contents list is there to be seen: the others are for programs. */
 function navSection(type: string, heading: string, entries: NavEntry[], nl: string, navHref: string): string {
   if (entries.length === 0) return ''
   return (
-    `<nav epub:type="${type}"${type === 'toc' ? ' id="toc"' : ''}>${nl}` +
+    `<nav epub:type="${type}"${type === 'toc' ? ' id="toc"' : ' hidden=""'}>${nl}` +
     `<h1>${escapeText(heading)}</h1>${nl}` +
     olOf(entries, nl && '  ', nl, type === 'landmarks', navHref) +
     `${nl}</nav>`

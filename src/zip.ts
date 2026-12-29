@@ -13,6 +13,8 @@ export interface ZipEntry {
   method: number
   /** As the archive says: 0 if it does not, and it may be wrong. */
   declaredSize: number
+  /** Checksum of the unpacked bytes, as the archive says. */
+  crc: number
 }
 
 // Hard per-entry inflated-output ceiling. Well above any real EPUB entry
@@ -66,7 +68,7 @@ export function readCentralDirectory(data: Uint8Array): ZipEntry[] {
   const n = data.length
   const MIN_EOCD = 22
   if (n > 68 && /^(?:BOOKMOBI|TEXtREAd)$/.test(String.fromCharCode(...data.subarray(60, 68)))) {
-    throw new SpineError('unsupported_format', 'this is a Kindle file; read it with kindleToBook of @abfcode/spine/kindle')
+    throw new SpineError('unsupported_format', 'this is a Kindle file: see openKindle of @abfcode/spine/kindle')
   }
   if (n < MIN_EOCD) throw new SpineError('invalid_zip', 'invalid zip: input too small')
 
@@ -80,6 +82,8 @@ export function readCentralDirectory(data: Uint8Array): ZipEntry[] {
     }
   }
   if (eocd === -1) {
+    const entries = readLocals(data)
+    if (entries.length > 0) return entries
     throw new SpineError('invalid_zip', 'invalid zip: end-of-central-directory not found')
   }
 
@@ -97,13 +101,55 @@ export function readCentralDirectory(data: Uint8Array): ZipEntry[] {
     }
   }
 
+  const entries = findList(data, at, size, count, end)
+  if (entries.length >= count) return entries
+  // the list itself has a hole
+  const others = readLocals(data)
+  return others.length > entries.length ? others : entries
+}
+
+function findList(data: Uint8Array, at: number, size: number, count: number, end: number): ZipEntry[] {
   const entries = readList(data, at, count, 0)
   // Bytes in front of the archive, such as those of a program that unpacks it, move all of it.
   // Then no file is where the list says, and what stands in the place of the list may look like one.
   const isRight = (list: ZipEntry[]) => list.length > 0 && u32(data, list[0].offset) === LOCAL_SIG
-  if (end - size <= at || isRight(entries)) return entries
+  // Bytes that are missing move what is behind them the other way.
+  if (end - size === at || end < size || isRight(entries)) return entries
   const others = readList(data, end - size, count, end - size - at)
   return isRight(others) || entries.length === 0 ? others : entries
+}
+
+/** The files of an archive whose list is lost, as when a download stopped: those that are there in full. */
+function readLocals(data: Uint8Array): ZipEntry[] {
+  const entries: ZipEntry[] = []
+  const nextLocal = (from: number): number => {
+    for (let at = data.indexOf(0x50, from); at !== -1 && at + 4 <= data.length; at = data.indexOf(0x50, at + 1)) if (u32(data, at) === LOCAL_SIG) return at
+    return -1
+  }
+  let p = 0
+  while (p + 30 <= data.length && u32(data, p) === LOCAL_SIG) {
+    const nameLen = u16(data, p + 26)
+    const start = p + 30 + nameLen + u16(data, p + 28)
+    let [crc, compressedSize, declaredSize] = [u32(data, p + 14), u32(data, p + 18), u32(data, p + 22)]
+    let next = start + compressedSize
+    if (u16(data, p + 6) & 8 && compressedSize === 0) {
+      // the sizes stand behind the file
+      next = nextLocal(start)
+      if (next < start + 12) break
+      ;[crc, compressedSize, declaredSize] = [u32(data, next - 12), u32(data, next - 8), u32(data, next - 4)]
+      if (compressedSize !== next - 12 - start && compressedSize !== next - 16 - start) compressedSize = next - 12 - start
+    }
+    if (next > data.length) break
+    entries.push({ name: decodeName(data.subarray(p + 30, p + 30 + nameLen)), offset: p, compressedSize, method: u16(data, p + 8), declaredSize, crc })
+    p = next
+  }
+  return entries
+}
+
+/** Has the archive its list of files, or was it cut off? */
+export const isCutOff = (data: Uint8Array): boolean => {
+  for (let i = data.length - 22; i >= Math.max(0, data.length - 65557); i--) if (u32(data, i) === EOCD_SIG) return false
+  return true
 }
 
 /** Where the end record of a large archive is, if the locator at `at` tells of one, or -1. */
@@ -124,6 +170,7 @@ function readList(data: Uint8Array, p: number, count: number, moved: number): Zi
   for (let k = 0; k < count; k++) {
     if (p + 46 > n || u32(data, p) !== CENTRAL_SIG) break
     const method = u16(data, p + 10)
+    const crc = u32(data, p + 16)
     let compressedSize = u32(data, p + 20)
     const uncompressedRaw = u32(data, p + 24)
     const nameLen = u16(data, p + 28)
@@ -156,7 +203,9 @@ function readList(data: Uint8Array, p: number, count: number, moved: number): Zi
       }
     }
 
-    entries.push({ name, offset: offset + moved, compressedSize, method, declaredSize: uncompressedRaw })
+    // where bytes are missing in the middle, the files before are where they should be
+    if (moved !== 0 && u32(data, offset + moved) !== LOCAL_SIG && u32(data, offset) === LOCAL_SIG) offset -= moved
+    entries.push({ name, offset: offset + moved, compressedSize, method, declaredSize: uncompressedRaw, crc })
     p += 46 + nameLen + extraLen + commentLen
   }
   return entries
@@ -234,7 +283,7 @@ export function readEntry(
 ): Uint8Array<ArrayBuffer> | undefined {
   const raw = packedBytes(data, entry)
   if (!raw) return undefined
-  if (entry.method === 0) return new Uint8Array(raw) // not slice(): a Buffer's is a view
+  if (entry.method === 0) return raw.length > maxInflated ? undefined : new Uint8Array(raw) // not slice(): a Buffer's is a view
   if (entry.method !== 8) return undefined
   const size = entry.declaredSize
   const native = (nativeInflate ??= findZlib()?.inflateRawSync ?? null)

@@ -3,15 +3,15 @@ import { resolveSubset } from './doctype'
 import { Archive, parseContainer, findOpfs } from './container'
 import { parseOpf, resolveCover, emptyMetadata, type OpfData } from './opf'
 import { resolveNavPath, resolveNcxPath, parseToc, assignTocIds, resolveTocHrefs, isNcx } from './toc'
-import { blockInlines, blockToText, chunkBook } from './chunk'
-import { iterChaptersOf, blocksInRangeOf, spineIndexByHref } from './chapters'
-import { collapseWhitespace, parseXhtmlBlocks } from './xhtml'
+import { blockToText } from './chunk'
+import { spineIndexByHref } from './chapters'
+import { collapseWhitespace, outlineXhtmlBlocks, parseXhtmlBlocks } from './xhtml'
+import type { BlockPlace } from './trace'
 import { findUnknownEntities } from './entities'
 import { isExternalHref,
   posixClean,
   posixDir,
   resolvePath,
-  mediaTypeFromHref,
   splitHrefAnchor,
   anchorKey,
   decodeFragment,
@@ -29,15 +29,9 @@ import { ENCRYPTION_PATH, nonFontEncrypted, parseEncryption } from './encryption
 import type {
   AnchorRef,
   Block,
-  Chapter,
-  ChapterOptions,
-  Chunk,
-  ChunkingOptions,
-  Cover,
   ManifestItem,
   Metadata,
   PageInfo,
-  Position,
   SpineItem,
   TocItem,
   Warning,
@@ -74,6 +68,12 @@ export interface ParseOptions {
   maxInflatedBytes?: number
 }
 
+/** What the blocks of a page stand in, and what the page says of itself, for books that are read with `isTraced`. */
+export const pageOf = new WeakMap<readonly Block[], { places: BlockPlace[]; info: PageInfo }>()
+
+/** Of a contents list that is made from headings, the block of each entry: many have no id that an address could name. */
+export const headingOf = new WeakMap<TocItem, { spineIndex: number; blockIndex: number }>()
+
 export class Book {
   metadata: Metadata = emptyMetadata()
   toc: TocItem[] = []
@@ -90,6 +90,8 @@ export class Book {
   /** The identifier the package declares as its own ('' when it names none);
    *  other entries of `metadata.identifiers` may be ISBNs and the like. */
   uniqueIdentifier = ''
+  /** The book names no cover: `metadata.coverHref` is a picture that may be one. */
+  isCoverGuessed = false
   /** Raw OPF package version, such as `2.0` or `3.0`. */
   packageVersion = ''
   /** Raw EPUB3 package `prefix` declaration. */
@@ -101,15 +103,14 @@ export class Book {
   private spineIndex?: Map<string, number>
   /** Per document: element id → block index. */
   private idCache = new Map<number, Map<string, number>>()
-  private chunksCache = new Map<string, Chunk[]>()
   private blockCache = new Map<string, Block[]>()
   /** Foreign pages and the page shown in their place; '' if there is none. */
   private fallbackPaths = new Map<string, string>()
   private itemsByPath?: Map<string, ManifestItem>
 
-  /** @internal Construct via `parse()` (or `textToBook()`) — this signature
+  /** @internal Construct via `readBook()` — this signature
    *  may change in a minor release. */
-  constructor(archive: Archive, opts: Pick<ParseOptions, 'blockAttributes'> = {}) {
+  constructor(archive: Archive, opts: Pick<ParseOptions, 'blockAttributes'> = {}, private isTraced = false) {
     this.archive = archive
     this.blockAttributes = opts.blockAttributes === true
   }
@@ -137,15 +138,6 @@ export class Book {
   /** Archive entry names as stored in the source EPUB (read-only snapshot). */
   entryNames(): string[] {
     return [...this.archive.names]
-  }
-
-  /**
-   * All blocks in `[start, end)` (chapter coordinates, end exclusive) —
-   * the canonical way to get a chapter's content:
-   * `book.blocksInRange(ch.start, ch.end)`.
-   */
-  blocksInRange(start: Position, end: Position): Block[] {
-    return blocksInRangeOf({ spine: this.spine, blocks: (i) => this.blocks(i) }, start, end)
   }
 
   /** The content of one document of the reading order; [] past the end. The
@@ -181,7 +173,8 @@ export class Book {
       this.blockCache.set(clean, []) // warn once
       return []
     }
-    if (text.includes('\ufffd')) this.warn('content', 'some letters could not be decoded, here or by an earlier conversion', clean)
+    const flaws = text.includes('\ufffd') ? text.split('\ufffd').length - 1 : 0
+    if (flaws > 0) this.warn('content', `${flaws * 1000 < text.length ? 'a few' : 'many'} letters could not be decoded, here or by an earlier conversion`, clean)
     const unknown = findUnknownEntities(resolveSubset(text))
     if (unknown.length > 0) {
       this.warn(
@@ -191,10 +184,13 @@ export class Book {
         clean,
       )
     }
-    const blocks = parseXhtmlBlocks(text, {
-      baseHref: clean,
-      blockAttributes: this.blockAttributes,
-    })
+    const options = { baseHref: clean, blockAttributes: this.blockAttributes }
+    let blocks: Block[]
+    if (this.isTraced) {
+      const read = outlineXhtmlBlocks(text, options)
+      blocks = read.blocks
+      pageOf.set(blocks, { places: read.places, info: scanPageInfo(text) })
+    } else blocks = parseXhtmlBlocks(text, options)
     this.archive.release(clean)
     this.blockCache.set(clean, blocks)
     return blocks
@@ -230,54 +226,9 @@ export class Book {
     return []
   }
 
-  cover(): Cover | undefined {
-    const href = this.metadata.coverHref
-    if (!href) return undefined
-    const bytes = this.openResource(href)
-    if (!bytes) return undefined
-    const item = [...this.manifest.values()].find((item) => item.href === href)
-    return { href, mediaType: item?.mediaType || mediaTypeFromHref(href), bytes }
-  }
-
-  /** The book's text in pieces, for search and retrieval. The array is kept for
-   *  each set of options and shared: copy it before changing it. */
-  chunks(options?: ChunkingOptions): Chunk[] {
-    const opts = options ?? {}
-    const cacheKey = `${opts.mode}:${opts.maxChars}:${JSON.stringify(opts.text ?? {})}:${opts.splitAtChapters}`
-    let chunks = this.chunksCache.get(cacheKey)
-    if (!chunks) {
-      const identity = [this.uniqueIdentifier || this.metadata.identifiers[0]?.value, this.metadata.title].join('\n')
-      chunks = chunkBook({ identity, spine: this.spine, blocks: (i) => this.blocks(i), chapterStarts: () => this.chapters().map(({ start }) => start) }, opts)
-      this.chunksCache.set(cacheKey, chunks)
-    }
-    return chunks
-  }
-
-  /** All chapters, eagerly. See iterChapters for options. */
-  chapters(opts?: ChapterOptions): Chapter[] {
-    return [...this.iterChapters(opts)]
-  }
-
-  /**
-   * Lazily yield chapters. Default granularity 'toc' cuts at TOC targets
-   * (several chapters per file and file-spanning chapters both work) and
-   * degrades to one-chapter-per-spine-document when the TOC is unusable.
-   */
-  iterChapters(opts?: ChapterOptions): Generator<Chapter, void, undefined> {
-    return iterChaptersOf(
-      {
-        spine: this.spine,
-        toc: this.toc,
-        blocks: (i) => this.blocks(i),
-        resolveAnchor: (href) => this.placeOf(href),
-        size: (i) => this.archive.compressedSize(this.spine[i].href),
-        isSettled: this.metadata.namedMeta.some(({ name, content }) => name === 'spine:chapters' && content === 'settled'),
-        warn: (message) => {
-          if (!this.warnings.some((w) => w.message === message)) this.warn('toc', message)
-        },
-      },
-      opts,
-    )
+  /** Whoever keeps the page in another form has no need of its blocks. */
+  forget(href: string): void {
+    this.blockCache.delete(this.cleanHref(href))
   }
 
   /** Every id of the book and the first page that has it. */
@@ -296,32 +247,8 @@ export class Book {
     return ids
   }
 
-  /**
-   * Where an internal href leads: `path#id`, `path`, or an `#id` anywhere in
-   * the book. An id the document does not have resolves to the document's
-   * start, as in a browser, and leaves `id` unset on the result. Undefined
-   * when no document in the reading order matches.
-   *
-   * Many books put the id on an empty line above a heading, even at the end of
-   * the page before. The result is the first block from there that shows something.
-   */
-  resolveAnchor(href: string): AnchorRef | undefined {
-    const at = this.placeOf(href)
-    if (!at) return undefined
-    let { spineIndex, blockIndex } = at
-    // but a link to a page, not to a place on it, stays there
-    const last = at.id === undefined ? spineIndex : this.spine.length - 1
-    for (; spineIndex <= last; spineIndex++, blockIndex = 0) {
-      const blocks = this.blocks(spineIndex)
-      for (; blockIndex < blocks.length; blockIndex++) {
-        if (showsSomething(blocks[blockIndex])) return { ...at, href: this.spine[spineIndex].href, spineIndex, blockIndex }
-      }
-    }
-    return at
-  }
-
   /** The very block that has the id, or the start of the page. */
-  private placeOf(href: string): AnchorRef | undefined {
+  placeOf(href: string): AnchorRef | undefined {
     const [path, fragment] = splitHrefAnchor(href)
     // hrefs escape an id, `id` attributes do not; some books escape both
     const candidates = fragment === '' ? [] : [fragment, decodeFragment(fragment)]
@@ -353,12 +280,14 @@ export class Book {
   deriveTocFromHeadings(): TocItem[] {
     const toc: TocItem[] = []
     const stack: { level: number; items: TocItem[] }[] = [{ level: 0, items: toc }]
-    for (const item of this.spine) {
+    for (const [spineIndex, item] of this.spine.entries()) {
       if (!item.href) continue
       const blocks = this.blocksByHref(item.href)
-      for (const block of blocks) {
+      let isFirst = true
+      for (const [blockIndex, block] of blocks.entries()) {
         if (block.kind !== 'heading') continue
-        const label = collapseWhitespace(blockToText(block, { imagePlaceholder: '' })) || 'Untitled'
+        const label = collapseWhitespace(blockToText(block, { imagePlaceholder: '' }))
+        if (label === '') continue
         let level = block.level ?? 0
         if (level <= 0) level = 1
         while (stack.length > 0 && stack[stack.length - 1].level >= level) stack.pop()
@@ -366,6 +295,9 @@ export class Book {
         let href = item.href
         if (block.anchors && block.anchors.length > 0) href = anchorKey(item.href, block.anchors[0])
         const newItem: TocItem = { id: '', label, href, children: [] }
+        // a number or a picture above the first heading of a file is of that chapter
+        headingOf.set(newItem, { spineIndex, blockIndex: isFirst ? 0 : blockIndex })
+        isFirst = false
         parent.push(newItem)
         stack.push({ level, items: newItem.children })
       }
@@ -387,6 +319,7 @@ export class Book {
       this.metadata.coverHref = path
       // older books name the page of the cover, or its picture, in the guide
       const isNamed = this.landmarks.some(({ epubType, href }) => /\bcover\b/i.test(epubType ?? '') && [path, first].includes(this.cleanHref(href)))
+      this.isCoverGuessed = !isNamed
       if (!isNamed) this.warn('metadata', 'the book names no cover; took the first picture of its first page', path)
     }
     if (!this.metadata.coverHref && kind === 'image') foundCover(first)
@@ -414,13 +347,6 @@ export class Book {
       if (!isExternalHref(path) && this.archive.has(path)) foundCover(path)
     }
   }
-}
-
-/** Has it text, a picture, or a line of its own? */
-function showsSomething(block: Block): boolean {
-  if (block.kind === 'hr' || block.table) return true
-  for (const { kind, text } of blockInlines([block])) if (kind === 'image' || (text && text.trim() !== '')) return true
-  return false
 }
 
 const imagePage = (src: string): Block[] => [
@@ -462,6 +388,11 @@ const given = <T extends object>(options: T | undefined): Partial<T> =>
  * is no readable book; whatever else is wrong is in `book.warnings`.
  */
 export function parse(input: Uint8Array | ArrayBuffer, options?: ParseOptions): Book {
+  return readBook(input, options, false)
+}
+
+/** @internal `isTraced`: `pageOf` knows the blocks of its pages. */
+export function readBook(input: Uint8Array | ArrayBuffer, options: ParseOptions | undefined, isTraced: boolean, maxText?: number): Book {
   const opts = options ?? {}
   // by tag: from another realm (an iframe, a worker) it is no instance of ours
   const tag = Object.prototype.toString.call(input)
@@ -479,11 +410,13 @@ export function parse(input: Uint8Array | ArrayBuffer, options?: ParseOptions): 
     generateMetadata: true,
     ...given(opts.fallbacks),
   }
-  const archive = new Archive(bytes, limit ?? undefined)
-  const book = new Book(archive, opts)
+  const archive = new Archive(bytes, limit ?? undefined, maxText)
+  const book = new Book(archive, opts, isTraced)
   const warn: Warn = (code, message, path = '') => {
     book.warnings.push({ code, message, path })
   }
+
+  if (archive.isCutOff) warn('container', 'the end of the file is missing, and what stood there')
 
   let rootfiles: string[] = []
   try {

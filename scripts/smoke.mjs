@@ -2,72 +2,56 @@
 // Node, Bun, and Deno (node: specifiers) — CI executes it on all three to
 // back the "runs anywhere" claim with actual runs.
 import { readFileSync } from 'node:fs'
-import { parse, VERSION } from '../dist/index.js'
-import { writeEpub } from '../dist/write.js'
+import { detectFormat, isSpineError, openBook, VERSION } from '../dist/index.js'
+import { editBook, writeEpub } from '../dist/write.js'
+import { bookFromText, decodeText } from '../dist/text.js'
+import { openKindle } from '../dist/kindle.js'
 
-const bytes = new Uint8Array(readFileSync(new URL('../test/fixtures/moby-dick.epub', import.meta.url)))
-const book = parse(bytes)
-const chapters = book.chapters()
-
-const fail = (msg) => {
-  console.error('SMOKE FAIL:', msg)
+const read = (path) => new Uint8Array(readFileSync(new URL(`../test/${path}`, import.meta.url)))
+const check = (what, is, wanted) => {
+  if (is === wanted) return
+  console.error(`SMOKE FAIL: ${what}: ${JSON.stringify(is)} and not ${JSON.stringify(wanted)}`)
   globalThis.process?.exit?.(1)
-  throw new Error(msg)
+  throw new Error(what)
 }
 
-if (book.metadata.title !== 'Moby Dick; Or, The Whale') fail('title: ' + book.metadata.title)
-if (chapters.length !== 147) fail('chapters: ' + chapters.length)
-if (!chapters[7].text.startsWith('CHAPTER 1. Loomings.')) fail('chapter text')
-if (book.warnings.length !== 0) fail('warnings: ' + JSON.stringify(book.warnings))
-if (typeof VERSION !== 'string' || VERSION === '') fail('VERSION export')
+const book = openBook(read('fixtures/moby-dick.epub'))
+const { chapters } = book
+check('title', book.metadata.title, 'Moby Dick; Or, The Whale')
+check('chapters', chapters.length, 148)
+check('chapter text', book.text(chapters[8].own).startsWith('CHAPTER 1. Loomings.'), true)
+check('problems', JSON.stringify(book.check()), '[]')
+check('search', book.search('call me ishmael').length, 1)
+check('html', book.html(chapters[8].own).includes('Loomings'), true)
+check('passages', book.passages({ maxSize: 2000 }).length > 500, true)
+check('version', typeof VERSION, 'string')
 
-const written = writeEpub({
-  metadata: { title: 'Runtime Writer Smoke', authors: ['Smoke Test'] },
-  chapters: [
-    {
-      title: 'Only',
-      content: [
-        {
-          kind: 'paragraph',
-          inlines: [{ kind: 'text', text: 'Written and parsed everywhere.' }],
-          anchors: [],
-        },
-      ],
-    },
-  ],
-})
-const reparsed = parse(written)
-if (reparsed.metadata.title !== 'Runtime Writer Smoke') fail('writer title')
-if (reparsed.chapters().length !== 1) fail('writer chapters')
-if (reparsed.blocks(0)[0]?.inlines?.[0]?.text !== 'Written and parsed everywhere.') {
-  fail('writer block round-trip')
-}
+const written = openBook(writeEpub({ metadata: { title: 'Runtime' }, chapters: [{ title: 'Only', content: { text: 'Written and read everywhere.' } }] }).bytes)
+check('written title', written.metadata.title, 'Runtime')
+check('written text', written.text(written.span), 'Only\n\nWritten and read everywhere.')
+const draft = editBook(book)
+draft.metadata.title = 'Changed'
+check('changed book', openBook(writeEpub(draft).bytes).metadata.title, 'Changed')
 
-// text ingestion: heuristic splitting + in-tree UTF-16 decode (no TextDecoder)
-const { textToBook } = await import('../dist/text.js')
-const ingestSource = 'Chapter 1\n\nIngested everywhere.\n\nChapter 2\n\nStill ingested.'
-const utf16 = new Uint8Array(2 + ingestSource.length * 2)
-utf16[0] = 0xff
-utf16[1] = 0xfe
-for (let i = 0; i < ingestSource.length; i++) {
-  const u = ingestSource.charCodeAt(i)
-  utf16[2 + i * 2] = u & 0xff
-  utf16[3 + i * 2] = u >> 8
-}
-const ingested = textToBook(utf16, { metadata: { title: 'Runtime Text Smoke' } })
-if (ingested.metadata.title !== 'Runtime Text Smoke') fail('text title')
-if (ingested.chapters().length !== 2) fail('text chapters: ' + ingested.chapters().length)
-if (ingested.chapters()[1].title !== 'Chapter 2') fail('text chapter title')
-if (!ingested.chapters()[1].text.includes('Still ingested.')) fail('text chapter body')
+// text: chapters found, and UTF-16 without a TextDecoder
+const source = 'Chapter 1\n\nTaken in everywhere.\n\nChapter 2\n\nStill taken in.'
+const utf16 = Uint8Array.from([0xff, 0xfe, ...[...source].flatMap((c) => [c.charCodeAt(0) & 0xff, c.charCodeAt(0) >> 8])])
+const ingested = openBook(writeEpub(bookFromText(decodeText(utf16).text, { metadata: { title: 'Text' } })).bytes)
+check('text chapters', ingested.chapters.map(({ title }) => title).join(), 'Chapter 1,Chapter 2')
+check('text body', ingested.text(ingested.chapters[1].own).includes('Still taken in.'), true)
 
 // Kindle files, of the older and the newer format
-const { kindleToBook } = await import('../dist/kindle.js')
 for (const name of ['older.mobi', 'newer.azw3']) {
-  const kindle = kindleToBook(new Uint8Array(readFileSync(new URL(`../test/fixtures-kindle/${name}`, import.meta.url))))
-  if (kindle.metadata.title !== 'The Hill Road') fail(`${name} title`)
-  if (kindle.chapters().length !== 4) fail(`${name} chapters`)
+  const bytes = read(`fixtures-kindle/${name}`)
+  check(`${name} format`, detectFormat(bytes), 'kindle')
+  const kindle = openKindle(bytes)
+  check(`${name} title`, kindle.metadata.title, 'The Hill Road')
+  check(`${name} chapters`, kindle.chapters.length, 4)
+  try {
+    openBook(bytes)
+  } catch (error) {
+    check('error', isSpineError(error, 'wrong_format'), true)
+  }
 }
 
-console.log(
-  `smoke OK (spine ${VERSION}): "${book.metadata.title}", ${chapters.length} chapters; writer round-trip OK; text ingestion OK`,
-)
+console.log(`smoke OK (spine ${VERSION}): "${book.metadata.title}", ${chapters.length} chapters; writing, changing, text, and Kindle files OK`)

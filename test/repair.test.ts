@@ -1,7 +1,7 @@
 // Broken pages are put right without losing what blocks cannot hold; and what the
 // sweep over 4,000 more books found.
 import { describe, expect, it } from 'vitest'
-import { blocksToText, parse, parseXhtmlBlocks, type Inline } from '../src'
+import { blocksToText, parse, parseXhtmlBlocks, type Inline } from './engine'
 import { bookToSpec, writeEpub } from '../src/write'
 import { repairDocument } from '../src/write/repair'
 import { isWellFormed } from '../src/write/wellFormed'

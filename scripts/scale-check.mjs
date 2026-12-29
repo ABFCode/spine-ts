@@ -1,20 +1,20 @@
 // Scaling gate: a near-4x slowdown when chapters double indicates a quadratic
 // regression (for example, rescanning the central directory per access).
-// Uses built public entry points and the same generator as every other scale
+// Uses the built package and the same generator as every other scale
 // harness; run `pnpm verify:scale`.
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { writeEpub } from '../dist/write.js'
-import { parse } from '../dist/index.js'
+import { openBook } from '../dist/index.js'
+import { writeEpub } from '../.inner/write.js'
 import { makeWebNovelSpec } from './webnovel-fixture.mjs'
 import { MAX_DOUBLING_RATIO, SCALE_CHAPTER_COUNTS, scalingViolations } from './scale-check-lib.mjs'
 export { MAX_DOUBLING_RATIO, SCALE_CHAPTER_COUNTS, scalingViolations }
 
 function measure(epub) {
   const t0 = performance.now()
-  const book = parse(epub)
+  const book = openBook(epub)
   const t1 = performance.now()
-  book.chapters()
+  for (const { own } of book.chapters) book.text(own)
   const t2 = performance.now()
   return { parseMs: t1 - t0, chaptersMs: t2 - t1, totalMs: t2 - t0 }
 }

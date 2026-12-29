@@ -9,7 +9,7 @@
 // model says so, not because of markup spacing.
 import { encodeHref, escapeText, escapeAttr, escapeCss, attrs } from './escape'
 import { cellParts } from '../chunk'
-import { isExternalHref } from '../util'
+import { relativizeHref } from '../util'
 import { SpineError } from '../errors'
 import type { Block, Inline, StyleFlag, Table, TableCell, Figure } from '../types'
 import type { DocumentLinkSpec, DocumentMetaSpec, InlineStyleSpec } from './model'
@@ -91,31 +91,7 @@ export function textToParagraphBlocks(text: string): Block[] {
     .map((para) => ({ kind: 'paragraph' as const, inlines: [{ kind: 'text' as const, text: para }], anchors: [] }))
 }
 
-/** 'text/ch1.xhtml' viewing 'images/x.png' -> '../images/x.png'. */
-export function relativizeHref(target: string, baseHref: string): string {
-  if (target === '' || isExternalHref(target)) {
-    return target // external scheme or empty
-  }
-  const hash = target.indexOf('#')
-  const path = hash === -1 ? target : target.slice(0, hash)
-  const frag = hash === -1 ? '' : target.slice(hash)
-  if (path === '') return target // pure fragment
-  if (path === baseHref) return frag || path.slice(path.lastIndexOf('/') + 1) // same document
-  const baseParts = baseHref.split('/')
-  baseParts.pop() // drop filename
-  const targetParts = path.split('/')
-  let common = 0
-  while (
-    common < baseParts.length &&
-    common < targetParts.length - 1 &&
-    baseParts[common] === targetParts[common]
-  ) {
-    common++
-  }
-  const ups = baseParts.length - common
-  const rel = '../'.repeat(ups) + targetParts.slice(common).join('/')
-  return rel + frag
-}
+export { relativizeHref }
 
 interface Ctx {
   pretty: boolean
@@ -540,7 +516,9 @@ export function documentXhtml(body: string, opts?: XhtmlWriterOptions): string {
     .join(pretty ? '\n' : '')
   const inlineCss = (opts?.inlineStyles ?? [])
     .map((style) => {
-      const type = style.type ? ` type="${escapeAttr(style.type)}"` : ''
+      // XHTML 1.1 asks for it
+      const styleType = style.type ?? (opts?.target === 'epub2' ? 'text/css' : undefined)
+      const type = styleType ? ` type="${escapeAttr(styleType)}"` : ''
       const media = style.media ? ` media="${escapeAttr(style.media)}"` : ''
       const title = style.title ? ` title="${escapeAttr(style.title)}"` : ''
       const extra = extraAttrs(style.attributes, ['media', 'type', 'title'])

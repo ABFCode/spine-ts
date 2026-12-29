@@ -8,7 +8,13 @@
     "skipLibCheck": true,
     "noEmit": true,
     "types": ["node"],
-    "paths": { "@abfcode/spine": ["./src/index.ts"] }
+    "paths": {
+      "@abfcode/spine": ["./src/index.ts"],
+      "@abfcode/spine/write": ["./src/api/write/index.ts"],
+      "@abfcode/spine/text": ["./src/api/text/index.ts"],
+      "@abfcode/spine/kindle": ["./src/api/kindle.ts"],
+      "@abfcode/spine/dom": ["./src/api/dom.ts"]
+    }
   },
-  "include": ["src", "test", "examples"]
+  "include": ["src", "test", "examples", "scripts"]
 }

@@ -1,8 +1,8 @@
 // Found by a review of the text import with invented texts.
 import { describe, it, expect } from 'vitest'
-import { findChapters, textToSpec } from '../src/read/text'
+import { findChapters, textToSpec } from './engine'
 import type { Block } from '../src/types'
-import { textToBook } from '../src/read/text'
+import { textToBook } from './engine'
 
 const PROSE = 'The road went on over the hill and nobody spoke of what had happened there. '
 const body = (length = 1600) => PROSE.repeat(Math.ceil(length / PROSE.length)).trim()

@@ -99,7 +99,7 @@ export function checkOptions(opts: TextIngestOptions): void {
 /** 'dir/my_novel-01.txt' → 'my novel 01'. The name is a filename, not a URL:
  *  '#', ':' and '?' are ordinary characters, and only an extension of a text
  *  file is one ('Mr. Smith' has none). */
-function titleFromPartName(name: string): string {
+export function titleFromPartName(name: string): string {
   const file = name
     .slice(Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\')) + 1)
     .replace(/\.(?:txt|text|md|mdown|markdown|asc)$/i, '')

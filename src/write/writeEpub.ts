@@ -107,7 +107,8 @@ function chapterXhtml(
   }
   const blocks = chapterBlocks(chapter)
   if (blocks !== null) return blocksToXhtml(blocks, opts)
-  const xhtml = (chapter.content as { xhtml: string }).xhtml
+  const { xhtml, sound } = chapter.content as { xhtml: string; sound?: object }
+  if (sound) return documentXhtml(xhtml, opts)
   // Accept either a complete document (used verbatim — including any
   // viewport meta, which is the caller's responsibility) or a fragment.
   if (/<html[\s>]/i.test(xhtml)) return xhtml
@@ -144,7 +145,8 @@ interface References {
 function references(chapter: ResolvedChapter): References {
   const blocks = chapterBlocks(chapter)
   if (blocks === null) {
-    const content = chapter.content as { xhtml: string } | { bytes: Uint8Array }
+    const content = chapter.content as { xhtml: string; sound?: References } | { bytes: Uint8Array }
+    if ('xhtml' in content && content.sound) return content.sound
     if (chapter.mediaType !== XHTML_TYPE) return { mediaHrefs: [], linkHrefs: [] }
     const source = 'xhtml' in content ? content.xhtml : decodeText(content.bytes)
     const found = extractDocumentMetadata(source, chapter.href)
@@ -215,6 +217,7 @@ export function writeEpub(input: EpubSpec, options: WriteOptions = {}): Uint8Arr
   const misfits: string[] = []
   let wasEpub3 = input.navHref != null
   for (const ch of options.onWarning ? spec.chapters : []) {
+    if (options.isKnown?.(ch.source)) continue
     const { mediaHrefs, linkHrefs, legacyXhtml, hasNav, unmodeledFeatures, page } = references(ch)
     const idle = page ? idleFields(ch.source, page, (path) => linkable.has(path)) : []
     if (page && spec.viewport && !page.viewport && spec.target !== 'epub2') {
@@ -232,14 +235,14 @@ export function writeEpub(input: EpubSpec, options: WriteOptions = {}): Uint8Arr
       misfits.push(ch.href)
       wasEpub3 = true
     }
-    const isFragment = !Array.isArray(ch.content) && 'xhtml' in ch.content && !/<html[\s>]/i.test(ch.content.xhtml)
+    const isFragment = !Array.isArray(ch.content) && 'xhtml' in ch.content && !ch.content.sound && !/<html[\s>]/i.test(ch.content.xhtml)
     const usable = isFragment ? fragment((ch.content as { xhtml: string }).xhtml, spec.target) : undefined
     if (usable && 'why' in usable) {
       const lost = unmodeledFeatures?.length ? `, without ${unmodeledFeatures.join(', ')}` : ''
       spec.warn('content', `the XHTML of "${ch.title}" cannot be used as it is (${usable.why}); rebuilt from its blocks${lost}`, ch.href)
     }
     for (const path of missing(mediaHrefs)) {
-      spec.warn('resource', `image ${path} referenced by "${ch.title}" is not among resources`, ch.href)
+      spec.warn('resource', `image ${path} referenced by "${ch.title}" is not among the files of the book`, ch.href)
     }
     for (const path of missing(linkHrefs)) {
       spec.warn('content', `"${ch.title}" links to ${path}, which is not in the book`, ch.href)

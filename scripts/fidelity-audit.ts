@@ -16,7 +16,7 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, delimiter, dirname, join, resolve } from 'node:path'
-import { parse } from '../src/book'
+import { parse } from '../test/engine'
 import { bookToSpec, writeEpub } from '../src/write'
 import type { Warning } from '../src/types'
 import {

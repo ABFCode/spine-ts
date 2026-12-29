@@ -1,0 +1,38 @@
+export interface Metadata {
+    readonly title: string;
+    readonly authors: readonly Person[];
+
+    readonly language: string;
+    readonly subjects: readonly string[];
+
+    readonly identifiers: readonly Identifier[];
+    readonly subtitle?: string | undefined;
+
+    readonly contributors: readonly Person[];
+    readonly publisher?: string | undefined;
+
+    readonly published?: string | undefined;
+    readonly modified?: string | undefined;
+
+    readonly description?: string | undefined;
+    readonly rights?: string | undefined;
+    readonly series?: {
+        readonly name: string;
+        readonly position?: string | undefined;
+    } | undefined;
+
+    readonly other: Readonly<Record<string, readonly string[]>>;
+}
+export interface Person {
+    readonly name: string;
+
+    readonly sortAs?: string | undefined;
+
+    readonly role?: string | undefined;
+}
+export interface Identifier {
+
+    readonly value: string;
+
+    readonly scheme?: string | undefined;
+}

@@ -1,5 +1,45 @@
 # Changelog
 
+## Unreleased
+
+A new API, for 1.0. All that apps had to work out themselves is now asked of the book: the HTML of a chapter, search,
+passages for AI, exact places, bookmarks that last, and changes that keep links and contents right. It was tried out by newcomers in
+several rounds, and every import has changed: [Coming from 0.x](docs/GUIDE.md#coming-from-0x) has the old names beside the new ones.
+
+### New
+
+- `openBook` gives a `Book` of chapters, not of files. Each has two spans: `whole`, with the chapters below it, and `own`, without them.
+- Places are strings, exact to the letter, that can be compared, sorted, and stored. `book.text`, `html`, `blocks`, and `leafBlocks` take any span of them.
+- `book.html` gives safe HTML with pictures, places, links, and marks. `spanOfRange`, `rangeOfSpan`, and `placeOfPoint` of `@abfcode/spine/dom` go between a page and the book.
+- `book.search` finds words whatever their case, accents, and quotation marks, also as whole words only.
+- `book.passages` cuts by any measure, such as tokens, with overlap, at sentences, and never over the end of a chapter.
+- `book.bookmark` and `book.locate` find words again in another edition, also between corrected ones, or say that they are gone.
+- `book.printedPageAt` is exact: in 300 books with printed pages, four of five begin inside a paragraph.
+- Blocks are a tree: lists have items, items have blocks, tables have cells with blocks. Lost text is a `missing` block.
+- A `Book` never changes: the chapters, blocks, and lists that it gives you are locked, and `structuredClone(block)` is yours to change.
+- Chapters have roles: cover, preface, notes, index, and others.
+- `editBook` changes a book: chapters are added, renamed, moved, and removed, blocks replaced, and the pages stay as they are but for that. A stylesheet can be put on every page, over the look of the book or in place of it.
+  Read-aloud audio stays with its text.
+- `takeChapters` takes chapters out of books, with their pictures and working links, for another one.
+- `findChapters(text, { previous })` keeps corrections when a text grows.
+- What came through of a download that stopped is read, also when bytes are missing in the middle, and the rest told of. `check()` also compares the checksums of all files, and says when a Kindle
+  file has less text than it should.
+- `book.check()` and the `problems` of `writeEpub` say what is wrong, with a severity.
+- A Kindle file without a contents list has a chapter for each heading, and not only for the first of each page.
+- Text in UTF-16 is read also without a byte-order mark.
+
+### Changed
+
+- The list of chapters does not read the book: it takes a fifth of the time that it took to find where the entries of `book.toc` lead.
+- To read all text takes up to 1.3 times as long as in 0.27.0, which did not make a tree or note languages. To write a book takes less time than before,
+  to change one a tenth more. The parser is 65 KB minified and gzipped, and was 41, with HTML, search, passages, and bookmarks now in it.
+- Errors have eight codes, each with something that an app can do about it.
+
+### Gone
+
+- `parse`, `bookToSpec`, `textToBook`, `kindleToEpub`, and all other names of 0.x, and with them the options that no app used: switching repairs off,
+  the choice among package files, own rules for headings, and the compression level.
+
 ## 0.27.0 - 2026-12-28
 
 Importing a text takes 84% of the time of 0.26.0, on 50 real texts, and `textToSpec` alone, which

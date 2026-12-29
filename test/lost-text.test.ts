@@ -2,7 +2,7 @@
 // ran together, or landed in the wrong chapter.
 import { describe, it, expect } from 'vitest'
 import { strToU8, unzipSync, zipSync } from 'fflate'
-import { parse } from '../src/book'
+import { parse } from './engine'
 import { blocksToText } from '../src/chunk'
 import { decodeHrefPath, resolvePath } from '../src/util'
 import { encodeHref } from '../src/write/escape'

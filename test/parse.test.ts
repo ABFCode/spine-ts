@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { parse } from '../src/index'
+import { parse } from './engine'
 
 // vitest runs from the package root; jsdom's import.meta.url isn't a file: URL.
 const alice = new Uint8Array(readFileSync(resolve('test/fixtures/alice.epub')))
@@ -30,12 +30,5 @@ describe('parse(alice.epub)', () => {
     const texts = all.map((b) => (b.inlines ?? []).map((i) => i.text ?? '').join(''))
     expect(texts.some((t) => t.includes('what are you doing out here?'))).toBe(true)
     expect(texts.some((t) => t.includes('whatare'))).toBe(false)
-  })
-
-  it('builds chunks + resolves anchors', () => {
-    const book = parse(alice)
-    const chunks = book.chunks({ mode: 'size', maxChars: 2000 })
-    expect(chunks.length).toBeGreaterThan(0)
-    expect(chunks[0].text.length).toBeGreaterThan(0)
   })
 })

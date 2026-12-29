@@ -1,7 +1,7 @@
 import * as fc from 'fast-check'
 import { runInNewContext } from 'node:vm'
 import { describe, expect, it } from 'vitest'
-import { findChapters, MD_HEADING_RULE, textToSpec, type FoundChapter, type TextInput, type TextIngestOptions } from '../src/read/text/index'
+import { findChapters, MD_HEADING_RULE, textToSpec, type FoundChapter, type TextInput, type TextIngestOptions } from './engine'
 import { normalizeText } from '../src/read/text/input'
 import { withoutPageNumber } from '../src/read/text/contents'
 

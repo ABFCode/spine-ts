@@ -1,8 +1,8 @@
 // Promises of plain-text import and of finding chapters that no other test held:
 // what counts as an empty line, a title, a list, a number, in many layouts and languages.
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { parse } from '../src/index'
-import { findChapters, textToBook, textToSpec, type TextIngestOptions, type TextInput } from '../src/read/text'
+import { parse } from './engine'
+import { findChapters, textToBook, textToSpec, type TextIngestOptions, type TextInput } from './engine'
 import { CONTAINER_XML, makeZip } from './helpers'
 
 const LINES = 'The road went on over the hill, and nobody spoke of\nwhat had happened at the old mill in the winter, for\nthe miller had gone, and his house stood dark.'
@@ -916,7 +916,7 @@ describe('bytes', () => {
   })
 
   it('that do not fit the encoding are counted', () => {
-    expect(read([0x41, 0x00, 0x42, 0x00])[1]).toBe('2 character(s) did not decode as UTF-8; the file looks like UTF-16 without a byte-order mark (see the encoding option)')
+    expect(read([0x41, 0x00, 0x42, 0x00])).toEqual(['AB'])
     expect(read([0x41, 0xff, 0x00, 0x42])[1]).toBe('2 character(s) did not decode as UTF-8; the file may use another encoding (see the encoding option)')
     expect(read([0x41, 0x00, 0x42], 'utf-16le')).toEqual(['A', 'odd byte length; the trailing byte was dropped'])
   })
@@ -930,9 +930,9 @@ describe('bytes', () => {
         return [code, message, cause instanceof Error]
       }
     }
-    expect(message('klingon')).toEqual(['unsupported_encoding', 'encoding "klingon" is not supported by this runtime\'s TextDecoder; supply opts.decode (a)', true])
+    expect(message('klingon')).toEqual(['unsupported_encoding', 'encoding "klingon" is not one that this platform knows (a)', true])
     vi.stubGlobal('TextDecoder', undefined)
-    expect(message('windows-1252')).toEqual(['unsupported_encoding', 'encoding "windows-1252" requested but this runtime has no TextDecoder; supply opts.decode (a)', false])
+    expect(message('windows-1252')).toEqual(['unsupported_encoding', 'encoding "windows-1252" requested but this platform has no TextDecoder (a)', false])
   })
 
   it('and text may begin with signs that nobody sees', () => {

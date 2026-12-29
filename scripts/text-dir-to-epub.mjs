@@ -3,7 +3,8 @@
 // Usage: pnpm build && node scripts/text-dir-to-epub.mjs INPUT_DIR OUTPUT.epub [TITLE]
 import { basename, extname, join, resolve } from 'node:path'
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { textToEpub } from '../dist/text.js'
+import { bookFromText, decodeText, findChapters } from '../dist/text.js'
+import { writeEpub } from '../dist/write.js'
 
 const [, , inputArg, outputArg, titleArg] = process.argv
 if (!inputArg || !outputArg) {
@@ -18,14 +19,12 @@ const files = readdirSync(inputDir)
 
 if (files.length === 0) throw new Error(`no .txt or .md files found in ${inputDir}`)
 
-const bytes = textToEpub(
-  files.map((name) => ({ name, bytes: new Uint8Array(readFileSync(join(inputDir, name))) })),
-  {
-    chapters: 'per-part',
-    metadata: { title: titleArg || basename(inputDir) },
-    onWarning: (w) => console.warn(`[${w.code}] ${w.message}${w.path ? ` (${w.path})` : ''}`),
-  },
-)
+const texts = files.map((name) => {
+  const { text, problems } = decodeText(readFileSync(join(inputDir, name)))
+  for (const { message } of problems) console.warn(`${name}: ${message}`)
+  return { name, text }
+})
+const { bytes } = writeEpub(bookFromText(texts, { chapters: findChapters(texts, { splitAt: 'texts' }), metadata: { title: titleArg || basename(inputDir) } }))
 
 writeFileSync(resolve(outputArg), bytes)
 console.log(`wrote ${outputArg}: ${files.length} chapters, ${bytes.byteLength} bytes`)

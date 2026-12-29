@@ -17,7 +17,9 @@
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync, statSync } from 'node:fs'
 import { resolve, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { parse, isSpineError } from '../src/index'
+import { parse, isSpineError } from '../test/engine'
+import { exerciseBook } from '../test/exercise'
+import { openBook } from '../src/api/openBook'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const ITERS = Number(process.env.FUZZ_ITERS ?? Infinity)
@@ -129,7 +131,7 @@ function exercise(bytes: Uint8Array): Outcome {
     // drive the whole pipeline — mutated metadata/spine feed every accessor
     book.chapters()
     for (let i = 0; i < book.spine.length && i < 50; i++) book.blocks(i)
-    book.chunks({ mode: 'size', maxChars: 2000 })
+    exerciseBook(openBook(bytes))
   } catch (e) {
     if (!isSpineError(e)) return { ok: false, kind: 'throw', detail: `${(e as Error).name}: ${(e as Error).message}` }
   }

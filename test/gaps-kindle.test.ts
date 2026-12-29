@@ -2,8 +2,8 @@
 // reader in small ways and seeing which real books came out different.
 import { zlibSync } from 'fflate'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { isSpineError, type Warning } from '../src'
-import { kindleToBook, kindleToEpub, kindleToSpec, type KindleOptions } from '../src/read/kindle'
+import { isSpineError, type Warning } from './engine'
+import { kindleToBook, kindleToEpub, kindleToSpec, type KindleOptions } from './engine'
 import { ByteSink } from '../src/read/kindle/compression'
 import { isWellFormed } from '../src/write/wellFormed'
 import type { TocEntrySpec } from '../src/write/model'

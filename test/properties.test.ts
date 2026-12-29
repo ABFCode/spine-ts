@@ -7,13 +7,15 @@
 // fail its test.
 import { describe, it, expect } from 'vitest'
 import * as fc from 'fast-check'
-import { parse } from '../src/book'
+import { parse } from './engine'
 import { tokenize } from '../src/tokenizer'
 import { writeEpub } from '../src/write/writeEpub'
 import { bookToSpec } from '../src/write/fromBook'
 import type { EpubSpec, WriteMetadata, ChapterSpec } from '../src/write/model'
 import { normalizeText } from '../src/read/text/input'
-import { splitByRules, type Segment } from '../src/read/text/split'
+import { openBook } from '../src/api/openBook'
+import type { Segment } from '../src/read/text/split'
+import { splitByRules } from './engine'
 import { BUILTIN_RULES } from '../src/read/text/rules'
 import { assertChapterPartition } from './checkers'
 
@@ -88,16 +90,17 @@ describe('property laws', () => {
     )
   })
 
-  // Law 3 — chunks preserve the text stream. Catches: chunker windowing
+  // Law 3 — passages preserve the text stream. Catches: windowing
   // bugs that drop or duplicate block text at boundaries (the stale-cache
   // class fixed at 0.2.0). NOTE the 'full' reference below only reads
   // heading/paragraph inlines — extend it in lockstep if specArb ever
   // generates lists/tables/figures, or the law silently under-counts.
-  it('chunks reassemble to the full text (whitespace-insensitive)', async () => {
+  it('passages reassemble to the full text (whitespace-insensitive)', async () => {
     await fc.assert(
-      fc.property(specArb, fc.constantFrom(50, 200, 4000), (spec, maxChars) => {
-        const book = parse(writeEpub(spec))
-        const chunked = book.chunks({ mode: 'size', maxChars }).map((c) => c.text).join('')
+      fc.property(specArb, fc.constantFrom(50, 200, 4000), (spec, maxSize) => {
+        const bytes = writeEpub(spec)
+        const book = parse(bytes)
+        const chunked = openBook(bytes).passages({ maxSize }).map((c) => c.text).join('')
         const full = book.spine
           .map((_, i) => book.blocks(i).map((b) => (b.kind === 'heading' || b.kind === 'paragraph' ? (b.inlines ?? []).map((x) => x.text ?? '').join('') : '')).join(''))
           .join('')

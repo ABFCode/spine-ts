@@ -3,9 +3,9 @@ import { deflateRawSync } from 'node:zlib'
 import * as fc from 'fast-check'
 import { strToU8, zipSync } from 'fflate'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { parse } from '../src'
+import { parse } from './engine'
 import { Archive } from '../src/container'
-import { collapseSpacesAroundNewlines, globalId, posixClean, resolvePath, stableId } from '../src/util'
+import { collapseSpacesAroundNewlines, posixClean, resolvePath, stableId } from '../src/util'
 import { canonicalJson } from '../src/write/resolveSpec'
 import { fold, foldAll, isFrontOrBack } from '../src/otherLanguages'
 import { firstWord, words } from '../src/read/text/contents'
@@ -82,7 +82,6 @@ describe('text', () => {
   it('gets the ids it always had', () => {
     // from 0.23.0: apps store them
     expect(stableId('0', 'a.xhtml', 'One')).toBe('id_109ae0a7e9e0fa')
-    expect(globalId('book', '3', 'a.xhtml', 'Some text, “quoted”.')).toBe('174e788caeee41087252580a8565')
     expect(stableId('')).toBe('id_0bdcb81aee8d83')
     expect(stableId('17')).toBe('id_00972adee25bc9')
     expect(stableId('59')).toBe('id_1f64db0098da50')

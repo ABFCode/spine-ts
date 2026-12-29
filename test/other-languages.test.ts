@@ -1,8 +1,8 @@
 // Chapters in languages beside the ones with rules of their own, and the
 // safeguards: these words count only in a book that marks no usual chapters.
 import { describe, expect, it } from 'vitest'
-import { parse } from '../src/index'
-import { textToSpec } from '../src/read/text'
+import { parse } from './engine'
+import { textToSpec } from './engine'
 import { CONTAINER_XML, makeZip } from './helpers'
 
 const titles = (text: string) => textToSpec(text, { metadata: { title: 'T' } }).chapters.map((c) => c.title)

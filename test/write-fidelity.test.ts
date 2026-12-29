@@ -2,7 +2,7 @@
 // Source EPUBs here are hand-authored, never produced by the writer under test.
 import { describe, expect, it } from 'vitest'
 import { bookToSpec, writeEpub } from '../src/write/index'
-import { parse } from '../src/book'
+import { parse } from './engine'
 import { CONTAINER_XML, encryptionXml, makeZip } from './helpers'
 
 const OPF = `<?xml version="1.0" encoding="UTF-8"?>

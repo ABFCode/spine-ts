@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { parse } from '../src/index'
+import { parse } from './engine'
 import { decodeText } from '../src/container'
 import { bookToSpec, writeEpub } from '../src/write'
 import { CONTAINER_XML, makeZip } from './helpers'

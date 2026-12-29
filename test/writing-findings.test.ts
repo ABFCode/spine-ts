@@ -1,7 +1,7 @@
 // Found by a review of writing with invented books.
 import { describe, it, expect } from 'vitest'
 import { unzipSync, strFromU8 } from 'fflate'
-import { parse } from '../src/index'
+import { parse } from './engine'
 import type { Block, Warning } from '../src/types'
 import { blocksToXhtml, bookToSpec, writeEpub, type BookToSpecOptions, type EpubSpec } from '../src/write'
 import { CONTAINER_XML, makeZip } from './helpers'

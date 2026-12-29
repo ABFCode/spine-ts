@@ -2,7 +2,7 @@
 // from EPUB 3.3, OPF 2.0.1, the NCX of EPUB2, and XHTML 1.1; EPUBCheck finds nothing in them.
 import { unzipSync, strFromU8, strToU8 } from 'fflate'
 import { describe, expect, it } from 'vitest'
-import { isSpineError, parse } from '../src/index'
+import { isSpineError, parse } from './engine'
 import type { Block, Inline, Table, TableCell, Warning } from '../src/types'
 import { blocksToXhtml, bookToSpec, writeEpub, type ChapterSpec, type EpubSpec, type WriteMetadata, type WriteOptions } from '../src/write'
 import { withHtml5Doctype } from '../src/write/documentMetadata'
@@ -248,14 +248,14 @@ const NAV = `<?xml version="1.0" encoding="UTF-8"?>
   <li><a href="text/night.xhtml">Night</a></li>
 </ol>
 </nav>
-<nav epub:type="landmarks">
+<nav epub:type="landmarks" hidden="">
 <h1>Landmarks</h1>
 <ol>
   <li><a epub:type="bodymatter" href="text/dawn.xhtml">Start</a></li>
   <li><a epub:type="copyright-page" href="text/night.xhtml">Rights</a></li>
 </ol>
 </nav>
-<nav epub:type="page-list">
+<nav epub:type="page-list" hidden="">
 <h1>Pages</h1>
 <ol>
   <li><a href="text/dawn.xhtml#top">iv</a></li>
@@ -1179,7 +1179,7 @@ describe('the files of a book', () => {
   it('include the pictures and pages that a chapter names, or a warning says which is missing', () => {
     const inlines: Inline[] = [{ kind: 'image', src: 'a.png', alt: '' }, { kind: 'link', text: 'x', href: 'b.xhtml#c' }, { kind: 'link', text: 'x', href: '#d' }]
     expect(write(withPage({ content: [p('', { inlines })] })).warnings).toEqual([
-      { code: 'resource', path: 'text/ch00001.xhtml', message: 'image a.png referenced by "One" is not among resources' },
+      { code: 'resource', path: 'text/ch00001.xhtml', message: 'image a.png referenced by "One" is not among the files of the book' },
       { code: 'content', path: 'text/ch00001.xhtml', message: '"One" links to b.xhtml, which is not in the book' },
     ])
   })

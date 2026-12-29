@@ -1,35 +1,34 @@
-// Passages of a book for search and retrieval: each with its chapter, its page, and
-// some text of the one before it.
-import { comparePositions, flattenToc, indexAt, type Book, type Chunk } from '@abfcode/spine'
+// The passages of a book as records for a vector database, each with what a citation needs.
+import type { Book, Place } from '@abfcode/spine'
 
-export interface Passage extends Chunk {
+export interface PassageRecord {
+  bookId: string
+  /** Its key within the book: records sort as the text does. */
+  start: Place
+  end: Place
+  /** To show, and to cite. */
+  text: string
+  /** To embed: with the title of its chapter, and the end of the passage before. */
+  input: string
   chapter: string
-  /** The number of the printed page, if the book has them. */
-  page: string | undefined
-  /** The end of the passage before, in the same chapter. */
-  before: string
+  printedPage: string | null
 }
 
-export function passagesOf(book: Book, maxChars = 1500, overlap = 200): Passage[] {
-  const chapters = book.chapters()
-  const chunks = book.chunks({ mode: 'size', maxChars, splitAtChapters: true, text: { imagePlaceholder: '' } })
-  // where each printed page starts, in the order of the text
-  const pages = flattenToc(book.pageList)
-    .flatMap(({ label, href }) => {
-      const start = book.resolveAnchor(href)
-      return start && (start.id || !href.includes('#')) ? [{ label, start }] : []
-    })
-    .sort((a, b) => comparePositions(a.start, b.start))
-  let turned = 0
-  let above: { chapter: number; text: string } | undefined
+/** `countTokens`: that of the model which reads them. */
+export function recordsOf(book: Book, bookId: string, countTokens: (text: string) => number, maxTokens = 400): PassageRecord[] {
+  const records: PassageRecord[] = []
+  // a title counts too: 40 tokens are kept for it
+  for (const { start, end, text, overlapText, path } of book.passages({ maxSize: maxTokens - 40, measure: countTokens, overlap: 40 })) {
+    // no need to find indexes and copyright pages
+    const { role } = book.chapterAt(start)
+    if (role === 'index' || role === 'copyright' || role === 'contents') continue
+    const chapter = path.join(' › ')
+    records.push({ bookId, start, end, text, input: `${chapter}\n\n${overlapText}${text}`, chapter, printedPage: book.printedPageAt(start) ?? null })
+  }
+  return records
+}
 
-  return chunks.map((chunk) => {
-    const chapter = indexAt(chapters, chunk.start)
-    while (turned < pages.length && comparePositions(pages[turned].start, chunk.start) <= 0) turned++
-    // whole words of the end of the last passage
-    const last = above?.chapter === chapter ? above.text : ''
-    const before = last.length > overlap ? last.slice(last.length - overlap).replace(/^\S*\s+/, '') : last
-    above = { chapter, text: chunk.text }
-    return { ...chunk, chapter: chapters[chapter]?.title ?? '', page: pages[turned - 1]?.label, before }
-  })
+/** After a new edition, or a new Spine: only what has changed is embedded again. Write all records anew, though: the same words may stand at another place. */
+export function toEmbed(records: readonly PassageRecord[], stored: ReadonlySet<string>): PassageRecord[] {
+  return records.filter(({ input }) => !stored.has(input))
 }

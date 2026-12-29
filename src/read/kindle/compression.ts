@@ -1,6 +1,6 @@
 // The three ways text records are compressed: not at all, PalmDOC's LZ77, and
 // Huffman codes for the phrases of a dictionary.
-import { SpineError } from '../../errors'
+import { isSpineError, SpineError } from '../../errors'
 import type { KindleHeader } from './header'
 import { ascii, u16, u32, type PalmDatabase } from './palm'
 
@@ -167,8 +167,8 @@ function textOf(record: Uint8Array, trailing: number): Uint8Array {
 /** A text record holds 4096 bytes before compression, and a character more. */
 const MAX_RECORD = 16384
 
-/** All text of a book, in one piece. */
-export function readText(db: PalmDatabase, header: KindleHeader, limit: number): Uint8Array {
+/** All text of a book, in one piece. `onLimit`: told when there is more than the limit allows, which else throws. */
+export function readText(db: PalmDatabase, header: KindleHeader, limit: number, onLimit?: () => void): Uint8Array {
   const out = new ByteSink(limit)
   const { base, compression, huffRecord, huffCount } = header
   let unpack = (record: Uint8Array): void => out.append(record)
@@ -180,7 +180,13 @@ export function readText(db: PalmDatabase, header: KindleHeader, limit: number):
   } else if (compression !== 1) throw new SpineError('unsupported_format', `the text of this Kindle file is compressed in an unknown way (${compression})`)
   for (let i = 1; i <= header.textRecords && base + i < db.count; i++) {
     const before = out.length
-    unpack(textOf(db.record(base + i), header.trailing))
+    try {
+      unpack(textOf(db.record(base + i), header.trailing))
+    } catch (error) {
+      if (!onLimit || !isSpineError(error, 'invalid_input')) throw error
+      onLimit()
+      return out.bytes()
+    }
     if (compression === 17480 && out.length - before > MAX_RECORD) throw new SpineError('malformed_container', 'the text of this Kindle file is larger than its records can hold')
   }
   return out.bytes()

@@ -47,20 +47,6 @@ export function canonicalTitle(s: string): string {
 
 const CODE_INDENT = /^(?: {4}|\t)\s*\S/
 
-/** Split one text on the ordered ruleset; see splitPartsByRules. */
-export function splitByRules(text: string, rules: readonly HeadingRule[], warn: Warn, path: string): Segment[] {
-  return splitPartsByRules([{ name: path, text }], rules, warn)[0]
-}
-
-/** Split the parts of one document at every heading the rules find. */
-export function splitPartsByRules(
-  parts: readonly { name: string; text: string }[],
-  rules: readonly HeadingRule[],
-  warn: Warn,
-): Segment[][] {
-  return findHeadings(parts, rules, warn).map((found, i) => cutAtHeadings(parts[i], found, warn))
-}
-
 /** Where fenced code starts and ends. A bare `~~~`, or one with blank lines
  *  around it, divides scenes; and no code has several chapters. */
 function codeBlocks(lines: readonly string[]): Map<number, number> {
@@ -247,12 +233,12 @@ export function cutAtHeadings(part: { name: string; text: string }, found: reado
   const leading = lines.slice(0, cuts[0].line).join('\n')
   if (/\S/.test(leading)) segments.push({ title: '', text: leading, leading: true })
   // a title may be underlined: "====="
-  const below = (end: number) => (/^\s*([=-])\1{2,}\s*$/.test(lines[end] ?? '') && lines[end - 1]?.trim() !== '' ? end + 1 : end)
+  const below = (line: number, end: number) => (end > line && /^\s*([=-])\1{2,}\s*$/.test(lines[end] ?? '') && lines[end - 1]?.trim() !== '' ? end + 1 : end)
   cuts.forEach(({ line, end, title, rule, level }, k) => {
     warn('chapter_break', `rule ${rule} at line ${line + 1}: "${title.slice(0, 80)}"`, path)
     // The heading becomes the title (and is re-emitted as a heading block by
     // textToSpec), so the body starts after it.
-    segments.push({ title, text: lines.slice(below(end), cuts[k + 1]?.line).join('\n'), rule, level })
+    segments.push({ title, text: lines.slice(below(line, end), cuts[k + 1]?.line).join('\n'), rule, level })
   })
   return segments
 }

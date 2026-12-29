@@ -1,9 +1,10 @@
 // Rewriting a book does not pack again what is still the same.
 import { strFromU8, unzipSync, zipSync } from 'fflate'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { parse } from '../src'
+import { parse } from './engine'
 import { bookToSpec, writeEpub, type EpubSpec } from '../src/write'
-import { crc32, pack } from '../src/write/pack'
+import { crc32 } from '../src/crc32'
+import { pack } from '../src/write/pack'
 import { readCentralDirectory, rememberOrigin } from '../src/zip'
 import { CONTAINER_XML } from './helpers'
 

@@ -345,7 +345,8 @@ export function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec {
   })
   if (mended.length > 0) report('content', `${mended.length} page(s) were no well-formed XML and have been put right: ${mended.slice(0, 3).join(', ')}${mended.length > 3 ? ', …' : ''}`, mended.length === 1 ? mended[0] : '')
   // Only now is the set of packaged files complete.
-  const coverHref = resources.find((r) => r.href === book.metadata.coverHref)?.href
+  // a guess is for who shows the book, and is nothing to write into it
+  const coverHref = book.isCoverGuessed ? undefined : resources.find((r) => r.href === book.metadata.coverHref)?.href
   const relationship = (href: string | undefined, kind: string, from: string): string | undefined => {
     if (href === undefined || files.has(href) || (href === navHref && !epub2)) return href
     // omitting resources omits their relationships on purpose

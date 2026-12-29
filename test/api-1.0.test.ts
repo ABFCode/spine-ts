@@ -1,9 +1,9 @@
 // What the public API promises: every setting works or says why it does not, and
 // a wrong argument is refused by name.
 import { describe, expect, it } from 'vitest'
-import { comparePositions, indexAt, isSpineError, parse, type ChapterOptions, type ParseOptions } from '../src/index'
+import { isSpineError, parse, type ParseOptions } from './engine'
 import { bookToSpec, writeEpub, type BookToSpecOptions, type EpubSpec, type WriteOptions } from '../src/write'
-import { findChapters, textToBook, textToEpub, textToSpec, type TextIngestOptions, type TextInput } from '../src/read/text'
+import { findChapters, textToEpub, textToSpec, type TextIngestOptions, type TextInput } from './engine'
 import { CONTAINER_XML, makeZip } from './helpers'
 
 const page = (body: string, head = '', attrs = 'lang="fr" xml:lang="fr"') =>
@@ -249,7 +249,6 @@ describe('arguments', () => {
   it('makes one line of a heading with a break', () => {
     const book = parse(makeZip({ 'a.xhtml': page('<h1>One<br/><br/>Two</h1><p>x</p>') }))
     expect(book.toc[0].label).toBe('One Two')
-    expect(book.chapters({ titleSource: 'heading' })[0].title).toBe('One Two')
   })
   it('scans on when a container names one missing and one broken package', () => {
     const container = CONTAINER_XML.replace(/(<rootfile )[^>]*>/, '$1full-path="no.opf" media-type="application/oebps-package+xml"/>$1full-path="bad.opf" media-type="application/oebps-package+xml"/>')
@@ -257,23 +256,13 @@ describe('arguments', () => {
   })
   it('takes null as absent', () => {
     const book = parse(bytes, loose<ParseOptions>({ maxInflatedBytes: null, fallbacks: null }))
-    expect(parse(bytes, loose(null)).chunks(loose(null))).toHaveLength(1)
     expect(writeEpub(spec(), loose<WriteOptions>({ target: undefined })).length).toBeGreaterThan(0)
-    expect(book.chapters(loose(null))).toHaveLength(1)
-    expect(book.chapters(loose({ granularity: null, titleSource: null, maxDepth: null, titleFallback: null, text: null }))).toHaveLength(1)
-    expect(book.chunks(loose({ mode: null, maxChars: null, text: { includeHeadings: null } }))).toHaveLength(1)
+    expect(book.spine).toHaveLength(1)
     expect(parse(bytes, { maxInflatedBytes: 1e8 / 3 }).spine).toHaveLength(1)
   })
   it('gives nothing for a document that is not there', () => {
     const book = parse(bytes)
     for (const index of [-1, 1.5, 99, NaN]) expect(book.blocks(index)).toEqual([])
-  })
-  it('finds a chapter or chunk at a position', () => {
-    const book = textToBook('Chapter 1\n\nOne.\n\nChapter 2\n\nTwo.\n\nMore.', { metadata: { title: 'T' } })
-    const chapters = book.chapters()
-    expect(indexAt(chapters, { spineIndex: 1, blockIndex: 1 })).toBe(1)
-    expect(indexAt([], { spineIndex: 0, blockIndex: 0 })).toBe(-1)
-    expect([...chapters].reverse().sort((a, b) => comparePositions(a.start, b.start))).toEqual(chapters)
   })
 
   it.each<[string, () => unknown]>([
@@ -282,20 +271,11 @@ describe('arguments', () => {
     ['fallbacks', () => parse(bytes, loose<ParseOptions>({ fallbacks: true }))],
     ['maxInflatedBytes', () => parse(bytes, loose<ParseOptions>({ maxInflatedBytes: '5' }))],
     ['rootfilePath', () => parse(bytes, loose<ParseOptions>({ rootfilePath: 5 }))],
-    ['mode', () => parse(bytes).chunks({ mode: loose('sentence') })],
-    ['maxChars', () => parse(bytes).chunks({ maxChars: 10.5 })],
-    ['granularity', () => parse(bytes).iterChapters({ granularity: loose('page') })],
-    ['titleSource', () => parse(bytes).chapters({ titleSource: loose('best') })],
-    ['maxDepth', () => parse(bytes).chapters({ maxDepth: 0 })],
-    ["from 1, got '1'", () => parse(bytes).chapters(loose<ChapterOptions>({ maxDepth: '1' }))],
     ['documents', () => bookToSpec(parse(bytes), loose<BookToSpecOptions>({ documents: true }))],
     ['preserveDocumentXhtml is now', () => bookToSpec(parse(bytes), loose<BookToSpecOptions>({ preserveDocumentXhtml: false }))],
     ['target is now spec.target', () => writeEpub(spec(), loose<WriteOptions>({ target: 'epub2' }))],
     ['write is now', () => textToEpub('x', loose<WriteOptions>({ write: {} }))],
     ['generateTOC is now', () => parse(bytes, loose<ParseOptions>({ fallbacks: { generateTOC: false } }))],
-    ['text options', () => parse(bytes).chunks({ text: loose(5) })],
-    ['headingMarkers', () => parse(bytes).chapters({ text: { headingMarkers: loose('yes') } })],
-    ['titleFallback', () => parse(bytes).chapters({ titleFallback: loose(5) })],
     ['compressionLevel', () => writeEpub(spec(), { compressionLevel: 10 })],
     ['prettyPrint', () => writeEpub(spec(), loose<WriteOptions>({ prettyPrint: 'no' }))],
     ['onWarning', () => textToEpub('x', loose<WriteOptions>({ onWarning: 5 }))],

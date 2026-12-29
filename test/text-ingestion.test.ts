@@ -3,7 +3,7 @@
 // suite in Phase 2.
 import { describe, it, expect } from 'vitest'
 import { strToU8 } from 'fflate'
-import { textToSpec, textToEpub, textToBook } from '../src/read/text/index'
+import { textToSpec, textToEpub, textToBook } from './engine'
 import { normalizeText } from '../src/read/text/input'
 import { isSpineError } from '../src/errors'
 import type { Warning } from '../src/types'

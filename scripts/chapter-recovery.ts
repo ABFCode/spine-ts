@@ -8,9 +8,10 @@
 // "right" is a lower bound.
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { blockToText, parse } from '../src/index'
-import { iterChaptersOf, type ChapterSource } from '../src/chapters'
-import type { Block, Chapter } from '../src/types'
+import { blockToText, parse } from '../test/engine'
+import type { ChapterSource } from '../src/chapters'
+import { chaptersOf, type Chapter } from '../test/engine'
+import type { Block } from '../src/types'
 
 const cache = process.env.SPINE_CORPUS_DIR || join(import.meta.dirname, '..', 'corpus', 'cache')
 /** Least acceptable average share of right cuts, and of chapters found. */
@@ -56,7 +57,7 @@ for (const file of readdirSync(cache, { recursive: true, encoding: 'utf8' }).fil
   }
   for (const round of ['hidden', 'flattened'] as const) {
     const [source, position] = rounds[round]
-    const found = [...iterChaptersOf(source)].slice(1).map(position)
+    const found = chaptersOf(source).slice(1).map(position)
     if (found.length < 2) continue
     const share = (some: number[], others: number[]) => mean(some.map((a) => Number(others.some((b) => Math.abs(a - b) <= NEAR))))
     results[round].push([share(found, truth), share(truth, found)])

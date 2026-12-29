@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { parse, parseXhtmlBlocks } from '../src/index'
+import { parse, parseXhtmlBlocks } from './engine'
 import { parseOpf } from '../src/opf'
 import { blocksToXhtml, bookToSpec, extractDocumentMetadata } from '../src/write/index'
 import { simpleEpub, simpleOpf } from './helpers'

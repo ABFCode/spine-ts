@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { parse, parseXhtmlBlocks, VERSION } from '../src/index'
+import { parse, parseXhtmlBlocks, VERSION } from './engine'
 import { decodeText } from '../src/container'
 import { makeZip, simpleEpub, CHAPTER1 } from './helpers'
 

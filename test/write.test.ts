@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { strFromU8 } from 'fflate'
 import { unzipSync } from 'fflate'
-import { parse, isSpineError, flattenToc } from '../src/index'
+import { parse, isSpineError, flattenToc } from './engine'
 import {
   writeEpub,
   blocksToXhtml,

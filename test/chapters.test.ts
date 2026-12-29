@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { parse } from '../src/index'
+import { parse } from './engine'
 import { titleFromFilename } from '../src/chapters'
 import { makeZip } from './helpers'
 
@@ -83,21 +83,6 @@ describe('TOC-granularity chapters', () => {
     expect(two.start.blockIndex).toBeGreaterThan(0)
   })
 
-  it('respects maxDepth', () => {
-    const b = parse(
-      makeZip({
-        'META-INF/container.xml': CONTAINER,
-        'content.opf': opfWithNav(['a.xhtml', 'b.xhtml']),
-        'nav.xhtml': nav([
-          { href: 'a.xhtml', label: 'Part I', children: [{ href: 'b.xhtml', label: 'Sub' }] },
-        ]),
-        'a.xhtml': XHTML('<h1>Part I</h1><p>alpha</p>'),
-        'b.xhtml': XHTML('<h2>Sub</h2><p>beta</p>'),
-      }),
-    )
-    expect(b.chapters({ maxDepth: 1 }).map((c) => c.title)).toEqual(['Part I'])
-    expect(b.chapters().map((c) => c.title)).toEqual(['Part I', 'Sub'])
-  })
 })
 
 describe('spine-granularity chapters and fallback', () => {
@@ -128,13 +113,6 @@ describe('spine-granularity chapters and fallback', () => {
     expect(chapters[1].end).toEqual({ spineIndex: 2, blockIndex: 0 })
   })
 
-  it('honors titleSource and titleFallback', () => {
-    const book = noTocBook()
-    expect(book.chapters({ titleSource: 'filename' })[0].title).toBe('intro part')
-    expect(book.chapters({ titleSource: 'none', titleFallback: 'Untitled' })[0].title).toBe('Untitled')
-    expect(book.chapters({ titleSource: 'heading' })[1].title).toBe('')
-  })
-
   it('spine granularity can be forced despite a TOC', () => {
     const b = parse(
       makeZip({
@@ -150,15 +128,6 @@ describe('spine-granularity chapters and fallback', () => {
     expect(spineChapters[0].title).toBe('Only')
   })
 
-  it('iterChapters is lazy and supports early exit', () => {
-    const book = noTocBook()
-    let count = 0
-    for (const _ of book.iterChapters()) {
-      count++
-      break
-    }
-    expect(count).toBe(1)
-  })
 })
 
 describe('titleFromFilename', () => {
@@ -308,18 +277,5 @@ describe('chapter review regressions', () => {
     const two = chapters[chapters.length - 1]
     expect(two.title).toBe('Two')
     expect([two.depth, two.parent]).toEqual([0, -1])
-  })
-
-  it('blocksInRange survives a 200k-block file (no spread overflow)', async () => {
-    const { blocksInRangeOf } = await import('../src/chapters')
-    const big = Array.from({ length: 200_000 }, (_, i) => ({
-      kind: 'paragraph' as const,
-      inlines: [{ kind: 'text' as const, text: String(i) }],
-    }))
-    const src = { spine: [{ idRef: 'a', href: 'a.xhtml', linear: true, properties: [] }], blocks: () => big }
-    // single-file fast path
-    expect(blocksInRangeOf(src, { spineIndex: 0, blockIndex: 0 }, { spineIndex: 0, blockIndex: 200_000 }).length).toBe(200_000)
-    // accumulator path (range spans the terminal sentinel)
-    expect(blocksInRangeOf(src, { spineIndex: 0, blockIndex: 1 }, { spineIndex: 1, blockIndex: 0 }).length).toBe(199_999)
   })
 })
