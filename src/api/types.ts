@@ -60,6 +60,8 @@ export interface List extends BlockBase {
 export interface ListItem extends BlockBase {
   /** What it shows in an ordered list. */
   readonly number?: number | undefined
+  /** The book has no item here, only text or a list right in the list: Spine put one around it. */
+  readonly isImplied?: boolean | undefined
   readonly blocks: readonly Block[]
 }
 export interface BlockQuote extends BlockBase {

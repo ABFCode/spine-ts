@@ -470,7 +470,8 @@ const near = span?.start ?? book.placeAt(stored.progress)
 
 ## Damaged books, and errors in plain words
 
-Many real books have something wrong with them. They are read as well as they can be, and `check()` says what is wrong. `lost` is worth telling people:
+Many real books have something wrong with them. They are read as well as they can be. `book.isComplete` is false if a part of the file is missing, as after a
+download that stopped: that is known as soon as the book is open. `check()` reads it all and says what is wrong. `lost` is worth telling people:
 
 ```ts
 const lost = book.check().filter(({ severity }) => severity === 'lost')

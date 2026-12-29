@@ -69,6 +69,8 @@ export interface List extends BlockBase {
 export interface ListItem extends BlockBase {
 
     readonly number?: number | undefined;
+
+    readonly isImplied?: boolean | undefined;
     readonly blocks: readonly Block[];
 }
 export interface BlockQuote extends BlockBase {

@@ -222,7 +222,7 @@ class ContentBuilder {
     if (!around?.items) this.enterOne({ kind: 'list', start: -1, end: -1, attrs: {}, parent: around?.container })
     const list = this.open.at(-1)!
     const isNumbered = (list.node as { isOrdered?: boolean }).isOrdered === true
-    const node = { start, end: start, ...own, ...(isNumbered && number !== undefined && { number }), blocks: into }
+    const node = { start, end: start, ...own, ...(isNumbered && number !== undefined && { number }), ...(container.start === -1 && { isImplied: true }), blocks: into }
     list.items!.push(node)
     this.open.push({ container, into, node, lang, dir })
     this.item = { depth: this.open.filter(({ items }) => items).length, isOrdered: isNumbered, number }

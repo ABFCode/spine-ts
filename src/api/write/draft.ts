@@ -36,7 +36,7 @@ export interface AddedChapter {
  *  A picture or style that only removed chapters used goes with them. Recordings that read the book aloud follow the text. */
 export interface Draft {
   readonly book: Book
-  /** As in the book, to change. The first of `identifiers` is the one it goes by: give a new book made of parts of this one its own. `draft.metadata.contributors.push(…)`, `draft.metadata.title = …`, `delete draft.metadata.series`. */
+  /** As in the book, to change. The first of `identifiers` is the one it goes by: give a new book made of parts of this one its own. `draft.metadata.contributors.push(…)`, `draft.metadata.title = …`, `delete draft.metadata.series`. To take one away takes all of its kind; other copies stand in `metadata.other`. */
   readonly metadata: DraftMetadata
   /** Of the book, and of every page and element that says the old one. With `dir`, pages also turn that way. */
   setLanguage(language: string, dir?: 'ltr' | 'rtl'): void
