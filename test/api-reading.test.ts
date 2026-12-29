@@ -290,7 +290,7 @@ describe('bookmarks', () => {
       expect(moby.locate(JSON.parse(JSON.stringify(bookmark)))).toEqual(span)
       const { hint: _, ...words } = bookmark
       const found = moby.locate(words)!
-      expect(moby.text(found)).toBe(moby.text(span).trim())
+      expect(moby.text(found)).toBe(moby.text(span))
       expect(offsetIn(texts[i], found.end)).toBeGreaterThan(40)
     }
     const point = texts[90].start

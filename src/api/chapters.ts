@@ -184,7 +184,7 @@ export class ChapterList {
     const listed = entries[0]?.document ?? 0
     const documents = this.pages.documents.flatMap(({ isInReadingOrder }, document) => {
       const first = firsts.get(document)
-      return (document <= listed || !isInReadingOrder || aside.has(document)) && (first === undefined || this.leafOf(first) > 0) ? [document] : []
+      return (document === 0 || document < listed || !isInReadingOrder || aside.has(document)) && (first === undefined || this.leafOf(first) > 0) ? [document] : []
     })
     // from the end, so that the numbers of those before stay
     for (const document of documents.reverse()) {
