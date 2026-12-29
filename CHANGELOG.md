@@ -1,13 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.27.0 - 2026-12-28
 
 Importing a text takes 84% of the time of 0.26.0, on 50 real texts, and `textToSpec` alone, which
-does not write the book, 73%. Reading a Kindle file is a little faster too. All results are the
-same: of 2,062 books, texts, and Kindle files, and of 300 texts in several shapes and modes.
+does not write the book, 73%. Reading a Kindle file is a little faster too. The books made are the
+same, of 300 texts in several shapes and modes.
 
 Twelve apps were built by newcomers who had only the docs. What they ran into is fixed
-or explained. No code has to change.
+or explained. No code has to change. Of 2,062 books, texts, and Kindle files, the texts and blocks are the
+same as with 0.26.0. If you store the `start` of chunks, or where links lead, make those anew.
 
 ### Changed
 

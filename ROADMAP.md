@@ -255,9 +255,16 @@ By the [plan after 0.22.0](docs/PLAN-2027-readers.md):
 - [x] An unzipper and a packer of its own, in place of the last dependency.
 - [x] Three reviews by two reviewers. What is taken over from the source is unpacked and compared first.
 
+## Milestone 22 — what newcomers ran into (0.27.0) — DONE
+
+- [x] Twelve apps built from the docs alone, by developers new to Spine: what stopped them is fixed or explained.
+- [x] A rewritten book says what the damaged one lost.
+- [x] Text import in 84% of the time.
+
 ## Next (unscheduled, demand-driven)
 
-- [ ] 1.0, once apps have used 0.20.0 for a while without needing a break.
+- [ ] 1.0, once apps have used its API for a while without needing a break. A [new API](docs/PLAN-api-2.md) for it is
+      proposed, not decided.
 - [ ] Execute the [post-0.12 product quality, performance, and 1.0 evidence
       plan](docs/PLAN-post-0.12.md): release verification and consumer dogfood.
 - [ ] Optional full HTML5 entity table as a separate opt-in module.
