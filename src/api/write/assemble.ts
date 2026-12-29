@@ -316,12 +316,10 @@ export class Assembler {
     }
     pages.sort((a, b) => a.first - b.first)
     const pageAt = new Map(pages.map((page) => [page.first, page]))
-    // an entry that names a file names its beginning: with something in front of it, it needs an id
+    // the address of a file names its beginning: with something in front of that, it needs an id
     for (const { document, first, last } of pages) {
-      for (let i = first + 1; i <= last; i++) {
-        const element = elements[i]
-        if (isPiece(element) && element.document === document && element.from === 0 && element.node.title !== '' && this.piecesOf(element.node)[0] !== undefined && !this.changes.inside.hrefs[element.node.index!]?.includes('#')) entries.set(element.node, document)
-      }
+      const start = elements.findIndex((element) => isPiece(element) && element.document === document && element.from === 0)
+      if (start > first && start <= last) this.moved.set(this.hrefs[document], `${this.hrefs[document]}#${startId(document)}`)
     }
     const resources = new Map((this.spec.resources ?? []).map((resource) => [resource.href, resource]))
     const isLastInOrder = (i: number) => elements.slice(i + 1).every((element) => isPiece(element) && !this.changes.inside.documents[element.document].isInReadingOrder)
@@ -525,6 +523,9 @@ export class Assembler {
     }
     const { length } = this.changes.inside.content(document).leaves
     if (order) {
+      const start = order.elements.findIndex((element) => isPiece(element) && element.document === document && element.from === 0)
+      const place = start > 0 && order.isInPlace(start) ? page.trace.places[this.flatAt(page, 0)] : undefined
+      if (place) edits.push({ start: place.start, end: place.start, xhtml: `<a id="${startId(document)}"></a>` })
       // only where something goes away or comes: a mark in a list parts it
       for (const piece of without) {
         markAt(piece.from)
@@ -720,13 +721,14 @@ export class Assembler {
     const taken = new Set(idsIn(around))
     // in its own page it takes its ids along
     const isOwn = element.document === document
+    if (isOwn && element.from === 0 && this.moved.has(own)) return `<div id="${startId(document)}">${fragment}</div>`
     let part = isOwn ? fragment : changeLinks(fragment, own, () => undefined, href)
     if (!isOwn) {
       const names = freeNames(idsIn(part), taken)
       part = withIds(part, names)
       for (const [id, name] of names) this.moved.set(`${own}#${id}`, `${href}#${name}`)
       if (element.from === 0) {
-        const id = `spine-page-${element.document}`
+        const id = startId(element.document)
         this.moved.set(own, `${href}#${id}`)
         part = `<div id="${id}">${part}</div>`
       }
@@ -947,6 +949,9 @@ const depthOf = (node: Node): number => {
   for (let at = node.parent; at; at = at.parent) depth++
   return Math.max(0, depth)
 }
+
+/** The id of what a file began with, where that is no longer its beginning. */
+const startId = (document: number): string => `spine-page-${document}`
 
 /** A name for each of these ids that no other has. */
 function freeNames(ids: readonly string[], taken: ReadonlySet<string>): Map<string, string> {

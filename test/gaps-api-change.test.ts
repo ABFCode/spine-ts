@@ -1964,6 +1964,27 @@ describe('what these tests found', () => {
     expect(['l2', 'l3', 'l4', 'l5'].map((name) => link(now, name))).toEqual(['2', '3', '4', '5'])
   })
 
+  it('a link to a whole page follows what the page began with', () => {
+    const pages = { ...TWO, 'c.xhtml': '<h1>C</h1><p><a href="a.xhtml">page</a> <a href="a.xhtml#b">b</a></p>' }
+    const changes: ((draft: Draft, a: Chapter, b: Chapter, c: Chapter) => void)[] = [
+      (draft, a, b) => draft.moveChapter(b, { before: a }),
+      (draft, a, b) => draft.moveChapter(a, { after: b }),
+      (draft, a) => draft.addChapter({ title: 'X', content: { text: 'x' } }, { before: a }),
+      (draft, a, _, c) => draft.moveChapter(a, { after: c }),
+    ]
+    for (const change of changes) {
+      for (const list of [LIST, [['A', 'a.xhtml'], LIST[1]] as Entry[]]) {
+        const book = open(pages, [...list, ['C', 'c.xhtml']])
+        const [a, b, c] = book.chapters
+        const draft = editBook(book)
+        change(draft, a, b, c)
+        const { book: now, problems } = write(draft)
+        expect([link(now, 'page').slice(0, 1), link(now, 'b').slice(0, 1), problems]).toEqual(['A', 'B', []])
+        expect(words(now, 'A')).toBe('A a1')
+      }
+    }
+  })
+
   it('links to what is outside the reading order stay when something else moves', () => {
     const book = open({ 'a.xhtml': '<p><a href="n.xhtml#n">note</a></p>' }, [['A', 'a.xhtml']], { resources: [{ href: 'n.xhtml', bytes: new TextEncoder().encode(page('<p id="n">N</p>')), mediaType: 'application/xhtml+xml' }] })
     const draft = editBook(book)
