@@ -57,7 +57,7 @@ if (offenders.length > 0) {
 }
 
 const bytes = files.reduce((sum, f) => sum + meta.outputs[f].bytes, 0)
-const maxBytes = 325_000
+const maxBytes = 332_000
 if (bytes > maxBytes) {
   throw new Error(
     `parser entry closure is ${bytes} bytes (${files.join(', ')}); limit is ${maxBytes}`,

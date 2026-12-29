@@ -28,14 +28,22 @@ export class HtmlWriter {
   /** Marks that lie in one block, by that block; and the longer ones. */
   private readonly short = new Map<string, { span: Span; index: number }[]>()
   private readonly long: { span: Span; index: number }[] = []
+  /** The address of a picture, ready to stand in an attribute. */
   private readonly imageUrl: (src: string) => string | undefined
   private readonly linkUrl: ((href: string) => string | undefined) | undefined
 
+  /** `defaultUrl` gives addresses that are escaped: they are long. */
   constructor(options: HtmlOptions, defaultUrl: (src: string) => string | undefined) {
     checkNames('the options', options, ['marks', 'imageUrl', 'linkUrl'])
     for (const name of ['imageUrl', 'linkUrl'] as const) if (options[name] !== undefined && typeof options[name] !== 'function') invalidArgument(`${name} must be a function`)
     if (options.marks !== undefined && !Array.isArray(options.marks)) invalidArgument('marks must be a list of spans')
-    this.imageUrl = options.imageUrl ?? defaultUrl
+    const { imageUrl } = options
+    this.imageUrl = imageUrl
+      ? (src) => {
+          const url = imageUrl(src)
+          return typeof url === 'string' ? escapeAttr(url) : undefined
+        }
+      : defaultUrl
     this.linkUrl = options.linkUrl
     options.marks?.forEach((mark, index) => {
       const { start, end } = checkSpan(mark)
@@ -172,8 +180,8 @@ export class HtmlWriter {
   private inline(inline: Inline, isPre: boolean, inside?: string): string {
     let html: string
     if (inline.kind === 'image') {
-      const url = PICTURE_ITSELF.test(inline.src) ? inline.src : this.imageUrl(inline.src)
-      html = `<img${typeof url === 'string' ? ` src="${escapeAttr(url)}"` : ''} alt="${escapeAttr(inline.alt)}">`
+      const url = PICTURE_ITSELF.test(inline.src) ? escapeAttr(inline.src) : this.imageUrl(inline.src)
+      html = `<img${url === undefined ? '' : ` src="${url}"`} alt="${escapeAttr(inline.alt)}">`
     } else html = inside ?? this.letters(inline.text, isPre)
     if (inline.code) html = `<code>${html}</code>`
     if (inline.sub) html = `<sub>${html}</sub>`

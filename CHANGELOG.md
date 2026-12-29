@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+What an app does again and again on an open book takes a small part of the time. All results are the same.
+
+- `locate` finds bookmarks whose place has moved, as in a new edition, in a hundredth of the time or less: a hundred highlights in War and Peace took
+  6 seconds, and take 45 ms. In a book of one long file, `bookmark` and `locate` do not read the file anew for each.
+- `search` keeps the words of the files that it has looked at: the second search takes about a thirtieth of the time. In verse, the first is five times as fast.
+- `targetOf` remembers where the ids of a file stand: links that jump about in a book take a hundredth of the time.
+- `html` with its pictures inside takes an eighth of the time in Node, and a quarter in browsers.
+- `takeChapters` takes a third of the time, and less in books of many chapters.
+- For this an open book takes more memory once it is searched, or bookmarks that have moved are looked for: about as much as its text for each of the two.
+
+
 ## 0.28.0 - 2026-12-29
 
 A new API, for 1.0. All that apps had to work out themselves is now asked of the book: the HTML of a chapter, search,

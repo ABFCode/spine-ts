@@ -3,6 +3,7 @@ import { decodeFragment, posixClean, splitHrefAnchor, stableId } from '../../uti
 import type { Book } from '../book'
 import { invalidArgument } from '../errors'
 import type { Place } from '../place'
+import { firstOf } from '../spans'
 import type { Chapter } from '../types'
 import type { NewBlock } from '../xhtml'
 import type { NewChapter, NewFile } from './newTypes'
@@ -15,8 +16,10 @@ const squeeze = (text: string): string => text.replace(/\s+/g, ' ').trim()
 export function takeChapters(book: Book, chapters: readonly Chapter[] = book.chapters): { chapters: NewChapter[]; files: NewFile[] } {
   const { chapters: all, epub } = book
   const taken = new Set<number>()
+  const places = new Map(all.map((chapter, i) => [chapter, i]))
   for (const chapter of chapters) {
-    const at = all.findIndex((one) => one === chapter || (one.own.start === chapter?.own?.start && one.title === chapter.title && one.depth === chapter.depth))
+    // or a copy of it, from a worker
+    const at = places.get(chapter) ?? all.findIndex((one) => (one.own.start === chapter?.own?.start && one.title === chapter.title && one.depth === chapter.depth))
     if (at === -1 || typeof chapter !== 'object') invalidArgument(`takeChapters: the chapter ${JSON.stringify(chapter?.title)} is not one of this book`)
     taken.add(at)
     // of two at one place, one has the text of both
@@ -52,7 +55,11 @@ export function takeChapters(book: Book, chapters: readonly Chapter[] = book.cha
     return href
   }
   /** The chapter of these that has the place. */
-  const holderOf = (place: Place) => list.find((i) => all[i].own.start <= place && place < all[i].own.end)
+  const holderOf = (place: Place): number | undefined => {
+    // of several that begin at one place, the last has the text
+    const i = list[firstOf(list.length, (k) => all[list[k]].own.start > place) - 1] as number | undefined
+    return i !== undefined && place < all[i].own.end ? i : undefined
+  }
   const links = new Map<string, string | undefined>()
   const linkTo = (href: string): string | undefined => {
     if (!links.has(href)) links.set(href, findLink(href))
@@ -126,13 +133,15 @@ export function takeChapters(book: Book, chapters: readonly Chapter[] = book.cha
   }
   /** How deep each stands among those that are taken: below the nearest that is around it in the book. */
   const depths = new Map<number, number>()
+  /** Of each chapter, the one around it in the book. */
+  const around: number[] = []
+  all.forEach(({ depth }, i) => {
+    let at = i - 1
+    while (at >= 0 && all[at].depth >= depth) at = around[at]
+    around.push(at)
+  })
   const depthOf = (i: number): number => {
-    let depth = all[i].depth
-    for (let at = i - 1; at >= 0; at--) {
-      if (all[at].depth >= depth) continue
-      if (depths.has(at)) return depths.get(at)! + 1
-      depth = all[at].depth
-    }
+    for (let at = around[i]; at >= 0; at = around[at]) if (depths.has(at)) return depths.get(at)! + 1
     return 0
   }
   return {

@@ -78,6 +78,20 @@ const specOf = new Map() // made once: writing is measured without reading
 const plain = (b) => specOf.get(b) ?? specOf.set(b, made.parse(b).spine.map((_, i) => made.parse(b).blocks(i).filter(({ kind }) => kind !== 'figure').map(({ kind, level, inlines }) => ({ kind: kind === 'heading' ? kind : 'paragraph', level, inlines: (inlines ?? []).filter((inline) => inline.kind === 'text').map(({ kind, text }) => ({ kind, text })) })))).get(b)
 const isNew = (l) => typeof l.openBook === 'function'
 const either = (now, before) => (l, b) => (isNew(l) ? now(l, b) : before(l, b))
+/** Of each build: a book that is open, its words read, with some marks and links that jump about. */
+const books = new Map()
+const opened = (l, b) => {
+  if (!books.has(l)) books.set(l, new Map())
+  const known = books.get(l)
+  if (!known.has(b)) {
+    const book = l.openBook(b)
+    const leaves = book.leafBlocks(book.span).filter((block) => 'inlines' in block && book.text(block).length > 60)
+    const hrefs = book.epub.toc.flatMap(({ href, children }) => [href, ...children.map((child) => child.href)])
+    const some = (list, count) => Array.from({ length: count }, (_, i) => list[(i * 7919) % list.length])
+    known.set(b, { book, marks: some(leaves, 10).map((block) => ({ ...book.bookmark(block), hint: undefined })), links: some(hrefs, 100) })
+  }
+  return known.get(b)
+}
 const TASKS = {
   // title and contents
   open: [epubs, either((l, b) => l.openBook(b).metadata.title.length, (l, b) => l.parse(b).metadata.title.length)],
@@ -93,6 +107,11 @@ const TASKS = {
     (l, b) => l.writeEpub({ metadata: { title: 'T', language: 'en' }, chapters: plain(b).map((content, i) => ({ title: `${i + 1}`, content })) }).length), ['writeEpub']],
   text: [texts, either((l, b) => l.writeEpub(l.bookFromText(l.decodeText(b).text, { metadata: { title: 'T' } })).bytes.length, (l, b) => l.textToEpub(b, { metadata: { title: 'T' } }).length), ['textToEpub', 'bookFromText']],
   kindle: [kindles, either((l, b) => l.openKindle(b).metadata.title.length, (l, b) => l.kindleToBook(b).metadata.title.length), ['kindleToBook', 'openKindle']],
+  // what an app does again and again while a book is open, on a book that was read
+  search: [epubs, (l, b) => { const { book } = opened(l, b); let n = 0; for (let i = 0; i < 20; i++) n += book.search(`nowhere ${i}`).length; return n }, ['openBook']],
+  // highlights of an older edition: their places have moved
+  marks: [epubs, (l, b) => { const { book, marks } = opened(l, b); return marks.map((mark) => book.locate(mark)).length }, ['openBook']],
+  links: [epubs, (l, b) => { const { book, links } = opened(l, b); return links.map((href) => book.targetOf(href)).length }, ['openBook']],
 }
 
 // ── measuring ────────────────────────────────────────────────────────────────

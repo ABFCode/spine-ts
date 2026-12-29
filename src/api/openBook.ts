@@ -1,4 +1,5 @@
 // A book that is read: chapters, places, and what stands there, over the pages that the engine reads.
+import { escapeAttr } from '../escape'
 import { headingOf, readBook, pageOf, type Book as Epub } from '../book'
 import { isHtmlMedia, scanPageInfo } from '../fallback'
 import { isBalanced } from './elements'
@@ -11,7 +12,7 @@ import { PackageReader, type EpubPackage } from './epub'
 import { readMetadata, type Metadata } from './metadata'
 import { lostFile, notShown, problemOf } from './problems'
 import { XhtmlWriter } from './xhtml'
-import { bookmarkOf, locateIn, type Bookmark } from './bookmark'
+import { bookmarkOf, locateIn, Words, type Bookmark } from './bookmark'
 import { ChapterList, type Anchor } from './chapters'
 import { contentOf, missingContent, type Content, type Leaf, type Mark } from './content'
 import { elementsById } from './elements'
@@ -24,6 +25,16 @@ import { PassageCutter, type Passage, type PassageOptions } from './passages'
 import { search, type Match, type SearchOptions } from './search'
 import { checkNames, cutBlocks, cutLeaf, earlier, firstOf, hasLetters, later, leavesIn, plainText, textOf, frozen } from './spans'
 import type { Block, BookFile, Chapter, HtmlOptions, LeafBlock, Problem, ProblemCode, TextBlock, TextOptions } from './types'
+
+/** Where the blocks, cells, captions, and ids of a file stand in its source. */
+interface Layout {
+  starts: Uint32Array
+  ends: Uint32Array
+  cells: readonly SourceRange[]
+  /** By block. */
+  captions: ReadonlyMap<number, SourceRange>
+  elements: ReadonlyMap<string, SourceRange>
+}
 
 interface Document {
   href: string
@@ -50,6 +61,9 @@ export class BookReader implements Book {
   private readonly ids = new Map<number, ReadonlyMap<string, Mark>>()
   private allIds: Map<string, number> | undefined
   private byPath: Map<string, number> | undefined
+  private readonly leavesOf = (document: number): readonly Leaf[] => this.content(document).leaves
+  private readonly words = new Words(this.leavesOf)
+  private readonly layouts = new Map<number, Layout | undefined>()
   private readonly traces: ({ document: number; trace: Trace; elements: Map<string, { start: number; end: number }>; leafOf: readonly number[] })[] = []
   private printed: Map<number, { place: Place; label: string }[]> | undefined
   /** How much of the reading order stands before each of its files, by their size. */
@@ -177,7 +191,7 @@ export class BookReader implements Book {
 
   /** Also of an element that no block is told of. */
   private hasElement(document: number, id: string): boolean {
-    const elements = this.trace(document)?.elements
+    const elements = this.layoutOf(document)?.elements
     return elements !== undefined && (elements.has(id) || elements.has(decodeFragment(id)))
   }
 
@@ -215,6 +229,10 @@ export class BookReader implements Book {
       if (document === from.document && from.leaf > content.leaves.length) invalidArgument('this place is not in this book')
       yield content
     }
+  }
+
+  private *filesIn(span: Span): Generator<readonly Leaf[]> {
+    for (const { leaves } of this.contentsIn(span)) yield leaves
   }
 
   private *leavesIn(span: Span): Generator<Leaf> {
@@ -263,13 +281,14 @@ export class BookReader implements Book {
     return new HtmlWriter(options, urlOf).blocks(this.blocksIn(span, false))
   }
 
+  /** Only the type can have letters that an attribute cannot. */
   private dataUrl(src: string): string | undefined {
     const file = this.file(src)
-    return file && `data:${file.mediaType};base64,${base64(file.bytes)}`
+    return file && `data:${escapeAttr(file.mediaType)};base64,${base64(file.bytes)}`
   }
 
   search(words: string, options?: SearchOptions): readonly Match[] {
-    return [...search((span) => this.leavesIn(span), this.span, words, options)]
+    return [...search((span) => this.filesIn(span), this.span, words, options)]
   }
 
   passages(options: PassageOptions = {}): readonly Passage[] {
@@ -392,28 +411,27 @@ export class BookReader implements Book {
     if (document === undefined) return undefined
     const whole = { start: placeOf(document, 0), end: placeOf(document + 1, 0) }
     if (fragment === '') return whole
-    const { trace, elements, leafOf } = this.trace(document) ?? {}
-    const element = elements?.get(fragment) ?? elements?.get(decodeFragment(fragment))
+    const layout = this.layoutOf(document)
+    const element = layout?.elements.get(fragment) ?? layout?.elements.get(decodeFragment(fragment))
     // nothing, at the start of the file: a browser goes there too, and a note that is not there must not be a whole chapter
-    if (!trace || !element) return { start: whole.start, end: whole.start }
-    const { leaves } = this.content(document)
-    const { places } = trace
-    const from = firstOf(places.length, (i) => places[i].start >= element.start)
-    const to = firstOf(places.length, (i) => places[i].end > element.end)
-    const inside = leaves.slice(leafOf![from] ?? leaves.length, leafOf![to] ?? leaves.length)
-    if (from < to && inside.some(shows)) return { start: inside[0].block.start, end: endOf(inside[inside.length - 1]) }
-    const cells = this.cellsIn(document, element)
+    if (!layout || !element) return { start: whole.start, end: whole.start }
+    const { leaves, leafOf } = this.content(document)
+    const { starts, ends } = layout
+    const from = firstOf(starts.length, (i) => starts[i] >= element.start)
+    const to = firstOf(ends.length, (i) => ends[i] > element.end)
+    const [first, behind] = [leafOf[from] ?? leaves.length, leafOf[to] ?? leaves.length]
+    if (from < to) for (let i = first; i < behind; i++) if (shows(leaves[i])) return { start: leaves[first].block.start, end: endOf(leaves[behind - 1]) }
+    const cells = this.cellsIn(document, layout, element)
     if (cells) return cells
     // in a block, or between two: that one, or the next that shows something
     const id = this.anchorOf(href)!
-    const part = from > 0 && places[from - 1].end > element.start ? this.partAt(document, from - 1, element.start) : undefined
+    const part = from > 0 && ends[from - 1] > element.start ? this.partAt(document, layout, from - 1, element.start) : undefined
     return this.firstShown(document, part ?? id.leaf) ?? whole
   }
 
   /** All that stands in the cells of a cell, a row, or a table in a cell. */
-  private cellsIn(document: number, { start, end }: { start: number; end: number }): Span | undefined {
+  private cellsIn(document: number, { cells: ranges }: Layout, { start, end }: SourceRange): Span | undefined {
     const { leaves, cells } = this.content(document)
-    const ranges = rangesOf(this.trace(document)!.trace)
     const [first, behind] = [firstOf(ranges.length, (i) => ranges[i].start > start), firstOf(ranges.length, (i) => ranges[i].start >= end)]
     if (first >= behind) return undefined
     const last = behind - 1
@@ -426,14 +444,12 @@ export class BookReader implements Book {
   }
 
   /** The cell or caption at this place in the source, if it is in one. */
-  private partAt(document: number, block: number, at: number): number | undefined {
-    const { trace, leafOf } = this.trace(document)!
-    const { leaves, cells } = this.content(document)
-    const ranges = rangesOf(trace)
+  private partAt(document: number, { starts, cells: ranges, captions }: Layout, block: number, at: number): number | undefined {
+    const { leaves, leafOf, cells } = this.content(document)
     // the innermost one begins last
     const nearest = firstOf(ranges.length, (i) => ranges[i].start > at) - 1
     let index = nearest
-    while (index >= 0 && ranges[index].start >= trace.places[block].start && ranges[index].end < at) index--
+    while (index >= 0 && ranges[index].start >= starts[block] && ranges[index].end < at) index--
     let found = index >= 0 && ranges[index].end >= at ? (cells[index] as number | undefined) : undefined
     if (found !== undefined && index < nearest) {
       // behind a table in this cell
@@ -442,7 +458,7 @@ export class BookReader implements Book {
       while (behind < leaves.length && leaves[behind].rows.length > depth) behind++
       if (leaves[behind]?.rows.length === depth && cells[firstOf(cells.length, (i) => cells[i] >= behind)] !== behind) found = behind
     }
-    const { caption } = trace.places[block]
+    const caption = captions.get(block)
     if (found === undefined && caption && at >= caption.start && at <= caption.end) return leaves[leafOf[block]].block.kind === 'figure' ? leafOf[block] + 1 : leafOf[block]
     return found
   }
@@ -455,6 +471,17 @@ export class BookReader implements Book {
       }
     }
     return undefined
+  }
+
+  /** What links into a file need to know of its source: little, so that it is kept, and a book whose links jump about is not read again for each. */
+  private layoutOf(document: number): Layout | undefined {
+    if (!this.layouts.has(document)) {
+      const { trace, elements = new Map<string, SourceRange>() } = this.trace(document) ?? {}
+      const captions = new Map<number, SourceRange>()
+      trace?.places.forEach(({ caption }, i) => caption && captions.set(i, caption))
+      this.layouts.set(document, trace && { starts: Uint32Array.from(trace.places, ({ start }) => start), ends: Uint32Array.from(trace.places, ({ end }) => end), cells: rangesOf(trace), captions, elements: withOwnNames(elements) })
+    }
+    return this.layouts.get(document)
   }
 
   /** The source of a file and where all stands in it: of the last ones asked for, as links come in groups, and lead from a chapter to its notes and back. */
@@ -609,7 +636,7 @@ export class BookReader implements Book {
       const last = this.contentsLast()
       return this.bookmark(last ?? invalidArgument('this place is not in this book'))
     }
-    return bookmarkOf({ leavesOf: (i) => this.content(i).leaves, progressAt: (place) => this.progressAt(place) }, span)
+    return bookmarkOf({ leavesOf: this.leavesOf, words: this.words, progressAt: (place) => this.progressAt(place) }, span)
   }
 
   private contentsLast(): Place | undefined {
@@ -621,7 +648,7 @@ export class BookReader implements Book {
   }
 
   locate(bookmark: Bookmark): Span | undefined {
-    return locateIn({ leavesOf: (i) => this.content(i).leaves, count: this.documents.length, progressAt: (place) => this.progressAt(place) }, bookmark)
+    return locateIn({ leavesOf: this.leavesOf, words: this.words, count: this.documents.length, progressAt: (place) => this.progressAt(place) }, bookmark)
   }
 }
 
@@ -667,6 +694,12 @@ export interface Inside {
 
 export function insideBook(book: BookReader): Inside {
   return { source: book['source'], documents: book['documents'], content: (i) => book['content'](i), hrefs: book['chapterList'].hrefs, anchorOf: (href) => book['anchorOf'](href), isListMade: book['source'].toc.some((item) => headingOf.has(item)), hasId: (document, id) => book['idsIn'](document).has(id) || book['idsIn'](document).has(decodeFragment(id)) }
+}
+
+/** Names that are parts of the source would keep all of it in the memory. */
+function withOwnNames(elements: ReadonlyMap<string, SourceRange>): ReadonlyMap<string, SourceRange> {
+  const names = [...elements.keys()].join('\n').split('\n')
+  return names.length === elements.size ? new Map([...elements.values()].map((range, i) => [names[i], range])) : elements
 }
 
 /** Has it text, a picture, or a line of its own? */

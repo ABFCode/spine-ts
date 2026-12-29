@@ -17,6 +17,7 @@ export interface Bookmark {
 
 export interface Source {
   leavesOf(document: number): readonly Leaf[]
+  words: Words
   progressAt(place: Place): number
 }
 
@@ -36,7 +37,42 @@ interface Letters {
   starts: number[]
 }
 
-function lettersIn(leaves: readonly Leaf[]): Letters {
+/** So many letters are kept as they stand, of the files that were asked for last. */
+const KEPT = 2_000_000
+
+/** The words of each file, for a book that stays open and has many bookmarks. */
+export class Words {
+  private readonly recent = new Map<number, Letters>()
+  private size = 0
+  private readonly folds = new Map<number, Folded>()
+
+  constructor(private readonly leavesOf: (document: number) => readonly Leaf[]) {}
+
+  lettersOf(document: number): Letters {
+    let letters = this.recent.get(document)
+    if (letters) this.recent.delete(document)
+    else {
+      letters = readLetters(this.leavesOf(document))
+      this.size += letters.text.length
+      for (const [oldest, { text }] of this.recent) {
+        if (this.size <= KEPT) break
+        this.recent.delete(oldest)
+        this.size -= text.length
+      }
+    }
+    this.recent.set(document, letters)
+    return letters
+  }
+
+  /** Kept of all files: what has moved is looked for in the whole book. */
+  foldOf(document: number): Folded {
+    let folded = this.folds.get(document)
+    if (!folded) this.folds.set(document, (folded = fold(this.lettersOf(document).text)))
+    return folded
+  }
+}
+
+function readLetters(leaves: readonly Leaf[]): Letters {
   const starts: number[] = []
   const lines: string[] = []
   let at = 0
@@ -59,7 +95,7 @@ function offsetOf({ text, starts }: Letters, leaves: readonly Leaf[], leaf: numb
 export function bookmarkOf(source: Source, { start, end }: Span): Bookmark {
   const [from, to] = [partsOf(start), partsOf(end)]
   const leaves = source.leavesOf(from.document)
-  const letters = lettersIn(leaves)
+  const letters = source.words.lettersOf(from.document)
   const first = offsetOf(letters, leaves, from.leaf, from.letter)
   let text: string
   let after: string
@@ -70,10 +106,10 @@ export function bookmarkOf(source: Source, { start, end }: Span): Bookmark {
   } else {
     // a span that ends where a file begins ends with the file before
     const parts = [letters.text.slice(first)]
-    for (let i = from.document + 1; i < to.document; i++) parts.push(lettersIn(source.leavesOf(i)).text)
+    for (let i = from.document + 1; i < to.document; i++) parts.push(source.words.lettersOf(i).text)
     const isAtStart = to.leaf + to.letter === 0
     const lastLeaves = isAtStart ? [] : source.leavesOf(to.document)
-    const lastLetters = lettersIn(lastLeaves)
+    const lastLetters = isAtStart ? { text: '', starts: [] } : source.words.lettersOf(to.document)
     const last = offsetOf(lastLetters, lastLeaves, to.leaf, to.letter)
     if (!isAtStart) parts.push(lastLetters.text.slice(0, last))
     text = parts.join('\n')
@@ -87,28 +123,75 @@ export function bookmarkOf(source: Source, { start, end }: Span): Bookmark {
 /** White space, soft hyphens, and quotation marks may differ from one edition to the next. */
 interface Folded {
   text: string
-  /** Of each letter, where it stood. */
-  from: Uint32Array
+  /** Where every so many letters stood in the text as it was. */
+  marks: number[]
 }
+/** From a mark on, letters are counted. */
+const STEP = 1024
 
 const QUOTES: Record<string, string> = { '\u2018': "'", '\u2019': "'", '\u201a': "'", '\u201b': "'", '\u201c': '"', '\u201d': '"', '\u201e': '"', '\u00ab': '"', '\u00bb': '"', '\u2010': '-', '\u2011': '-' }
 
+const isBlank = (code: number): boolean => code <= 32 || code === 0xa0 || (code >= 0x2000 && code <= 0x200a) || code === 0x202f || code === 0x3000 || code === 0x2028 || code === 0x2029
+/** Nobody sees them, or they are no letters. */
+const isNothing = (code: number): boolean => code === 0xfffc || code === 0xad || (code >= 0x200b && code <= 0x200d) || code === 0xfeff
+
 function fold(text: string): Folded {
-  const from = new Uint32Array(text.length + 1)
-  const letters: string[] = []
+  const parts: string[] = []
+  const marks: number[] = []
+  let length = 0
   let wasSpace = true
+  /** Letters that stay as they are, from here on. */
+  let from = 0
+  const keep = (to: number) => {
+    if (to === from) return
+    parts.push(text.slice(from, to))
+    for (let mark = marks.length * STEP; mark < length + to - from; mark += STEP) marks.push(from + mark - length)
+    length += to - from
+  }
+  const put = (letter: string, at: number) => {
+    keep(at)
+    if (length === marks.length * STEP) marks.push(at)
+    parts.push(letter)
+    length++
+    from = at + 1
+  }
   for (let i = 0; i < text.length; i++) {
     const code = text.charCodeAt(i)
-    if (code === 0xfffc || code === 0xad || (code >= 0x200b && code <= 0x200d) || code === 0xfeff) continue
-    const isSpace = code <= 32 || code === 0xa0 || (code >= 0x2000 && code <= 0x200a) || code === 0x202f || code === 0x3000 || code === 0x2028 || code === 0x2029
+    if (code > 32 && code < 0xa0) wasSpace = false
+    else if (isNothing(code)) {
+      keep(i)
+      from = i + 1
+    } else if (isBlank(code)) {
+      if (wasSpace) {
+        keep(i)
+        from = i + 1
+      } else if (code !== 32) put(' ', i)
+      wasSpace = true
+    } else {
+      wasSpace = false
+      const other = code <= 0x201e ? QUOTES[text[i]] : undefined
+      if (other !== undefined) put(other, i)
+    }
+  }
+  keep(text.length)
+  return { text: parts.join(''), marks }
+}
+
+/** Where a letter of the folded text stood; behind the last one, the end. */
+function unfold(text: string, { text: folded, marks }: Folded, at: number): number {
+  if (at >= folded.length) return text.length
+  let count = Math.floor(at / STEP)
+  let i = marks[count]
+  count *= STEP
+  let wasSpace = count === 0 || folded[count - 1] === ' '
+  for (; ; i++) {
+    const code = text.charCodeAt(i)
+    if (isNothing(code)) continue
+    const isSpace = isBlank(code)
     if (isSpace && wasSpace) continue
     wasSpace = isSpace
-    from[letters.length] = i
-    const letter = text[i]
-    letters.push(isSpace ? ' ' : code >= 0xab && code <= 0x201e ? (QUOTES[letter] ?? letter) : letter)
+    if (count++ === at) return i
   }
-  from[letters.length] = text.length
-  return { text: letters.join(''), from }
 }
 
 /** Words, or letters in scripts that have no gaps between words. */
@@ -178,13 +261,13 @@ function overTwo(source: Source & { count: number }, { text, before, progress, h
     const isLast = source.leavesOf(document).every(({ block }) => block.start < first.end || !hasLetters(block) || lettersOf(block).trim() === '')
     if (document + 1 >= source.count || !isLast) continue
     const leaves = source.leavesOf(document + 1)
-    const letters = lettersIn(leaves)
+    const letters = source.words.lettersOf(document + 1)
     if (letters.text.startsWith(tail)) return { start: first.start, end: placeIn(letters, leaves, document + 1, tail.length, true) }
-    const [all, wanted] = [fold(letters.text), fold(tail).text.trim()]
+    const [all, wanted] = [source.words.foldOf(document + 1), fold(tail).text.trim()]
     if (wanted === '') continue
     if (!all.text.trimStart().startsWith(wanted)) continue
     const from = all.text.length - all.text.trimStart().length
-    return { start: first.start, end: placeIn(letters, leaves, document + 1, all.from[from + wanted.length - 1] + 1, true) }
+    return { start: first.start, end: placeIn(letters, leaves, document + 1, unfold(letters.text, all, from + wanted.length - 1) + 1, true) }
   }
   return undefined
 }
@@ -195,7 +278,7 @@ function exactly(source: Source & { count: number }, { text, before, after }: Bo
   if (document >= source.count) return undefined
   let leaves = source.leavesOf(document)
   if (leaf >= leaves.length) return undefined
-  let letters = lettersIn(leaves)
+  let letters = source.words.lettersOf(document)
   let from = offsetOf(letters, leaves, leaf, letter)
   if (letters.text.slice(Math.max(0, from - AROUND), from) !== before) return undefined
   let left = text
@@ -210,7 +293,7 @@ function exactly(source: Source & { count: number }, { text, before, after }: Bo
     if (letters.text.slice(from) !== left.slice(0, here) || left[here] !== '\n' || ++i >= source.count) return undefined
     left = left.slice(here + 1)
     leaves = source.leavesOf(i)
-    letters = lettersIn(leaves)
+    letters = source.words.lettersOf(i)
     from = 0
   }
 }
@@ -239,8 +322,10 @@ function locateText(source: Source & { count: number }, { text, before, after, p
     if (seen.has(document) || document < 0 || document >= source.count) return
     seen.add(document)
     const leaves = source.leavesOf(document)
-    const letters = lettersIn(leaves)
-    const { text: all, from } = fold(letters.text)
+    const folded = source.words.foldOf(document)
+    const all = folded.text
+    /** Most files have nothing of it. */
+    let letters: Letters | undefined
     let looks = 0
     for (let i = all.indexOf(needle); i !== -1 && looks < MAX_LOOKS; i = all.indexOf(needle, i + 1), looks++) {
       const [first, last] = wanted !== '' ? [i, i + needle.length] : shift === 0 ? [i, i] : [i + needle.length, i + needle.length]
@@ -249,7 +334,9 @@ function locateText(source: Source & { count: number }, { text, before, after, p
       if (near >= around) whole++
       // where a file begins or ends there are fewer letters around
       const isAtEdge = Number(before.length < AROUND && Math.abs(first - before.length) <= 2) + Number(after.length < AROUND && Math.abs(all.length - last - after.length) <= 2)
-      const [a, b] = [from[first], wanted === '' ? from[first] : from[last - 1] + 1]
+      letters ??= source.words.lettersOf(document)
+      const a = unfold(letters.text, folded, first)
+      const b = wanted === '' ? a : unfold(letters.text, folded, last - 1) + 1
       const start = placeIn(letters, leaves, document, a, false)
       const isSame = isHint && start === at
       const score = near * 1000 + isAtEdge * 6000 + (isSame ? 500 : 0) - Math.min(400, Math.abs(source.progressAt(start) - progress) * 400)
@@ -265,7 +352,7 @@ function locateText(source: Source & { count: number }, { text, before, after, p
   if (whole !== -1 && !isSure()) for (let i = 0; i < source.count; i++) search(i, false)
   if (!best) return undefined
   const leaves = source.leavesOf(best.document)
-  const letters = lettersIn(leaves)
+  const letters = source.words.lettersOf(best.document)
   if (wanted !== '') {
     // blanks at its ends were not looked for
     const [front, back] = [text.slice(0, text.length - text.trimStart().length), text.slice(text.trimEnd().length)]
@@ -323,7 +410,7 @@ function aloneIn(source: Source & { count: number }, text: string, progress: num
   for (let i = 0; i < source.count; i++) {
     const leaves = source.leavesOf(i)
     if (leaves.length > text.length) continue
-    const letters = lettersIn(leaves)
+    const letters = source.words.lettersOf(i)
     if (letters.text !== text) continue
     const start = placeOf(i, 0)
     const far = Math.abs(source.progressAt(start) - progress)
