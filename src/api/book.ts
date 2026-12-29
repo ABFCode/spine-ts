@@ -16,7 +16,7 @@ export interface Book {
   readonly span: Span
   /** The contents list, all levels in one list, in order: parts, chapters, sections. Text that no entry leads to is in it too, with the title '': what stands
    *  before the first entry, and at the end files outside the reading order, such as notes. No book says which entry people call "Chapter 3": go by `title`, not by number.
-   *  Reads the files that the contents list names: once, then kept. */
+   *  Made without reading the pages: `whole`, `own`, and `role` of a chapter read what they need when they are asked for. */
   readonly chapters: readonly Chapter[]
 
   /** The content of a block, a passage, `chapter.whole`, or any other span: as a tree, as on the page. A block that begins or ends outside is cut. */
@@ -39,7 +39,7 @@ export interface Book {
   targetOf(href: string): Span | undefined
   /** The innermost one, out of `chapters`. Of several that begin at one place, the one with the text. */
   chapterAt(place: Place): Chapter
-  /** Of the printed book, if the EPUB knows. */
+  /** The page of the printed book that a place is on, such as '12' or 'xiv', if the EPUB knows. */
   printedPageAt(place: Place): string | undefined
   /** From 0 to 1. */
   progressAt(place: Place): number
@@ -54,7 +54,7 @@ export interface Book {
   file(href: string): BookFile | undefined
   cover(): BookFile | undefined
 
-  /** Reads the whole book, once, and gives all that is wrong with it. */
+  /** Reads the whole book, once, and gives all that is wrong with it. `[]`: nothing. */
   check(): readonly Problem[]
   /** The EPUB itself. Of a Kindle book, the one that Spine made of it. */
   readonly epub: EpubPackage

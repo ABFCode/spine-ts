@@ -1,7 +1,7 @@
 # Plan: the API for 1.0, second design
 
-A plan. Nothing of it is built. The declarations are in [PLAN-api-2.d.ts](PLAN-api-2.d.ts); they
-type-check, with fifteen uses. After 1.0 a change that breaks apps needs a 2.0, so this is the time.
+This is how the API of 1.0 came to be. It is built: the [reference](API.md) says what there is, and the [guide](GUIDE.md) how to use it.
+After 1.0 a change that breaks apps needs a 2.0, so it was the time.
 
 ## Why not only new names
 

@@ -4,235 +4,120 @@
 [![CI](https://github.com/ABFCode/spine-ts/actions/workflows/ci.yml/badge.svg)](https://github.com/ABFCode/spine-ts/actions/workflows/ci.yml)
 [![license](https://img.shields.io/npm/l/%40abfcode%2Fspine)](LICENSE)
 
-A fast EPUB toolkit: parse, write, and normalize ebooks anywhere, and turn plain
-text and Kindle files into them.
-One `parse()` call turns EPUB bytes into structured content blocks, real
-chapters, a normalized TOC, metadata, text chunks, and resolved anchors —
-built for readers, RAG pipelines, TTS, and search indexing, and built to
-survive everything from pristine EPUB3 to broken OPF soup.
+Reads, changes, and makes ebooks, in every JavaScript runtime: EPUB, Kindle files, and plain text.
+For reader apps, search and AI, reading aloud, and converters.
 
 ```sh
 npm install @abfcode/spine
 ```
 
-## Why this one
+```js
+import { openBook } from '@abfcode/spine'
 
-- **Runs anywhere — including where DOM parsers can't.** Node, browsers,
-  Web Workers, Electron (renderer *and* main), Bun, Deno, edge runtimes. Parsing
-  runs on an in-tree streaming tokenizer (2460/2460 html5lib conformance),
-  so there's no DOM anywhere. That's not a portability nicety: DOM-backed
-  parsing needs jsdom in Node (**5–7× slower** — measured against spine's
-  own earlier jsdom pipeline) and can't run in a Web Worker at all, because
-  `DOMParser` doesn't exist there.
-- **Fast at every scale.** Metadata remains millisecond-scale (lazy zip —
-  images you don't ask for are never inflated); Moby-Dick fully extracts in
-  about 15ms on the current reference run; a 3,000-chapter / ~14MB-text web
-  novel in about 110ms, scaling approximately linearly. Verified in-browser,
-  not just in Node — see [Performance](#performance).
-- **No dependencies.** Tokenizer, entities, XML, and zip: all in-tree, purpose-built
-  for ebooks.
-- **Hard to break.** Malformed XML recovers with warnings, missing
-  containers/spines/TOCs fall back to archive scanning, DRM surfaces as a
-  typed error instead of garbage, and a fuzz suite guarantees termination.
-- **Built for real readers.** Chapters cut at TOC targets (multi-chapter
-  files and file-spanning chapters both come out right), footnote/`epub:type`
-  semantics, RTL direction, pre-resolved links and image paths — and the
-  block model needs no innerHTML, so a hostile EPUB can't smuggle `<script>`
-  into your UI. (Links keep the book's own URLs: allow only the schemes you
-  support before rendering them.)
-- **Typed and verified, deeply.** TypeScript-first, stable error `code`s,
-  structured warnings, and 4,900 tests across a dozen harnesses — unit,
-  html5lib conformance, property-based laws, generative + mutational fuzzing,
-  a hostile-input suite (zip bombs, ReDoS, entity expansion), golden corpora,
-  differential-vs-jsdom, generated round-trips, warning-free epubcheck, a
-  3,000-chapter scale harness, and a **corpus of 500 books from many sources** parsed
-  end-to-end with committed diffable results. Mutation-tested (StrykerJS) and
-  perf/memory-regression-tracked. See [Verification](#verification).
+const book = openBook(bytes)
 
-## Usage
+book.metadata.title // 'Moby Dick; Or, The Whale'
+for (const { title, whole } of book.chapters) console.log(title, book.text(whole).length)
 
-A whole program, in plain JavaScript for Node:
+book.html(book.chapters[7].whole) // safe HTML for your page, with its pictures
+book.search('white whale') // where it stands, with what is around
+book.passages({ maxSize: 2000 }) // for embeddings: never of two chapters
+```
+
+- **Chapters, not files.** A chapter is what the contents list calls one, whether it is a part of a file or goes over several. Where the
+  list is of no use, as in many converted books, chapters are found in the text.
+- **Exact places.** Passages, search hits, links, and selections are all spans of the text, to the letter. A highlight is found again
+  in the next version of Spine, and in a corrected edition of the book.
+- **Safe.** The HTML it gives has no script, and nothing else of the book that could run.
+- **Hard to break.** Broken XML, missing lists, wrong encodings, and damaged archives are read as well as they can be, and
+  `book.check()` says what is lost. Tested on some 2,000 real books from many sources.
+- **Fast, and lazy.** A novel opens in a fraction of a millisecond, and Moby-Dick is read in 15 ms: see [Performance](#performance).
+- **Runs anywhere, without dependencies.** Node, browsers, workers, Electron, Bun, Deno, edge. No DOM needed.
+
+## Change a book
 
 ```js
-import { readFileSync, writeFileSync } from 'node:fs'
-import { isSpineError, parse } from '@abfcode/spine'
+import { editBook, writeEpub } from '@abfcode/spine/write'
 
-try {
-  const book = parse(readFileSync('book.epub')) // the bytes, not a path
+const draft = editBook(book)
+draft.metadata.title = 'Annotated'
+draft.renameChapter(chapter, 'The Storm')
+draft.addChapter({ title: 'Afterword', content: { text: 'It was long ago.' } })
 
-  console.log(book.metadata.title, 'by', book.metadata.authors.join(', '))
-  for (const chapter of book.chapters()) {
-    console.log(chapter.title, chapter.text.length) // the entries of its contents list
-  }
-
-  const cover = book.cover() // { href, mediaType, bytes }, or undefined
-  if (cover) writeFileSync('cover' + cover.href.slice(cover.href.lastIndexOf('.')), cover.bytes)
-
-  for (const { message, path } of book.warnings) console.warn(path, message) // what was damaged
-} catch (error) {
-  if (!isSpineError(error)) throw error
-  console.error(`This is no EPUB that can be read: ${error.message}`) // error.code says why
-}
+const { bytes: changed, problems } = writeEpub(draft)
 ```
 
-In a browser the bytes come from `await file.arrayBuffer()`. Besides chapters, `book.toc` is the contents list,
-and `book.blocks(i)` the paragraphs, headings, and pictures of page `i` of `book.spine`.
+Pages that you do not touch stay byte for byte. Links and the contents list follow what moves.
 
-### Writing and normalizing EPUBs
+## Make a book
 
-The writer lives at a separate subpath, keeping parser-only bundles small:
-
-```ts
-import { parse } from '@abfcode/spine'
-import { writeEpub, bookToSpec } from '@abfcode/spine/write'
-
-const bytes = writeEpub({
-  metadata: { title: 'My Book', language: 'en', authors: ['A. Writer'] },
+```js
+const { bytes: made } = writeEpub({
+  metadata: { title: 'My Book', authors: ['A. Writer'], language: 'en', identifiers: [{ value: 'my-book-1' }] },
   chapters: [
     { title: 'One', content: { text: 'First paragraph.\n\nSecond paragraph.' } },
+    { title: 'Two', content: { html: '<p>With <em>HTML</em>, if you like.</p>' } },
   ],
 })
-
-// Change an existing book; its pages stay as they are, broken ones are repaired:
-const spec = bookToSpec(parse(existingBytes))
-spec.metadata.title = 'Better Title'
-const edited = writeEpub(spec)
 ```
 
-Output is deterministic by default. EPUB3+NCX, nav-only EPUB3, and EPUB2 are
-supported; the generated conformance matrix passes epubcheck with warnings
-treated as failures. See [the API reference](docs/API.md#writing-epubs).
+The same input always gives the same bytes. Books pass EPUBCheck, as EPUB 3 with an EPUB 2 contents list, or as EPUB 2.
 
-### Text ingestion (.txt → EPUB)
+## Text and Kindle files
 
-Huge amounts of webnovel content circulate as giant `.txt` rips. The `/text`
-subpath turns them into shelf-ready books — for a library app's import flow,
-that means raw rips go straight onto the shelf:
+```js
+import { bookFromText, decodeText, findChapters } from '@abfcode/spine/text'
+import { openKindle } from '@abfcode/spine/kindle'
 
-```ts
-import { textToEpub, textToBook } from '@abfcode/spine/text'
+const { text } = decodeText(bytes) // of a .txt file, in most encodings
+const chapters = findChapters(text) // show them, let people correct them
+const novel = writeEpub(bookFromText(text, { chapters, metadata: { title: 'My Rip' } })).bytes
 
-const epub = textToEpub(txtBytes, { metadata: { title: 'My Rip' } })
-const book = textToBook(txtBytes) // or parse it in one step
+const kindle = openKindle(bytes) // .mobi and .azw3 without DRM: a book like any other
+const converted = writeEpub(editBook(kindle)).bytes
 ```
 
-Chapters are found from the book's own contents page and from headings
-(`Chapter 1` / `CAPÍTULO IV` / `Глава 1` / CJK `第一章` / Markdown `#` / ALL-CAPS
-conventions, titles between empty lines...), with a bias toward under-splitting: a
-marker-less wall stays one chapter. Show the list first with `findChapters`, let people
-fix it, and pass it back. Handles legacy encodings
-(`gb18030`, `shift-jis`, ...), multi-file rips, Gutenberg boilerplate, and
-poetry; output passes epubcheck warning-free. It is not a Markdown converter:
-beyond headings, Markdown stays in the text as typed. Full options in
-[the API reference](docs/API.md#text-ingestion).
+Chapters are found by headings in some fifty languages (`Chapter 1`, `CAPÍTULO IV`, `Глава 1`, `第一章`), Markdown, a contents page, numbers that count up,
+and titles between empty lines.
 
-### Kindle files (.mobi, .azw3 → EPUB)
+## When something is wrong
 
-```ts
-import { kindleToBook, kindleToEpub } from '@abfcode/spine/kindle'
-
-const book = kindleToBook(azw3Bytes) // the same Book that parse() gives
-const epub = kindleToEpub(azw3Bytes)
-```
-
-Both formats of Kindle files without DRM: the older Mobipocket one and the newer KF8,
-with text, structure, links, pictures, cover, contents list, metadata, and for KF8
-stylesheets and fonts. Checked on 230 real files against calibre: every word it finds is
-there. KFX is not supported. See
-[the API reference](docs/API.md#kindle-files).
-
-### Chapters (RAG / TTS / export)
-
-```ts
-for (const ch of book.iterChapters()) {
-  ch.title // 'CHAPTER 1. Loomings.' — cut at TOC targets, so multi-chapter
-  ch.text  // files and file-spanning chapters both come out right
-  ch.start // { spineIndex, blockIndex } — map text back to structure
-}
-```
-
-A chapter is an entry of the contents list, so a listed title page is one as well. Where entries are nested,
-`{ maxDepth: 1 }` joins sections to their chapter.
-
-### Chunks (for search and retrieval)
-
-```ts
-const chunks = book.chunks({ mode: 'size', maxChars: 2000, splitAtChapters: true })
-// up to 2,000 characters each, with an id that no other book has, and start/end
-// positions to get back to the content: book.blocksInRange(chunk.start, chunk.end)
-```
-
-### Reader rendering
-
-```ts
-const blocks = book.blocks(spineIndex)
-// Inline texts carry their own separator spaces: concatenate directly.
-// examples/render.ts turns blocks into elements; see the guide.
-```
-
-### Off the main thread
-
-Blocks, chunks, and chapters are plain structured-clone-able objects, so
-worker parsing is just:
-
-```ts
-// worker.ts
-import { parse } from '@abfcode/spine'
-onmessage = (e) => {
-  const book = parse(e.data)
-  postMessage({ toc: book.toc, chapters: book.chapters() })
-}
-```
-
-### Error handling
-
-```ts
+```js
 import { isSpineError } from '@abfcode/spine'
 
 try {
-  const book = parse(bytes)
-  const chapters = book.chapters()
-  console.warn(book.warnings) // what was damaged; complete once all pages are read
-} catch (e) {
-  if (isSpineError(e, 'drm_encrypted')) console.error('This book is protected.')
-  else throw e
+  const book = openBook(bytes)
+  for (const { severity, message } of book.check()) if (severity === 'lost') console.warn(message)
+} catch (error) {
+  if (isSpineError(error, 'protected')) console.error('This book is copy-protected.')
+  else throw error // `code` says why: not_a_book, damaged, wrong_format, …
 }
 ```
 
-The guide has [words for each code](docs/GUIDE.md#errors-in-plain-words).
-
 ## Performance
 
-The fastest of many runs on one development machine (WSL2, Node 24.18), the release
-of July 2026 and this one taking turns. Machine measurements, not guarantees:
+On one development machine (WSL2, Node 24.18), warmed up, the fastest of many runs. Measurements, not promises:
 
-| book | size | open: metadata and contents | read it all, in chunks | the same in 0.12.0 |
-| --- | --- | --- | --- | --- |
-| Alice in Wonderland | 135 KB | 0.08 ms | 3.1 ms | 6.6 ms |
-| Frankenstein | 349 KB | 0.13 ms | 5.4 ms | 14.3 ms |
-| Moby-Dick | 711 KB | 0.27 ms | 15.3 ms | 39.1 ms |
-| Leaves of Grass (379 spine files) | 680 KB | 1.3 ms | 34.5 ms | 87.5 ms |
-| War and Peace | 1.8 MB | 1.2 ms | 52.5 ms | 133 ms |
-| Complete Works of Shakespeare | 2.8 MB | 2.5 ms | 197 ms | 387 ms |
-| Synthetic web novel (3,000 chapters, 13,971,369 text chars) | 2.8 MB | 6.3 ms | 108 ms | 561 ms |
+| book | size | open | its chapters | show one | all text, in passages |
+| --- | --- | --- | --- | --- | --- |
+| Alice in Wonderland | 135 KB | 0.11 ms | 0.4 ms | 1.0 ms | 4.0 ms |
+| Frankenstein | 349 KB | 0.15 ms | 0.7 ms | 0.9 ms | 5.9 ms |
+| Moby-Dick | 711 KB | 0.30 ms | 5.3 ms | 5.6 ms | 18 ms |
+| Leaves of Grass (379 files) | 680 KB | 1.4 ms | 3.5 ms | 3.2 ms | 48 ms |
+| War and Peace | 1.8 MB | 1.3 ms | 3.7 ms | 2.9 ms | 61 ms |
+| Complete Works of Shakespeare | 2.8 MB | 2.6 ms | 27 ms | 27 ms | 251 ms |
+| Synthetic web novel (3,000 chapters, 14 million letters) | 2.8 MB | 6.5 ms | 17 ms | 11 ms | 139 ms |
 
-- `pnpm bench` times all of what an app does: also chapters, one page, writing,
-  rewriting, text import, and Kindle files. The first run of a program is slower, until
-  the engine has compiled the code.
-- `pnpm bench:compare --against 0.27.0` compares with any published version, in turns, so
-  that a busy computer does not matter. `pnpm verify:perf` fails when a task takes longer than
-  [its limit](corpus/perf-reference.json), and `pnpm verify:scale` when twice the chapters take
+- To open 1,344 real books one after another, each with its cover, took 1.5 seconds, and half a second more to read them from the disk.
+- `pnpm bench` times all of what an app does, `pnpm bench:compare --against 0.27.0` compares with any published version, `pnpm verify:perf`
+  fails when a task takes longer than [its limit](corpus/perf-reference.json), and `pnpm verify:scale` when twice the chapters take
   much more than twice the time.
-- `pnpm bench:browser` runs in a module Worker inside real headless Chromium. Reading
-  takes 1 to 1.4 times as long as in Node, which unpacks files with its own unzipper.
-- `pnpm bench:others` runs four other EPUB libraries for Node on the same books. Spine opens a
-  book three times as fast as the quickest of them, or more. Reading all pages takes about as long as
-  the quickest on short books and half as long on a long one; the others give HTML, not blocks.
+- `pnpm bench:browser` runs in a worker of a real Chromium, and `pnpm bench:others` compares with four other EPUB libraries for Node: Spine opens
+  a book in two thirds of the time of the quickest of them, or less, and gives the HTML of all of it in half the time to about the same.
 
 ## Documentation
 
-- [Guide](docs/GUIDE.md): a reader, bookmarks, search, changing a book, text files, and what to store,
-  with code to copy
+- [Guide](docs/GUIDE.md): a reader, search and AI, reading aloud, changing and making books, what to store, and coming from 0.x, with code to copy
 - [API reference](docs/API.md)
 - [Roadmap](https://github.com/ABFCode/spine-ts/blob/main/ROADMAP.md)
 - [Changelog](https://github.com/ABFCode/spine-ts/blob/main/CHANGELOG.md)
@@ -282,19 +167,10 @@ committed under `corpus/`, so a regression shows up as a reviewable diff.
 `pnpm verify:release` runs the complete local release matrix; see the
 [writer release checklist](https://github.com/ABFCode/spine-ts/blob/main/docs/write-release-checklist.md).
 
-## Status & stability
+## Stability
 
-0.x: breaking changes land at minor versions and are called out in the
-[CHANGELOG](https://github.com/ABFCode/spine-ts/blob/main/CHANGELOG.md). The compatibility promise itself is written down
-in the [stability contract](docs/API.md#stability-contract) — in short:
-error codes, warning codes, the block model (including its JSON shape,
-with unknown-kind tolerance for union growth), chapter coordinates, href
-canonical form, and deterministic output are contract; message text and
-cross-version parse output are not (key persisted parses to the exported
-`VERSION`).
-
-ESM-only, by design — every supported runtime speaks ESM natively. Type
-declarations ship with the package.
+Versions follow [semver](https://semver.org): within 1.x nothing in the [API reference](docs/API.md) goes or changes its meaning, and what may grow is said there.
+How damaged books are read may get better in any version. ES modules only.
 
 ## License
 

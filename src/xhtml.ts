@@ -5,7 +5,6 @@ import { Outline, Tracer, type BlockPlace, type Container, type Trace } from './
 import { ELEMENTS, escapeWords, mayBeWords, UNDRAWN } from './strayTags'
 import { tokenize, VOID_ELEMENTS } from './tokenizer'
 import { epubTypeNames, epubTypeOf, posixDir, resolvePath, trimTrailing } from './util'
-import { STYLE_FLAGS } from './types'
 import type { Block, Inline, Table, TableRow, TableCell, Figure, BlockKind, StyleFlag } from './types'
 
 export interface BlockParserOptions {

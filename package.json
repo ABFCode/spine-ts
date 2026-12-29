@@ -5,7 +5,7 @@
   "engines": {
     "node": ">=24"
   },
-  "description": "Fast, dependency-light EPUB toolkit for parsing, transforming, normalizing, and writing ebooks anywhere.",
+  "description": "Read, change, and make ebooks in any JavaScript runtime: EPUB, Kindle files, and plain text. Chapters, safe HTML, search, passages for AI, and exact places.",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -31,6 +31,8 @@
     "toc",
     "ncx",
     "chunking",
+    "annotations",
+    "translation",
     "rag",
     "browser"
   ],
