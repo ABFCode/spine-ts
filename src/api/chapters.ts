@@ -184,7 +184,10 @@ export class ChapterList {
     const listed = entries[0]?.document ?? 0
     const documents = this.pages.documents.flatMap(({ isInReadingOrder }, document) => {
       const first = firsts.get(document)
-      return (document === 0 || document < listed || !isInReadingOrder || aside.has(document)) && (first === undefined || this.leafOf(first) > 0) ? [document] : []
+      const isApart = document <= listed || !isInReadingOrder || aside.has(document)
+      // most first entries begin their file: a quick look saves reading it
+      if (!isApart || (document === listed && document > 0 && !this.hasTextBefore(first))) return []
+      return first === undefined || this.leafOf(first) > 0 ? [document] : []
     })
     // from the end, so that the numbers of those before stay
     for (const document of documents.reverse()) {
@@ -192,6 +195,20 @@ export class ChapterList {
       // in the middle of a part, it is of the part
       entries.splice(at, 0, { title: '', depth: at === 0 ? 0 : (entries[at]?.depth ?? 0), document, leaf: 0 })
     }
+  }
+
+  /** Something may stand in its file above the entry. */
+  private hasTextBefore(i: number | undefined): boolean {
+    if (i === undefined) return true
+    const { document, leaf, target } = this.entries[i]
+    if (leaf !== undefined) return leaf > 0
+    const page = this.pages.source.openTextResource(this.pages.documents[document].href)
+    const ids = page === undefined ? undefined : idsIn(page)
+    const fragment = fragmentOf(target)
+    const at = ids?.get(fragment) ?? ids?.get(decodeFragment(fragment))
+    if (page === undefined || at === undefined) return true
+    const above = page.slice(Math.max(0, page.search(/<body[\s>]/i)), page.lastIndexOf('<', at))
+    return /<(?:img|image|hr|video|audio|object)[\s/>]/i.test(above) || above.replace(/<[^<>]*>/g, '').trim() !== ''
   }
 
   /** Reads the file of the entry, unless that leads to its start. */

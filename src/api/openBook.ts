@@ -408,10 +408,11 @@ export class BookReader implements Book {
     const [first, behind] = [firstOf(ranges.length, (i) => ranges[i].start > start), firstOf(ranges.length, (i) => ranges[i].start >= end)]
     if (first >= behind) return undefined
     const last = behind - 1
-    const { rows } = leaves[cells[last]]
-    // the last cell may have several blocks, and tables in it
+    // the first cell is the outermost; behind the last one, text may stand below a table in it
+    const depth = leaves[cells[first]].rows.length
     let to = cells[last]
-    while (to + 1 < (cells[last + 1] ?? leaves.length) && leaves[to + 1].rows.length >= rows.length && leaves[to + 1].rows[rows.length - 1].row === rows[rows.length - 1].row) to++
+    const rowAt = (leaf: number) => leaves[leaf].rows[depth - 1]?.row
+    while (to + 1 < (cells[last + 1] ?? leaves.length) && rowAt(to + 1) !== undefined && rowAt(to + 1) === rowAt(to)) to++
     return { start: leaves[cells[first]].block.start, end: leaves[to].block.end }
   }
 
@@ -421,9 +422,17 @@ export class BookReader implements Book {
     const { leaves, cells } = this.content(document)
     const ranges = rangesOf(trace)
     // the innermost one begins last
-    let index = firstOf(ranges.length, (i) => ranges[i].start > at) - 1
+    const nearest = firstOf(ranges.length, (i) => ranges[i].start > at) - 1
+    let index = nearest
     while (index >= 0 && ranges[index].start >= trace.places[block].start && ranges[index].end < at) index--
-    const found = index >= 0 && ranges[index].end >= at ? (cells[index] as number | undefined) : undefined
+    let found = index >= 0 && ranges[index].end >= at ? (cells[index] as number | undefined) : undefined
+    if (found !== undefined && index < nearest) {
+      // behind a table in this cell
+      const depth = leaves[found].rows.length
+      let behind = cells[nearest] + 1
+      while (behind < leaves.length && leaves[behind].rows.length > depth) behind++
+      if (leaves[behind]?.rows.length === depth && cells[firstOf(cells.length, (i) => cells[i] >= behind)] !== behind) found = behind
+    }
     const { caption } = trace.places[block]
     if (found === undefined && caption && at >= caption.start && at <= caption.end) return leaves[leafOf[block]].block.kind === 'figure' ? leafOf[block] + 1 : leafOf[block]
     return found
@@ -615,11 +624,15 @@ export function insideOf({ cells, leaves, leafOf }: Content, trace: Trace, leaf:
   const depth = leaves[leaf]?.rows.length ?? 0
   if (depth === 0) return place && (place.inner ?? place)
   const at = firstOf(cells.length, (i) => cells[i] >= leaf)
-  const cell = cells[at] === leaf ? at : -1
+  let cell = cells[at] === leaf ? at : -1
+  // of a cell that begins with a table and the first cell of that table, the inner one
+  while (cell !== -1 && cells[cell + 1] === leaf) cell++
+  const ranges = rangesOf(trace)
   const next = cells[cell + 1] ?? Infinity
-  // the next leaf is in this cell too, or in a table in it
-  const hasMore = leaves[leaf + 1] !== undefined && leaf + 1 < (leafOf[block + 1] ?? leaves.length) && (next > leaf + 1 || leaves[leaf + 1].rows.length > depth)
-  return cell === -1 || hasMore ? undefined : rangesOf(trace)[cell]
+  const hasTable = cell !== -1 && ranges[cell + 1] !== undefined && ranges[cell + 1].start < ranges[cell].end
+  // the next leaf is in this cell too
+  const hasMore = hasTable || (leaves[leaf + 1] !== undefined && leaf + 1 < (leafOf[block + 1] ?? leaves.length) && next > leaf + 1 && leaves[leaf + 1].rows.length >= depth)
+  return cell === -1 || hasMore ? undefined : ranges[cell]
 }
 
 /** Of all cells of a page, in order. */

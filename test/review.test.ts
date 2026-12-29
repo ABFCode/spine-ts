@@ -11,6 +11,7 @@ import type { Chapter, TextBlock } from '../src/api/types'
 import { bookFromText, decodeText, findChapters } from '../src/api/text/index'
 import { editBook, takeChapters, writeEpub, type Draft, type EditOptions, type NewBook } from '../src/api/write/index'
 import { newBook } from './kindle-file'
+import { isWellFormed } from '../src/write/wellFormed'
 import { CONTAINER_XML, makeZip } from './helpers'
 
 const simpleEpub = (files: Record<string, string | Uint8Array>, { manifest = '' } = {}) =>
@@ -260,6 +261,63 @@ describe('changing books', () => {
     const { now } = change(book, (draft) => draft.metadata.authors.push({ name: 'Ann', role: 'ill' }))
     expect(now.metadata).toMatchObject({ authors: [{ name: 'Ann' }], contributors: [] })
   })
+  it('what was put in goes with the span around it, also over a border between files', () => {
+    const book = made({ 'a.xhtml': '<h2>One</h2><p>a1</p><p>a2</p><p>a3</p><p>a4</p>', 'b.xhtml': '<p>b0</p><p>b1</p><p>b2</p><p>b3</p><h2 id="t">Two</h2>' }, [['One', 'a.xhtml'], ['Two', 'b.xhtml#t']])
+    for (const last of ['b0', 'b1', 'b2']) {
+      const { now } = change(book, (draft) => {
+        draft.insert({ text: 'GONE' }, { before: block(book, 'a4') })
+        draft.replace({ start: block(book, 'a2').start, end: block(book, last).end }, { text: 'NEW' })
+      })
+      expect(now.text(now.span), last).not.toContain('GONE')
+    }
+  })
+  it('a list that is removed is gone, and links to it stay on the page', () => {
+    const book = made({ 'a.xhtml': '<p>x</p><ul><li>1</li><li id="i">2</li></ul><p>y</p>', 'b.xhtml': '<p><a href="a.xhtml#i">l</a></p>' }, [['A', 'a.xhtml'], ['B', 'b.xhtml']])
+    expect(body(change(book, (draft) => draft.remove(book.blocks(book.span)[1])).now, 'a.xhtml')).toBe('<p>x</p><div id="i"></div><p>y</p>')
+  })
+  it('the first cell of a table in a table can be changed by itself', () => {
+    const book = made({ 'a.xhtml': '<table><tr><td>a</td><td><table><tr><td>in1</td><td>in2</td></tr></table></td><td>c</td></tr></table>' }, [['A', 'a.xhtml']])
+    const { now, problems } = change(book, (draft) => book.leafBlocks(book.span).forEach((one) => draft.setInnerHtml(one as TextBlock, book.text(one).toUpperCase())))
+    expect([now.text(now.span).split(/\s+/), problems]).toEqual([['A', 'IN1', 'IN2', 'C'], []])
+  })
+  it('a link leads to the text behind a table in a cell', () => {
+    const book = made({ 'a.xhtml': '<table><tr><td id="h"><p id="p">hp</p><table><tr><td>in</td></tr></table><p id="t">tail</p></td></tr></table>' }, [['A', 'a.xhtml']])
+    expect(['p', 't', 'h'].map((id) => book.text(book.targetOf(`OEBPS/a.xhtml#${id}`)!).replace(/\s+/g, ' '))).toEqual(['hp', 'tail', 'hp in tail'])
+  })
+  it('the id of a wrapper that goes on behind what is replaced stands once', () => {
+    const book = made({ 'a.xhtml': '<div class="part" id="p1"><h1>Part</h1><p>intro</p><div id="c1"><h2>C1</h2><p>1</p></div><div id="c2"><h2>C2</h2><p>2</p></div></div><h1 id="e">End</h1>' }, [['Part', 'a.xhtml#p1'], ['C1', 'a.xhtml#c1'], ['C2', 'a.xhtml#c2'], ['End', 'a.xhtml#e']])
+    const { now } = change(book, (draft, [part, , c2]) => draft.replace({ start: part.own.start, end: c2.own.end }, { text: 'All new.' }))
+    const ids = [...body(now, 'a.xhtml').matchAll(/ id="([^"]*)"/g)].map(([, id]) => id)
+    expect(new Set(ids).size).toBe(ids.length)
+    expect(shape(now)[0]).toBe('Part: All new.')
+  })
+  it('a page stays XML when a chapter begins in the middle of a list that is replaced', () => {
+    const book = made({ 'a.xhtml': '<h2 id="c1">One</h2><p>1</p><ol><li><p>p1</p><p id="c2">Two starts</p><p>p3</p></li><li>q</li></ol><h2 id="c3">Three</h2><p>3</p>', 'b.xhtml': '<h2>Four</h2><p>4</p>' }, [['One', 'a.xhtml#c1'], ['Two', 'a.xhtml#c2'], ['Three', 'a.xhtml#c3'], ['Four', 'b.xhtml']])
+    const list = book.blocks(book.span)[2]
+    const changes: ((draft: Draft, chapters: readonly Chapter[]) => void)[] = [
+      (draft, [, two]) => draft.addChapter({ title: 'N', content: { text: 'n' } }, { before: two }),
+      (draft, [, two, , four]) => draft.moveChapter(four, { before: two }),
+      (draft, [, two, , four]) => draft.moveChapter(two, { after: four }),
+      (draft, [, two]) => draft.removeChapter(two),
+    ]
+    changes.forEach((what, i) => {
+      const { now, problems } = change(book, (draft, chapters) => {
+        draft.replace(list, { text: 'S' })
+        what(draft, chapters)
+      })
+      for (const { href } of now.epub.documents) expect(isWellFormed(now.epub.source(href)!, false), `${i}`).toBe(true)
+      expect(now.text(now.span).match(/S(?=\n|$)/g), `${i}`).toHaveLength(1)
+      expect(problems.filter(({ severity }) => severity === 'repaired'), `${i}`).toEqual([])
+    })
+  })
+  it('names of a vocabulary that the book declares, and of Apple, are properties', () => {
+    const { bytes } = writeEpub({ metadata: { title: 'T', other: { 'ibooks:specified-fonts': ['true'] } }, chapters: [{ title: 'A', content: { text: 'a' } }] })
+    const opf = (book: Book) => book.epub.source(book.epub.path)!
+    expect(opf(openBook(bytes))).toMatch(/prefix="ibooks: http[^]*<meta property="ibooks:specified-fonts">true</)
+    const { now } = change(openBook(bytes), (draft) => { draft.metadata.other['ibooks:binding'] = ['false'] })
+    expect(opf(now)).toContain('<meta property="ibooks:binding">false<')
+    expect(opf(now).match(/ibooks: http/g)).toHaveLength(1)
+  })
   it('a change of every block takes no longer the more there are', () => {
     const book = openBook(new Uint8Array(readFileSync('test/fixtures/war-and-peace.epub')))
     const blocks = book.leafBlocks(book.span).filter((one): one is TextBlock => 'inlines' in one)
@@ -307,6 +365,10 @@ describe('reading', () => {
   it('each page before the first entry is by itself, with its own role', () => {
     const book = made({ 'c.xhtml': '<section epub:type="cover"><p>C</p></section>', 'p.xhtml': '<section epub:type="prologue"><h2>Prologue</h2><p>A storm.</p></section>', '1.xhtml': '<h2>One</h2><p>text</p>' }, { nav: toc(li('1.xhtml', 'One')) })
     expect(book.chapters.map(({ title, role }) => [title, role])).toEqual([['', 'cover'], ['', 'prologue'], ['One', undefined]])
+  })
+  it('text above the first heading of a file is none of the cover before it', () => {
+    const book = made({ 'c.xhtml': '<section epub:type="cover"><p>C</p></section>', '1.xhtml': '<p>It was the best of times.</p><h2 id="one">One</h2><p>1</p>' }, { nav: toc(li('1.xhtml#one', 'One')) })
+    expect(book.chapters.map(({ title, role, own }) => [title, role, book.text(own).replace(/\s+/g, ' ')])).toEqual([['', 'cover', 'C'], ['', undefined, 'It was the best of times.'], ['One', undefined, 'One 1']])
   })
   it('lists and quotations that stand deep in each other take their time once', () => {
     for (const part of ['<ul><li>x', '<blockquote><p>a</p>']) quick(() => made({ 'a.xhtml': part.repeat(20_000) }).leafBlocks({ start: 'a10-10-10', end: 'a11-10-10' } as Span), 1500)
@@ -382,6 +444,29 @@ describe('making books', () => {
     const [link] = now.leafBlocks(now.span).flatMap((block) => ('inlines' in block ? block.inlines : [])).filter(({ href }) => href)
     expect(now.text(now.targetOf(link.href!)!)).toBe('The list')
   })
+  it('links back to a page in the middle of a chapter lead there too', () => {
+    const files = { 'a.xhtml': '<h1>One</h1><p><a href="b.xhtml">on</a></p>', 'b.xhtml': '<ul><li>The list</li></ul>', 'd.xhtml': '<h1>Two</h1><p><a href="b.xhtml">back</a></p>' }
+    const book = openBook(
+      makeZip({
+        mimetype: 'application/epub+zip',
+        'META-INF/container.xml': CONTAINER_XML,
+        'OEBPS/content.opf': `<package xmlns="http://www.idpf.org/2007/opf" xmlns:dc="http://purl.org/dc/elements/1.1/" version="3.0" unique-identifier="u"><metadata><dc:title>T</dc:title><dc:identifier id="u">x</dc:identifier><dc:language>en</dc:language></metadata><manifest><item id="n" href="n.xhtml" properties="nav" media-type="application/xhtml+xml"/>${Object.keys(files).map((name) => `<item id="${name[0]}" href="${name}" media-type="application/xhtml+xml"/>`).join('')}</manifest><spine>${Object.keys(files).map((name) => `<itemref idref="${name[0]}"/>`).join('')}</spine></package>`,
+        'OEBPS/n.xhtml': '<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><body><nav epub:type="toc"><ol><li><a href="a.xhtml">One</a></li><li><a href="d.xhtml">Two</a></li></ol></nav></body></html>',
+        ...Object.fromEntries(Object.entries(files).map(([name, inside]) => [`OEBPS/${name}`, `<html xmlns="http://www.w3.org/1999/xhtml"><body>${inside}</body></html>`])),
+      }),
+    )
+    const { book: now, problems } = again({ metadata: { title: 'B' }, ...takeChapters(book) })
+    const links = now.leafBlocks(now.span).flatMap((block) => ('inlines' in block ? block.inlines : [])).flatMap(({ href }) => (href ? [now.text(now.targetOf(href)!)] : []))
+    expect([links, problems]).toEqual([['The list', 'The list'], []])
+  })
+  it('words in tags and scripts that look like a drawing stay as they are', () => {
+    expect(page('<p title="&lt;svg here>">text</p><p title="<svg here>">more</p>').source).not.toContain('2000/svg')
+    expect(page('<script>if (a<svg && b>c) {}</script>').source).not.toContain('2000/svg')
+  })
+  it('one line with a # above a text is its title', () => {
+    expect(bookFromText('# Only\n\nSome text.\n')).toMatchObject({ metadata: { title: 'Only' }, chapters: [{ title: '' }] })
+    expect(bookFromText(`# My Book\n\n${part(1)}Chapter 1\n\n${part(2)}Chapter 2\n\n${part(3)}`)).toMatchObject({ metadata: { title: 'My Book' }, chapters: [{ title: '' }, { title: 'Chapter 1' }, { title: 'Chapter 2' }] })
+  })
   it('drawings and formulas as on the web are drawings and formulas', () => {
     const { source, problems } = page('<svg viewBox="0 0 1 1"><circle r="1"/><use xlink:href="#a"/></svg><p>x <math><mi>x</mi></math></p>')
     expect(source).toContain('<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox')
@@ -420,8 +505,7 @@ describe('making books', () => {
     expect(page('x', { chapters: [{ title: '  ', content: { text: 'a' } }] }).source).not.toContain('<h1>')
   })
   it('UTF-16 without a mark is read', () => {
-    for (const isLittle of [true, false]) {
-      const text = 'Chapter 1\n\n日本語 and “he”.\n'
+    for (const isLittle of [true, false]) for (const text of ['Chapter 1\n\n日本語 and “he”.\n', '第一章\n\n' + '\u3000一天，他一个人走了。\n'.repeat(40)]) {
       const bytes = new Uint8Array(text.length * 2)
       for (let i = 0; i < text.length; i++) new DataView(bytes.buffer).setUint16(i * 2, text.charCodeAt(i), isLittle)
       expect(decodeText(bytes)).toEqual({ text, problems: [] })

@@ -18,7 +18,7 @@ import type { Problem, ProblemCode } from '../types'
 import { Assembler, sourceOf } from './assemble'
 import { BookDraft, changesIn, type Changes, type Draft } from './draft'
 import { changeLinks } from './links'
-import { changedMetadata, metadataOf2 } from './metadata'
+import { changedMetadata, metadataOf2, prefixesOf } from './metadata'
 import { specOfNew } from './newBook'
 import type { NewBook, WrittenEpub } from './newTypes'
 
@@ -75,7 +75,8 @@ function specOfDraft(draft: BookDraft, changes: Changes, report: (problem: Probl
       delete spec.coverHref
     }
   }
-  spec.metadata = changedMetadata(base.metadata, source.metadata, book.metadata, draft.metadata)
+  spec.metadata = changedMetadata(base.metadata, source.metadata, book.metadata, draft.metadata, base.packagePrefix)
+  spec.packagePrefix = prefixesOf(base.packagePrefix, spec.metadata)
   if (spec.metadata.title.trim() === '') spec.metadata.title = base.metadata.title
   if (changes.isRearranged) spec.metadata.namedMeta = [...(spec.metadata.namedMeta ?? []).filter(({ name }) => name !== SETTLED), { name: SETTLED, content: 'settled' }]
   if (changes.language?.dir) spec.metadata.pageProgression = changes.language.dir
@@ -176,7 +177,7 @@ function problemOf({ code, message, path }: Warning): Problem | undefined {
 
 /** The writer names its own fields, which no app has seen. */
 const inOurWords = (message: string): string =>
-  !message.startsWith('EPUB2 has no place for') ? message : message.replace('EPUB2', 'EPUB 2').replace('titles.type', 'a subtitle, which is a second title now').replace(/metadata\.(\w+)/g, '$1').replace('spineProperties', 'pageSide').replace(/; left out$/, '')
+  message.includes("(documents: 'rebuild')") ? message.replace(": keep the target of the source, or rebuild them (documents: 'rebuild')", "; editBook(book, { pages: 'plain' }) makes them anew").replace('EPUB2', 'EPUB 2').replace('EPUB3', 'EPUB 3') : !message.startsWith('EPUB2 has no place for') ? message : message.replace('EPUB2', 'EPUB 2').replace('titles.type', 'a subtitle, which is a second title now').replace(/metadata\.(\w+)/g, '$1').replace('spineProperties', 'pageSide').replace(/; left out$/, '')
 
 function kindOf(code: string, message: string): [ProblemCode, Problem['severity']] {
   if (/cover replaces|has no effect|have no effect|names? of its own|is not in the contents list|no page uses this stylesheet|title_defaulted/.test(message)) return ['', 'info'] // of the writer's own fields

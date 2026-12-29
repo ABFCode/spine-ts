@@ -10,7 +10,7 @@ import type { NewBlock } from '../xhtml'
 import { beginsWith, checkContent, render, wellFormed, type ContentPlace, type Rendered } from './content'
 import { SETTLED } from '../metadata'
 import { idsIn } from './links'
-import { checkLanguage, checkMetadata, metadataOf2, newMetadata } from './metadata'
+import { checkLanguage, checkMetadata, metadataOf2, newMetadata, prefixesOf } from './metadata'
 import type { NewBook, NewChapter, NewFile, NewImage } from './newTypes'
 
 export const bytesOf = (bytes: unknown, what: string): Uint8Array => {
@@ -180,6 +180,7 @@ export function specOfNew(given: NewBook, report: (problem: Problem) => void): E
   if (toc.length === 0) toc.push({ label: book.metadata.title, href: hrefs[0] })
   return {
     target: isEpub2 ? 'epub2' : 'epub3+ncx',
+    packagePrefix: prefixesOf(undefined, metadata),
     metadata: { ...metadata, namedMeta: [...(metadata.namedMeta ?? []), { name: SETTLED, content: 'settled' }], ...(book.pageDirection && { pageProgression: book.pageDirection }) },
     chapters,
     resources: files,

@@ -34,11 +34,17 @@ export function changeLinks(source: string, from: string, change: (href: string,
       return href == null ? all : `${url ?? rule}${quote}${href}${quote}`
     })
   /** Pictures for other screens: `a.png 2x, b.png 480w`. */
-  const inSet = (set: string, tag: string): string =>
-    set.includes('data:') ? set : set.split(/,\s+|,(?=[^,\s]+(?:\s|$))/).map((one) => {
+  const inSet = (set: string, tag: string): string => {
+    if (set.includes('data:')) return set
+    let isOther = false
+    const all = set.split(/,\s+|,(?=[^,\s]+(?:\s|$))/).map((one) => {
       const [address, ...size] = one.trim().split(/\s+/)
-      return address ? [next(address, 'srcset', tag) ?? address, ...size].join(' ') : ''
-    }).filter(Boolean).join(', ')
+      const href = address ? next(address, 'srcset', tag) : undefined
+      isOther ||= href != null && href !== address
+      return address ? [href ?? address, ...size].join(' ') : ''
+    })
+    return isOther ? all.filter(Boolean).join(', ') : set
+  }
   let isStyle = false
   tokenize(source, {
     startTag(name_, attrs) {

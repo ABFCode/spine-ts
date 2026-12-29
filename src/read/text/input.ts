@@ -92,8 +92,15 @@ function decodeRaw(bytes: Uint8Array, opts: DecodeOptions, path: string, warn: W
   }
   // letters of UTF-8 are never 0; in UTF-16 one half of each Latin letter and line end is
   if (label === '') {
+    // `一` and the wide space of Chinese have their 0 on the other side: line ends and spaces tell more
+    const blanks = [0, 0]
+    const isBlank = (byte: number | undefined) => byte === 0x0a || byte === 0x0d || byte === 0x20
     const nuls = [0, 0]
-    for (let i = bytes.indexOf(0), n = 0; i !== -1 && n < 10_000; i = bytes.indexOf(0, i + 1), n++) nuls[i % 2]++
+    for (let i = bytes.indexOf(0), n = 0; i !== -1 && n < 10_000; i = bytes.indexOf(0, i + 1), n++) {
+      nuls[i % 2]++
+      if (isBlank(bytes[i % 2 === 0 ? i + 1 : i - 1])) blanks[i % 2]++
+    }
+    if (Math.max(...blanks) > 2 && Math.min(...blanks) * 10 < Math.max(...blanks)) return decodeUtf16(bytes, blanks[1] > blanks[0], 0)
     const [even, odd] = nuls
     if (Math.max(even, odd) > 1 && Math.min(even, odd) * 50 < Math.max(even, odd) && (even + odd) * 500 > Math.min(bytes.length, 10_000)) return decodeUtf16(bytes, odd > even, 0)
   }

@@ -169,14 +169,26 @@ function withEndedParagraphs(html: string): string {
 }
 
 /** On the web a drawing or formula needs no namespace; in XHTML it is nothing without one. */
-function withNamespaces(html: string): string {
-  if (!/<(?:svg|math)[\s>/]/.test(html)) return html
+function withNamespaces(given: string): string {
+  if (!/<(?:svg|math)[\s>/]/i.test(given)) return given
+  const html = given.replace(/\r\n?/g, '\n') // as the tokenizer counts
   const usesLinks = html.includes('xlink:')
-  return html.replace(/<(svg|math)(?=[\s>/])[^<>]*/g, (tag, name: string) => {
-    const own = /\sxmlns\s*=/.test(tag) ? '' : ` xmlns="${name === 'svg' ? 'http://www.w3.org/2000/svg' : 'http://www.w3.org/1998/Math/MathML'}"`
-    const links = usesLinks && !tag.includes('xmlns:xlink') ? ' xmlns:xlink="http://www.w3.org/1999/xlink"' : ''
-    return `<${name}${own}${links}${tag.slice(name.length + 1)}`
-  })
+  const at = { from: 0, to: 0 }
+  let done = 0
+  const parts: string[] = []
+  tokenize(html, {
+    startTag(tag, attrs) {
+      if (tag !== 'svg' && tag !== 'math') return
+      const own = attrs['xmlns'] ? '' : ` xmlns="${tag === 'svg' ? 'http://www.w3.org/2000/svg' : 'http://www.w3.org/1998/Math/MathML'}"`
+      const links = usesLinks && !attrs['xmlns:xlink'] ? ' xmlns:xlink="http://www.w3.org/1999/xlink"' : ''
+      const behind = at.from + 1 + tag.length
+      parts.push(html.slice(done, behind), own, links)
+      done = behind
+    },
+    endTag() {},
+    text() {},
+  }, { cdata: true, at })
+  return parts.join('') + html.slice(done)
 }
 
 /** As XML, which readers want: named letters as the letters, and tags that are left open closed. */

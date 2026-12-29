@@ -53,7 +53,12 @@ export function takeChapters(book: Book, chapters: readonly Chapter[] = book.cha
   }
   /** The chapter of these that has the place. */
   const holderOf = (place: Place) => list.find((i) => all[i].own.start <= place && place < all[i].own.end)
+  const links = new Map<string, string | undefined>()
   const linkTo = (href: string): string | undefined => {
+    if (!links.has(href)) links.set(href, findLink(href))
+    return links.get(href)
+  }
+  const findLink = (href: string): string | undefined => {
     const target = book.targetOf(href)
     const holder = target && holderOf(target.start)
     if (holder === undefined) return undefined
@@ -99,6 +104,8 @@ export function takeChapters(book: Book, chapters: readonly Chapter[] = book.cha
     Object.values(value).forEach(look)
   }
   for (const { blocks } of contents) look(blocks)
+  /** Places whose block has its id. */
+  const given = new Set<Place>()
   /** The file of the block at hand. */
   let at = ''
   const change = (value: unknown): unknown => {
@@ -106,8 +113,8 @@ export function takeChapters(book: Book, chapters: readonly Chapter[] = book.cha
     if (typeof value !== 'object' || value === null) return value
     const { ids: own, href, isWebLink, src, start, end: __, className: ___, style: ____, ...rest } = value as Record<string, unknown>
     // the outermost of those that begin there
-    const place = typeof start === 'string' ? extra.get(start as Place) : undefined
-    if (place !== undefined) extra.delete(start as Place)
+    const place = typeof start === 'string' && !given.has(start as Place) ? extra.get(start as Place) : undefined
+    if (place !== undefined) given.add(start as Place)
     const newIds = [...(Array.isArray(own) ? own.map((id: string) => ids.get(`${at} ${id}`)!) : []), ...(place === undefined ? [] : [place])]
     const to = typeof href === 'string' ? (isWebLink ? href : linkTo(href)) : undefined
     return {

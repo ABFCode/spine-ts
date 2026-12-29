@@ -11,7 +11,7 @@ import type { NewBook, NewChapter, NewMetadata } from '../write/newTypes'
 import type { ChapterChoice } from '../../read/text/chapters'
 import { stripGutenberg } from '../../read/text/boilerplate'
 import { normalizeInput, normalizeText, type NormalizedPart } from '../../read/text/input'
-import { MD_HEADING_RULE } from '../../read/text/rules'
+import { announcesChapter, MD_HEADING_RULE } from '../../read/text/rules'
 import { canonicalTitle } from '../../read/text/split'
 import { headingsFor, textToSpec, titleFromPartName, type ChapterMode } from '../../read/text/textToSpec'
 
@@ -292,8 +292,11 @@ export function bookFromText(text: TextSource, options: BookFromTextOptions = {}
   })
   chapters.sort((a, b) => a.textIndex - b.textIndex || a.line - b.line)
   // `# My Book` above all others is the title of the book, if no other is given; anything else in the list is a chapter
+  const signsOf = ({ textIndex, line }: { textIndex: number; line: number }) => /^\s{0,3}(#{1,6})\s/.exec(linesOf[textIndex][line - 1])?.[1].length ?? 0
   const [top, ...others] = chapters
-  const isTop = top !== undefined && /^\s{0,3}#{1,6}\s/.test(linesOf[top.textIndex][top.line - 1]) && others.length > 0 && others.every(({ depth = 0 }) => depth > (top.depth ?? 0))
+  const isAbove = top !== undefined && signsOf(top) > 0 && others.length > 0 && others.every(({ depth = 0 }) => depth > (top.depth ?? 0))
+  // a first file of several that begins so is a chapter as the others are
+  const isTop = isAbove || (top !== undefined && signsOf(top) === 1 && parts.length === 1 && !announcesChapter(top.title))
   const choices = chapters.map(({ title, line, textIndex, headingLines, depth = 0 }, i): ChapterChoice => ({
     // a title that was cleared is one that is not shown
     title: title.trim() === '' ? NO_TITLE : title,
@@ -301,8 +304,9 @@ export function bookFromText(text: TextSource, options: BookFromTextOptions = {}
     part: textIndex,
     lines: headingLines,
     // the first heading may be the title of the book: see `isBookTitle`
-    rule: isTop && i === 0 ? MD_HEADING_RULE.name : 'chosen',
-    level: Math.min(6, depth + 1),
+    // beside others of its kind, their length tells: see `isBookTitle`
+    rule: isTop && (i === 0 || signsOf({ textIndex, line }) > 0) ? MD_HEADING_RULE.name : 'chosen',
+    level: isTop && i === 0 ? 1 : isTop && signsOf({ textIndex, line }) > 0 ? signsOf({ textIndex, line }) : Math.min(6, depth + 1),
   }))
   const spec = asNewErrors(() => textToSpec(parts.map((part, i) => ({ name: part.name || `text-${i + 1}`, text: part.text || ' ', isNormal: true })), {
     chapters: choices,

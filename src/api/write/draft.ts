@@ -312,7 +312,9 @@ export class BookDraft implements Draft {
       let to = from
       for (; to < spans.length && spans[to].start < end; to++) if (spans[to].start < start || end < spans[to].end) invalidArgument(`${what}: a part of this was replaced or removed before`)
       for (const one of spans.splice(from, to - from, change)) texts.delete(one)
-      if (partsOf(end).leaf - partsOf(start).leaf !== 1) for (const one of texts) if (one.kind === 'insert' && start < one.start && one.start < end) texts.delete(one)
+      const [first, behind] = [partsOf(start), partsOf(end)]
+      // in one block nothing was put
+      if (first.document !== behind.document || behind.leaf - first.leaf !== 1) for (const one of texts) if (one.kind === 'insert' && start < one.start && one.start < end) texts.delete(one)
     }
     texts.add(change)
   }
@@ -337,7 +339,7 @@ export class BookDraft implements Draft {
     const { start, end } = this.leavesOf(span, 'remove')
     const over = changeOver(this.changes, start, end)
     const isDone = this.isGone(start, end) || (over?.kind === 'replace' && over.content?.text === '')
-    if (!isDone) this.change({ start, end, kind: 'replace', content: { text: '' } }, 'remove')
+    if (!isDone) this.change({ start, end, kind: 'replace', content: { text: '' }, isAround: this.isAround(span, start, end) }, 'remove')
   }
 
   setInnerHtml(block: TextBlock, html: string): void {

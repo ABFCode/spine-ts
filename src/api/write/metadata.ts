@@ -80,7 +80,7 @@ export function newMetadata(given: NewMetadata): WriteMetadata {
     ...(rights && { rights }),
     ...(series && { series: { name: series.name, ...(series.position && { index: series.position }) } }),
   }
-  for (const [name, values] of Object.entries(other)) setOther(metadata, name, values)
+  for (const [name, values] of Object.entries(other)) setOther(metadata, name, values, '')
   return metadata
 }
 
@@ -96,9 +96,15 @@ export function metadataOf2(metadata: WriteMetadata): WriteMetadata {
 const DUBLIN_CORE = ['source', 'type', 'relation', 'coverage', 'format'] as const
 
 /** Of EPUB itself, or of a vocabulary whose prefix needs no telling. */
-const PROPERTY = /^(?:(?:a11y|dcterms|marc|media|onix|rendition|schema|xsd):[\w-]+|source-of|pageBreakSource)$/
+const PROPERTY = /^(?:(?:a11y|dcterms|ibooks|marc|media|onix|rendition|schema|xsd):[\w-]+|source-of|pageBreakSource)$/
 
-function setOther(metadata: WriteMetadata, name: string, values: readonly string[] | undefined): void {
+/** The prefixes of a package, with that of Apple, which has to be told, if something has it. */
+export function prefixesOf(prefixes: string | undefined, { properties = {} }: WriteMetadata): string | undefined {
+  const isMissing = Object.keys(properties).some((name) => name.startsWith('ibooks:')) && !/(?:^|\s)ibooks:\s/.test(prefixes ?? '')
+  return isMissing ? `${prefixes ? `${prefixes} ` : ''}ibooks: http://vocabulary.itunes.apple.com/rdf/ibooks/vocabulary-extensions-1.0/` : prefixes
+}
+
+function setOther(metadata: WriteMetadata, name: string, values: readonly string[] | undefined, prefixes: string): void {
   const list = values?.length ? [...values] : undefined
   const element = /^dc:(.+)$/.exec(name)?.[1]
   if (element === 'language') metadata.languages = [metadata.language ?? 'und', ...(list ?? [])]
@@ -110,7 +116,7 @@ function setOther(metadata: WriteMetadata, name: string, values: readonly string
   } else {
     if (name === 'dcterms:modified') invalidArgument('metadata.other cannot have dcterms:modified: set metadata.modified')
     // what is no property that every reader knows is written by its name alone, as the book had it that it came from
-    const named = metadata.namedMeta?.some((meta) => meta.name === name) || !(PROPERTY.test(name) || Object.hasOwn(metadata.properties ?? {}, name))
+    const named = metadata.namedMeta?.some((meta) => meta.name === name) || !(PROPERTY.test(name) || (/^[\w-]+:[\w-]+$/.test(name) && ` ${prefixes}`.includes(` ${name.slice(0, name.indexOf(':'))}: `)) || Object.hasOwn(metadata.properties ?? {}, name))
     if (named) metadata.namedMeta = [...(metadata.namedMeta ?? []).filter((meta) => meta.name !== name), ...(list ?? []).map((content) => ({ name, content }))]
     else {
       metadata.properties = { ...metadata.properties }
@@ -124,7 +130,7 @@ function setOther(metadata: WriteMetadata, name: string, values: readonly string
 const isSame = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)
 
 /** `was`: as the app got it; `now`: as it has it. `from`: how `was` stands in the package. */
-export function changedMetadata(from: WriteMetadata, source: Package['metadata'], was: Metadata, now: DraftMetadata): WriteMetadata {
+export function changedMetadata(from: WriteMetadata, source: Package['metadata'], was: Metadata, now: DraftMetadata, prefixes = ''): WriteMetadata {
   const to: WriteMetadata = { ...from }
   if (now.title !== was.title) to.title = now.title
   if (now.subtitle !== was.subtitle) {
@@ -171,6 +177,6 @@ export function changedMetadata(from: WriteMetadata, source: Package['metadata']
     const others = from.collections?.filter((_, i) => i !== at)
     to.collections = now.series ? [{ name: now.series.name, type: 'series', position: now.series.position }, ...(others ?? [])] : others
   }
-  for (const name of new Set([...Object.keys(was.other), ...Object.keys(now.other)])) if (!isSame(was.other[name], now.other[name])) setOther(to, name, now.other[name])
+  for (const name of new Set([...Object.keys(was.other), ...Object.keys(now.other)])) if (!isSame(was.other[name], now.other[name])) setOther(to, name, now.other[name], prefixes)
   return to
 }
