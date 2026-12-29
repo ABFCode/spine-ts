@@ -1,8 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.29.0 - 2026-12-29
 
-What the first app that uses the new API ran into. No code has to change.
+No code has to change. `metadata.other` has more in it than before, and an open book takes more memory once it is searched.
+
+### What the first app that uses the new API ran into
 
 - `book.isComplete` says at once, without reading the book, that a part of the file is missing or that pages it lists are not in it. `check()` says which.
 - A series that is taken away is gone, also where a book has it twice or does not say what kind of collection it is.
@@ -11,7 +13,7 @@ What the first app that uses the new API ran into. No code has to change.
 - `targetOf` is quick also where links lead to many files in turn: 400 links into 20 long files take 0.2 seconds the first time and next to nothing then, and took 1.6 each time.
 - To give an app all blocks takes 0.9 of the time of 0.28.0, where they were locked the slow way.
 
-What an app does again and again on an open book takes a small part of the time. All results are the same.
+### What an app does again and again on an open book takes a small part of the time
 
 - `locate` finds bookmarks whose place has moved, as in a new edition, in a hundredth of the time or less: a hundred highlights in War and Peace took
   6 seconds, and take 45 ms. In a book of one long file, `bookmark` and `locate` do not read the file anew for each.
@@ -19,6 +21,7 @@ What an app does again and again on an open book takes a small part of the time.
 - `html` with its pictures inside takes an eighth of the time in Node, and a quarter in browsers.
 - `takeChapters` takes a third of the time, and less in books of many chapters.
 - For this an open book takes more memory once it is searched, or bookmarks that have moved are looked for: about as much as its text for each of the two.
+- With `matchCase`, `search` finds the Greek end-sigma in all paragraphs, and not only in those without double spaces. All other results are the same.
 
 ## 0.28.0 - 2026-12-29
 
