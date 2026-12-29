@@ -96,11 +96,11 @@ declare module '@abfcode/spine' {
     readonly path: readonly string[]
     /** 0 at the top. */
     readonly depth: number
-    /** All of it, with the chapters below it: up to the next one of the same or a higher level. */
+    /** All of it, with the chapters below it: up to where the next one of the same or a higher level begins. */
     readonly whole: Span
-    /** Without them: up to the next one of any level. Of a part, often only its heading. The `own` of all chapters, one after another, are the whole book. */
+    /** Without them: up to the next one of any level. Of a part, often only its heading; of two that begin at one place, the second has the text. The `own` of all chapters, one after another, are the whole book. */
     readonly own: Span
-    /** In Spine's own words, whatever the book calls it; that of the chapter it stands below, if it has none. Grows in minor versions. */
+    /** In Spine's own words, whatever the book calls it. What stands below notes, an appendix, and the like has the same role. Grows in minor versions. */
     readonly role?: ChapterRole | undefined
   }
   export type ChapterRole = 'cover' | 'title' | 'contents' | 'copyright' | 'dedication' | 'foreword' | 'preface' | 'introduction' | 'afterword' | 'appendix' | 'notes' | 'bibliography' | 'glossary' | 'index' | (string & {})
@@ -155,7 +155,7 @@ declare module '@abfcode/spine' {
     readonly ids?: readonly string[] | undefined
     /** In a footnote or endnote, however deep, as far as the book marks them. */
     readonly isNote?: boolean | undefined
-    /** Its own, or that of what it stands in. */
+    /** Its own, or that of what it stands in, if it is not `metadata.language`. */
     readonly language?: string | undefined
     readonly dir?: 'ltr' | 'rtl' | 'auto' | undefined
     readonly className?: string | undefined
