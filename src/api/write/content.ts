@@ -38,14 +38,32 @@ export function checkContent(content: Content, what: string): void {
   if (names[0] === 'blocks') checkBlocks(given.blocks as NewBlock[], what)
 }
 
-function checkBlocks(blocks: readonly NewBlock[], what: string): void {
+/** The list in each kind of block. */
+const INSIDE = { list: 'items', quote: 'blocks', table: 'rows', figure: 'images', paragraph: 'inlines', heading: 'inlines', pre: 'inlines' } as const
+
+function listIn(value: unknown, name: string, what: string): readonly Record<string, unknown>[] {
+  const list = typeof value === 'object' && value !== null ? (value as Record<string, unknown>)[name] : undefined
+  return Array.isArray(list) && list.every((one) => typeof one === 'object' && one !== null) ? list : invalidArgument(`${what} has no ${name}`)
+}
+
+function checkBlocks(blocks: readonly unknown[], what: string): void {
   for (const block of blocks) {
-    if (typeof block !== 'object' || block === null || !KINDS.has(block.kind)) invalidArgument(`a block of ${what} is of no kind that Spine knows: ${JSON.stringify((block as { kind?: unknown } | null)?.kind)}`)
-    const inside = block.kind === 'list' ? block.items : block.kind === 'quote' ? block.blocks : block.kind === 'table' ? block.rows : block.kind === 'figure' ? block.images : block.kind === 'rule' || block.kind === 'missing' ? [] : block.inlines
-    if (!Array.isArray(inside)) invalidArgument(`a ${block.kind} of ${what} has no ${block.kind === 'list' ? 'items' : block.kind === 'quote' ? 'blocks' : block.kind === 'table' ? 'rows' : block.kind === 'figure' ? 'images' : 'inlines'}`)
-    if (block.kind === 'list') for (const item of block.items) checkBlocks(item.blocks, what)
-    if (block.kind === 'quote') checkBlocks(block.blocks, what)
-    if (block.kind === 'table') for (const row of block.rows) for (const cell of row.cells) checkBlocks(cell.blocks, what)
+    const kind = typeof block === 'object' && block !== null ? (block as { kind?: unknown }).kind : undefined
+    if (typeof kind !== 'string' || !KINDS.has(kind)) invalidArgument(`a block of ${what} is of no kind that Spine knows: ${JSON.stringify(kind)}`)
+    if (kind === 'rule' || kind === 'missing') continue
+    const name = INSIDE[kind as keyof typeof INSIDE]
+    const here = `a ${kind} of ${what}`
+    const inside = listIn(block, name, here)
+    if (name === 'items') for (const item of inside) checkBlocks(listIn(item, 'blocks', `an item of ${what}`), what)
+    else if (name === 'blocks') checkBlocks(inside, what)
+    else if (name === 'rows') for (const row of inside) for (const cell of listIn(row, 'cells', `a row of ${what}`)) checkBlocks(listIn(cell, 'blocks', `a cell of ${what}`), what)
+    else for (const inline of inside) checkInline(inline, name === 'images', here)
+  }
+}
+
+function checkInline({ kind, text, src, alt }: Record<string, unknown>, isPicture: boolean, what: string): void {
+  if (kind === 'image' ? typeof src !== 'string' || typeof alt !== 'string' : isPicture || kind !== 'text' || typeof text !== 'string') {
+    invalidArgument(`${what} has something in it that is neither { kind: 'text', text } nor { kind: 'image', src, alt }`)
   }
 }
 

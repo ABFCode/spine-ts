@@ -21,6 +21,11 @@ export type DraftMetadata = { -readonly [K in keyof Omit<Metadata, 'language' | 
   other: Record<string, string[]>
 }
 
+/** '' says that it is not known. */
+export function checkLanguage(language: string | undefined, what: string): void {
+  if (language !== undefined && language !== '' && (typeof language !== 'string' || !/^[A-Za-z]{2,8}(?:-[A-Za-z\d]{1,8})*$/.test(language))) invalidArgument(`${what} must be a tag such as en or pt-BR, got ${JSON.stringify(language)}`)
+}
+
 export function checkMetadata(given: NewMetadata | DraftMetadata | undefined): void {
   if (typeof given !== 'object' || given === null) invalidArgument('a book needs metadata, with a title')
   checkNames('the metadata', given, FIELDS)
@@ -28,16 +33,25 @@ export function checkMetadata(given: NewMetadata | DraftMetadata | undefined): v
   for (const name of TEXTS) if (given[name] !== undefined && typeof given[name] !== 'string') invalidArgument(`metadata.${name} must be a text`)
   for (const name of ['authors', 'contributors', 'subjects', 'identifiers'] as const) if (given[name] !== undefined && !Array.isArray(given[name])) invalidArgument(`metadata.${name} must be a list`)
   for (const person of [...(given.authors ?? []), ...(given.contributors ?? [])]) {
+    if (typeof person === 'string' ? person.trim() === '' : typeof person !== 'object' || person === null) invalidArgument('a person needs a name')
     if (typeof person === 'string') continue
     checkNames('a person', person, ['name', 'sortAs', 'role'])
-    if (typeof person.name !== 'string' || person.name.trim() === '') invalidArgument('an author or contributor needs a name')
+    if (typeof person.name !== 'string' || person.name.trim() === '') invalidArgument('a person needs a name')
+    for (const name of ['sortAs', 'role'] as const) if (person[name] !== undefined && typeof person[name] !== 'string') invalidArgument(`${name} of a person must be a text`)
   }
   for (const subject of given.subjects ?? []) if (typeof subject !== 'string') invalidArgument('subjects are texts')
   for (const identifier of given.identifiers ?? []) {
     checkNames('an identifier', identifier, ['value', 'scheme'])
     if (typeof identifier.value !== 'string' || identifier.value.trim() === '') invalidArgument('an identifier needs a value')
+    if (identifier.scheme !== undefined && typeof identifier.scheme !== 'string') invalidArgument('the scheme of an identifier must be a text')
   }
-  if (given.series !== undefined && (typeof given.series !== 'object' || typeof given.series?.name !== 'string')) invalidArgument('metadata.series must be { name, position }')
+  if (given.series !== undefined) {
+    checkNames('metadata.series', given.series, ['name', 'position'])
+    const { name, position } = given.series
+    if (typeof name !== 'string' || (position !== undefined && typeof position !== 'string')) invalidArgument('metadata.series must be { name, position }, both texts')
+  }
+  checkLanguage(given.language, 'metadata.language')
+  if (given.other !== undefined && (typeof given.other !== 'object' || given.other === null)) invalidArgument('metadata.other must be an object of lists')
   for (const [name, values] of Object.entries(given.other ?? {})) if (!Array.isArray(values) || values.some((value) => typeof value !== 'string')) invalidArgument(`metadata.other['${name}'] must be a list of texts`)
 }
 
@@ -140,12 +154,15 @@ export function changedMetadata(from: WriteMetadata, source: Package['metadata']
   for (const [field, simple, list] of [['publisher', 'publisher', 'publishers'], ['published', 'date', 'dates'], ['description', 'description', 'descriptions'], ['rights', 'rights', 'rightsEntries']] as const) {
     if (now[field] === was[field]) continue
     to[simple] = now[field]
-    if (!now[field]) Object.assign(to, { [list]: from[list]?.slice(1) })
+    if (!now[field]) Object.assign(to, { [list]: [] })
   }
   if (now.modified !== was.modified) to.modified = now.modified
   if (!isSame(now.series, was.series)) {
     to.series = now.series && { name: now.series.name, ...(now.series.position && { index: now.series.position }) }
-    to.collections = from.collections?.filter(({ type, name }) => type !== 'series' && name !== was.series?.name)
+    // others stay: a book may be in several
+    const at = from.collections?.findIndex(({ type, name }) => type === 'series' && name === was.series?.name) ?? -1
+    const others = from.collections?.filter((_, i) => i !== at)
+    to.collections = now.series ? [{ name: now.series.name, type: 'series', position: now.series.position }, ...(others ?? [])] : others
   }
   for (const name of new Set([...Object.keys(was.other), ...Object.keys(now.other)])) if (!isSame(was.other[name], now.other[name])) setOther(to, name, now.other[name])
   return to

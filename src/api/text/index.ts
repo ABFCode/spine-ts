@@ -190,8 +190,10 @@ function merged(parts: readonly NormalizedPart[], found: readonly FoundChapter[]
     const lines = linesOf.get(textIndex)!
     if (excerpt === undefined) return undefined
     const headingLines = chapter.headingLines ?? defaultLines(title, lines[line - 1])
-    const isThere = (at: number) => at >= 0 && at + headingLines <= lines.length && sameStart(excerptAt(lines, at + headingLines), excerpt)
+    const isThere = (at: number) => at >= 0 && at + headingLines <= lines.length && !taken.has(`${textIndex}:${at + 1}`) && sameStart(excerptAt(lines, at + headingLines), excerpt)
     if (isThere(line - 1)) return keep(chapter, line - 1, headingLines)
+    // elsewhere its heading has to be there too, or words of the text would go as one
+    const isHeading = (at: number) => headingLines === 0 || defaultLines(title, lines[at]) > 0 || found.some((one) => one.textIndex === textIndex && one.line === at + 1)
     if (excerpt === '') return undefined
     const starts = placesIn(textIndex).get(excerpt.slice(0, 30)) ?? [...placesIn(textIndex)].filter(([key]) => excerpt.startsWith(key)).flatMap(([, all]) => all)
     const candidates = starts.map((start) => {
@@ -201,7 +203,7 @@ function merged(parts: readonly NormalizedPart[], found: readonly FoundChapter[]
         heading -= headingLines
       }
       return heading
-    }).filter(isThere)
+    }).filter((at) => isThere(at) && isHeading(at))
     candidates.sort((a, b) => Math.abs(a - line) - Math.abs(b - line))
     return candidates.length > 0 ? keep(chapter, candidates[0], headingLines) : undefined
   }
@@ -219,8 +221,11 @@ function merged(parts: readonly NormalizedPart[], found: readonly FoundChapter[]
     const at = line - 1 + (near?.by ?? 0)
     const heading = found.find((one) => one.textIndex === textIndex && one.line === at + 1 && isFree(one))
     if (heading) return keep(chapter, at, chapter.headingLines ?? heading.headingLines)
-    const isAdded = (chapter as Partial<FoundChapter>).excerpt === undefined
-    return isAdded && at >= 0 && at < lines.length ? keep(chapter, at, chapter.headingLines ?? defaultLines(title, lines[at])) : undefined
+    const { excerpt } = chapter as Partial<FoundChapter>
+    const lineCount = chapter.headingLines ?? 0
+    // a heading that only a person knows as one has moved with those around it
+    if (excerpt && at >= 0 && at + lineCount <= lines.length && !taken.has(`${textIndex}:${at + 1}`) && sameStart(excerptAt(lines, at + lineCount), excerpt)) return keep(chapter, at, lineCount)
+    return excerpt === undefined && at >= 0 && at < lines.length ? keep(chapter, at, chapter.headingLines ?? defaultLines(title, lines[at])) : undefined
   }
   previous.forEach(checkTextChapter)
   const kept: FoundChapter[] = []

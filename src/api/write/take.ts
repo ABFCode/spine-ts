@@ -16,8 +16,8 @@ export function takeChapters(book: Book, chapters: readonly Chapter[] = book.cha
   const { chapters: all, epub } = book
   const taken = new Set<number>()
   for (const chapter of chapters) {
-    const at = all.findIndex((one) => one === chapter || (one.own.start === chapter.own?.start && one.title === chapter.title && one.depth === chapter.depth))
-    if (at === -1) invalidArgument(`takeChapters: the chapter ${JSON.stringify(chapter?.title)} is not one of this book`)
+    const at = all.findIndex((one) => one === chapter || (one.own.start === chapter?.own?.start && one.title === chapter.title && one.depth === chapter.depth))
+    if (at === -1 || typeof chapter !== 'object') invalidArgument(`takeChapters: the chapter ${JSON.stringify(chapter?.title)} is not one of this book`)
     taken.add(at)
     for (let i = at + 1; i < all.length && all[i].depth > all[at].depth; i++) taken.add(i)
   }
@@ -35,7 +35,6 @@ export function takeChapters(book: Book, chapters: readonly Chapter[] = book.cha
     const [first, ...rest] = blocks
     // a heading that is the title goes, and is made again from it: then a new title changes both
     const isTitle = first?.kind === 'heading' && all[i].title !== '' && squeeze(book.text(first)) === squeeze(all[i].title) && first.inlines.every((inline) => inline.kind === 'text' && !inline.href)
-    if (isTitle) for (const id of first.ids ?? []) ids.set(`${documentOf(first.start)} ${id}`, idOf(`chapter-${i}`))
     return { blocks: isTitle ? rest : blocks, isTitle }
   })
   const files = new Map<string, NewFile>()
@@ -88,17 +87,25 @@ export function takeChapters(book: Book, chapters: readonly Chapter[] = book.cha
       ...(typeof src === 'string' && { src: pictureAt(src) }),
     }
   }
-  /** How deep each stands among those that are taken. */
-  const open: number[] = []
+  /** How deep each stands among those that are taken: below the nearest that is around it in the book. */
+  const depths = new Map<number, number>()
+  const depthOf = (i: number): number => {
+    let depth = all[i].depth
+    for (let at = i - 1; at >= 0; at--) {
+      if (all[at].depth >= depth) continue
+      if (depths.has(at)) return depths.get(at)! + 1
+      depth = all[at].depth
+    }
+    return 0
+  }
   return {
     chapters: list.map((i, n): NewChapter => {
-      const { title, depth, role } = all[i]
-      while (open.length > 0 && open[open.length - 1] >= depth) open.pop()
-      open.push(depth)
+      const { title, role } = all[i]
+      depths.set(i, depthOf(i))
       return {
         title,
         id: idOf(`chapter-${i}`),
-        depth: open.length - 1,
+        depth: depths.get(i)!,
         showTitle: contents[n].isTitle,
         ...(role && { role }),
         ...(book.metadata.language && { language: book.metadata.language }),

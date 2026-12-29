@@ -8,14 +8,17 @@ const placeOn = (element: Element): Place | undefined => {
 }
 
 const elementOf = (node: Node): Element | null => (node.nodeType === 1 ? (node as Element) : node.parentElement)
+/** A shadow root is no element. */
+const isRoot = (node: Node): node is DocumentFragment => node.nodeType === 11
 
 /** The blocks in or around a part of the page, in order. */
 function blocksIn(range: Range): Element[] {
-  const common = elementOf(range.commonAncestorContainer)
+  const { commonAncestorContainer: node } = range
+  const common = isRoot(node) ? node : elementOf(node)
   if (!common) return []
-  const around = common.closest(`[${PLACE}]`)
+  const around = isRoot(common) ? null : common.closest(`[${PLACE}]`)
   const inside = [...(around ?? common).querySelectorAll(`[${PLACE}]`)].filter((element) => range.intersectsNode(element))
-  return around && inside.length === 0 ? [around] : around && inside.length > 0 ? [around, ...inside] : inside
+  return around && inside.length === 0 ? [around] : inside
 }
 
 /** How many letters of a block stand before a point in it. */
@@ -30,7 +33,7 @@ function lettersBefore(block: Element, node: Node, offset: number): number {
 export function spanOfRange(range: Range): Span | undefined {
   if (range.collapsed) return undefined
   // a figure is around its caption: what holds the text counts
-  const blocks = blocksIn(range).filter((block, _, all) => !all.some((other) => other !== block && block.contains(other)) && placeOn(block))
+  const blocks = blocksIn(range).filter((block, i, all) => !(i + 1 < all.length && block.contains(all[i + 1])) && placeOn(block))
   const spans = blocks.flatMap((block): Span[] => {
     const { document, leaf, letter } = partsOf(placeOn(block)!)
     const from = block.contains(range.startContainer) ? lettersBefore(block, range.startContainer, range.startOffset) : 0

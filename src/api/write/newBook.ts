@@ -10,7 +10,7 @@ import type { NewBlock } from '../xhtml'
 import { beginsWith, checkContent, render, wellFormed, type ContentPlace, type Rendered } from './content'
 import { SETTLED } from '../metadata'
 import { idsIn } from './links'
-import { checkMetadata, metadataOf2, newMetadata } from './metadata'
+import { checkLanguage, checkMetadata, metadataOf2, newMetadata } from './metadata'
 import type { NewBook, NewChapter, NewFile, NewImage } from './newTypes'
 
 export const bytesOf = (bytes: unknown, what: string): Uint8Array => {
@@ -31,6 +31,9 @@ export function checkChapter(chapter: NewChapter): void {
   if (chapter.showTitle !== undefined && typeof chapter.showTitle !== 'boolean') invalidArgument(`showTitle of ${what} must be a boolean`)
   if (chapter.id !== undefined && (typeof chapter.id !== 'string' || !/^[^\s#]+$/.test(chapter.id))) invalidArgument(`the id of ${what} must be a text without spaces and #`)
   if (chapter.dir !== undefined && chapter.dir !== 'ltr' && chapter.dir !== 'rtl') invalidArgument(`dir of ${what} must be 'ltr' or 'rtl'`)
+  if (chapter.role !== undefined && typeof chapter.role !== 'string') invalidArgument(`role of ${what} must be a text, such as notes`)
+  checkLanguage(chapter.language, `language of ${what}`)
+  if (chapter.stylesheets !== undefined && !(Array.isArray(chapter.stylesheets) && chapter.stylesheets.every((href) => typeof href === 'string'))) invalidArgument(`stylesheets of ${what} must be a list of addresses`)
   if (chapter.pageSide !== undefined && !['left', 'right', 'center'].includes(chapter.pageSide)) invalidArgument(`pageSide of ${what} must be 'left', 'right', or 'center'`)
 }
 
@@ -103,6 +106,7 @@ export function specOfNew(book: NewBook, report: (problem: Problem) => void): Ep
   const { fixedLayout } = book
   if (fixedLayout !== undefined && !(fixedLayout?.width > 0 && fixedLayout.height > 0)) invalidArgument('fixedLayout must be { width, height }, in pixels')
   const isEpub2 = book.version === '2'
+  if (book.files !== undefined && !Array.isArray(book.files)) invalidArgument('files must be a list')
   // the same picture may come with several chapters
   const isSame = (a: ResourceSpec, b: ResourceSpec) => a.href === b.href && a.bytes?.length === b.bytes?.length && a.bytes!.every((byte, i) => byte === b.bytes![i])
   const files: ResourceSpec[] = []

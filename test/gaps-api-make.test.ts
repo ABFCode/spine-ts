@@ -97,7 +97,7 @@ describe('the metadata of a new book', () => {
 
   it('has more languages and publishers also where the first is not known', () => {
     const { other, language, publisher } = made({ metadata: { title: 'T', other: { 'dc:language': ['fr'], 'dc:publisher': ['P'] } } }).book.metadata
-    expect([other['dc:language'], language, publisher]).toEqual([['fr'], 'und', 'P'])
+    expect([other['dc:language'], language, publisher]).toEqual([['fr'], '', 'P'])
   })
 
   it.each<[word: string, metadata: unknown]>([
@@ -1135,4 +1135,61 @@ describe('a book of a text', () => {
     ] as const) refuses(() => bookFromText(novel, wrong(options)), word)
     refuses(() => bookFromText(wrong(5)), 'the text must be')
   })
+})
+
+describe('what the tests of others found', () => {
+  const text = (value: string) => ({ kind: 'text' as const, text: value })
+  const paragraph = (value: string, more: object = {}) => ({ kind: 'paragraph' as const, inlines: [text(value)], ...more })
+  const made = (book: NewBook) => openBook(writeEpub(book).bytes)
+
+  it('a heading line that is gone takes no words with it, and no two chapters begin at one line', () => {
+    const old = 'Chapter 1\n\nOne came.\n\nChapter 2\n\nTwo came.\n'
+    const now = old.replace('Chapter 2\n\n', '')
+    const book = made(bookFromText(now, { chapters: findChapters(now, { previous: findChapters(old) }) }))
+    expect(book.text(book.span)).toContain('One came.\n\nTwo came.')
+    const same = ['A', 'B', 'C'].map((_, i) => `Chapter ${i + 1}\n\nThe same words.\n\n`)
+    const renamed = findChapters(same.join('')).map((one, i) => ({ ...one, title: 'ABC'[i] }))
+    const found = findChapters(same[0] + same[2], { previous: renamed })
+    expect(new Set(found.map(({ line }) => line)).size).toBe(found.length)
+  })
+
+  it('a note with a list in it stays one note', () => {
+    const book = made({ metadata: { title: 'T' }, chapters: [{ title: '', content: { html: '<p><a href="#n">1</a></p><aside epub:type="footnote" id="n"><p>a</p><ul><li>b</li></ul><p>c</p></aside><p>d</p>' } }] })
+    for (const again of [book, made({ metadata: { title: 'T' }, ...takeChapters(book, [book.chapters[0]]) })]) {
+      const [link] = again.leafBlocks(again.span).flatMap((block) => ('inlines' in block ? block.inlines.filter(({ href }) => href) : []))
+      expect(again.text(again.targetOf(link.href!)!).replace(/\s+/g, ' ')).toBe('a b c')
+    }
+  })
+
+  it('a chapter that is taken stands under those that were around it, and under no other', () => {
+    const chapter = (title: string, depth: number) => ({ title, depth, content: { text: title } })
+    const book = made({ metadata: { title: 'T' }, chapters: [chapter('A', 0), chapter('P', 0), chapter('E', 1), chapter('F', 2)] })
+    const depths = (...titles: string[]) => takeChapters(book, book.chapters.filter(({ title }) => titles.includes(title))).chapters.map(({ title, depth }) => `${title}${depth}`)
+    expect([depths('A', 'E'), depths('P'), depths('F')]).toEqual([['A0', 'E0', 'F1'], ['P0', 'E1', 'F2'], ['F0']])
+  })
+
+  it('every id of a list or a line can be linked to', () => {
+    const book = made({ metadata: { title: 'T' }, chapters: [{ title: '', content: { blocks: [{ kind: 'list', isOrdered: false, ids: ['a', 'b'], items: [{ blocks: [paragraph('x')] }] }, { kind: 'rule', ids: ['c', 'd'] }, { ...paragraph('y'), inlines: [{ ...text('go'), href: '#b' }, { ...text('on'), href: '#d' }] }] } }] })
+    expect(book.check()).toEqual([])
+  })
+
+  it('a book in two series keeps the one that nobody changed', () => {
+    const opf = '<package xmlns="http://www.idpf.org/2007/opf" xmlns:dc="http://purl.org/dc/elements/1.1/" version="3.0" unique-identifier="u"><metadata><dc:title>T</dc:title><dc:identifier id="u">x</dc:identifier><dc:language>en</dc:language><meta property="belongs-to-collection" id="a">One</meta><meta refines="#a" property="collection-type">series</meta><meta property="belongs-to-collection" id="b">Two</meta><meta refines="#b" property="collection-type">series</meta></metadata><manifest><item id="p" href="p.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="p"/></spine></package>'
+    const page = '<html xmlns="http://www.w3.org/1999/xhtml"><head><title>t</title></head><body><p>a</p></body></html>'
+    const draft = editBook(openBook(makeZip({ 'META-INF/container.xml': CONTAINER_XML, 'OEBPS/content.opf': opf, 'OEBPS/p.xhtml': page })))
+    draft.metadata.series = { name: 'New', position: '3' }
+    const names = openBook(writeEpub(draft).bytes).epub.metadataElements.filter(({ attributes }) => attributes['property'] === 'belongs-to-collection').map(({ value }) => value)
+    expect(names.sort()).toEqual(['New', 'Two'])
+  })
+
+  it.each<[string, () => unknown]>([
+    ['a role that is no text', () => writeEpub({ metadata: { title: 'T' }, chapters: [{ title: 'A', role: 5 as never, content: { text: '' } }] })],
+    ['a language that is none', () => writeEpub({ metadata: { title: 'T', language: 'Arabic!' }, chapters: [{ title: 'A', content: { text: '' } }] })],
+    ['an unknown name in the series', () => writeEpub({ metadata: { title: 'T', series: { name: 'S', index: 2 } as never }, chapters: [{ title: 'A', content: { text: '' } }] })],
+    ['an author without a name', () => writeEpub({ metadata: { title: 'T', authors: [''] }, chapters: [{ title: 'A', content: { text: '' } }] })],
+    ['an inline of no kind', () => writeEpub({ metadata: { title: 'T' }, chapters: [{ title: 'A', content: { blocks: [{ kind: 'paragraph', inlines: [{ kind: 'txt', text: 'a' } as never] }] } }] })],
+    ['an item without blocks', () => writeEpub({ metadata: { title: 'T' }, chapters: [{ title: 'A', content: { blocks: [{ kind: 'list', isOrdered: false, items: [{} as never] }] } }] })],
+    ['no list of files', () => writeEpub({ metadata: { title: 'T' }, files: 'x' as never, chapters: [{ title: 'A', content: { text: '' } }] })],
+    ['nothing for a chapter', () => takeChapters(made({ metadata: { title: 'T' }, chapters: [{ title: 'A', content: { text: 'a' } }] }), [undefined as never])],
+  ])('%s is refused as an invalid argument', (_, run) => expect(run).toThrow(expect.objectContaining({ code: 'invalid_argument' })))
 })

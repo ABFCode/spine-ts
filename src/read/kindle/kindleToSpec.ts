@@ -159,6 +159,7 @@ export function kindleToSpec(bytes: Uint8Array | ArrayBuffer, options?: KindleOp
   if (db.type === 'TEXtREAd') metadata.title = decode(db.name, header.charset).trim() || metadata.title
   const resources = new Resources(db, outer.firstImage, limit, warn)
   const content = header.version === 8 ? readNewer(db, header, text, resources, metadata.title, isFixedLayout ? size : undefined) : readOlder(db, header, text, resources)
+  if (content.chapters.length === 0 && isCut) content.chapters.push({ title: metadata.title, content: { text: '' } })
   if (content.chapters.length === 0) throw noText()
 
   // Long books without a list and without headings were cut by size, often within a

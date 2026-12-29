@@ -272,7 +272,7 @@ export function readEntry(
 ): Uint8Array<ArrayBuffer> | undefined {
   const raw = packedBytes(data, entry)
   if (!raw) return undefined
-  if (entry.method === 0) return new Uint8Array(raw) // not slice(): a Buffer's is a view
+  if (entry.method === 0) return raw.length > maxInflated ? undefined : new Uint8Array(raw) // not slice(): a Buffer's is a view
   if (entry.method !== 8) return undefined
   const size = entry.declaredSize
   const native = (nativeInflate ??= findZlib()?.inflateRawSync ?? null)

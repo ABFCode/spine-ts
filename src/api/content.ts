@@ -130,7 +130,7 @@ class ContentBuilder {
   private readonly cells: number[] = []
   private readonly marks: Mark[] = []
   /** Lists, items, and quotations that are open, from the outside in, and where their blocks go. */
-  private open: { container: Container; into: Block[]; items?: ListItem[]; node: Mutable<Block | ListItem> }[] = []
+  private open: { container: Container; into: Block[]; items?: ListItem[]; node: Mutable<Block | ListItem>; lang: string | undefined; dir: string | undefined }[] = []
   private readonly top: Block[] = []
   private rows: Leaf['rows'] = []
   /** The item whose first block comes next. */
@@ -180,14 +180,16 @@ class ContentBuilder {
   private enterOne(container: Container): void {
     const { kind, attrs, isOrdered = false, number } = container
     const start = placeOf(this.document, this.leaves.length)
-    const own = this.baseOf({ class: attrs['class'], style: attrs['style'], lang: attrs['xml:lang'] ?? attrs['lang'], dir: attrs['dir'] })
     const around = this.open.at(-1)
+    // language and direction hold for all that stands in it
+    const [lang, dir] = [attrs['xml:lang'] ?? attrs['lang'] ?? around?.lang, attrs['dir'] ?? around?.dir]
+    const own = this.baseOf({ class: attrs['class'], style: attrs['style'], lang, dir })
     const into: Block[] = []
     if (kind === 'quote') {
       if (around?.items) this.enterOne({ kind: 'item', start: -1, end: -1, attrs: {}, parent: around.container })
       const node = { kind: 'quote' as const, start, end: start, ...own, blocks: into }
       ;(this.open.at(-1)?.into ?? this.top).push(node)
-      this.open.push({ container, into, node })
+      this.open.push({ container, into, node, lang, dir })
       return
     }
     if (kind === 'list') {
@@ -196,7 +198,7 @@ class ContentBuilder {
       const items: ListItem[] = []
       const node = { kind: 'list' as const, start, end: start, ...own, isOrdered, items }
       ;(this.open.at(-1)?.into ?? this.top).push(node)
-      this.open.push({ container, into, items, node })
+      this.open.push({ container, into, items, node, lang, dir })
       return
     }
     // an item without a list is a list of its own
@@ -205,7 +207,7 @@ class ContentBuilder {
     const isNumbered = (list.node as { isOrdered?: boolean }).isOrdered === true
     const node = { start, end: start, ...own, ...(isNumbered && number !== undefined && { number }), blocks: into }
     list.items!.push(node)
-    this.open.push({ container, into, node })
+    this.open.push({ container, into, node, lang, dir })
     this.item = { depth: this.open.filter(({ items }) => items).length, isOrdered: isNumbered, number }
   }
 
@@ -214,6 +216,8 @@ class ContentBuilder {
     while (this.open.length > depth) {
       const { node } = this.open.pop()!
       if (end) node.end = end
+      const inside = 'items' in node ? node.items : 'blocks' in node ? node.blocks : []
+      if (inside.length > 0 && inside.every(({ isNote }) => isNote)) node.isNote = true
     }
   }
 
@@ -317,7 +321,7 @@ class ContentBuilder {
         })
         // for the plain text, which has to know that a cell is here
         if (blocks.length === 0) this.inner([], {}, true)
-        return { start, end: this.leaves.at(-1)!.block.end, blocks, ...(cell.header && { isHeader: true }), ...(cell.colspan && { colspan: cell.colspan }), ...(cell.rowspan && { rowspan: cell.rowspan }) }
+        return { start, end: this.leaves.at(-1)!.block.end, ...inherited, blocks, ...(cell.header && { isHeader: true }), ...(cell.colspan && { colspan: cell.colspan }), ...(cell.rowspan && { rowspan: cell.rowspan }) }
       })
       return { cells }
     })

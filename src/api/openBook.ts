@@ -366,10 +366,25 @@ export class BookReader implements Book {
     const to = firstOf(places.length, (i) => places[i].end > element.end)
     const inside = leaves.slice(leafOf![from] ?? leaves.length, leafOf![to] ?? leaves.length)
     if (from < to && inside.some(shows)) return { start: inside[0].block.start, end: endOf(inside[inside.length - 1]) }
+    const cells = this.cellsIn(document, element)
+    if (cells) return cells
     // in a block, or between two: that one, or the next that shows something
     const id = this.anchorOf(href)!
     const part = from > 0 && places[from - 1].end > element.start ? this.partAt(document, from - 1, element.start) : undefined
     return this.firstShown(document, part ?? id.leaf) ?? whole
+  }
+
+  /** All that stands in the cells of a cell, a row, or a table in a cell. */
+  private cellsIn(document: number, { start, end }: { start: number; end: number }): Span | undefined {
+    const { leaves, cells } = this.content(document)
+    const inside = [...this.trace(document)!.trace.cells.values()].flatMap((cell, i) => (cell.start > start && cell.start < end ? [i] : []))
+    if (inside.length === 0) return undefined
+    const last = inside[inside.length - 1]
+    const { rows } = leaves[cells[last]]
+    // the last cell may have several blocks, and tables in it
+    let to = cells[last]
+    while (to + 1 < (cells[last + 1] ?? leaves.length) && leaves[to + 1].rows.length >= rows.length && leaves[to + 1].rows[rows.length - 1].row === rows[rows.length - 1].row) to++
+    return { start: leaves[cells[inside[0]]].block.start, end: leaves[to].block.end }
   }
 
   /** The cell or caption at this place in the source, if it is in one. */
@@ -466,7 +481,12 @@ export class BookReader implements Book {
     const first = this.printedPage(at.start)
     // where the span ends, no letter of it stands; the one before may be on another page
     const { document, leaf, letter } = partsOf(at.end)
-    const last = at.end <= at.start ? first : this.printedPage(letter > 0 ? placeOf(document, leaf, letter - 1) : leaf > 0 ? placeOf(document, leaf - 1) : at.start)
+    const lastOf = (file: number): Place => {
+      const { leaves } = this.content(file)
+      return leaves.length === 0 ? (file > 0 ? lastOf(file - 1) : at.start) : lastLetterOf(leaves[leaves.length - 1])
+    }
+    const before = letter > 0 ? placeOf(document, leaf, letter - 1) : leaf > 0 ? lastLetterOf(this.content(document).leaves[leaf - 1]) : document > 0 ? lastOf(document - 1) : at.start
+    const last = at.end <= at.start ? first : this.printedPage(later(before, at.start))
     return first === last || last === undefined ? first : first === undefined ? last : `${first}–${last}`
   }
 
@@ -579,6 +599,11 @@ function shows({ block, isEmptyCell }: Leaf): boolean {
 }
 
 const endOf = ({ block }: Leaf): Place => block.end
+
+const lastLetterOf = ({ block }: Leaf): Place => {
+  const { document, leaf, letter } = partsOf(block.end)
+  return placeOf(document, leaf, Math.max(0, letter - 1))
+}
 
 export interface OpenOptions {
   /** Bytes that one file inside may unpack to; not the size of `bytes`. What is above it is missing, as if damaged. Default 256 MB. */

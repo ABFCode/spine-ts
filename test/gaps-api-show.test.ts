@@ -1,6 +1,7 @@
 // What an app shows of a book, and what it can ask about it: blocks, HTML, selections, links, pages, metadata, files, and problems.
 // @ts-expect-error -- no types
 import { JSDOM } from 'jsdom'
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { Book } from '../src/api/book'
 import { elementAt, placeOfPoint, rangeOfSpan, spanOfRange } from '../src/api/dom'
@@ -10,6 +11,7 @@ import { writeIdentifier } from '../src/api/metadata'
 import { detectFormat, openBook, type OpenOptions } from '../src/api/openBook'
 import { isPlace, spanIn, type Place, type Span } from '../src/api/place'
 import type { Block, Figure, List, Table, TextBlock } from '../src/api/types'
+import { writeEpub as writeSpec } from '../src/write/index'
 import { CONTAINER_XML, encryptionXml, makeZip } from './helpers'
 import { bytesOf as bytesFrom, newBook, oldBook } from './kindle-file'
 
@@ -1171,5 +1173,33 @@ describe('a Kindle file', () => {
     const less = openKindle(long, { maxTextLength: 1200 })
     expect(less.check().map(({ code, severity }) => [code, severity])).toEqual([['too_large', 'lost']])
     expect(less.text(less.span)).toMatch(/^word word/)
+  })
+})
+
+describe('what the tests of others found', () => {
+  const page = (body: string) => `<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>t</title></head><body>${body}</body></html>`
+  const bookOf = (bodies: string[], more: object = {}) => openBook(writeSpec({ metadata: { title: 'T', language: 'en' }, chapters: bodies.map((body, i) => ({ title: `Page ${i}`, href: `p${i}.xhtml`, content: { xhtml: page(body) } })), ...more }))
+
+  it('a span that ends with its file has all its printed pages', () => {
+    const book = bookOf(['<h1 id="a">A</h1><p id="b">b</p>', '<p id="c">c</p>'], { pageList: ['a', 'b', 'c'].map((id, i) => ({ label: `${i + 1}`, href: `p${i >> 1}.xhtml#${id}` })) })
+    expect([book.printedPageAt(book.chapters[0].own), book.printedPageAt(book.span), book.printedPageAt(book.chapters[1].own)]).toEqual(['1–2', '1–3', '3'])
+  })
+
+  it('a link to a cell, a row, or a table in a cell leads to what is in it', () => {
+    const book = bookOf(['<table><caption>cap</caption><tr id="r1"><td id="c1">a</td><td id="c2">b</td></tr><tr id="r2"><td>c</td><td id="c4"><p>d</p><table id="in"><tr><td>e</td><td>f</td></tr></table></td></tr></table><p>z</p>'])
+    const at = (id: string) => book.text(book.targetOf(`p0.xhtml#${id}`)!).replace(/\s+/g, ' ').trim()
+    expect(['c1', 'c2', 'r1', 'r2', 'c4', 'in'].map(at)).toEqual(['a', 'b', 'a b', 'c d e f', 'd e f', 'e f'])
+  })
+
+  it('what stands in a list or a cell has the language around it', () => {
+    const book = bookOf(['<ul lang="fr" dir="ltr"><li>a</li><li lang="en">b</li></ul><table lang="de"><tr><td>c</td></tr></table>'])
+    const [list, table] = book.blocks(book.span)
+    if (list.kind !== 'list' || table.kind !== 'table') throw new Error('other blocks')
+    expect([list.language, ...list.items.map(({ language, dir }) => [language, dir]), table.rows[0].cells[0].language]).toEqual(['fr', ['fr', 'ltr'], [undefined, 'ltr'], 'de'])
+  })
+
+  it('a Kindle file whose text is all above the limit opens, and says so', () => {
+    const book = openKindle(readFileSync('test/fixtures-kindle/older.mobi'), { maxTextLength: 10 })
+    expect(book.check().filter(({ severity }) => severity === 'lost').map(({ code }) => code)).toContain('too_large')
   })
 })

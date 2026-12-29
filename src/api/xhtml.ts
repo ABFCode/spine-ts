@@ -55,6 +55,11 @@ export class XhtmlWriter {
     return (ids ?? []).slice(1).map((id) => `<a${attribute('id', id)}></a>`).join('')
   }
 
+  /** The same before an element that no text can stand in. */
+  private markers({ ids }: Own): string {
+    return (ids ?? []).slice(1).map((id) => `<div${attribute('id', id)}></div>`).join('')
+  }
+
   blocks(blocks: readonly NewBlock[], separator = '\n'): string {
     const parts: string[] = []
     for (let i = 0; i < blocks.length; ) {
@@ -95,7 +100,7 @@ export class XhtmlWriter {
           number = item.number ?? number + 1
           return `<li${isNext ? '' : attribute('value', number)}${this.attributes(item)}>${this.moreIds(item)}${this.inside(item.blocks)}</li>`
         })
-        return `<${tag}${start === undefined || start === 1 ? '' : attribute('start', start)}${own}>\n${items.join('\n')}\n</${tag}>`
+        return `${this.markers(block)}<${tag}${start === undefined || start === 1 ? '' : attribute('start', start)}${own}>\n${items.join('\n')}\n</${tag}>`
       }
       case 'table': {
         const caption = block.caption ? `<caption${this.attributes(block.caption)}>${more}${this.moreIds(block.caption)}${this.inlines(block.caption)}</caption>\n` : ''
@@ -119,7 +124,7 @@ export class XhtmlWriter {
         return `<figure${own}>${more}${images}${text && `<figcaption${this.attributes(block.caption!)}>${text}</figcaption>`}</figure>`
       }
       case 'rule':
-        return `<hr${own}/>`
+        return `${this.markers(block)}<hr${own}/>`
       default: // missing: there is nothing to write
         this.missing++
         return ''

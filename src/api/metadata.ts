@@ -81,6 +81,7 @@ const personOf = ({ value, fileAs, role }: MetaValue, isAuthor: boolean): Person
 /** Some books write `en_US` or `English`: the first can be put right, the second says nothing that a program can use. */
 export function languageTag(language: string): string {
   const tag = language.trim().replace(/_/g, '-')
+  if (/^und$/i.test(tag)) return ''
   return /^[a-z]{2,3}(?:-[a-z\d]{1,8})*$/i.test(tag) || /^(?:i|x)-[a-z\d-]+$/i.test(tag) ? tag : ''
 }
 
