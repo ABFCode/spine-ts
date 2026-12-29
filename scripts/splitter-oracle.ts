@@ -23,7 +23,7 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, statSync } from 'node:fs'
 import { resolve, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { parse } from '../src/book'
+import { parse } from '../test/engine'
 import { normalizeText } from '../src/read/text/input'
 import { findChapters } from '../src/read/text/index'
 import { stripGutenberg } from '../src/read/text/boilerplate'

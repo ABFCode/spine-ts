@@ -16,5 +16,5 @@
       "@abfcode/spine/dom": ["./src/api/dom.ts"]
     }
   },
-  "include": ["src", "test", "examples"]
+  "include": ["src", "test", "examples", "scripts"]
 }

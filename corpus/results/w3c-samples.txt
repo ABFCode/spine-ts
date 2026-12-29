@@ -33,7 +33,7 @@ page-blanche-bitmaps-in-spine	ok		ch=3	toc=0	spine=9	rt=1/1	658d22dd3adbe22e
 quiz-bindings	ok		ch=1	toc=0	spine=1	rt=56/56	96047ad6a86f65ab
 regime-anticancer-arabic	ok		ch=3	toc=0	spine=3	rt=147/147	0be00df73aaeb9b5
 sous-le-vent	ok		ch=2	toc=0	spine=13	rt=1/1	b17d4c5179b6b1d2
-sous-le-vent_svg-in-spine	ok		ch=2	toc=0	spine=13	rt=1/1	9138044302b4b771
+sous-le-vent_svg-in-spine	ok		ch=2	toc=0	spine=13	rt=1/1	5af19c86560d655f
 svg-in-spine	ok		ch=3	toc=0	spine=6	rt=1/1	0a39722e26be837e
 trees	ok		ch=3	toc=0	spine=3	rt=7/7	3e9717d0640d8436
 vertically-scrollable-manga	ok		ch=2	toc=0	spine=2	rt=14/14	4d79050c10887cdf

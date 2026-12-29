@@ -10,8 +10,8 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { blockToText, parse } from '../test/engine'
 import type { ChapterSource } from '../src/chapters'
-import { chaptersOf } from '../test/engine'
-import type { Block, Chapter } from '../src/types'
+import { chaptersOf, type Chapter } from '../test/engine'
+import type { Block } from '../src/types'
 
 const cache = process.env.SPINE_CORPUS_DIR || join(import.meta.dirname, '..', 'corpus', 'cache')
 /** Least acceptable average share of right cuts, and of chapters found. */

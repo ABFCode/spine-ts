@@ -26,7 +26,7 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, statSy
 import { createHash } from 'node:crypto'
 import { resolve, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { parse } from '../src/book'
+import { parse } from '../test/engine'
 import { blocksToXhtml } from '../src/write/xhtmlWriter'
 import { parseXhtmlBlocks } from '../src/xhtml'
 import { flattenToc } from '../src/toc'
