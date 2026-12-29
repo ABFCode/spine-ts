@@ -1,0 +1,119 @@
+// What an app gives as content, as XHTML that can stand in a page.
+import { decodeEntities } from '../../entities'
+import { escapeText } from '../../escape'
+import { traceXhtmlBlocks } from '../../xhtml'
+import { repairDocument } from '../../write/repair'
+import { isWellFormed } from '../../write/wellFormed'
+import { textToParagraphBlocks } from '../../write/xhtmlWriter'
+import { contentOf } from '../content'
+import { invalidArgument } from '../errors'
+import { lettersOf } from '../place'
+import { hasLetters } from '../spans'
+import type { Block, Problem } from '../types'
+import { XhtmlWriter, type NewBlock } from '../xhtml'
+import { changeLinks } from './links'
+import type { Content } from './types'
+
+export interface ContentPlace {
+  /** The page it goes to. */
+  baseHref: string
+  isEpub2: boolean
+  /** Where `#id` leads, as an archive path: of an id in new content. */
+  pageOfId: (id: string) => string | undefined
+  report: (problem: Problem) => void
+  /** For messages: which chapter this is. */
+  what: string
+}
+
+const KINDS = new Set(['paragraph', 'heading', 'list', 'quote', 'pre', 'table', 'figure', 'rule', 'missing'])
+const NAMESPACES = 'xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xmlns:xlink="http://www.w3.org/1999/xlink"'
+const pageAround = (body: string): string => `<html ${NAMESPACES}><head><title>-</title></head><body>${body}</body></html>`
+
+export function checkContent(content: Content, what: string): void {
+  const given = content as Partial<Record<string, unknown>> | undefined
+  const names = Object.keys(given ?? {}).filter((name) => given![name] !== undefined)
+  if (typeof given !== 'object' || given === null || names.length !== 1 || !['text', 'html', 'blocks'].includes(names[0])) invalidArgument(`the content of ${what} must be { text }, { html }, or { blocks }, got ${names.length === 0 ? 'none of them' : `{ ${names.join(', ')} }`}`)
+  if (names[0] === 'blocks' ? !Array.isArray(given.blocks) : typeof given[names[0]] !== 'string') invalidArgument(`${names[0]} of ${what} must be a ${names[0] === 'blocks' ? 'list' : 'text'}`)
+  if (names[0] === 'blocks') checkBlocks(given.blocks as NewBlock[], what)
+}
+
+function checkBlocks(blocks: readonly NewBlock[], what: string): void {
+  for (const block of blocks) {
+    if (typeof block !== 'object' || block === null || !KINDS.has(block.kind)) invalidArgument(`a block of ${what} is of no kind that Spine knows: ${JSON.stringify((block as { kind?: unknown } | null)?.kind)}`)
+    const inside = block.kind === 'list' ? block.items : block.kind === 'quote' ? block.blocks : block.kind === 'table' ? block.rows : block.kind === 'figure' ? block.images : block.kind === 'rule' || block.kind === 'missing' ? [] : block.inlines
+    if (!Array.isArray(inside)) invalidArgument(`a ${block.kind} of ${what} has no ${block.kind === 'list' ? 'items' : block.kind === 'quote' ? 'blocks' : block.kind === 'table' ? 'rows' : block.kind === 'figure' ? 'images' : 'inlines'}`)
+    if (block.kind === 'list') for (const item of block.items) checkBlocks(item.blocks, what)
+    if (block.kind === 'quote') checkBlocks(block.blocks, what)
+    if (block.kind === 'table') for (const row of block.rows) for (const cell of row.cells) checkBlocks(cell.blocks, what)
+  }
+}
+
+export function renderContent(content: Content, place: ContentPlace): string {
+  if (content.text !== undefined) return renderText(content.text)
+  return content.html !== undefined ? renderHtml(content.html, place) : renderBlocks(content.blocks, place)
+}
+
+const renderText = (text: string): string => textToParagraphBlocks(text).map(({ inlines }) => `<p>${escapeText(inlines?.[0].text ?? '')}</p>`).join('\n')
+
+/** Where a link of new content leads, seen from its page: `#id` may be in another chapter. */
+function linkFrom(href: string, { pageOfId }: ContentPlace): string {
+  if (!href.startsWith('#')) return href
+  const page = pageOfId(href.slice(1))
+  return page === undefined ? href : page + href
+}
+
+function renderBlocks(blocks: readonly NewBlock[], place: ContentPlace): string {
+  let missing = 0
+  const change = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(change)
+    if (typeof value !== 'object' || value === null) return value
+    const { kind, href } = value as { kind?: string; href?: unknown }
+    if (kind === 'missing') missing++
+    const copy = Object.fromEntries(Object.entries(value).map(([name, inner]) => [name, typeof inner === 'object' ? change(inner) : inner]))
+    if (typeof href === 'string') copy.href = linkFrom(href, place)
+    return copy
+  }
+  const linked = change(blocks) as NewBlock[]
+  if (missing > 0) place.report({ code: 'text_lost', severity: 'lost', message: `${missing} block(s) of ${place.what} are missing in the book they are from, and left out` })
+  return new XhtmlWriter({ baseHref: place.baseHref, isEpub2: place.isEpub2 }).blocks(linked)
+}
+
+function renderHtml(html: string, place: ContentPlace): string {
+  // addresses are those of the book, whatever folder the page is in
+  return changeLinks(wellFormed(html, place), '', (href) => {
+    if (!href.startsWith('#')) return href
+    const to = linkFrom(href, place)
+    return to.startsWith('#') ? place.baseHref + to : to
+  }, place.baseHref)
+}
+
+/** As XML, which readers want: named letters as the letters, and tags that are left open closed. */
+export function wellFormed(html: string, { isEpub2, report, what }: Pick<ContentPlace, 'isEpub2' | 'report' | 'what'>): string {
+  const plain = html.includes('<![CDATA[') ? html : html.replace(/&([A-Za-z][A-Za-z0-9]*);/g, (entity, name) => (/^(?:amp|lt|gt|quot|apos)$/.test(name) ? entity : decodeEntities(entity)))
+  if (isWellFormed(pageAround(plain), false)) return plain
+  const repaired = repairDocument(pageAround(html), 'x.xhtml', isEpub2)
+  if (repaired) return insideBody(repaired)
+  report({ code: 'markup', severity: 'repaired', message: `the HTML of ${what} could not be made XHTML as it is; written anew from its blocks` })
+  return new XhtmlWriter({ baseHref: 'x', isEpub2 }).blocks(readContent(html))
+}
+
+const readContent = (body: string): readonly Block[] => {
+  const { blocks, trace } = traceXhtmlBlocks(pageAround(body), { baseHref: 'x', blockAttributes: true })
+  return contentOf(0, { blocks, places: trace.places, info: {} }, '').blocks
+}
+
+export const insideBody = (page: string): string => {
+  const start = page.search(/<body[\s>]/i)
+  const inside = page.slice(page.indexOf('>', start) + 1)
+  const end = inside.toLowerCase().lastIndexOf('</body')
+  return end < 0 ? inside : inside.slice(0, end)
+}
+
+const squeeze = (text: string): string => text.replace(/\s+/g, ' ').trim().toLowerCase()
+
+/** Whether the content begins with a heading that says the same as the title. */
+export function beginsWith(title: string, xhtml: string): boolean {
+  const { blocks, trace } = traceXhtmlBlocks(pageAround(xhtml.slice(0, 20_000)), { blockAttributes: true })
+  const first = contentOf(0, { blocks: blocks.slice(0, 4), places: trace.places, info: {} }, '').leaves.find(({ block }) => hasLetters(block) && lettersOf(block).trim() !== '')?.block
+  return first?.kind === 'heading' && squeeze(lettersOf(first)) === squeeze(title)
+}

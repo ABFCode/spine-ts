@@ -1,0 +1,292 @@
+// Changes to a book that was read, noted as they are asked for. What they come to is
+// worked out when the book is written; what can never be right throws at once.
+import { insideBook, type Book, type Inside } from '../openBook'
+import { invalidArgument } from '../errors'
+import { checkSpan, partsOf, placeOf, type Place, type Span } from '../place'
+import { checkNames } from '../spans'
+import type { Chapter, TextBlock } from '../types'
+import type { ResourceSpec } from '../../write/model'
+import { checkContent } from './content'
+import { checkMetadata, type DraftMetadata } from './metadata'
+import { checkChapter, checkFile, checkImage } from './newBook'
+import type { Content, NewChapter, NewFile, NewImage, OneOf } from './types'
+
+export interface EditOptions {
+  /** 'plain' makes every page anew from its blocks: clean, but without the look of the book. Default 'keep'. */
+  pages?: 'keep' | 'plain' | undefined
+  /** Default that of the book. For another one every page is made anew: with `pages: 'keep'` that throws. */
+  version?: '2' | '3' | undefined
+}
+
+/** `after`: behind it and all below it, at its depth. `under`: as the last below it. */
+export type Where = OneOf<{ after: Chapter | AddedChapter; before: Chapter | AddedChapter; under: Chapter | AddedChapter }>
+
+export interface AddedChapter {
+  readonly addedId: number
+}
+
+/** A chapter of the book as it will be. */
+export interface Node {
+  /** Of the book as it was. */
+  index?: number
+  added?: Omit<NewChapter, 'depth'>
+  title: string
+  children: Node[]
+  parent: Node | undefined
+  /** Removed. It stays, since other changes may name the place where it stood. */
+  isGone?: boolean
+  /** The one that it was put behind. */
+  behind?: Node
+}
+
+/** A change of blocks, from one leaf up to another; `insert` stands at `start`. */
+export interface TextChange {
+  start: Place
+  end: Place
+  kind: 'replace' | 'insert' | 'inside'
+  content?: Content
+  html?: string
+  /** Put in behind the leaf before `start`, not before the one there. */
+  isBehind?: boolean
+}
+
+/** What a draft has gathered. */
+export interface Changes {
+  inside: Inside
+  options: EditOptions
+  root: Node
+  texts: TextChange[]
+  files: Map<string, ResourceSpec>
+  cover?: { image: { bytes: Uint8Array; mediaType?: string } | undefined }
+  language?: { language: string; dir?: 'ltr' | 'rtl' }
+  isRearranged: boolean
+}
+
+const changesOf = new WeakMap<Draft, Changes>()
+export const changesIn = (draft: Draft): Changes | undefined => changesOf.get(draft)
+
+/** What is not changed stays byte for byte, `metadata.modified` as well; only pages which readers refuse are put right.
+ *  The calls name chapters, spans, and blocks of `book` as it was read, whatever was changed before, wherever they have moved. A copy, from a worker, will do.
+ *  They work in their order: a later one for the same or a wider span takes the place of the earlier; one inside what is gone, or half over an earlier one, throws `invalid_argument`.
+ *  To remove what is already removed does nothing. */
+export class Draft {
+  readonly book: Book
+  /** As in the book, to change. The first of `identifiers` is the one it goes by: give a new book made of parts of this one its own. */
+  readonly metadata: DraftMetadata
+  private readonly nodes: Node[] = []
+  private readonly added: Node[] = []
+
+  /** @internal Drafts come from `editBook`. */
+  constructor(book: Book, options: EditOptions) {
+    this.book = book
+    this.metadata = structuredClone(book.metadata) as DraftMetadata
+    const root: Node = { title: '', children: [], parent: undefined }
+    const open: { depth: number; node: Node }[] = [{ depth: -1, node: root }]
+    book.chapters.forEach(({ title, depth }, index) => {
+      while (open[open.length - 1].depth >= depth) open.pop()
+      const parent = open[open.length - 1].node
+      const node: Node = { index, title, children: [], parent }
+      parent.children.push(node)
+      this.nodes.push(node)
+      open.push({ depth, node })
+    })
+    changesOf.set(this, { inside: insideBook(book), options, root, texts: [], files: new Map(), isRearranged: false })
+  }
+
+  private get changes(): Changes {
+    return changesOf.get(this)!
+  }
+
+  /** Of the book, and of every page and element that says the old one. With `dir`, pages also turn that way. */
+  setLanguage(language: string, dir?: 'ltr' | 'rtl'): void {
+    if (typeof language !== 'string' || !/^[A-Za-z]{2,8}(?:-[A-Za-z\d]{1,8})*$/.test(language)) invalidArgument(`the language must be a tag such as en or pt-BR, got ${JSON.stringify(language)}`)
+    if (dir !== undefined && dir !== 'ltr' && dir !== 'rtl') invalidArgument("dir must be 'ltr' or 'rtl'")
+    this.changes.language = { language, ...(dir && { dir }) }
+    ;(this.metadata as { language: string }).language = language
+  }
+
+  /** Undefined takes it away. */
+  setCover(image: NewImage | undefined): void {
+    this.changes.cover = { image: image && checkImage(image, 'the cover') }
+  }
+
+  /** Adds it, or takes the place of the one with this `href`. */
+  setFile(file: NewFile): void {
+    const resource = checkFile(file)
+    if (this.changes.inside.documents.some(({ href }) => href === resource.href)) invalidArgument(`${resource.href} is a page of the book: change its blocks`)
+    this.changes.files.set(resource.href, resource)
+  }
+
+  private nodeOf(chapter: Chapter | AddedChapter | undefined, what: string): Node {
+    if (typeof chapter !== 'object' || chapter === null) return invalidArgument(`${what} needs a chapter, one of book.chapters or what addChapter gave`)
+    if ('addedId' in chapter) return this.added[chapter.addedId] ?? invalidArgument(`${what}: this chapter was not added to this draft`)
+    const { chapters } = this.book
+    const isSame = (one: Chapter) => one === chapter || (one.whole.start === chapter.whole?.start && one.whole.end === chapter.whole.end && one.depth === chapter.depth && one.title === chapter.title)
+    const index = chapters.indexOf(chapter)
+    const found = index === -1 ? chapters.findIndex(isSame) : index
+    return found === -1 ? invalidArgument(`${what}: this chapter is not one of this book`) : this.nodes[found]
+  }
+
+  private put(node: Node, where: Where): void {
+    const names = Object.keys((where as object | undefined) ?? {}).filter((name) => where[name as keyof Where] !== undefined)
+    if (names.length !== 1 || !['after', 'before', 'under'].includes(names[0])) invalidArgument('where must be { after }, { before }, or { under }, with a chapter; it is missing if that chapter is undefined')
+    const next = this.nodeOf(where.after ?? where.before ?? where.under, 'where')
+    for (let at: Node | undefined = next; at; at = at.parent) if (at === node) invalidArgument('a chapter cannot stand beside or under itself')
+    if (where.under) {
+      node.parent = next
+      next.children.push(node)
+      return
+    }
+    const parent = next.parent!
+    node.parent = parent
+    let at = parent.children.indexOf(next)
+    if (where.after) {
+      node.behind = next
+      // of several behind one chapter, the later stands later
+      do at++
+      while (parent.children[at]?.behind === next)
+    }
+    parent.children.splice(at, 0, node)
+  }
+
+  /** Default: at the end of the book, at depth 0. Of several added at one place, the later stands later. */
+  addChapter(chapter: Omit<NewChapter, 'depth'>, where?: Where): AddedChapter {
+    checkChapter(chapter, true)
+    const node: Node = { added: chapter, title: chapter.title, children: [], parent: undefined }
+    if (where !== undefined) this.put(node, where)
+    else {
+      const { root, inside } = this.changes
+      // before files that are not read in turn
+      const isLast = ({ index }: Node) => index !== undefined && !inside.documents[partsOf(this.book.chapters[index].own.start).document]?.isInReadingOrder
+      let at = root.children.length
+      while (at > 0 && isLast(root.children[at - 1])) at--
+      node.parent = root
+      root.children.splice(at, 0, node)
+    }
+    this.changes.isRearranged = true
+    this.added.push(node)
+    return { addedId: this.added.length - 1 }
+  }
+
+  /** In the contents list, and in its heading if that said the same when it was read. One that was not listed is then. */
+  renameChapter(chapter: Chapter | AddedChapter, title: string): void {
+    const node = this.nodeOf(chapter, 'renameChapter')
+    if (typeof title !== 'string' || title.trim() === '') invalidArgument('renameChapter needs a title')
+    if (node.isGone) invalidArgument('this chapter was removed')
+    node.title = title
+    if (node.added) node.added = { ...node.added, title }
+    this.changes.isRearranged = true
+  }
+
+  /** With all below it. Throws if `where` is the chapter or one below it. */
+  moveChapter(chapter: Chapter | AddedChapter, where: Where): void {
+    const node = this.nodeOf(chapter, 'moveChapter')
+    if (node.isGone) invalidArgument('this chapter was removed')
+    const { parent } = node
+    const at = parent!.children.indexOf(node)
+    parent!.children.splice(at, 1)
+    const { behind } = node
+    delete node.behind
+    try {
+      this.put(node, where)
+    } catch (error) {
+      parent!.children.splice(at, 0, node)
+      node.parent = parent
+      if (behind) node.behind = behind
+      throw error
+    }
+    this.changes.isRearranged = true
+  }
+
+  /** With all below it. It may still be named in `where`: that is where it stood. Links to it lose their target; the problems say which. */
+  removeChapter(chapter: Chapter | AddedChapter): void {
+    const remove = (node: Node) => {
+      node.isGone = true
+      node.children.forEach(remove)
+    }
+    remove(this.nodeOf(chapter, 'removeChapter'))
+    this.changes.isRearranged = true
+  }
+
+  /** From the first leaf of a span up to the leaf behind it. */
+  private leavesOf(span: Span, what: string): { start: Place; end: Place } {
+    checkSpan(span)
+    const { inside } = this.changes
+    const border = (place: Place, name: string): Place => {
+      const { document, leaf, letter } = partsOf(place)
+      if (letter === 0) return place
+      const block = document < inside.documents.length ? inside.content(document).leaves[leaf]?.block : undefined
+      if (block?.end !== place) invalidArgument(`${what}: the span must ${name} where a block does, as those of chapters and blocks do; for a part of a block use setInnerHtml`)
+      return placeOf(document, leaf + 1)
+    }
+    const [start, end] = [border(span.start, 'begin'), border(span.end, 'end')]
+    const last = partsOf(end)
+    if (last.document > inside.documents.length) invalidArgument(`${what}: this span is not of this book`)
+    if (start >= end) invalidArgument(`${what}: the span is empty`)
+    return { start, end }
+  }
+
+  private isGone(start: Place, end: Place): boolean {
+    return this.nodes.some(({ isGone }, i) => isGone && this.book.chapters[i].own.start <= start && end <= this.book.chapters[i].own.end)
+  }
+
+  private change(change: TextChange, what: string): void {
+    const { start, end, kind } = change
+    if (this.isGone(start, end)) invalidArgument(`${what}: the chapter there was removed`)
+    const isIn = (one: TextChange) => (one.kind === 'insert' ? start < one.start && one.start < end : start <= one.start && one.end <= end)
+    for (const one of this.changes.texts) {
+      if (one.kind === 'insert' || (kind === 'insert' ? !(one.start < start && start < one.end) : one.end <= start || end <= one.start || isIn(one))) continue
+      invalidArgument(`${what}: a part of this was replaced or removed before`)
+    }
+    if (kind !== 'insert') this.changes.texts = this.changes.texts.filter((one) => !isIn(one))
+    this.changes.texts.push(change)
+  }
+
+  /** `span` must begin and end where blocks do, as `chapter.own`, a block, and `targetOf` do: a search hit throws `invalid_argument`. For part of a block: `setInnerHtml`.
+   *  A list, quote, or table goes once all of it is in. Ids that links lead to stay, on the first new block. Contents entries stay: `removeChapter` takes them away. */
+  replace(span: Span, content: Content): void {
+    checkContent(content, 'replace')
+    this.change({ ...this.leavesOf(span, 'replace'), kind: 'replace', content }, 'replace')
+  }
+
+  /** Beside a block, in the same item or cell. Of several at one place, the later stands later. */
+  insert(content: Content, where: OneOf<{ before: Span; after: Span }>): void {
+    checkContent(content, 'insert')
+    checkNames('the place of insert', where, ['before', 'after'])
+    const span = where?.before ?? where?.after
+    if (!span || (where.before && where.after)) return invalidArgument('insert needs { before } or { after }, with a block or another span')
+    const { start, end } = this.leavesOf(span, 'insert')
+    // behind a block is not before the next one, which may be in another item
+    this.change({ start: where.before ? start : end, end: where.before ? start : end, kind: 'insert', content, isBehind: !where.before }, 'insert')
+  }
+
+  /** As `replace`, with nothing in its place. */
+  remove(span: Span): void {
+    const { start, end } = this.leavesOf(span, 'remove')
+    const isDone = this.isGone(start, end) || this.changes.texts.some((one) => one.kind === 'replace' && one.content?.text === '' && one.start <= start && end <= one.end)
+    if (!isDone) this.change({ start, end, kind: 'replace', content: { text: '' } }, 'remove')
+  }
+
+  /** What stands inside the element of a block; the element stays, with its class and ids. If no element is this block alone, the block is replaced. */
+  setInnerHtml(block: TextBlock, html: string): void {
+    if (typeof html !== 'string') invalidArgument('setInnerHtml needs the HTML as a text')
+    if (typeof block !== 'object' || block === null || !('inlines' in block)) invalidArgument("setInnerHtml needs a block with letters: if ('inlines' in block)")
+    this.change({ ...this.leavesOf(block, 'setInnerHtml'), kind: 'inside', html }, 'setInnerHtml')
+  }
+
+  /** @internal */
+  check(): void {
+    checkMetadata(this.metadata)
+  }
+}
+
+/** Changes to a book, which stays as it is. */
+export function editBook(book: Book, options: EditOptions = {}): Draft {
+  if (typeof book !== 'object' || book === null || !('chapters' in book)) invalidArgument('editBook needs a book of openBook')
+  checkNames('the options', options, ['pages', 'version'])
+  const { pages, version } = options
+  if (pages !== undefined && pages !== 'keep' && pages !== 'plain') invalidArgument("pages must be 'keep' or 'plain'")
+  if (version !== undefined && version !== '2' && version !== '3') invalidArgument("version must be '2' or '3'")
+  if (pages === 'keep' && version !== undefined && !book.epub.version.startsWith(version)) invalidArgument(`the pages of EPUB ${book.epub.version[0]} cannot be kept in EPUB ${version}: leave out pages, or say 'plain'`)
+  return new Draft(book, options)
+}

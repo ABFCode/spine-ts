@@ -38,6 +38,7 @@ interface Entry {
   leaf: number
   /** What the book says of that block. */
   type?: string
+  href?: string
 }
 
 /** How far each leaf of a file is into it, in letters; a block without any counts as one. */
@@ -59,6 +60,7 @@ export class Book {
   private readonly pages = new Set<number>()
   private readonly measures = new Map<number, Measured>()
   private chapterList: readonly Chapter[] | undefined
+  private chapterHrefs: readonly (string | undefined)[] = []
   private byPath: Map<string, number> | undefined
   private traced: { document: number; trace: Trace; elements: Map<string, { start: number; end: number }>; leafOf: readonly number[] } | undefined
   private printed: Map<number, { place: Place; label: string }[]> | undefined
@@ -94,27 +96,11 @@ export class Book {
   private innerHtml(block: TextBlock): string {
     const { document, leaf, letter } = partsOf(block.start)
     const page = document < this.documents.length && letter === 0 && block.end === this.content(document).leaves[leaf]?.block.end ? this.trace(document) : undefined
-    const range = page && this.insideOf(document, leaf)
+    const range = page && insideOf(this.content(document), page.trace, leaf)
     const source = range && page.trace.source.slice(range.start, range.end)
     // a piece with halves of elements that reach out of it is no use to anybody
     if (source !== undefined && isBalanced(source)) return source
     return new XhtmlWriter({ baseHref: this.documents[document]?.href ?? '' }).inlines(block)
-  }
-
-  /** What stands inside the element of a leaf block, cell, or caption. Undefined for a cell with more than one block. */
-  private insideOf(document: number, leaf: number): SourceRange | undefined {
-    const { trace, leafOf } = this.trace(document)!
-    const { cells, leaves } = this.content(document)
-    const block = firstOf(leafOf.length, (i) => leafOf[i] > leaf) - 1
-    const place = trace.places[block]
-    if (leaves[leaf].isCaption) return place?.caption
-    const depth = leaves[leaf].rows.length
-    if (depth === 0) return place && (place.inner ?? place)
-    const cell = cells.indexOf(leaf)
-    const next = cells[cell + 1] ?? Infinity
-    // the next leaf is in this cell too, or in a table in it
-    const hasMore = leaves[leaf + 1] !== undefined && leaf + 1 < (leafOf[block + 1] ?? leaves.length) && (next > leaf + 1 || leaves[leaf + 1].rows.length > depth)
-    return cell === -1 || hasMore ? undefined : [...trace.cells.values()][cell]
   }
 
   /** Reads the whole book, once, and gives all that is wrong with it. */
@@ -266,6 +252,7 @@ export class Book {
 
   private readChapters(): readonly Chapter[] {
     const entries = this.entries()
+    this.chapterHrefs = entries.map(({ title, href }) => (title === '' ? '' : href))
     const starts = entries.map(({ document, leaf }) => placeOf(document, leaf))
     /** The entries around the one at hand, from the outside in. */
     const around: { depth: number; title: string; role: ChapterRole | undefined }[] = []
@@ -347,7 +334,7 @@ export class Book {
       const below = this.listed(children, depth + 1)
       // a part may be no link: it begins where its first chapter does
       const at = (href ? this.anchorOf(href) : undefined) ?? below[0]
-      return at ? [{ title: label.replace(/\s+/g, ' ').trim(), depth, document: at.document, leaf: at.leaf, ...(at.type && { type: at.type }) }, ...below] : below
+      return at ? [{ title: label.replace(/\s+/g, ' ').trim(), depth, document: at.document, leaf: at.leaf, href, ...(at.type && { type: at.type }) }, ...below] : below
     })
   }
 
@@ -534,6 +521,35 @@ export class Book {
   locate(bookmark: Bookmark): Span | undefined {
     return locateIn({ leavesOf: (i) => this.content(i).leaves, count: this.documents.length, progressAt: (place) => this.progressAt(place) }, bookmark)
   }
+}
+
+/** What stands inside the element of a leaf block, cell, or caption. Undefined for a cell with more than one block. */
+export function insideOf({ cells, leaves, leafOf }: Content, trace: Trace, leaf: number): SourceRange | undefined {
+  const block = firstOf(leafOf.length, (i) => leafOf[i] > leaf) - 1
+  const place = trace.places[block]
+  if (leaves[leaf]?.isCaption) return place?.caption
+  const depth = leaves[leaf]?.rows.length ?? 0
+  if (depth === 0) return place && (place.inner ?? place)
+  const cell = cells.indexOf(leaf)
+  const next = cells[cell + 1] ?? Infinity
+  // the next leaf is in this cell too, or in a table in it
+  const hasMore = leaves[leaf + 1] !== undefined && leaf + 1 < (leafOf[block + 1] ?? leaves.length) && (next > leaf + 1 || leaves[leaf + 1].rows.length > depth)
+  return cell === -1 || hasMore ? undefined : [...trace.cells.values()][cell]
+}
+
+/** What changing a book needs to know of it, beyond what an app does. */
+export interface Inside {
+  source: Epub
+  documents: readonly { href: string; isInReadingOrder: boolean }[]
+  content(document: number): Content
+  /** Of each chapter, the address of its entry in the contents list: '' if it has none, undefined if the list was made by Spine. */
+  hrefs: readonly (string | undefined)[]
+  anchorOf(href: string): { document: number; leaf: number } | undefined
+}
+
+export function insideBook(book: Book): Inside {
+  void book.chapters
+  return { source: book['source'], documents: book['documents'], content: (i) => book['content'](i), hrefs: book['chapterHrefs'], anchorOf: (href) => book['anchorOf'](href) }
 }
 
 /** Has it text, a picture, or a line of its own? */

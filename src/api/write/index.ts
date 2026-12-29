@@ -1,0 +1,122 @@
+// The one way to a file: a new book, or a changed one.
+import type { Warning } from '../../types'
+import type { EpubSpec } from '../../write/model'
+import { bookToSpec } from '../../write/fromBook'
+import { writeEpub as writeSpec } from '../../write/writeEpub'
+import { isSpineError } from '../../errors'
+import { invalidArgument } from '../errors'
+import type { Book } from '../openBook'
+import type { Problem, ProblemCode } from '../types'
+import { Assembler } from './assemble'
+import { changesIn, Draft, type Changes } from './draft'
+import { changedMetadata } from './metadata'
+import { specOfNew } from './newBook'
+import type { NewBook, WrittenEpub } from './types'
+
+/** The one way to a file: a new book, or a changed one. The same input gives the same bytes. */
+export function writeEpub(book: NewBook | Draft): WrittenEpub {
+  const problems: Problem[] = []
+  const report = (problem: Problem) => {
+    if (!problems.some((one) => one.code === problem.code && one.message === problem.message && one.href === problem.href)) problems.push(problem)
+  }
+  const onWarning = (warning: Warning) => {
+    const problem = problemOf(warning)
+    if (problem) report(problem)
+  }
+  const changes = book instanceof Draft ? changesIn(book) : undefined
+  const spec = changes ? specOfDraft(book as Draft, changes, report, onWarning) : specOfNew(book as NewBook, report)
+  try {
+    return { bytes: writeSpec(spec, { onWarning }), problems }
+  } catch (error) {
+    // all that an app can do wrong has been looked for; what is left is said in the words of the writer
+    if (isSpineError(error)) invalidArgument(error.message.replace(/^invalid epub spec: /, ''))
+    throw error
+  }
+}
+
+function specOfDraft(draft: Draft, changes: Changes, report: (problem: Problem) => void, onWarning: (warning: Warning) => void): EpubSpec {
+  draft.check()
+  const { book } = draft
+  const { source } = changes.inside
+  const isPlain = changes.options.pages === 'plain' || (changes.options.version !== undefined && !book.epub.version.startsWith(changes.options.version))
+  const base = bookToSpec(source, { onWarning })
+  if (changes.options.version) base.target = changes.options.version === '2' ? 'epub2' : 'epub3+ncx'
+  // the lists of the book are its own; what changes is a copy
+  let spec: EpubSpec = { ...base, chapters: [...base.chapters], resources: base.resources?.map((resource) => ({ ...resource })) }
+  setFiles(spec, changes)
+  const assembler = new Assembler(book, changes, spec, report)
+  if (isPlain) assembler.makeAllAnew()
+  spec = assembler.assemble()
+  if (changes.language) setLanguage(spec, book, changes.language)
+  if (changes.cover) {
+    if (changes.cover.image) spec.cover = changes.cover.image
+    else {
+      delete spec.cover
+      delete spec.coverHref
+    }
+  }
+  spec.metadata = changedMetadata(base.metadata, source.metadata, book.metadata, draft.metadata)
+  if (spec.metadata.title.trim() === '') spec.metadata.title = base.metadata.title
+  if (changes.language?.dir) spec.metadata.pageProgression = changes.language.dir
+  return spec
+}
+
+function setFiles(spec: EpubSpec, { files }: Changes): void {
+  if (files.size === 0) return
+  const resources = spec.resources ?? []
+  for (const [href, file] of files) {
+    const at = resources.findIndex((resource) => resource.href === href)
+    if (at === -1) resources.push({ ...file })
+    else resources[at] = { ...resources[at], bytes: file.bytes, mediaType: file.mediaType }
+  }
+  spec.resources = resources
+}
+
+/** Pages and elements that say the old language say the new one. */
+function setLanguage(spec: EpubSpec, book: Book, { language, dir }: { language: string; dir?: 'ltr' | 'rtl' }): void {
+  const old = book.metadata.language
+  const isOld = (value: string) => old === '' || value.toLowerCase() === old.toLowerCase()
+  const change = (source: string): string => {
+    const pattern = /(\s(?:xml:)?lang=)(["'])([^"']*)\2/g
+    let changed = source.replace(/<[a-z][^<>]*>/gi, (tag) => (tag.includes('lang=') ? tag.replace(pattern, (all, name: string, quote: string, value: string) => (isOld(value) ? `${name}${quote}${language}${quote}` : all)) : tag))
+    if (dir) {
+      changed = changed.replace(/<html\b[^<>]*>/i, (tag) => {
+        const without = tag.replace(/\sdir=(?:"[^"]*"|'[^']*')/i, '')
+        return `${without.slice(0, 5)} dir="${dir}"${without.slice(5)}`
+      })
+    }
+    return changed
+  }
+  spec.chapters = spec.chapters.map((chapter) => {
+    const { content } = chapter
+    const text = Array.isArray(content) || 'text' in content ? undefined : 'xhtml' in content ? content.xhtml : /html|undefined/i.test(String(chapter.mediaType)) ? new TextDecoder().decode(content.bytes) : undefined
+    if (text === undefined) return chapter
+    const changed = change(text)
+    const isOwn = chapter.language !== undefined && isOld(chapter.language)
+    return changed === text && !isOwn ? chapter : { ...chapter, ...(changed !== text && { content: { xhtml: changed } }), ...(isOwn && { language }), ...(dir && { dir }) }
+  })
+}
+
+/** What the writer says in words, as a problem. */
+function problemOf({ code, message, path }: Warning): Problem | undefined {
+  const [kind, severity] = kindOf(code, message)
+  return kind === '' ? undefined : { code: kind, severity, message, ...(path && { href: path }) }
+}
+
+function kindOf(code: string, message: string): [ProblemCode, Problem['severity']] {
+  if (/has no effect|have no effect|names? of its own|is not in the contents list|no page uses this stylesheet|title_defaulted/.test(message)) return ['', 'info'] // of the writer's own fields
+  if (/is damaged, over the size limit/.test(message)) return [code === 'content' ? 'text_lost' : 'file_lost', 'lost']
+  if (/put right|rebuilt/.test(message)) return ['markup', 'repaired']
+  if (/drops what blocks cannot hold/.test(message)) return ['cannot_show', 'lost']
+  if (/not among resources|not in the archive/.test(message)) return ['file_lost', 'lost']
+  if (code === 'toc') return ['contents', 'info']
+  if (code === 'metadata') return ['metadata', 'info']
+  if (code === 'resource') return ['file_lost', /was not preserved|cover replaces/.test(message) ? 'info' : 'repaired']
+  return [code === 'content' ? 'markup' : 'package', 'info']
+}
+
+export { editBook, Draft } from './draft'
+export type { AddedChapter, EditOptions, Where } from './draft'
+export type { DraftMetadata } from './metadata'
+export type { Content, NewBook, NewChapter, NewFile, NewImage, NewMetadata, WrittenEpub } from './types'
+export type { NewBlock } from '../xhtml'

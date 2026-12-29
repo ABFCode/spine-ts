@@ -4,7 +4,7 @@
 // that is empty afterwards goes too. So a well-formed page stays well-formed; another
 // has to be put right first, and so has one whose `trace.source` is not what stands in
 // the book, since words in angle brackets were read as text. It is read as XML: `<br></br>` has two tags.
-import type { Trace } from '../trace'
+import type { SourceRange, Trace } from '../trace'
 import { tokenize } from '../tokenizer'
 
 /** Blocks `from` up to `to` of the page give way to `xhtml`. With `from === to` it is put in before block `from`. */
@@ -15,6 +15,13 @@ export interface PageEdit {
   /** Put in beside the lists, quotations, and wrappers that begin there, not into them. */
   isApart?: boolean
   /** Of one block: its element stays, and `xhtml` goes into it. */
+  isInside?: boolean
+}
+
+/** The same for a piece of the source, such as a cell. */
+export interface RangeEdit extends SourceRange {
+  xhtml: string
+  /** Elements that are empty without it stay. */
   isInside?: boolean
 }
 
@@ -118,9 +125,12 @@ class PageEditor {
     for (let piece = before?.type === 'open' ? before : before?.parent; piece; piece = piece.parent) yield piece
   }
 
-  replace({ from, to, xhtml, isInside }: PageEdit): void {
+  replace({ from, to, xhtml, isInside = false }: PageEdit): void {
     const { places } = this.trace
-    const { start, end } = (isInside && places[from].inner) || { start: places[from].start, end: places[to - 1].end }
+    this.replaceRange({ ...((isInside && places[from].inner) || { start: places[from].start, end: places[to - 1].end }), xhtml, isInside })
+  }
+
+  replaceRange({ start, end, xhtml, isInside = false }: RangeEdit): void {
     const single = isInside && start === end ? this.pieces[this.indexAt(start) - 1] : undefined
     if (single?.type === 'single' && single.end === start) {
       // `<p/>` has no inside yet
@@ -208,9 +218,8 @@ class PageEditor {
     return text + source.slice(at)
   }
 
-  take(from: number, to: number): string {
-    const { places, source } = this.trace
-    const [start, end] = [places[from].start, places[to - 1].end]
+  take({ start, end }: SourceRange): string {
+    const { source } = this.trace
     const halves = this.halves(start, end)
     const opened = halves.filter(({ type }) => type === 'close').map(({ mate }) => (mate ? source.slice(mate.start, mate.end) : ''))
     const closed = halves.filter(({ type }) => type === 'open').map(({ name }) => `</${name}>`)
@@ -220,10 +229,11 @@ class PageEditor {
 
 /** The page with these changes. They name its blocks as they are now, and do not overlap; of
  *  several put in at one place, the later stands later. */
-export function editPage(trace: Trace, edits: readonly PageEdit[]): string {
+export function editPage(trace: Trace, edits: readonly (PageEdit | RangeEdit)[]): string {
   const editor = new PageEditor(trace)
   for (const edit of edits) {
-    if (edit.from < edit.to) editor.replace(edit)
+    if ('start' in edit) editor.replaceRange(edit)
+    else if (edit.from < edit.to) editor.replace(edit)
     else editor.insert(edit)
   }
   return editor.finish()
@@ -231,5 +241,11 @@ export function editPage(trace: Trace, edits: readonly PageEdit[]): string {
 
 /** Blocks `from` up to `to` as they stand in the page, with the elements around them if a part of those is cut off. */
 export function takeFromPage(trace: Trace, from: number, to: number): string {
-  return from < to ? new PageEditor(trace).take(from, to) : ''
+  return from < to ? new PageEditor(trace).take({ start: trace.places[from].start, end: trace.places[to - 1].end }) : ''
+}
+
+/** Pieces of a page, each with the elements around it that it is only a part of. */
+export function takeRanges(trace: Trace, ranges: readonly SourceRange[]): string[] {
+  const editor = new PageEditor(trace)
+  return ranges.map((range) => (range.start < range.end ? editor.take(range) : ''))
 }
