@@ -271,9 +271,9 @@ export class ChapterList {
       paths.push([...(parent === undefined ? [] : paths[parent]), ...(title === '' ? [] : [title])])
       let own: Span | undefined
       let whole: Span | undefined
-      return {
+      return Object.freeze({
         title,
-        path: paths[i],
+        path: Object.freeze(paths[i]),
         depth,
         get whole() {
           if (!whole) {
@@ -281,17 +281,17 @@ export class ChapterList {
             let next = i + 1
             // of two at one place, both are the text there
             while (next < entries.length && (entries[next].depth > depth || startAt(next) === start)) next++
-            whole = { start, end: startAt(next) }
+            whole = Object.freeze({ start, end: startAt(next) })
           }
           return whole
         },
         get own() {
-          return (own ??= { start: startAt(i), end: startAt(i + 1) })
+          return (own ??= Object.freeze({ start: startAt(i), end: startAt(i + 1) }))
         },
         get role() {
           return roleAt(i)
         },
-      }
+      })
     })
   }
 

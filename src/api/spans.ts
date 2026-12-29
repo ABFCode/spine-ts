@@ -199,3 +199,12 @@ export function textOf(leaves: Iterable<Leaf>, span: Span, how: PlainText): stri
   // the letters of one block as they are, white space too
   return count === 1 ? leafText(first!, span, how) : all.text
 }
+
+/** With all that is in it: what a book gives away is still its own. */
+export function frozen<T extends object>(value: T): T {
+  for (const name in value) {
+    const inner = value[name]
+    if (typeof inner === 'object' && inner !== null) frozen(inner)
+  }
+  return Object.freeze(value)
+}

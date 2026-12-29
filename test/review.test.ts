@@ -582,6 +582,19 @@ describe('what was known and left', () => {
     book = next(book, (draft, all) => draft.metadata.title = `${all.length}`)
     expect(shape(book)).toEqual(['Two:3', 'One:0', ':1', ':45', ':6'])
   })
+  it('what a book gives away cannot be changed, but a copy can', () => {
+    const book = bookOf('<p>One <i>two</i>.</p><ul><li><p>a</p></li></ul><table><tr><td>c</td></tr></table>')
+    const [first, list] = book.blocks(book.span)
+    const [chapter] = book.chapters
+    const given: Record<string, unknown> = { first, list, inlines: (first as TextBlock).inlines, inline: (first as TextBlock).inlines[0], leaf: book.leafBlocks(book.span)[0], at: book.blockAt(book.span.start), chapter, own: chapter.own, whole: chapter.whole, path: chapter.path, chapters: book.chapters, document: book.epub.documents[0], files: book.epub.files, file: book.epub.files[0], metadata: book.metadata, problems: book.check() }
+    for (const [name, one] of Object.entries(given)) expect(Object.isFrozen(one), name).toBe(true)
+    if (list.kind !== 'list') throw new Error()
+    expect(Object.isFrozen(list.items[0].blocks[0])).toBe(true)
+    expect(() => { (first as { kind: string }).kind = 'x' }).toThrow(TypeError)
+    const copy = structuredClone(first) as { kind: string }
+    copy.kind = 'x'
+    expect(book.blocks(book.span)[0].kind).toBe('paragraph')
+  })
   it('a line of --- at the edge of a chapter stays', () => {
     const text = 'One\n\na\n\n---\n\nb\n---\nc\n\nTwo\n---\n\nd'
     const lines = text.split('\n')

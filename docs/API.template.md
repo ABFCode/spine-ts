@@ -14,7 +14,7 @@ The [guide](GUIDE.md) shows how the parts work together.
 **Where it runs.** Node 24 and later, browsers, workers, Electron, Bun, Deno, and edge runtimes. ES modules only, ES2022.
 No dependencies. Nothing is asynchronous: for large books in a browser, use a [worker](GUIDE.md#in-a-worker).
 
-**What is what.** Three objects have methods: a `Book`, which never changes, its `epub`, and a `Draft` of changes to a book. All else is plain
+**What is what.** Three objects have methods: a `Book`, which never changes, and so neither does what it gives you (`structuredClone(block)` is yours to change), its `epub`, and a `Draft` of changes to a book. All else is plain
 data for JSON, `structuredClone`, and `postMessage`. Of what you pass in, unknown names and wrong values throw
 `invalid_argument` at once.
 

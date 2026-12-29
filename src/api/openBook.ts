@@ -22,7 +22,7 @@ import { base64 } from './base64'
 import { HtmlWriter } from './html'
 import { PassageCutter, type Passage, type PassageOptions } from './passages'
 import { search, type Match, type SearchOptions } from './search'
-import { checkNames, cutBlocks, cutLeaf, earlier, firstOf, hasLetters, later, leavesIn, plainText, textOf } from './spans'
+import { checkNames, cutBlocks, cutLeaf, earlier, firstOf, hasLetters, later, leavesIn, plainText, textOf, frozen } from './spans'
 import type { Block, BookFile, Chapter, HtmlOptions, LeafBlock, Problem, ProblemCode, TextBlock, TextOptions } from './types'
 
 interface Document {
@@ -34,11 +34,6 @@ interface Document {
 interface Measured {
   offsets: number[]
   total: number
-}
-
-const frozen = <T extends object>(value: T): T => {
-  for (const inner of Object.values(value)) if (typeof inner === 'object' && inner !== null) frozen(inner as object)
-  return Object.freeze(value)
 }
 
 export class BookReader implements Book {
@@ -96,7 +91,7 @@ export class BookReader implements Book {
   }
 
   check(): readonly Problem[] {
-    this.problemList ??= this.readAll()
+    this.problemList ??= frozen(this.readAll())
     return this.problemList
   }
 
@@ -227,13 +222,27 @@ export class BookReader implements Book {
   }
 
   blocks(span: Span): readonly Block[] {
-    const parts = [...this.contentsIn(span)].map(({ blocks }) => cutBlocks(blocks, span))
+    return this.blocksIn(span, true)
+  }
+
+  private blocksIn(span: Span, isForApp: boolean): readonly Block[] {
+    const parts = [...this.contentsIn(span)].map((content) => cutBlocks((isForApp ? this.locked(content) : content).blocks, span))
     return parts.length === 1 ? parts[0] : parts.flat()
+  }
+
+  private readonly lockedContents = new WeakSet<Content>()
+  /** What an app gets of a book it cannot change: that would change the book. Only then, as it takes its time. */
+  private locked(content: Content): Content {
+    if (!this.lockedContents.has(content)) {
+      frozen(content.blocks)
+      this.lockedContents.add(content)
+    }
+    return content
   }
 
   leafBlocks(span: Span): readonly LeafBlock[] {
     const blocks: LeafBlock[] = []
-    for (const { block, isEmptyCell } of this.leavesIn(span)) if (!isEmptyCell) blocks.push(cutLeaf(block, span))
+    for (const content of this.contentsIn(span)) for (const { block, isEmptyCell } of leavesIn(this.locked(content).leaves, span)) if (!isEmptyCell) blocks.push(cutLeaf(block, span))
     return blocks
   }
 
@@ -251,7 +260,7 @@ export class BookReader implements Book {
       left -= url?.length ?? 0
       return left > 0 ? url : undefined
     }
-    return new HtmlWriter(options, urlOf).blocks(this.blocks(span))
+    return new HtmlWriter(options, urlOf).blocks(this.blocksIn(span, false))
   }
 
   private dataUrl(src: string): string | undefined {
@@ -350,7 +359,7 @@ export class BookReader implements Book {
   blockAt(place: Place): LeafBlock | undefined {
     const { document, leaf } = partsOf(place)
     if (document >= this.documents.length) return undefined
-    const { leaves } = this.content(document)
+    const { leaves } = this.locked(this.content(document))
     // an empty cell is no block
     for (let at = leaf; at < leaves.length; at++) if (!leaves[at].isEmptyCell) return leaves[at].block
     return undefined

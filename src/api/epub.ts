@@ -5,6 +5,7 @@ import { elementsByLocal, parseXmlLenient, textOf, type XElement } from '../mini
 import type { PageInfo, TocItem } from '../types'
 import { isExternalHref, mediaTypeFromHref } from '../util'
 import type { Place, Span } from './place'
+import { frozen } from './spans'
 import type { TextBlock } from './types'
 
 export interface EpubFile {
@@ -86,7 +87,7 @@ export class PackageReader implements EpubPackage {
       this.documentList = this.texts.list().map(({ href, isInReadingOrder, start, end }, i): EpubDocument => {
         let info: PageInfo | undefined
         const infoOf = () => (info ??= this.texts.infoOf(i))
-        return {
+        return Object.freeze({
           ...(files.get(href) ?? { href, mediaType: mediaTypeFromHref(href), properties: [], isRemote: false }),
           start,
           end,
@@ -98,18 +99,19 @@ export class PackageReader implements EpubPackage {
           get dir() {
             return infoOf().dir
           },
-        }
+        })
       })
+      Object.freeze(this.documentList)
     }
     return this.documentList
   }
 
   get files(): readonly EpubFile[] {
     const hrefOf = (id: string | undefined) => (id ? this.epub.manifest.get(id)?.href || undefined : undefined)
-    this.fileList ??= [...this.epub.manifest].filter(([, { href }]) => href).map(([id, item]): EpubFile => {
+    this.fileList ??= frozen([...this.epub.manifest].filter(([, { href }]) => href).map(([id, item]): EpubFile => {
       const [fallbackHref, mediaOverlayHref] = [hrefOf(item.fallbackId), hrefOf(item.mediaOverlayId)]
       return { href: item.href, mediaType: item.mediaType || mediaTypeFromHref(item.href), id, properties: item.properties, isRemote: isExternalHref(item.href), ...(fallbackHref && { fallbackHref }), ...(mediaOverlayHref && { mediaOverlayHref }) }
-    })
+    }))
     return this.fileList
   }
 
