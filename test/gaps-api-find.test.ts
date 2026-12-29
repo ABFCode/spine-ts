@@ -88,7 +88,8 @@ describe('a bookmark in the same file', () => {
 
   it('has the words of all files that it goes over, and 40 letters around it', () => {
     const { text, before, after } = book.bookmark({ start: wordsIn(book, 'river').start, end: wordsIn(book, 'night').end })
-    expect(text.split(/\s+/)).toEqual(['river.', 'flour', 'water', 'Prices', 'rye', 'oats', 'The', 'wheel.', 'It', 'turned', 'all', 'night'])
+    // '\ufffc' is a rule or a picture
+    expect(text.split(/\s+/)).toEqual(['river.', '\ufffc', 'flour', 'water', '\ufffc', 'Prices', 'rye', 'oats', '\ufffc', '\ufffc', 'The', 'wheel.', 'It', 'turned', 'all', 'night'])
     expect([before, after]).toEqual(['One\nThe mill stood by the ', ', and nobody knew why it did.'])
     const long = simple(`<p>${'abcde '.repeat(20)}here ${'vwxyz '.repeat(20)}</p>`)
     const mark = long.bookmark(wordsIn(long, 'here'))
@@ -100,7 +101,7 @@ describe('a bookmark in the same file', () => {
 
   it('of a chapter ends with the last words of it, not with those of the next', () => {
     const { text, after } = book.bookmark(book.chapters[0].whole)
-    expect([text.trim().endsWith('water'), text.includes('Prices'), after]).toEqual([true, false, ''])
+    expect([text.replace(/[\s\ufffc]+$/, '').endsWith('water'), text.includes('Prices'), after]).toEqual([true, false, ''])
   })
 
   it('knows a place among many equal ones', () => {

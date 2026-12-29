@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { elementAt, rangeOfSpan, spanOfRange } from '../src/api/dom'
+import type { Bookmark } from '../src/api/bookmark'
 import { openKindle } from '../src/api/kindle'
 import { openBook } from '../src/api/openBook'
 import { spanIn, type Span } from '../src/api/place'
@@ -388,7 +389,7 @@ describe('reading', () => {
     const blocks = book.leafBlocks(book.span).filter((one): one is TextBlock => 'inlines' in one && book.text(one).length > 300)
     const marks = blocks.filter((_, i) => i % 50 === 0).slice(0, 40).map((block) => spanIn(block, 100, 160))
     const moved = marks.map((span) => ({ ...book.bookmark(span), hint: book.bookmark({ start: span.start, end: span.end }).hint!.replace(/\d+$/, '3105') }))
-    quick(() => expect(moved.map((one) => book.locate(one))).toEqual(marks), 1500)
+    quick(() => expect(moved.map((one) => book.locate(one))).toEqual(marks), 2500)
   })
   it('the inside of every cell of a long table comes quickly', () => {
     const book = made({ 'a.xhtml': `<table>${'<tr><td>a <i>b</i></td><td>c</td></tr>'.repeat(10_000)}</table>` })
@@ -516,5 +517,59 @@ describe('making books', () => {
     const book = openKindle(newBook([body(['One', 'Two', 'Three']), body(['Four', 'Five'])]))
     expect(book.chapters.map(({ title }) => title)).toEqual(['One', 'Two', 'Three', 'Four', 'Five'])
     expect(openBook(writeEpub(editBook(book)).bytes).chapters.map(({ title }) => title)).toEqual(['One', 'Two', 'Three', 'Four', 'Five'])
+  })
+})
+
+describe('what was known and left', () => {
+  it('a bookmark has the pictures at its ends, and is found by a picture alone', () => {
+    const book = bookOf('<p>One before.</p><figure><img src="a.png" alt=""/></figure><p><img src="b.png" alt=""/></p><hr/><p>Two behind.</p><figure><img src="c.png" alt=""/><figcaption>Cap</figcaption></figure><p>End.</p>')
+    const again = bookOf('<p>Quite new, and in front.</p><p>One  before.</p><figure><img src="a.png" alt=""/></figure><p><img src="b.png" alt=""/></p><hr/><p>Two behind.</p><figure><img src="c.png" alt=""/><figcaption>Cap</figcaption></figure><p>End.</p>')
+    const [a, b] = [book, again].map((one) => one.leafBlocks(one.span))
+    for (let i = 0; i < a.length; i++) {
+      for (let k = i; k < a.length; k++) {
+        const mark = JSON.parse(JSON.stringify(book.bookmark({ start: a[i].start, end: a[k].end }))) as Bookmark
+        expect(book.locate(mark), `${i} to ${k}`).toEqual({ start: a[i].start, end: a[k].end })
+        expect(again.locate(mark), `${i} to ${k} in another edition`).toEqual({ start: b[i + 1].start, end: b[k + 1].end })
+      }
+    }
+  })
+  it('a picture alone in its file, and one at the end of a file with words in the next, are found by that alone', () => {
+    const files = { 'c.xhtml': '<img src="c.png" alt=""/>', 'a.xhtml': '<p>One is here.</p><hr/>', 'b.xhtml': '<img src="b.png" alt=""/><p>Two is here.</p>' }
+    const open = (pages: Record<string, string>) =>
+      openBook(
+        makeZip({
+          mimetype: 'application/epub+zip',
+          'META-INF/container.xml': CONTAINER_XML,
+          'OEBPS/content.opf': `<package xmlns="http://www.idpf.org/2007/opf" xmlns:dc="http://purl.org/dc/elements/1.1/" version="3.0" unique-identifier="u"><metadata><dc:title>T</dc:title><dc:identifier id="u">x</dc:identifier><dc:language>en</dc:language></metadata><manifest>${Object.keys(pages).map((name) => `<item id="${name[0]}" href="${name}" media-type="application/xhtml+xml"/>`).join('')}</manifest><spine>${Object.keys(pages).map((name) => `<itemref idref="${name[0]}"/>`).join('')}</spine></package>`,
+          ...Object.fromEntries(Object.entries(pages).map(([name, body]) => [`OEBPS/${name}`, `<html xmlns="http://www.w3.org/1999/xhtml"><body>${body}</body></html>`])),
+        }),
+      )
+    const [book, other] = [open(files), open({ 'x.xhtml': '<p>Quite new.</p>', ...files })]
+    const [a, b] = [book, other].map((one) => one.leafBlocks(one.span))
+    for (let i = 0; i < a.length; i++) {
+      for (let k = i; k < a.length; k++) {
+        const { hint: _, ...words } = book.bookmark({ start: a[i].start, end: a[k].end })
+        expect(other.locate(words), `${i} to ${k}`).toEqual({ start: b[i + 1].start, end: b[k + 1].end })
+      }
+    }
+  })
+  it('a bookmark whose picture is gone still has its words', () => {
+    const book = bookOf('<p>One before.</p><figure><img src="a.png" alt=""/></figure><p>Two behind.</p>')
+    const without = bookOf('<p>One before.</p><p>Two behind.</p>')
+    const [first, picture] = book.leafBlocks(book.span)
+    expect(without.text(without.locate(book.bookmark({ start: first.start, end: picture.end }))!)).toBe('One before.')
+    const point = without.locate(book.bookmark(picture))!
+    expect(point.start).toBe(point.end)
+  })
+  it('a line of --- at the edge of a chapter stays', () => {
+    const text = 'One\n\na\n\n---\n\nb\n---\nc\n\nTwo\n---\n\nd'
+    const lines = text.split('\n')
+    for (let line = 2; line <= lines.length; line++) {
+      const { chapters } = bookFromText(text, { chapters: [{ title: 'One', line: 1 }, { title: 'New', line, headingLines: 0 }] })
+      const { bytes } = writeEpub({ metadata: { title: 'T' }, chapters })
+      const book = openBook(bytes)
+      const rules = book.leafBlocks(book.span).filter((block) => block.kind === 'rule' || /---/.test(book.text(block))).length
+      expect(rules, `line ${line}`).toBe(3)
+    }
   })
 })

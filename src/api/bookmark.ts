@@ -5,7 +5,7 @@ import { isPlace, lettersOf, partsOf, placeOf, type Place, type Span } from './p
 import { firstOf, hasLetters } from './spans'
 
 export interface Bookmark {
-  /** Its letters: a picture has none. */
+  /** Its letters, with a line for each block. A picture or rule that is a block of its own is the sign U+FFFC. */
   readonly text: string
   /** Up to 40 letters each. */
   readonly before: string
@@ -22,6 +22,14 @@ export interface Source {
 
 const AROUND = 40
 
+/** Stands for a block that shows something without letters. In places it is one letter long too. */
+const OBJECT = '\ufffc'
+const lineOf = ({ block }: Leaf): string => {
+  if (!hasLetters(block)) return OBJECT
+  const letters = lettersOf(block)
+  return letters === '' && block.inlines.some(({ kind }) => kind === 'image') ? OBJECT : letters
+}
+
 /** All letters of a file, a line for each block, and where each block begins. */
 interface Letters {
   text: string
@@ -32,8 +40,8 @@ function lettersIn(leaves: readonly Leaf[]): Letters {
   const starts: number[] = []
   const lines: string[] = []
   let at = 0
-  for (const { block } of leaves) {
-    const line = hasLetters(block) ? lettersOf(block) : ''
+  for (const leaf of leaves) {
+    const line = lineOf(leaf)
     starts.push(at)
     lines.push(line)
     at += line.length + 1
@@ -45,8 +53,7 @@ const clamp = (at: number, low: number, high: number): number => Math.min(high, 
 
 function offsetOf({ text, starts }: Letters, leaves: readonly Leaf[], leaf: number, letter: number): number {
   if (leaf >= starts.length) return text.length
-  const { block } = leaves[leaf]
-  return starts[leaf] + clamp(letter, 0, hasLetters(block) ? lettersOf(block).length : 0)
+  return starts[leaf] + clamp(letter, 0, lineOf(leaves[leaf]).length)
 }
 
 export function bookmarkOf(source: Source, { start, end }: Span): Bookmark {
@@ -92,7 +99,7 @@ function fold(text: string): Folded {
   let wasSpace = true
   for (let i = 0; i < text.length; i++) {
     const code = text.charCodeAt(i)
-    if (code === 0xad || (code >= 0x200b && code <= 0x200d) || code === 0xfeff) continue
+    if (code === 0xfffc || code === 0xad || (code >= 0x200b && code <= 0x200d) || code === 0xfeff) continue
     const isSpace = code <= 32 || code === 0xa0 || (code >= 0x2000 && code <= 0x200a) || code === 0x202f || code === 0x3000 || code === 0x2028 || code === 0x2029
     if (isSpace && wasSpace) continue
     wasSpace = isSpace
@@ -128,9 +135,29 @@ const LONG = 400
 const END = 150
 
 export function locateIn(source: Source & { count: number }, bookmark: Bookmark): Span | undefined {
+  const { text, before, after, progress, hint } = (bookmark as Bookmark | undefined) ?? invalidArgument('locate needs a bookmark')
+  if (typeof text !== 'string' || typeof before !== 'string' || typeof after !== 'string' || typeof progress !== 'number') invalidArgument('this is no bookmark: { text, before, after, progress }')
+  const at = isPlace(hint) ? hint : undefined
+  const same = at && exactly(source, bookmark, at)
+  if (same) return same
+  // pictures at its ends: the words are looked for, and the pictures beside them
+  const isPicture = (part: string) => part.includes(OBJECT)
+  const from = isPicture(text.slice(0, firstWord(text))) ? firstWord(text) : 0
+  const to = isPicture(text.slice(lastWord(text))) ? lastWord(text) : text.length
+  if (from < to && to - from < text.length) {
+    const [front, back] = [text.slice(0, from), text.slice(to)]
+    const find = (above: string, below: string) => {
+      const words = locateIn(source, { ...bookmark, text: text.slice(from, to), before: above, after: below })
+      return words && { start: picturesBeside(source, words.start, -1, picturesOf(front)).at(-1)?.start ?? words.start, end: picturesBeside(source, words.end, 1, picturesOf(back)).at(-1)?.end ?? words.end }
+    }
+    const found = find((before + front).slice(-AROUND), (back + after).slice(0, AROUND))
+    if (found) return found
+    // beyond the pictures another file may begin: then these show that it is the right place
+    const alone = find(front === '' ? before : '', back === '' ? after : '')
+    return alone && picturesIn(source, alone) >= picturesOf(text) ? alone : undefined
+  }
   const found = locateText(source, bookmark)
   if (found) return found
-  const { text, before, after, progress, hint } = bookmark
   if (text.length <= LONG) return overTwo(source, bookmark)
   // each end may itself go over the end of a file
   const part = (one: Bookmark) => locateText(source, one) ?? overTwo(source, one)
@@ -143,7 +170,7 @@ export function locateIn(source: Source & { count: number }, bookmark: Bookmark)
 function overTwo(source: Source & { count: number }, { text, before, progress, hint }: Bookmark): Span | undefined {
   for (let cut = text.indexOf('\n'); cut !== -1; cut = text.indexOf('\n', cut + 1)) {
     const [head, tail] = [text.slice(0, cut), text.slice(cut + 1)]
-    if (head.trim() === '' || tail.trim() === '') continue
+    if (fold(head).text.trim() === '' || tail.trim() === '') continue
     const first = locateText(source, { text: head, before, after: '', progress, hint })
     if (!first) continue
     const { document } = partsOf(first.start)
@@ -152,7 +179,9 @@ function overTwo(source: Source & { count: number }, { text, before, progress, h
     if (document + 1 >= source.count || !isLast) continue
     const leaves = source.leavesOf(document + 1)
     const letters = lettersIn(leaves)
+    if (letters.text.startsWith(tail)) return { start: first.start, end: placeIn(letters, leaves, document + 1, tail.length, true) }
     const [all, wanted] = [fold(letters.text), fold(tail).text.trim()]
+    if (wanted === '') continue
     if (!all.text.trimStart().startsWith(wanted)) continue
     const from = all.text.length - all.text.trimStart().length
     return { start: first.start, end: placeIn(letters, leaves, document + 1, all.from[from + wanted.length - 1] + 1, true) }
@@ -186,16 +215,14 @@ function exactly(source: Source & { count: number }, { text, before, after }: Bo
   }
 }
 
-function locateText(source: Source & { count: number }, bookmark: Bookmark): Span | undefined {
-  const { text, before, after, progress, hint } = (bookmark as Bookmark | undefined) ?? invalidArgument('locate needs a bookmark')
-  if (typeof text !== 'string' || typeof before !== 'string' || typeof after !== 'string' || typeof progress !== 'number') invalidArgument('this is no bookmark: { text, before, after, progress }')
+function locateText(source: Source & { count: number }, { text, before, after, progress, hint }: Bookmark): Span | undefined {
   const at = isPlace(hint) ? hint : undefined
-  if (at) {
-    const same = exactly(source, bookmark, at)
-    if (same) return same
-  }
   const [wanted, wantedBefore, wantedAfter] = [fold(text).text.trim(), fold(before).text, fold(after).text]
-  if (wanted + wantedBefore.trim() + wantedAfter.trim() === '') return at && partsOf(at).document < source.count && partsOf(at).leaf < source.leavesOf(partsOf(at).document).length ? { start: at, end: at } : undefined
+  if (wanted + wantedBefore.trim() + wantedAfter.trim() === '') {
+    const alone = text.includes(OBJECT) ? aloneIn(source, text, progress) : undefined
+    if (alone) return alone
+    return at && partsOf(at).document < source.count && partsOf(at).leaf < source.leavesOf(partsOf(at).document).length ? { start: at, end: at } : undefined
+  }
   // of a place, the words behind it are looked for, or those before it
   const [needle, shift] = wanted !== '' ? [wanted, 0] : wantedAfter.trim() !== '' ? [wantedAfter.trim(), 0] : [wantedBefore.trim(), 1]
 
@@ -239,17 +266,87 @@ function locateText(source: Source & { count: number }, bookmark: Bookmark): Spa
   if (!best) return undefined
   const leaves = source.leavesOf(best.document)
   const letters = lettersIn(leaves)
-  // blanks at its ends were not looked for
-  const [front, back] = [text.slice(0, text.length - text.trimStart().length), text.slice(text.trimEnd().length)]
-  if (wanted !== '' && front !== '' && letters.text.slice(0, best.from).endsWith(front)) best.from -= front.length
-  if (wanted !== '' && back !== '' && letters.text.startsWith(back, best.to)) best.to += back.length
+  if (wanted !== '') {
+    // blanks at its ends were not looked for
+    const [front, back] = [text.slice(0, text.length - text.trimStart().length), text.slice(text.trimEnd().length)]
+    if (letters.text.slice(0, best.from).endsWith(front)) best.from -= front.length
+    if (letters.text.startsWith(back, best.to)) best.to += back.length
+  } else if (text !== '') {
+    // a picture stands as far from the words around it as it did
+    const from = shift === 0 ? best.from - firstWord(after) - text.length : best.from + before.length - lastWord(before)
+    if (from >= 0 && letters.text.startsWith(text, from)) [best.from, best.to] = [from, from + text.length]
+    else {
+      // or in the file beside it
+      const [count, skipped] = [picturesOf(text), picturesOf(shift === 0 ? after.slice(0, firstWord(after)) : before.slice(lastWord(before)))]
+      const place = placeIn(letters, leaves, best.document, best.from, shift === 1)
+      const those = picturesBeside(source, place, shift === 0 ? -1 : 1, skipped + count).slice(skipped)
+      if (count > 0 && those.length === count) return shift === 0 ? { start: those[count - 1].start, end: those[0].end } : { start: those[0].start, end: those[count - 1].end }
+    }
+  }
   const start = placeIn(letters, leaves, best.document, best.from, false)
   return { start, end: best.to === best.from ? start : placeIn(letters, leaves, best.document, best.to, true) }
+}
+
+function picturesIn(source: Source, { start, end }: Span): number {
+  let count = 0
+  for (let document = partsOf(start).document; document <= partsOf(end).document; document++) {
+    for (const leaf of source.leavesOf(document)) if (start <= leaf.block.start && leaf.block.end <= end && lineOf(leaf) === OBJECT) count++
+  }
+  return count
+}
+
+/** Pictures beside a place, the nearest first: also in the next file, and only up to other words. */
+function picturesBeside(source: Source & { count: number }, place: Place, step: 1 | -1, count: number): Span[] {
+  const found: Span[] = []
+  let { document, leaf } = partsOf(place)
+  while (found.length < count) {
+    leaf += step
+    let leaves = source.leavesOf(document)
+    while (leaf < 0 || leaf >= leaves.length) {
+      document += step
+      if (document < 0 || document >= source.count) return found
+      leaves = source.leavesOf(document)
+      leaf = step === 1 ? 0 : leaves.length - 1
+    }
+    const line = lineOf(leaves[leaf])
+    if (line === OBJECT) found.push(leaves[leaf].block)
+    else if (line.trim() !== '') break
+  }
+  return found
+}
+
+const picturesOf = (text: string): number => text.split(OBJECT).length - 1
+
+/** Pictures with no words around them, such as a cover: a file that has the same and nothing else. */
+function aloneIn(source: Source & { count: number }, text: string, progress: number): Span | undefined {
+  let best: { span: Span; far: number } | undefined
+  for (let i = 0; i < source.count; i++) {
+    const leaves = source.leavesOf(i)
+    if (leaves.length > text.length) continue
+    const letters = lettersIn(leaves)
+    if (letters.text !== text) continue
+    const start = placeOf(i, 0)
+    const far = Math.abs(source.progressAt(start) - progress)
+    if (!best || far < best.far) best = { span: { start, end: placeIn(letters, leaves, i, text.length, true) }, far }
+  }
+  return best?.span
+}
+
+const isWord = (letter: string): boolean => letter !== OBJECT && letter.trim() !== ''
+/** Where the first letter that shows stands in a text, and where the last one ends. */
+function firstWord(text: string): number {
+  let at = 0
+  while (at < text.length && !isWord(text[at])) at++
+  return at
+}
+function lastWord(text: string): number {
+  let at = text.length
+  while (at > 0 && !isWord(text[at - 1])) at--
+  return at
 }
 
 /** The place of a letter; `isEnd`: behind the last letter of a block, not before the next one. */
 function placeIn({ starts }: Letters, leaves: readonly Leaf[], document: number, at: number, isEnd: boolean): Place {
   const leaf = Math.max(0, firstOf(starts.length, (i) => (isEnd ? starts[i] >= at : starts[i] > at)) - 1)
-  const block = leaves[leaf]?.block
-  return placeOf(document, leaf, clamp(at - (starts[leaf] ?? 0), 0, block && hasLetters(block) ? lettersOf(block).length : 0))
+  return placeOf(document, leaf, clamp(at - (starts[leaf] ?? 0), 0, leaves[leaf] ? lineOf(leaves[leaf]).length : 0))
 }

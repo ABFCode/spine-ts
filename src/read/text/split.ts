@@ -233,12 +233,12 @@ export function cutAtHeadings(part: { name: string; text: string }, found: reado
   const leading = lines.slice(0, cuts[0].line).join('\n')
   if (/\S/.test(leading)) segments.push({ title: '', text: leading, leading: true })
   // a title may be underlined: "====="
-  const below = (end: number) => (/^\s*([=-])\1{2,}\s*$/.test(lines[end] ?? '') && lines[end - 1]?.trim() !== '' ? end + 1 : end)
+  const below = (line: number, end: number) => (end > line && /^\s*([=-])\1{2,}\s*$/.test(lines[end] ?? '') && lines[end - 1]?.trim() !== '' ? end + 1 : end)
   cuts.forEach(({ line, end, title, rule, level }, k) => {
     warn('chapter_break', `rule ${rule} at line ${line + 1}: "${title.slice(0, 80)}"`, path)
     // The heading becomes the title (and is re-emitted as a heading block by
     // textToSpec), so the body starts after it.
-    segments.push({ title, text: lines.slice(below(end), cuts[k + 1]?.line).join('\n'), rule, level })
+    segments.push({ title, text: lines.slice(below(line, end), cuts[k + 1]?.line).join('\n'), rule, level })
   })
   return segments
 }
