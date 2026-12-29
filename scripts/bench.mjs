@@ -88,6 +88,7 @@ const opened = (l, b) => {
     const leaves = book.leafBlocks(book.span).filter((block) => 'inlines' in block && book.text(block).length > 60)
     const hrefs = book.epub.toc.flatMap(({ href, children }) => [href, ...children.map((child) => child.href)])
     const some = (list, count) => Array.from({ length: count }, (_, i) => list[(i * 7919) % list.length])
+    known.clear() // open books would slow what is measured after them
     known.set(b, { book, marks: some(leaves, 10).map((block) => ({ ...book.bookmark(block), hint: undefined })), links: some(hrefs, 100) })
   }
   return known.get(b)
