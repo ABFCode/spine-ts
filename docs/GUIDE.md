@@ -14,7 +14,7 @@ them and change what you like.
 - [What to store](#what-to-store)
 - [Damaged books, and errors in plain words](#damaged-books-and-errors-in-plain-words)
 - [Speed and memory](#speed-and-memory)
-- [Coming from 0.x](#coming-from-0x)
+- [Coming from 0.27 or earlier](#coming-from-027-or-earlier)
 
 ## First steps
 
@@ -507,11 +507,11 @@ For books from strangers on a server, lower the limits: `openBook(bytes, { maxUn
 - A book holds its bytes and all pages that were read. Let go of it when you are done, and open it again later: that is cheap.
 - Do not write on `bytes`, or transfer them to a worker, while the book is in use.
 
-## Coming from 0.x
+## Coming from 0.27 or earlier
 
-1.0 has a new API. It gives the same text; most code gets shorter.
+0.28 has a new API, which is to be that of 1.0. It gives the same text; most code gets shorter.
 
-| 0.x | 1.0 |
+| 0.27 | 0.28 |
 | --- | --- |
 | `parse(bytes)` | `openBook(bytes)` |
 | `book.chapters()`, `chapter.text` | `book.chapters`, `book.text(chapter.own)`; what stands before the first entry has the title `''` |
@@ -542,7 +542,7 @@ Positions that you have stored are of another kind. Turn them into bookmarks onc
 it, whether that is right:
 
 ```ts
-/** `{ spineIndex, blockIndex }` of 0.x: a table was one block, and a caption no block of its own. */
+/** `{ spineIndex, blockIndex }` of 0.27: a table was one block, and a caption no block of its own. */
 function placeOfOld(book: Book, spineIndex: number, blockIndex: number): Place | undefined {
   const document = book.epub.documents[spineIndex]
   const places: Place[] = []
