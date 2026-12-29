@@ -131,7 +131,8 @@ export interface WriteMetadata {
  */
 export type ChapterContent =
   | Block[]
-  | { xhtml: string }
+  /** `sound`: made by Spine, so that it needs no look, with the pictures and links in it. */
+  | { xhtml: string; sound?: { mediaHrefs: string[]; linkHrefs: string[] } }
   | { bytes: Uint8Array }
   | { text: string }
 
@@ -262,6 +263,8 @@ export interface WriteOptions {
   /** Problems that do not stop the writing, such as a missing picture. Some are
    *  only looked for when this is given. */
   onWarning?: (warning: Warning) => void
+  /** Pages that are as they were in the book that was read: there is nothing to say of them. */
+  isKnown?: (chapter: ChapterSpec) => boolean
 }
 
 export interface EpubSpec {

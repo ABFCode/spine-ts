@@ -25,9 +25,11 @@ export function writeEpub(book: NewBook | Draft): WrittenEpub {
     if (problem) report(problem)
   }
   const changes = book instanceof BookDraft ? changesIn(book) : undefined
-  const spec = changes ? specOfDraft(book as BookDraft, changes, report, onWarning) : specOfNew(book as NewBook, report)
+  /** The pages of a draft that are as they were. */
+  const unchanged = new Set<unknown>()
+  const spec = changes ? specOfDraft(book as BookDraft, changes, report, onWarning, unchanged) : specOfNew(book as NewBook, report)
   try {
-    return { bytes: writeSpec(spec, { onWarning }), problems }
+    return { bytes: writeSpec(spec, { onWarning, isKnown: ({ content }) => unchanged.has(content) }), problems }
   } catch (error) {
     // all that an app can do wrong has been looked for; what is left is said in the words of the writer
     if (isSpineError(error)) invalidArgument(error.message.replace(/^invalid epub spec: /, ''))
@@ -35,12 +37,13 @@ export function writeEpub(book: NewBook | Draft): WrittenEpub {
   }
 }
 
-function specOfDraft(draft: BookDraft, changes: Changes, report: (problem: Problem) => void, onWarning: (warning: Warning) => void): EpubSpec {
+function specOfDraft(draft: BookDraft, changes: Changes, report: (problem: Problem) => void, onWarning: (warning: Warning) => void, unchanged: Set<unknown>): EpubSpec {
   draft.check()
   const { book } = draft
   const { source } = changes.inside
   const isPlain = changes.options.pages === 'plain' || (changes.options.version !== undefined && !book.epub.version.startsWith(changes.options.version))
   const base = bookToSpec(source, { onWarning })
+  for (const { content } of base.chapters) if ('bytes' in content) unchanged.add(content)
   if (changes.options.version) base.target = changes.options.version === '2' ? 'epub2' : 'epub3+ncx'
   // the lists of the book are its own; what changes is a copy
   let spec: EpubSpec = { ...base, chapters: [...base.chapters], resources: base.resources?.map((resource) => ({ ...resource })) }

@@ -7,7 +7,7 @@ import { invalidArgument } from '../errors'
 import { checkNames } from '../spans'
 import type { ChapterRole, Problem } from '../types'
 import type { NewBlock } from '../xhtml'
-import { beginsWith, checkContent, renderContent, wellFormed, type ContentPlace } from './content'
+import { beginsWith, checkContent, render, wellFormed, type ContentPlace, type Rendered } from './content'
 import { SETTLED } from '../metadata'
 import { idsIn } from './links'
 import { checkMetadata, newMetadata } from './metadata'
@@ -38,17 +38,18 @@ const EPUB_TYPES: Record<string, string> = { title: 'titlepage', contents: 'toc'
 const typeOf = (role: ChapterRole): string => EPUB_TYPES[role] ?? role
 
 /** A chapter as a section, with its title above it. */
-export function renderChapter(chapter: NewChapter, place: ContentPlace, depth: number, isPage: boolean): string {
+export function renderChapter(chapter: NewChapter, place: ContentPlace, depth: number, isPage: boolean): Rendered {
   const { title, role, id, language, dir } = chapter
-  const inside = renderContent(chapter.content, place)
-  const isShown = title !== '' && (chapter.showTitle ?? !beginsWith(title, inside))
+  const { xhtml: inside, sound } = render(chapter.content, place)
+  const isShown = title !== '' && (chapter.showTitle ?? !beginsWith(title, chapter.content))
   const level = Math.min(6, depth + 1)
   const heading = isShown ? `<h${level}>${escapeText(title)}</h${level}>\n` : ''
   const attributes = (id ? ` id="${escapeAttr(id)}"` : '') + (role && !place.isEpub2 ? ` epub:type="${escapeAttr(typeOf(role))}"` : '')
   // a page says its language in its head
   const own = isPage ? '' : (language ? ` lang="${escapeAttr(language)}" xml:lang="${escapeAttr(language)}"` : '') + (dir ? ` dir="${dir}"` : '')
   const tag = place.isEpub2 ? 'div' : 'section'
-  return attributes + own === '' && isPage ? heading + inside : `<${tag}${attributes}${own}>\n${heading}${inside}\n</${tag}>`
+  const xhtml = attributes + own === '' && isPage ? heading + inside : `<${tag}${attributes}${own}>\n${heading}${inside}\n</${tag}>`
+  return { xhtml: xhtml || '<p></p>', ...(sound && { sound }) }
 }
 
 /** The ids that links of new content may name. */
@@ -56,9 +57,22 @@ export function idsOf({ id, content }: Pick<NewChapter, 'id' | 'content'>): stri
   const own = id ? [id] : []
   if (content.html !== undefined) return [...own, ...idsIn(wellFormed(content.html, { isEpub2: false, report: () => {}, what: '' }))]
   if (content.blocks === undefined) return own
-  const collect = (value: unknown): string[] =>
-    Array.isArray(value) ? value.flatMap(collect) : typeof value === 'object' && value !== null ? Object.entries(value).flatMap(([name, inner]) => (name === 'ids' && Array.isArray(inner) ? inner.filter((one) => typeof one === 'string') : typeof inner === 'object' ? collect(inner) : [])) : []
-  return [...own, ...collect(content.blocks as readonly NewBlock[])]
+  addIds(content.blocks, own)
+  return own
+}
+
+function addIds(blocks: readonly NewBlock[], to: string[]): void {
+  for (const block of blocks) {
+    if (block.ids) to.push(...block.ids)
+    if (block.kind === 'list') {
+      for (const item of block.items) {
+        if (item.ids) to.push(...item.ids)
+        addIds(item.blocks, to)
+      }
+    } else if (block.kind === 'quote') addIds(block.blocks, to)
+    else if (block.kind === 'table') for (const { cells } of block.rows) for (const cell of cells) addIds(cell.blocks, to)
+    if ((block.kind === 'table' || block.kind === 'figure') && block.caption) addIds([block.caption], to)
+  }
 }
 
 export function checkFile(file: NewFile): ResourceSpec {
@@ -136,7 +150,7 @@ export function specOfNew(book: NewBook, report: (problem: Problem) => void): Ep
     return {
       title,
       href: hrefs[i],
-      content: { xhtml: renderChapter(chapter, place, depth, true) || '<p></p>' },
+      content: renderChapter(chapter, place, depth, true),
       ...(language && { language }),
       ...(dir && { dir }),
       cssHrefs: [...(css ? [css] : []), ...stylesheets],

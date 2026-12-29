@@ -8,8 +8,7 @@ import { textToParagraphBlocks } from '../../write/xhtmlWriter'
 import { contentOf } from '../content'
 import { invalidArgument } from '../errors'
 import { lettersOf } from '../place'
-import { hasLetters } from '../spans'
-import type { Block, Problem } from '../types'
+import type { Block, Problem, TextBlock } from '../types'
 import { XhtmlWriter, type NewBlock } from '../xhtml'
 import { changeLinks } from './links'
 import type { Content } from './newTypes'
@@ -48,9 +47,17 @@ function checkBlocks(blocks: readonly NewBlock[], what: string): void {
   }
 }
 
-export function renderContent(content: Content, place: ContentPlace): string {
-  if (content.text !== undefined) return renderText(content.text)
-  return content.html !== undefined ? renderHtml(content.html, place) : renderBlocks(content.blocks, place)
+/** `sound`: made by Spine, with the pictures and links in it; HTML that was given is looked at again. */
+export interface Rendered {
+  xhtml: string
+  sound?: { mediaHrefs: string[]; linkHrefs: string[] }
+}
+
+export const renderContent = (content: Content, place: ContentPlace): string => render(content, place).xhtml
+
+export function render(content: Content, place: ContentPlace): Rendered {
+  if (content.text !== undefined) return { xhtml: renderText(content.text), sound: { mediaHrefs: [], linkHrefs: [] } }
+  return content.html !== undefined ? { xhtml: renderHtml(content.html, place) } : renderBlocks(content.blocks, place)
 }
 
 const renderText = (text: string): string => textToParagraphBlocks(text).map(({ inlines }) => `<p>${escapeText(inlines?.[0].text ?? '')}</p>`).join('\n')
@@ -62,20 +69,13 @@ function linkFrom(href: string, { pageOfId }: ContentPlace): string {
   return page === undefined ? href : page + href
 }
 
-function renderBlocks(blocks: readonly NewBlock[], place: ContentPlace): string {
-  let missing = 0
-  const change = (value: unknown): unknown => {
-    if (Array.isArray(value)) return value.map(change)
-    if (typeof value !== 'object' || value === null) return value
-    const { kind, href } = value as { kind?: string; href?: unknown }
-    if (kind === 'missing') missing++
-    const copy = Object.fromEntries(Object.entries(value).map(([name, inner]) => [name, typeof inner === 'object' ? change(inner) : inner]))
-    if (typeof href === 'string') copy.href = linkFrom(href, place)
-    return copy
-  }
-  const linked = change(blocks) as NewBlock[]
+function renderBlocks(blocks: readonly NewBlock[], place: ContentPlace): Rendered {
+  const { baseHref, isEpub2 } = place
+  const writer = new XhtmlWriter({ baseHref, isEpub2, linkTo: (href) => linkFrom(href, place) })
+  const xhtml = writer.blocks(blocks)
+  const { mediaHrefs, linkHrefs, missing } = writer
   if (missing > 0) place.report({ code: 'text_lost', severity: 'lost', message: `${missing} block(s) of ${place.what} are missing in the book they are from, and left out` })
-  return new XhtmlWriter({ baseHref: place.baseHref, isEpub2: place.isEpub2 }).blocks(linked)
+  return { xhtml, sound: { mediaHrefs, linkHrefs } }
 }
 
 function renderHtml(html: string, place: ContentPlace): string {
@@ -112,8 +112,22 @@ export const insideBody = (page: string): string => {
 const squeeze = (text: string): string => text.replace(/\s+/g, ' ').trim().toLowerCase()
 
 /** Whether the content begins with a heading that says the same as the title. */
-export function beginsWith(title: string, xhtml: string): boolean {
-  const { blocks, trace } = traceXhtmlBlocks(pageAround(xhtml.slice(0, 20_000)), { blockAttributes: true })
-  const first = contentOf(0, { blocks: blocks.slice(0, 4), places: trace.places, info: {} }, '').leaves.find(({ block }) => hasLetters(block) && lettersOf(block).trim() !== '')?.block
-  return first?.kind === 'heading' && squeeze(lettersOf(first)) === squeeze(title)
+export function beginsWith(title: string, { text, html, blocks }: Content): boolean {
+  if (text !== undefined) return false
+  const first = html === undefined ? firstText(blocks) : firstText(readContent(html.slice(0, 20_000)))
+  return first?.kind === 'heading' && squeeze(lettersOf(first as TextBlock)) === squeeze(title)
+}
+
+/** The first block with words, however deep. */
+function firstText(blocks: readonly NewBlock[]): NewBlock | undefined {
+  for (const block of blocks) {
+    if ('inlines' in block) {
+      if (lettersOf(block as TextBlock).trim() !== '') return block
+    } else {
+      const inside = block.kind === 'list' ? block.items.flatMap((item) => item.blocks) : block.kind === 'quote' ? block.blocks : block.kind === 'table' ? block.rows.flatMap(({ cells }) => cells.flatMap((cell) => cell.blocks)) : []
+      const found = firstText(inside)
+      if (found) return found
+    }
+  }
+  return undefined
 }

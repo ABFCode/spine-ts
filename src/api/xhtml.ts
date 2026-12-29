@@ -23,6 +23,8 @@ export interface XhtmlOptions {
   baseHref: string
   /** EPUB2 has no `<figure>`, no `<aside>`, and no `epub:type`. */
   isEpub2?: boolean
+  /** Where a link leads instead. */
+  linkTo?: ((href: string) => string) | undefined
 }
 
 const attribute = (name: string, value: string | number | undefined): string => (value === undefined || value === '' ? '' : ` ${name}="${escapeAttr(String(value))}"`)
@@ -30,6 +32,11 @@ const attribute = (name: string, value: string | number | undefined): string => 
 const hasOwn = ({ ids, language, dir, className, style }: Own): boolean => !!(ids?.length || language || dir || className || style)
 
 export class XhtmlWriter {
+  /** What was written so far has these, as archive paths or addresses. */
+  readonly mediaHrefs: string[] = []
+  readonly linkHrefs: string[] = []
+  missing = 0
+
   constructor(private readonly options: XhtmlOptions) {}
 
   private href(href: string): string {
@@ -68,8 +75,10 @@ export class XhtmlWriter {
     switch (block.kind) {
       case 'paragraph':
         return `<p${own}>${more}${this.inlines(block)}</p>`
-      case 'heading':
-        return `<h${block.level}${own}>${more}${this.inlines(block)}</h${block.level}>`
+      case 'heading': {
+        const level = Math.min(6, Math.max(1, Math.round(block.level) || 1))
+        return `<h${level}${own}>${more}${this.inlines(block)}</h${level}>`
+      }
       case 'pre':
         return `<pre${own}>${more}${this.inlines(block)}</pre>`
       case 'quote':
@@ -109,6 +118,7 @@ export class XhtmlWriter {
       case 'rule':
         return `<hr${own}/>`
       default: // missing: there is nothing to write
+        this.missing++
         return ''
     }
   }
@@ -125,6 +135,7 @@ export class XhtmlWriter {
   }
 
   private inline(inline: WithoutPlaces<Inline>, isPre: boolean): string {
+    if (inline.kind === 'image') this.mediaHrefs.push(inline.src)
     let xhtml = inline.kind === 'image' ? `<img src="${escapeAttr(this.href(inline.src))}" alt="${escapeAttr(inline.alt)}"/>` : escapeText(inline.text)
     if (inline.kind === 'text' && !isPre) xhtml = xhtml.replace(/\n/g, '<br/>')
     if (inline.sub) xhtml = `<sub>${xhtml}</sub>`
@@ -135,6 +146,8 @@ export class XhtmlWriter {
     if (inline.language) xhtml = `<span${attribute('lang', inline.language)}${attribute('xml:lang', inline.language)}>${xhtml}</span>`
     if (inline.href === undefined) return xhtml
     const type = inline.isNoteLink && !this.options.isEpub2 ? ' epub:type="noteref"' : ''
-    return `<a${type} href="${escapeAttr(this.href(inline.href))}">${xhtml}</a>`
+    const href = this.options.linkTo?.(inline.href) ?? inline.href
+    this.linkHrefs.push(href)
+    return `<a${type} href="${escapeAttr(this.href(href))}">${xhtml}</a>`
   }
 }

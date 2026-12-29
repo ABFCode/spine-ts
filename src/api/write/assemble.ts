@@ -591,7 +591,7 @@ export class Assembler {
       for (const one of idsOf(added)) this.newIds.set(one, href)
       const place = this.placeIn(href, `the chapter "${added.title}"`)
       if (added.stylesheets?.length) this.report({ code: 'markup', severity: 'info', message: `the chapter "${added.title}" stands in a page with others, and has the styles of that page`, href })
-      return renderChapter({ ...added, id }, place, depth, false)
+      return renderChapter({ ...added, id }, place, depth, false).xhtml
     }
     const fragment = this.fragmentOf(element)
     const own = this.hrefs[element.document]
@@ -676,7 +676,7 @@ export class Assembler {
     return {
       title: added.title || this.book.metadata.title || 'Untitled',
       href,
-      content: { xhtml: renderChapter(added as NewChapter, place, depth, true) || '<p></p>' },
+      content: { xhtml: renderChapter(added as NewChapter, place, depth, true).xhtml },
       ...(added.language ? { language: added.language } : this.book.metadata.language && { language: this.book.metadata.language }),
       ...(added.dir ? { dir: added.dir } : beside?.dir && { dir: beside.dir }),
       // it looks like the chapters around it
