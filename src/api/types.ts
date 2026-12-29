@@ -75,4 +75,10 @@ export interface TextOptions {
   /** For a line between paragraphs. Default ''. */
   ruleText?: string | undefined
 }
-export interface HtmlOptions { /** Spans to put into `<mark>`: highlights, search hits. */ marks?: readonly Span[] | undefined; /** Gets the `src`, for `book.file`. Default: the picture itself, as a `data:` address. */ imageUrl?: ((src: string) => string | undefined) | undefined; /** An address for a link inside the book, such as `#/read/…`. Without it, only `data-href` says where it leads. */ linkUrl?: ((href: string) => string | undefined) | undefined }
+export interface HtmlOptions { /** Spans to put into `<mark>`: highlights, search hits. Each says in `data-mark` which ones of the list it is of, such as `0` or `0 2`. */ marks?: readonly Span[] | undefined; /** Gets the `src`, for `book.file`. Default: the picture itself, as a `data:` address. */ imageUrl?: ((src: string) => string | undefined) | undefined; /** An address for a link inside the book, such as `#/read/…`. Without it, only `data-href` says where it leads. */ linkUrl?: ((href: string) => string | undefined) | undefined }
+
+export interface BookFile {
+  readonly href: string
+  readonly mediaType: string
+  readonly bytes: Uint8Array<ArrayBuffer>
+}

@@ -176,7 +176,7 @@ const goesOn = (text: string, from: number, at: number): boolean => {
 /** Where to cut `text[from..]` so the piece is at most `max` long: after the
  *  last sentence, else the last comma or the like, else the last space, in its
  *  second half; else mid-word, but never inside a surrogate pair. */
-function cutPoint(text: string, from: number, max: number): number {
+export function cutPoint(text: string, from: number, max: number): number {
   const limit = from + max
   const half = from + Math.ceil(max / 2)
   let space = -1

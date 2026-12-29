@@ -47,8 +47,8 @@ function cutInlines(inlines: readonly Inline[], from: number, to: number, isToEn
   return cut
 }
 
-const later = (a: Place, b: Place): Place => (a > b ? a : b)
-const earlier = (a: Place, b: Place): Place => (a < b ? a : b)
+export const later = (a: Place, b: Place): Place => (a > b ? a : b)
+export const earlier = (a: Place, b: Place): Place => (a < b ? a : b)
 
 export function cutLeaf<T extends LeafBlock>(block: T, span: Span): T {
   if ((block.start >= span.start && block.end <= span.end) || !hasLetters(block)) return block
@@ -125,8 +125,9 @@ export function checkNames(what: string, options: object | undefined, names: rea
   if (other !== undefined) invalidArgument(`${what} have no '${other}'; they have ${names.join(', ')}`)
 }
 
-export function plainText(options: TextOptions = {}): PlainText {
-  checkNames('the options of text', options, NAMES)
+/** `more`: the names of other options in the same object. */
+export function plainText(options: TextOptions = {}, more: readonly string[] = []): PlainText {
+  checkNames('the options', options, [...NAMES, ...more])
   for (const [name, type] of [['listMarkers', 'boolean'], ['headingMarkers', 'boolean'], ['imageText', 'function'], ['ruleText', 'string']] as const) {
     if (options[name] !== undefined && typeof options[name] !== type) invalidArgument(`${name} must be a ${type}`)
   }
@@ -134,7 +135,7 @@ export function plainText(options: TextOptions = {}): PlainText {
   return { listMarkers, headingMarkers, imageText, ruleText }
 }
 
-function leafText({ block, item }: Leaf, span: Span, how: PlainText): string {
+export function leafText({ block, item }: Leaf, span: Span, how: PlainText): string {
   if (block.kind === 'rule') return how.ruleText
   if (block.kind === 'missing') return ''
   if (block.kind === 'figure') return block.images.map(how.imageText).filter(Boolean).join('\n')
@@ -154,23 +155,45 @@ function between(a: Leaf, b: Leaf): string {
   return rowA.row === rowB.row && a.rows.length === b.rows.length ? '\t' : '\n'
 }
 
-/** The text of these leaves, one after another. */
-export function textOf(leaves: Iterable<Leaf>, span: Span, how: PlainText): string {
-  let all = ''
-  let before: Leaf | undefined
-  let gap = ''
-  let only: string | undefined
-  for (const leaf of leaves) {
-    const text = leafText(leaf, span, how)
-    only = before ? undefined : text
-    const step = before ? between(before, leaf) : ''
+/** The text of leaves, one after another. */
+export class TextBuilder {
+  text = ''
+  private before: Leaf | undefined
+  private gap = ''
+
+  constructor(private readonly span: Span, private readonly how: PlainText) {}
+
+  /** What stands between the text so far and that of the next leaf. */
+  private gapTo(leaf: Leaf): string {
+    const step = this.before ? between(this.before, leaf) : ''
     // of several gaps in a row, a new block counts, and empty cells keep their columns
-    gap = step === '\n\n' || gap === '\n\n' ? '\n\n' : step === '\t' ? gap + step : step || gap
-    before = leaf
-    if (text.trim() === '') continue
-    all += (all === '' ? gap.replace(/^\n+/, '') : gap) + text
-    gap = ''
+    return step === '\n\n' || this.gap === '\n\n' ? '\n\n' : step === '\t' ? this.gap + step : step || this.gap
+  }
+
+  /** The text there would be with this leaf. */
+  with(leaf: Leaf): string {
+    const text = leafText(leaf, this.span, this.how)
+    if (text.trim() === '') return this.text
+    const gap = this.gapTo(leaf)
+    return this.text + (this.text === '' ? gap.replace(/^\n+/, '') : gap) + text
+  }
+
+  add(leaf: Leaf): void {
+    const text = this.with(leaf)
+    this.gap = text === this.text ? this.gapTo(leaf) : ''
+    this.text = text
+    this.before = leaf
+  }
+}
+
+export function textOf(leaves: Iterable<Leaf>, span: Span, how: PlainText): string {
+  const all = new TextBuilder(span, how)
+  let count = 0
+  let first: Leaf | undefined
+  for (const leaf of leaves) {
+    if (count++ === 0) first = leaf
+    all.add(leaf)
   }
   // the letters of one block as they are, white space too
-  return only ?? all
+  return count === 1 ? leafText(first!, span, how) : all.text
 }

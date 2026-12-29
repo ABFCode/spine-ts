@@ -6,15 +6,19 @@ import { isHtmlMedia, scanPageInfo } from '../fallback'
 import { traceXhtmlBlocks } from '../xhtml'
 import type { Trace } from '../trace'
 import type { AnchorRef, PageInfo, TocItem } from '../types'
-import { decodeFragment, isExternalHref, posixClean, splitHrefAnchor } from '../util'
+import { decodeFragment, isExternalHref, mediaTypeFromHref, posixClean, splitHrefAnchor } from '../util'
 import { bookmarkOf, locateIn, type Bookmark } from './bookmark'
 import { contentOf, missingContent, type Content, type Leaf } from './content'
 import { elementsById } from './elements'
 import { invalidArgument } from './errors'
 import { checkSpan, lettersOf, partsOf, placeOf, type Place, type Span } from './place'
 import { isForAllBelow, roleOfTitle, roleOfType } from './roles'
-import { cutBlocks, cutLeaf, firstOf, hasLetters, leavesIn, plainText, textOf } from './spans'
-import type { Block, Chapter, ChapterRole, LeafBlock, TextOptions } from './types'
+import { base64 } from './base64'
+import { HtmlWriter } from './html'
+import { PassageCutter, type Passage, type PassageOptions } from './passages'
+import { search, type Match, type SearchOptions } from './search'
+import { cutBlocks, cutLeaf, earlier, firstOf, hasLetters, later, leavesIn, plainText, textOf } from './spans'
+import type { Block, BookFile, Chapter, ChapterRole, HtmlOptions, LeafBlock, TextOptions } from './types'
 
 interface Document {
   href: string
@@ -116,6 +120,47 @@ export class Book {
 
   text(span: Span, options?: TextOptions): string {
     return textOf(this.leavesIn(span), span, plainText(options))
+  }
+
+  html(span: Span, options: HtmlOptions = {}): string {
+    return new HtmlWriter(options, (src) => this.dataUrl(src)).blocks(this.blocks(span))
+  }
+
+  private dataUrl(src: string): string | undefined {
+    const file = this.file(src)
+    return file && `data:${file.mediaType};base64,${base64(file.bytes)}`
+  }
+
+  search(words: string, options?: SearchOptions): readonly Match[] {
+    return [...search((span) => this.leavesIn(span), this.span, words, options)]
+  }
+
+  passages(options: PassageOptions = {}): readonly Passage[] {
+    const cutter = new PassageCutter(options, this.span)
+    for (const chapter of this.chapters) {
+      const [start, end] = [later(chapter.own.start, cutter.span.start), earlier(chapter.own.end, cutter.span.end)]
+      if (start < end) cutter.addChapter(chapter, this.leavesIn({ start, end }))
+    }
+    return cutter.finish()
+  }
+
+  // ── files ──
+
+  /** A picture, style, or font: a new copy each time. */
+  file(href: string): BookFile | undefined {
+    if (typeof href !== 'string') invalidArgument('file needs an address')
+    const [path] = splitHrefAnchor(href)
+    const bytes = isExternalHref(href) ? undefined : this.epub.openResource(path)
+    if (!bytes) return undefined
+    this.types ??= new Map([...this.epub.manifest.values()].map((item) => [item.href, item.mediaType]))
+    return { href: path, mediaType: this.types.get(path) || mediaTypeFromHref(path), bytes }
+  }
+
+  private types: Map<string, string> | undefined
+
+  cover(): BookFile | undefined {
+    const { coverHref } = this.epub.metadata
+    return coverHref ? this.file(coverHref) : undefined
   }
 
   // ── chapters ──

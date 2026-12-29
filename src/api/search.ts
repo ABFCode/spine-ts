@@ -1,0 +1,96 @@
+// Finds words whatever their case, accents, quotation marks, and white space.
+import { invalidArgument } from './errors'
+import type { Leaf } from './content'
+import { checkSpan, lettersOf, spanIn, type Span } from './place'
+import { checkNames, hasLetters } from './spans'
+
+export interface SearchOptions {
+  limit?: number | undefined
+  span?: Span | undefined
+  matchCase?: boolean | undefined
+}
+
+export interface Match extends Span {
+  readonly text: string
+  readonly before: string
+  readonly after: string
+}
+
+const AROUND = 40
+const MARK = /\p{M}/u
+/** Alphabets that are read without their accents; in others the marks are letters of their own. */
+const HAS_ACCENTS = /[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}]/u
+const known = new Map<string, string>()
+
+function foldLetter(letter: string): string {
+  let is = known.get(letter)
+  if (is === undefined) {
+    if (/[\u00ad\u200b-\u200d\ufeff]/.test(letter)) is = ''
+    else if (/\s/.test(letter)) is = ' '
+    else if (/[\u2018-\u201b\u2032\u02bc]/.test(letter)) is = "'"
+    else if (/[\u201c-\u201f\u00ab\u00bb\u2033]/.test(letter)) is = '"'
+    else if (/[\u2010\u2011]/.test(letter)) is = '-'
+    else is = HAS_ACCENTS.test(letter) ? letter.normalize('NFD').replace(/\p{M}/gu, '') : letter.normalize('NFKC')
+    known.set(letter, is)
+  }
+  return is
+}
+
+export interface Folded {
+  text: string
+  /** Where each letter stood; absent where nothing has moved. */
+  from?: number[]
+}
+
+export function foldText(text: string, matchCase: boolean): Folded {
+  // in most texts one letter stays one letter
+  if (!/\s\s/.test(text)) {
+    let hasMarks = false
+    let plain = text.replace(/[^ -~]/g, (letter) => {
+      hasMarks ||= MARK.test(letter)
+      return foldLetter(letter)
+    })
+    if (!matchCase) plain = plain.toLowerCase()
+    if (!hasMarks && plain.length === text.length) return { text: plain.includes('ς') ? plain.replace(/ς/g, 'σ') : plain }
+  }
+  let folded = ''
+  const from: number[] = []
+  let at = 0
+  let accented = false
+  for (const letter of text) {
+    let is = MARK.test(letter) && accented ? '' : foldLetter(letter)
+    if (!MARK.test(letter)) accented = HAS_ACCENTS.test(letter)
+    if (!matchCase) is = is.toLowerCase().replace(/\u0307/g, '').replace(/ς/g, 'σ')
+    if (is === ' ' && folded.endsWith(' ')) is = ''
+    for (let i = 0; i < is.length; i++) from.push(at)
+    folded += is
+    at += letter.length
+  }
+  from.push(text.length)
+  return { text: folded, from }
+}
+
+export function* search(leavesIn: (span: Span) => Iterable<Leaf>, whole: Span, words: string, options: SearchOptions = {}): Generator<Match> {
+  if (typeof words !== 'string') invalidArgument('search needs the words to find')
+  checkNames('the options', options, ['limit', 'span', 'matchCase'])
+  const { limit = Infinity, span = whole, matchCase = false } = options
+  if (typeof limit !== 'number' || !(limit >= 0)) invalidArgument(`limit must be a number from 0, got ${String(limit)}`)
+  if (typeof matchCase !== 'boolean') invalidArgument('matchCase must be a boolean')
+  checkSpan(span)
+  const wanted = foldText(words, matchCase).text.trim()
+  if (wanted === '') return
+  let left = limit
+  for (const { block } of leavesIn(span)) {
+    if (left < 1) return
+    if (!hasLetters(block)) continue
+    const letters = lettersOf(block)
+    const { text, from } = foldText(letters, matchCase)
+    for (let at = text.indexOf(wanted); at !== -1 && left >= 1; at = text.indexOf(wanted, at + wanted.length)) {
+      const [a, b] = from ? [from[at], from[at + wanted.length]] : [at, at + wanted.length]
+      const found = spanIn(block, a, b)
+      if (found.start < span.start || found.end > span.end) continue
+      left--
+      yield { ...found, text: letters.slice(a, b), before: letters.slice(Math.max(0, a - AROUND), a), after: letters.slice(b, b + AROUND) }
+    }
+  }
+}
