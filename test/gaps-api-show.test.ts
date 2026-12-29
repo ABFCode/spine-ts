@@ -1058,14 +1058,14 @@ describe('a file', () => {
   it('has limits that are numbers from 1', () => {
     const bytes = bytesOf({ pages: { 'a.xhtml': '<p>a</p>' } })
     for (const read of [openBook, openKindle]) {
-      for (const name of ['maxUnpackedFileBytes', 'maxTextLength']) {
+      for (const name of ['maxUnpackedFileBytes', 'maxTextBytes']) {
         for (const value of [0, 0.5, -1, NaN, '9', null]) expect([codeOf(() => read(bytes, { [name]: value })), messageOf(() => read(bytes, { [name]: value }))]).toEqual(['invalid_argument', expect.stringContaining(name)])
       }
       expect(messageOf(() => read(bytes, { limit: 1 } as never))).toContain('limit')
       expect(codeOf(() => read(bytes, 7 as never))).toBe('invalid_argument')
     }
-    expect(openBook(bytes, { maxTextLength: undefined, maxUnpackedFileBytes: undefined }).check()).toEqual([])
-    expect(openBook(bytes, { maxTextLength: 1, maxUnpackedFileBytes: 1 }).check().some(({ code }) => code === 'too_large')).toBe(true)
+    expect(openBook(bytes, { maxTextBytes: undefined, maxUnpackedFileBytes: undefined }).check()).toEqual([])
+    expect(openBook(bytes, { maxTextBytes: 1, maxUnpackedFileBytes: 1 }).check().some(({ code }) => code === 'too_large')).toBe(true)
   })
 })
 
@@ -1170,7 +1170,7 @@ describe('a Kindle file', () => {
   it('keeps to the limits of the app', () => {
     const long = oldBook(['<html><body>', ...Array.from({ length: 8 }, () => `<p>${'word '.repeat(100)}</p>`), '</body></html>'].map((part) => bytesFrom(part)))
     expect(found(long)).toEqual([])
-    const less = openKindle(long, { maxTextLength: 1200 })
+    const less = openKindle(long, { maxTextBytes: 1200 })
     expect(less.check().map(({ code, severity }) => [code, severity])).toEqual([['too_large', 'lost']])
     expect(less.text(less.span)).toMatch(/^word word/)
   })
@@ -1199,7 +1199,7 @@ describe('what the tests of others found', () => {
   })
 
   it('a Kindle file whose text is all above the limit opens, and says so', () => {
-    const book = openKindle(readFileSync('test/fixtures-kindle/older.mobi'), { maxTextLength: 10 })
+    const book = openKindle(readFileSync('test/fixtures-kindle/older.mobi'), { maxTextBytes: 10 })
     expect(book.check().filter(({ severity }) => severity === 'lost').map(({ code }) => code)).toContain('too_large')
   })
 })

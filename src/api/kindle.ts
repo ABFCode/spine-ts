@@ -19,7 +19,7 @@ export function openKindle(bytes: Uint8Array | ArrayBuffer, options: OpenOptions
     known.push({ code: kind, severity: isLost ? 'lost' : 'repaired', message })
   }
   return asNewErrors(() => {
-    const epub = writeEpub(kindleToSpec(given, { onWarning, isCutAtLimit: true, ...(options.maxTextLength && { maxInflatedBytes: options.maxTextLength }) }), { compressionLevel: 0 })
+    const epub = writeEpub(kindleToSpec(given, { onWarning, isCutAtLimit: true, ...(options.maxTextBytes && { maxInflatedBytes: options.maxTextBytes }) }), { compressionLevel: 0 })
     return new BookReader(readBook(epub, { blockAttributes: true, ...(options.maxUnpackedFileBytes && { maxInflatedBytes: options.maxUnpackedFileBytes }) }, true), 'kindle', known)
   }, (code) => (code === 'unsupported_format' && detectFormat(given) === 'unknown' ? 'not_a_book' : undefined))
 }

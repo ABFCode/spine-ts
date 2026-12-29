@@ -26,6 +26,7 @@ type Where = OneOf<{
     before: Chapter | AddedChapter;
     under: Chapter | AddedChapter;
 }>;
+
 interface AddedChapter {
     readonly addedId: number;
 }

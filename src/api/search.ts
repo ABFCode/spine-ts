@@ -58,13 +58,15 @@ export interface Folded {
 export function foldText(text: string, matchCase: boolean): Folded {
   // in most texts one letter stays one letter
   if (!/\s\s/.test(text)) {
-    let hasMarks = false
+    let isMoved = false
     let plain = text.replace(/[^ -~]/g, (letter) => {
-      hasMarks ||= MARK.test(letter)
-      return foldLetter(letter)
+      const is = foldLetter(letter)
+      // one that grows and one that goes make the same length
+      isMoved ||= is.length !== letter.length || MARK.test(letter)
+      return is
     })
     if (!matchCase) plain = plain.toLowerCase()
-    if (!hasMarks && plain.length === text.length) return { text: plain.includes('ς') ? plain.replace(/ς/g, 'σ') : plain }
+    if (!isMoved && plain.length === text.length) return { text: plain.includes('ς') ? plain.replace(/ς/g, 'σ') : plain }
   }
   let folded = ''
   const from: number[] = []

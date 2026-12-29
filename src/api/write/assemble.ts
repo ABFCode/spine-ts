@@ -1202,12 +1202,12 @@ function emptyIdsIn(source: string): string[] {
 
 /** The start tag of a link that has all the words of a heading in it, as to a contents page. */
 function linkAround(inside: string): string | undefined {
-  const [start] = /<a\s[^<>]*\bhref\s*=[^<>]*>/i.exec(inside) ?? []
+  const links = [...inside.matchAll(/<a\s[^<>]*>/gi)].map(([tag]) => tag).filter((tag) => /\shref\s*=/i.test(tag))
+  const [start] = links as (string | undefined)[]
   const end = inside.toLowerCase().lastIndexOf('</a>')
   if (start === undefined || start.endsWith('/>') || end === -1) return undefined
   const outside = inside.slice(0, inside.indexOf(start)) + inside.slice(end + 4)
-  const isOnly = !/<a\s[^<>]*\bhref\s*=/i.test(inside.slice(inside.indexOf(start) + start.length))
-  return isOnly && outside.replace(/<[^<>]*>/g, '').trim() === '' ? start : undefined
+  return links.length === 1 && outside.replace(/<[^<>]*>/g, '').trim() === '' ? start : undefined
 }
 
 /** Beside or in place of these stands no paragraph. */

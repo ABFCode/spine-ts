@@ -407,7 +407,7 @@ To join books, or make a new one of parts, use `takeChapters`. It gives the chap
 ```ts
 import { takeChapters } from '@abfcode/spine/write'
 
-const parts = books.map((one) => takeChapters(one, one.chapters.filter(({ role }) => role === undefined)))
+const parts = books.map((one) => takeChapters(one, one.chapters.filter(({ role }) => !['cover', 'title', 'contents', 'copyright'].includes(role ?? ''))))
 writeEpub({
   metadata: { title: 'Selected Stories', identifiers: [{ value: 'selection-1' }] },
   chapters: books.flatMap((one, i) => [
@@ -497,7 +497,7 @@ try {
 }
 ```
 
-For books from strangers on a server, lower the limits: `openBook(bytes, { maxUnpackedFileBytes: 20e6, maxTextLength: 20e6 })`. What is above them is missing, with a problem that says so.
+For books from strangers on a server, lower the limits: `openBook(bytes, { maxUnpackedFileBytes: 20e6, maxTextBytes: 20e6 })`. What is above them is missing, with a problem that says so.
 
 ## Speed and memory
 
@@ -532,7 +532,7 @@ For books from strangers on a server, lower the limits: `openBook(bytes, { maxUn
 | `writeEpub(spec)` gives bytes | `writeEpub(draft)` and `writeEpub(newBook)` give `{ bytes, problems }` |
 | `textToBook(bytes)`, `textToEpub(bytes)` | `bookFromText(decodeText(bytes).text)`, then `writeEpub` |
 | `chapters: 'headings'`, `'per-part'`, `stripBoilerplate` | `findChapters(text, { splitAt: 'markdown' })`, `'texts'`, `removeGutenbergNotes` |
-| `maxInflatedBytes` | `maxUnpackedFileBytes`, `maxTextLength` |
+| `maxInflatedBytes` | `maxUnpackedFileBytes`, `maxTextBytes` |
 | `kindleToBook(bytes)`, `kindleToEpub(bytes)` | `openKindle(bytes)`, then `writeEpub(editBook(book))` |
 | code `invalid_zip` | `not_a_book`, or `damaged` for a book that ends too early |
 | codes `drm_encrypted`, `no_spine`, `unsupported_format` | `protected`, `no_text`, `wrong_format` |

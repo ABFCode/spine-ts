@@ -66,7 +66,7 @@ describe('opening', () => {
     expect(code(() => openKindle(kindles[0].subarray(0, 3000)))).toBe('damaged')
     expect(code(() => openBook('text' as never))).toBe('invalid_argument')
     expect(code(() => openBook(zip, { maxInflatedBytes: 5 } as never))).toBe('invalid_argument')
-    expect(code(() => openBook(zip, { maxTextLength: 0 }))).toBe('invalid_argument')
+    expect(code(() => openBook(zip, { maxTextBytes: 0 }))).toBe('invalid_argument')
   })
 
   it('reads what came through of a file that was cut off, and says that the rest is lost', () => {
@@ -89,7 +89,7 @@ describe('opening', () => {
 
   it('tells of Kindle files that lost text, and keeps to the limit without a throw', () => {
     const whole = openKindle(kindles[1])
-    const less = openKindle(kindles[1], { maxTextLength: 9000 })
+    const less = openKindle(kindles[1], { maxTextBytes: 9000 })
     expect(less.text(less.span).length).toBeLessThan(whole.text(whole.span).length)
     expect(less.check().filter(({ severity }) => severity === 'lost').map((problem) => problem.code)).toEqual(['too_large'])
     const hurt = new Uint8Array(kindles[1])
@@ -103,7 +103,7 @@ describe('opening', () => {
     const book = openBook(bytes, { maxUnpackedFileBytes: 5000 })
     expect(book.leafBlocks(book.span).map(({ kind }) => kind)).toContain('missing')
     expect(book.check().filter(({ severity }) => severity === 'lost').map((problem) => problem.code)).toEqual(['too_large'])
-    expect(openBook(bytes, { maxTextLength: 3000 }).check().some((problem) => problem.code === 'too_large')).toBe(true)
+    expect(openBook(bytes, { maxTextBytes: 3000 }).check().some((problem) => problem.code === 'too_large')).toBe(true)
   })
 
   it('reads Kindle files as any other book', () => {

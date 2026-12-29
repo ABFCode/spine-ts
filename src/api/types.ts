@@ -16,7 +16,7 @@ export interface Chapter {
   readonly role?: ChapterRole | undefined
 }
 
-export type ChapterRole = 'cover' | 'title' | 'contents' | 'copyright' | 'dedication' | 'foreword' | 'preface' | 'introduction' | 'afterword' | 'appendix' | 'notes' | 'bibliography' | 'glossary' | 'index' | (string & {})
+export type ChapterRole = 'cover' | 'title' | 'contents' | 'copyright' | 'dedication' | 'foreword' | 'preface' | 'introduction' | 'prologue' | 'epilogue' | 'conclusion' | 'afterword' | 'acknowledgments' | 'appendix' | 'notes' | 'bibliography' | 'glossary' | 'index' | (string & {})
 
 export interface Problem {
   readonly code: ProblemCode

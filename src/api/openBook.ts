@@ -55,7 +55,7 @@ export class BookReader implements Book {
   private readonly ids = new Map<number, ReadonlyMap<string, Mark>>()
   private allIds: Map<string, number> | undefined
   private byPath: Map<string, number> | undefined
-  private traced: { document: number; trace: Trace; elements: Map<string, { start: number; end: number }>; leafOf: readonly number[] } | undefined
+  private readonly traces: ({ document: number; trace: Trace; elements: Map<string, { start: number; end: number }>; leafOf: readonly number[] })[] = []
   private printed: Map<number, { place: Place; label: string }[]> | undefined
   /** How much of the reading order stands before each of its files, by their size. */
   private sizes: number[] | undefined
@@ -149,23 +149,41 @@ export class BookReader implements Book {
   /** Links and entries of the contents list that lead to nothing, as many books have them. */
   private deadLinks(): Problem[] {
     const problems: Problem[] = []
-    const isDead = (href: string): boolean => {
-      if (isExternalHref(href)) return false
+    const links = this.documents.map((_, i) => [...new Set(this.content(i).leaves.flatMap(({ block }) => (hasLetters(block) ? block.inlines.flatMap((inline) => (inline.href !== undefined && !inline.isWebLink ? [inline.href] : [])) : [])))])
+    const hrefsIn = (items: readonly TocItem[]): string[] => items.flatMap(({ href, children }) => [...(href ? [href] : []), ...hrefsIn(children)])
+    const [listed, printed] = [hrefsIn(this.source.toc), hrefsIn(this.source.pageList)]
+    const dead = new Set<string>()
+    /** Ids that no block has, by their file: its elements are looked at once for all of them. */
+    const unsure = new Map<number, string[]>()
+    for (const href of new Set([...links.flat(), ...listed, ...printed])) {
+      if (isExternalHref(href)) continue
       const [path, id] = splitHrefAnchor(href)
       const document = path === '' ? this.documentWith([id, decodeFragment(id)]) : this.documentOf(href)
-      if (document === undefined) return path === '' || !this.source['archive'].has(path)
-      return id !== '' && !this.idsIn(document).has(id) && !this.idsIn(document).has(decodeFragment(id)) && !this.trace(document)?.elements.has(id)
+      if (document === undefined) {
+        if (path === '' || !this.source['archive'].has(path)) dead.add(href)
+      } else if (id !== '' && !this.idsIn(document).has(id) && !this.idsIn(document).has(decodeFragment(id))) {
+        const others = unsure.get(document)
+        if (others) others.push(href)
+        else unsure.set(document, [href])
+      }
     }
-    const tell = (code: ProblemCode, dead: readonly string[], where: string, more: Partial<Problem>) => {
-      if (dead.length > 0) problems.push({ code, severity: 'info', message: `${dead.length} ${where} lead${dead.length === 1 ? 's' : ''} nowhere: ${dead.slice(0, 3).join(', ')}${dead.length > 3 ? ', …' : ''}`, ...more })
+    for (const [document, hrefs] of unsure) for (const href of hrefs) if (!this.hasElement(document, splitHrefAnchor(href)[1])) dead.add(href)
+    const tell = (code: ProblemCode, all: readonly string[], where: string, more: Partial<Problem>) => {
+      const those = all.filter((href) => dead.has(href))
+      if (those.length > 0) problems.push({ code, severity: 'info', message: `${those.length} ${where} lead${those.length === 1 ? 's' : ''} nowhere: ${those.slice(0, 3).join(', ')}${those.length > 3 ? ', …' : ''}`, ...more })
     }
     this.documents.forEach(({ href }, i) => {
-      const links = this.content(i).leaves.flatMap(({ block }) => (hasLetters(block) ? block.inlines.flatMap((inline) => (inline.href !== undefined && !inline.isWebLink ? [inline.href] : [])) : []))
-      tell('markup', [...new Set(links)].filter(isDead), 'link(s) of the page', { href, at: placeOf(i, 0) })
+      tell('markup', links[i], 'link(s) of the page', { href, at: placeOf(i, 0) })
     })
-    const listed = (items: readonly TocItem[]): string[] => items.flatMap(({ href, children }) => [...(href ? [href] : []), ...listed(children)])
-    tell('contents', listed(this.source.toc).filter(isDead), 'entry(s) of the contents list', {})
+    tell('contents', listed, 'entry(s) of the contents list', {})
+    tell('contents', printed, 'entry(s) of the list of printed pages', {})
     return problems
+  }
+
+  /** Also of an element that no block is told of. */
+  private hasElement(document: number, id: string): boolean {
+    const elements = this.trace(document)?.elements
+    return elements !== undefined && (elements.has(id) || elements.has(decodeFragment(id)))
   }
 
   // ── content ──
@@ -386,28 +404,26 @@ export class BookReader implements Book {
   /** All that stands in the cells of a cell, a row, or a table in a cell. */
   private cellsIn(document: number, { start, end }: { start: number; end: number }): Span | undefined {
     const { leaves, cells } = this.content(document)
-    const inside = [...this.trace(document)!.trace.cells.values()].flatMap((cell, i) => (cell.start > start && cell.start < end ? [i] : []))
-    if (inside.length === 0) return undefined
-    const last = inside[inside.length - 1]
+    const ranges = rangesOf(this.trace(document)!.trace)
+    const [first, behind] = [firstOf(ranges.length, (i) => ranges[i].start > start), firstOf(ranges.length, (i) => ranges[i].start >= end)]
+    if (first >= behind) return undefined
+    const last = behind - 1
     const { rows } = leaves[cells[last]]
     // the last cell may have several blocks, and tables in it
     let to = cells[last]
     while (to + 1 < (cells[last + 1] ?? leaves.length) && leaves[to + 1].rows.length >= rows.length && leaves[to + 1].rows[rows.length - 1].row === rows[rows.length - 1].row) to++
-    return { start: leaves[cells[inside[0]]].block.start, end: leaves[to].block.end }
+    return { start: leaves[cells[first]].block.start, end: leaves[to].block.end }
   }
 
   /** The cell or caption at this place in the source, if it is in one. */
   private partAt(document: number, block: number, at: number): number | undefined {
     const { trace, leafOf } = this.trace(document)!
     const { leaves, cells } = this.content(document)
-    let found: number | undefined
-    let index = 0
+    const ranges = rangesOf(trace)
     // the innermost one begins last
-    for (const { start, end } of trace.cells.values()) {
-      if (start > at) break
-      if (end >= at) found = cells[index]
-      index++
-    }
+    let index = firstOf(ranges.length, (i) => ranges[i].start > at) - 1
+    while (index >= 0 && ranges[index].start >= trace.places[block].start && ranges[index].end < at) index--
+    const found = index >= 0 && ranges[index].end >= at ? (cells[index] as number | undefined) : undefined
     const { caption } = trace.places[block]
     if (found === undefined && caption && at >= caption.start && at <= caption.end) return leaves[leafOf[block]].block.kind === 'figure' ? leafOf[block] + 1 : leafOf[block]
     return found
@@ -423,17 +439,20 @@ export class BookReader implements Book {
     return undefined
   }
 
-  /** The source of a file and where all stands in it: of the last one asked for, as links come in groups. */
+  /** The source of a file and where all stands in it: of the last ones asked for, as links come in groups, and lead from a chapter to its notes and back. */
   private trace(document: number) {
-    if (this.traced?.document !== document) {
+    let traced = this.traces.find((one) => one.document === document)
+    if (!traced) {
       const { href } = this.documents[document]
       const source = this.source.openTextResource(href)
       const { leafOf } = this.content(document)
       if (source === undefined || !this.pages.has(document)) return undefined
       const { trace } = traceXhtmlBlocks(source, { baseHref: href, blockAttributes: true })
-      this.traced = { document, trace, elements: elementsById(trace.source), leafOf }
+      traced = { document, trace, elements: elementsById(trace.source), leafOf }
+      this.traces.unshift(traced)
+      this.traces.length = Math.min(this.traces.length, 3)
     }
-    return this.traced
+    return traced
   }
 
   // ── progress and pages ──
@@ -528,7 +547,10 @@ export class BookReader implements Book {
     let pages = this.printed!.get(document)
     if (!pages) {
       pages = (this.pageLabels.get(document) ?? []).flatMap(({ href, label }) => {
-        return label ? [{ place: this.exactPlace(document, href), label }] : []
+        // one whose id is not there would be the page of all the file
+        const [, id] = splitHrefAnchor(href)
+        const isThere = id === '' || this.idsIn(document).has(id) || this.idsIn(document).has(decodeFragment(id)) || this.hasElement(document, id)
+        return label && isThere ? [{ place: this.exactPlace(document, href), label }] : []
       })
       pages.sort((a, b) => (a.place < b.place ? -1 : a.place > b.place ? 1 : 0))
       this.printed!.set(document, pages)
@@ -592,11 +614,20 @@ export function insideOf({ cells, leaves, leafOf }: Content, trace: Trace, leaf:
   if (leaves[leaf]?.isCaption) return place?.caption
   const depth = leaves[leaf]?.rows.length ?? 0
   if (depth === 0) return place && (place.inner ?? place)
-  const cell = cells.indexOf(leaf)
+  const at = firstOf(cells.length, (i) => cells[i] >= leaf)
+  const cell = cells[at] === leaf ? at : -1
   const next = cells[cell + 1] ?? Infinity
   // the next leaf is in this cell too, or in a table in it
   const hasMore = leaves[leaf + 1] !== undefined && leaf + 1 < (leafOf[block + 1] ?? leaves.length) && (next > leaf + 1 || leaves[leaf + 1].rows.length > depth)
-  return cell === -1 || hasMore ? undefined : [...trace.cells.values()][cell]
+  return cell === -1 || hasMore ? undefined : rangesOf(trace)[cell]
+}
+
+/** Of all cells of a page, in order. */
+const knownRanges = new WeakMap<Trace, readonly SourceRange[]>()
+function rangesOf(trace: Trace): readonly SourceRange[] {
+  let ranges = knownRanges.get(trace)
+  if (!ranges) knownRanges.set(trace, (ranges = [...trace.cells.values()]))
+  return ranges
 }
 
 /** What changing a book needs to know of it, beyond what an app does. */
@@ -632,13 +663,13 @@ const lastLetterOf = ({ block }: Leaf): Place => {
 export interface OpenOptions {
   /** Bytes that one file inside may unpack to; not the size of `bytes`. What is above it is missing, as if damaged. Default 256 MB. */
   maxUnpackedFileBytes?: number | undefined
-  /** Characters that all text together may have; what comes after them is missing. Default 256 million. */
-  maxTextLength?: number | undefined
+  /** Bytes of text to unpack for one book. A page that is asked for when so much was read is missing: which ones depends on what was read first. Default 256 MB. */
+  maxTextBytes?: number | undefined
 }
 
 export function checkOpenOptions(options: OpenOptions): void {
-  checkNames('the options', options, ['maxUnpackedFileBytes', 'maxTextLength'])
-  for (const name of ['maxUnpackedFileBytes', 'maxTextLength'] as const) {
+  checkNames('the options', options, ['maxUnpackedFileBytes', 'maxTextBytes'])
+  for (const name of ['maxUnpackedFileBytes', 'maxTextBytes'] as const) {
     const value = options[name]
     if (value !== undefined && !(typeof value === 'number' && value >= 1)) invalidArgument(`${name} must be a number from 1, got ${String(value)}`)
   }
@@ -679,12 +710,12 @@ export function detectFormat(bytes: Uint8Array | ArrayBuffer): 'epub' | 'kindle'
 export function openBook(bytes: Uint8Array | ArrayBuffer, options: OpenOptions = {}): Book {
   checkOpenOptions(options)
   const given = bytesIn(bytes, 'openBook')
-  const { maxUnpackedFileBytes, maxTextLength } = options
+  const { maxUnpackedFileBytes, maxTextBytes } = options
   const codeOf = (code: string) => {
     const format = detectFormat(given)
     if (format === 'kindle') return 'wrong_format'
     // an archive of something else, or one that ends too early to be read
     return code === 'invalid_zip' || code === 'no_spine' ? (format !== 'epub' ? 'not_a_book' : code === 'invalid_zip' || isBroken(given) ? 'damaged' : 'no_text') : undefined
   }
-  return asNewErrors(() => new BookReader(readBook(given, { blockAttributes: true, ...(maxUnpackedFileBytes && { maxInflatedBytes: maxUnpackedFileBytes }) }, true, maxTextLength)), codeOf)
+  return asNewErrors(() => new BookReader(readBook(given, { blockAttributes: true, ...(maxUnpackedFileBytes && { maxInflatedBytes: maxUnpackedFileBytes }) }, true, maxTextBytes)), codeOf)
 }

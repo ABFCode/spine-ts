@@ -164,9 +164,8 @@ class ContentBuilder {
   /** Opens the lists, items, and quotations of the next block, and gives where it goes. */
   private enter(parent: Container | undefined): Block[] {
     const chain: Container[] = []
-    for (let at = parent; at; at = at.parent) chain.push(at)
+    for (let at = parent && this.shownOf(parent); at; at = at.parent) chain.push(at)
     chain.reverse()
-    if (chain.length > MAX_DEPTH) chain.length = MAX_DEPTH
     let shared = 0
     while (shared < chain.length && this.open[shared]?.container === chain[shared]) shared++
     this.leave(shared)
@@ -175,6 +174,24 @@ class ContentBuilder {
     // `<ul><p>`: an item that says nothing of itself
     if (last?.items) this.enterOne({ kind: 'item', start: -1, end: -1, attrs: {}, parent: last.container })
     return this.open.at(-1)?.into ?? this.top
+  }
+
+  private readonly depths = new Map<Container, { depth: number; shown: Container }>()
+  /** The container itself, or the one around it that is no deeper than the limit. Each is looked at once, however many stand in each other. */
+  private shownOf(container: Container): Container {
+    const inner: Container[] = []
+    let at: Container | undefined = container
+    while (at && !this.depths.has(at)) {
+      inner.push(at)
+      at = at.parent
+    }
+    let around = at && this.depths.get(at)
+    for (const one of inner.reverse()) {
+      const depth: number = (around?.depth ?? 0) + 1
+      around = { depth, shown: around && depth > MAX_DEPTH ? around.shown : one }
+      this.depths.set(one, around)
+    }
+    return around!.shown
   }
 
   private enterOne(container: Container): void {

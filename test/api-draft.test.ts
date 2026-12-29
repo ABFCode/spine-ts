@@ -175,7 +175,7 @@ describe('chapters of a book that was read', () => {
     draft.removeChapter(book.chapters[at + 1])
     const { book: next } = saved(draft)
     expect(next.chapters.slice(at, at + 3).map(({ title }) => title)).toEqual([book.chapters[at].title, 'Letter 3½', book.chapters[at + 2].title])
-    for (const one of book.chapters.filter((_, i) => i !== at + 1)) expect(next.text(chapter(next, one.title).own)).toBe(book.text(one.own))
+    for (const one of book.chapters.filter(({ title }, i) => i !== at + 1 && title !== '')) expect(next.text(chapter(next, one.title).own)).toBe(book.text(one.own))
   })
 })
 

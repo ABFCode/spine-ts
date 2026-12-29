@@ -180,14 +180,17 @@ export class ChapterList {
       else if (spine[i].linear) isEnd = false
       else if (isEnd) aside.add(i)
     }
+    // before the first entry each file is by itself: a cover, a title page, a prologue
+    const listed = entries[0]?.document ?? 0
     const documents = this.pages.documents.flatMap(({ isInReadingOrder }, document) => {
       const first = firsts.get(document)
-      return (document === 0 || !isInReadingOrder || aside.has(document)) && (first === undefined || this.leafOf(first) > 0) ? [document] : []
+      return (document <= listed || !isInReadingOrder || aside.has(document)) && (first === undefined || this.leafOf(first) > 0) ? [document] : []
     })
     // from the end, so that the numbers of those before stay
     for (const document of documents.reverse()) {
       const at = firstOf(entries.length, (i) => entries[i].document >= document)
-      entries.splice(at, 0, { title: '', depth: 0, document, leaf: 0 })
+      // in the middle of a part, it is of the part
+      entries.splice(at, 0, { title: '', depth: at === 0 ? 0 : (entries[at]?.depth ?? 0), document, leaf: 0 })
     }
   }
 

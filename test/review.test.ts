@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { elementAt, rangeOfSpan, spanOfRange } from '../src/api/dom'
 import { openKindle } from '../src/api/kindle'
 import { openBook } from '../src/api/openBook'
-import { spanIn } from '../src/api/place'
+import { spanIn, type Span } from '../src/api/place'
 import type { Book } from '../src/api/book'
 import type { Chapter, TextBlock } from '../src/api/types'
 import { editBook, writeEpub, type Draft, type EditOptions } from '../src/api/write/index'
@@ -265,5 +265,70 @@ describe('changing books', () => {
     const start = performance.now()
     for (const one of blocks) draft.setInnerHtml(one, 'x')
     expect(performance.now() - start).toBeLessThan(600)
+  })
+})
+
+describe('reading', () => {
+  const X = 'xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"'
+  const made = (pages: Record<string, string>, { nav = '', aside = [] as string[] } = {}) =>
+    openBook(
+      makeZip({
+        mimetype: 'application/epub+zip',
+        'META-INF/container.xml': CONTAINER_XML,
+        'OEBPS/content.opf': `<package xmlns="http://www.idpf.org/2007/opf" xmlns:dc="http://purl.org/dc/elements/1.1/" version="3.0" unique-identifier="u"><metadata><dc:title>Book</dc:title><dc:identifier id="u">x</dc:identifier><dc:language>en</dc:language></metadata><manifest><item id="nav" href="nav.xhtml" properties="nav" media-type="application/xhtml+xml"/>${Object.keys(pages).map((name, i) => `<item id="i${i}" href="${name}" media-type="application/xhtml+xml"/>`).join('')}</manifest><spine>${Object.keys(pages).map((name, i) => `<itemref idref="i${i}"${aside.includes(name) ? ' linear="no"' : ''}/>`).join('')}</spine></package>`,
+        'OEBPS/nav.xhtml': `<html ${X}><head><title>n</title></head><body>${nav}</body></html>`,
+        ...Object.fromEntries(Object.entries(pages).map(([name, body]) => [`OEBPS/${name}`, `<html ${X}><head><title>${name}</title></head><body>${body}</body></html>`])),
+      }),
+    )
+  const li = (href: string, title: string, children = ''): string => `<li><a href="${href}">${title}</a>${children && `<ol>${children}</ol>`}</li>`
+  const toc = (items: string) => `<nav epub:type="toc"><ol>${items}</ol></nav>`
+  const quick = (run: () => unknown, ms: number) => {
+    const start = performance.now()
+    run()
+    expect(performance.now() - start).toBeLessThan(ms)
+  }
+
+  it('search is right where one letter grows and another goes', () => {
+    const book = made({ 'a.xhtml': '<p>Er sag\u00adte … und ging nach Hau\u00adse.</p><p>½ cup of sug\u00adar</p><p>İ\u00adx ging</p>' })
+    for (const [words, count] of [['ging', 2], ['nach', 1], ['cup', 1], ['sagte', 1]] as const) {
+      const hits = book.search(words)
+      expect(hits).toHaveLength(count)
+      for (const hit of hits) expect([hit.text.replace(/\u00ad/g, ''), book.text(hit).replace(/\u00ad/g, '')]).toEqual([words, words])
+    }
+  })
+  it('a page put aside in the middle of a part is of the part', () => {
+    const page = (name: string) => `<h1 id="h">${name}</h1><p>${name} text.</p>`
+    const book = made({ '1.xhtml': page('One'), 'n.xhtml': '<p>note</p>', '2.xhtml': page('Two'), '3.xhtml': page('Three') }, { aside: ['n.xhtml'], nav: toc(li('1.xhtml', 'Part', li('1.xhtml#h', 'One') + li('2.xhtml', 'Two')) + li('3.xhtml', 'End')) })
+    expect(book.chapters.map(({ title, path, depth }) => `${depth} ${title}: ${path}`)).toEqual(['0 Part: Part', '1 One: Part,One', '1 : Part', '1 Two: Part,Two', '0 End: End'])
+    expect(book.text(book.chapters[0].whole)).toContain('Two text.')
+  })
+  it('each page before the first entry is by itself, with its own role', () => {
+    const book = made({ 'c.xhtml': '<section epub:type="cover"><p>C</p></section>', 'p.xhtml': '<section epub:type="prologue"><h2>Prologue</h2><p>A storm.</p></section>', '1.xhtml': '<h2>One</h2><p>text</p>' }, { nav: toc(li('1.xhtml', 'One')) })
+    expect(book.chapters.map(({ title, role }) => [title, role])).toEqual([['', 'cover'], ['', 'prologue'], ['One', undefined]])
+  })
+  it('lists and quotations that stand deep in each other take their time once', () => {
+    for (const part of ['<ul><li>x', '<blockquote><p>a</p>']) quick(() => made({ 'a.xhtml': part.repeat(20_000) }).leafBlocks({ start: 'a10-10-10', end: 'a11-10-10' } as Span), 1500)
+  })
+  it('many dead links into two long pages take their time once', () => {
+    const long = (id: string) => `<p id="${id}">x</p>${'<p>some words in a paragraph that is like any other one.</p>'.repeat(5000)}`
+    const book = made({ 'a.xhtml': long('a'), 'b.xhtml': long('b'), 'i.xhtml': `<p>${Array.from({ length: 2000 }, (_, i) => `<a href="${i % 2 ? 'a' : 'b'}.xhtml#m${i}">${i}</a> `).join('')}</p>` })
+    quick(() => expect(book.check()).toMatchObject([{ code: 'markup', message: expect.stringContaining('2000 link(s)') }]), 1500)
+  })
+  it('printed pages whose ids are not there are told, and count for nothing', () => {
+    const book = made({ 'a.xhtml': '<p id="p1">a</p><p id="p2">b</p>', 'b.xhtml': '<p>c</p><p>d</p>' }, { nav: `${toc(li('a.xhtml', 'A'))}<nav epub:type="page-list"><ol>${li('a.xhtml#p1', '1')}${li('a.xhtml#p2', '2')}${li('b.xhtml#p3', '3')}${li('b.xhtml#p4', '4')}</ol></nav>` })
+    expect(book.leafBlocks(book.span).map(({ start }) => book.printedPageAt(start))).toEqual(['1', '2', '2', '2'])
+    expect(book.check()).toMatchObject([{ code: 'contents', message: expect.stringContaining('2 entry(s) of the list of printed pages') }])
+  })
+  it('bookmarks that have moved a little are found without a look at the whole book', () => {
+    const book = openBook(new Uint8Array(readFileSync('test/fixtures/war-and-peace.epub')))
+    const blocks = book.leafBlocks(book.span).filter((one): one is TextBlock => 'inlines' in one && book.text(one).length > 300)
+    const marks = blocks.filter((_, i) => i % 50 === 0).slice(0, 40).map((block) => spanIn(block, 100, 160))
+    const moved = marks.map((span) => ({ ...book.bookmark(span), hint: book.bookmark({ start: span.start, end: span.end }).hint!.replace(/\d+$/, '3105') }))
+    quick(() => expect(moved.map((one) => book.locate(one))).toEqual(marks), 1500)
+  })
+  it('the inside of every cell of a long table comes quickly', () => {
+    const book = made({ 'a.xhtml': `<table>${'<tr><td>a <i>b</i></td><td>c</td></tr>'.repeat(10_000)}</table>` })
+    const blocks = book.leafBlocks(book.span) as TextBlock[]
+    quick(() => expect(blocks.map((block) => book.epub.innerHtml(block)).filter((html) => html === 'a <i>b</i>')).toHaveLength(10_000), 1500)
   })
 })

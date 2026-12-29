@@ -34,8 +34,8 @@ function openBook(bytes: Uint8Array | ArrayBuffer, options?: OpenOptions): Book
 interface OpenOptions {
   /** Bytes that one file inside may unpack to; not the size of `bytes`. What is above it is missing, as if damaged. Default 256 MB. */
   maxUnpackedFileBytes?: number | undefined
-  /** Characters that all text together may have; what comes after them is missing. Default 256 million. */
-  maxTextLength?: number | undefined
+  /** Bytes of text to unpack for one book. A page that is asked for when so much was read is missing: which ones depends on what was read first. Default 256 MB. */
+  maxTextBytes?: number | undefined
 }
 
 /** What a file is by its bytes, whatever its name. */
@@ -120,7 +120,7 @@ interface Chapter {
   readonly role?: ChapterRole | undefined
 }
 
-type ChapterRole = 'cover' | 'title' | 'contents' | 'copyright' | 'dedication' | 'foreword' | 'preface' | 'introduction' | 'afterword' | 'appendix' | 'notes' | 'bibliography' | 'glossary' | 'index' | (string & {})
+type ChapterRole = 'cover' | 'title' | 'contents' | 'copyright' | 'dedication' | 'foreword' | 'preface' | 'introduction' | 'prologue' | 'epilogue' | 'conclusion' | 'afterword' | 'acknowledgments' | 'appendix' | 'notes' | 'bibliography' | 'glossary' | 'index' | (string & {})
 ```
 
 ### Places
@@ -152,6 +152,7 @@ function spanIn(block: TextBlock, from: number, to: number): Span
 function offsetIn(block: TextBlock, place: Place): number
 
 interface Bookmark {
+  /** Its letters: a picture has none. */
   readonly text: string
   /** Up to 40 letters each. */
   readonly before: string
@@ -641,7 +642,7 @@ interface Draft {
   /** `span` must begin and end where blocks do, as `chapter.own`, a block, and `targetOf` do: a search hit throws `invalid_argument`. For part of a block: `setInnerHtml`.
    *  A list, quote, or table goes once all of it is in. Ids that links lead to stay, on the first new block. Contents entries stay: `removeChapter` takes them away. */
   replace(span: Span, content: Content): void
-  /** Beside a block, in the same item or cell. Of several at one place, the later stands later. */
+  /** Beside a block, in the same item or cell; beside a caption of a picture, beside the figure. Of several at one place, the later stands later. */
   insert(content: Content, where: OneOf<{
     before: Span
     after: Span
@@ -671,6 +672,7 @@ type Where = OneOf<{
   under: Chapter | AddedChapter
 }>
 
+/** For the draft that gave it. */
 interface AddedChapter {
   readonly addedId: number
 }

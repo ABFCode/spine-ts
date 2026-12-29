@@ -5,6 +5,7 @@ import { isPlace, lettersOf, partsOf, placeOf, type Place, type Span } from './p
 import { firstOf, hasLetters } from './spans'
 
 export interface Bookmark {
+  /** Its letters: a picture has none. */
   readonly text: string
   /** Up to 40 letters each. */
   readonly before: string
@@ -204,6 +205,8 @@ function locateText(source: Source & { count: number }, bookmark: Bookmark): Spa
   const isEnough = (near: number) => near >= around * (needle.length >= 40 ? 0 : needle.length >= 20 ? 0.2 : 0.4)
 
   let best: { document: number; from: number; to: number; score: number } | undefined
+  /** How many have all the words around them. */
+  let whole = 0
   const seen = new Set<number>()
   const search = (document: number, isHint: boolean): void => {
     if (seen.has(document) || document < 0 || document >= source.count) return
@@ -216,6 +219,7 @@ function locateText(source: Source & { count: number }, bookmark: Bookmark): Spa
       const [first, last] = wanted !== '' ? [i, i + needle.length] : shift === 0 ? [i, i] : [i + needle.length, i + needle.length]
       const near = inCommon(unitsOf(all.slice(Math.max(0, first - wantedBefore.length), first)), unitsBefore) + inCommon(unitsOf(all.slice(last, last + wantedAfter.length)), unitsAfter)
       if (!isEnough(near)) continue
+      if (near >= around) whole++
       // where a file begins or ends there are fewer letters around
       const isAtEdge = Number(before.length < AROUND && Math.abs(first - before.length) <= 2) + Number(after.length < AROUND && Math.abs(all.length - last - after.length) <= 2)
       const [a, b] = [from[first], wanted === '' ? from[first] : from[last - 1] + 1]
@@ -226,11 +230,19 @@ function locateText(source: Source & { count: number }, bookmark: Bookmark): Spa
     }
   }
   const isSure = () => best !== undefined && best.score >= around * 1000 + 400
-  if (at) search(partsOf(at).document, true)
-  if (!isSure()) for (let i = 0; i < source.count; i++) search(i, false)
+  if (at) {
+    search(partsOf(at).document, true)
+    // all its words, in the file where they were, and only once: no other file has better ones
+    if (whole === 1 && around + needle.length >= AROUND) whole = -1
+  }
+  if (whole !== -1 && !isSure()) for (let i = 0; i < source.count; i++) search(i, false)
   if (!best) return undefined
   const leaves = source.leavesOf(best.document)
   const letters = lettersIn(leaves)
+  // blanks at its ends were not looked for
+  const [front, back] = [text.slice(0, text.length - text.trimStart().length), text.slice(text.trimEnd().length)]
+  if (wanted !== '' && front !== '' && letters.text.slice(0, best.from).endsWith(front)) best.from -= front.length
+  if (wanted !== '' && back !== '' && letters.text.startsWith(back, best.to)) best.to += back.length
   const start = placeIn(letters, leaves, best.document, best.from, false)
   return { start, end: best.to === best.from ? start : placeIn(letters, leaves, best.document, best.to, true) }
 }

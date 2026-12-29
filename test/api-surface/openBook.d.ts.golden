@@ -1,6 +1,7 @@
 import { Metadata } from './metadata.js';
 import { Block, BookFile, Chapter, HtmlOptions, LeafBlock, Place, Problem, Span, TextBlock, TextOptions } from './types.js';
 export interface Bookmark {
+
     readonly text: string;
 
     readonly before: string;
@@ -133,7 +134,7 @@ export interface OpenOptions {
 
     maxUnpackedFileBytes?: number | undefined;
 
-    maxTextLength?: number | undefined;
+    maxTextBytes?: number | undefined;
 }
 
 export declare function detectFormat(bytes: Uint8Array | ArrayBuffer): 'epub' | 'kindle' | 'unknown';

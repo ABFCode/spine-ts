@@ -828,8 +828,8 @@ describe('chapters', () => {
     const toc = [{ title: 'a', href: 'p1.xhtml#a' }, { title: 'c', href: 'p4.xhtml' }]
     const bodies = ['<p>front</p>', '<p>x</p><p id="a">a</p>', '<p>aside, in the middle</p>', '<p>goes on</p>', '<p>c</p>', '<p>n1</p>', '<p>n2</p>']
     const book = made(bodies, { toc, aside: [2, 5, 6] })
-    expect(shape(book)).toEqual([': front x', 'a: a aside, in the middle goes on', 'c: c', ': n1', ': n2'])
-    expect(book.chapters.map(({ path }) => path)).toEqual([[], ['a'], ['c'], [], []])
+    expect(shape(book)).toEqual([': front', ': x', 'a: a aside, in the middle goes on', 'c: c', ': n1', ': n2'])
+    expect(book.chapters.map(({ path }) => path)).toEqual([[], [], ['a'], ['c'], [], []])
     // a page put aside is a part of a chapter only if that goes on behind it
     expect(shape(made(['<p>a</p>', '<p>x</p>', '<p>c</p>'], { toc: [{ title: 'a', href: 'p0.xhtml' }, { title: 'c', href: 'p2.xhtml' }], aside: [1] }))).toEqual(['a: a', ': x', 'c: c'])
     expect(hrefsOf(book)).toEqual(['', 'OEBPS/p1.xhtml#a', 'OEBPS/p4.xhtml', '', ''])
