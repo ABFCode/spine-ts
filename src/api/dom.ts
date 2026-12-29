@@ -62,10 +62,19 @@ export function rangeOfSpan(root: Element, { start, end }: Span): Range | undefi
   let isFound = false
   for (const block of [root, ...root.querySelectorAll(`[${PLACE}]`)]) {
     const at = placeOn(block)
-    // a figure is around its caption, which comes next
-    if (!at || at > end || block.querySelector(`[${PLACE}]`)) continue
+    if (!at || at > end) continue
     const { document, leaf, letter } = partsOf(at)
     const isIn = (place: Place) => partsOf(place).document === document && partsOf(place).leaf === leaf
+    // a figure is around its caption, which comes next
+    const caption = block.querySelector(`[${PLACE}]`)
+    if (caption && block !== root) {
+      if (isFound || !isIn(start)) continue
+      range.setStart(block, 0)
+      range.setEndBefore(caption)
+      isFound = true
+      continue
+    }
+    if (caption) continue
     const { length } = block.textContent ?? ''
     if (!isIn(start) && at < start) continue
     const from = isIn(start) ? Math.min(length, Math.max(0, partsOf(start).letter - letter)) : 0

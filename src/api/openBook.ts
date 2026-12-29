@@ -16,7 +16,7 @@ import { ChapterList, type Anchor } from './chapters'
 import { contentOf, missingContent, type Content, type Leaf, type Mark } from './content'
 import { elementsById } from './elements'
 import { asNewErrors, invalidArgument } from './errors'
-import { isCutOff, readCentralDirectory } from '../zip'
+import { isCutOff, readCentralDirectory, readEntry } from '../zip'
 import { checkSpan, lettersOf, partsOf, placeOf, type Place, type Span } from './place'
 import { base64 } from './base64'
 import { HtmlWriter } from './html'
@@ -224,7 +224,16 @@ export class BookReader implements Book {
   }
 
   html(span: Span, options: HtmlOptions = {}): string {
-    return new HtmlWriter(options, (src) => this.dataUrl(src)).blocks(this.blocks(span))
+    // one picture may stand in a page a thousand times
+    const urls = new Map<string, string | undefined>()
+    let left = MAX_PICTURES
+    const urlOf = (src: string): string | undefined => {
+      if (!urls.has(src)) urls.set(src, left > 0 ? this.dataUrl(src) : undefined)
+      const url = urls.get(src)
+      left -= url?.length ?? 0
+      return left > 0 ? url : undefined
+    }
+    return new HtmlWriter(options, urlOf).blocks(this.blocks(span))
   }
 
   private dataUrl(src: string): string | undefined {
@@ -647,6 +656,12 @@ const isZip = (bytes: Uint8Array): boolean => text(bytes, 0, 4) === 'PK\x03\x04'
 /** Also the kinds that Spine cannot read: Topaz and KFX. */
 const isKindle = (bytes: Uint8Array): boolean => /^(?:BOOKMOBI|TEXtREAd)$/.test(text(bytes, 60, 68)) || /^(?:TPZ|CONT|\xeaDRMION)/.test(text(bytes, 0, 8))
 
+/** Letters of `data:` addresses in the HTML of one call. A real chapter with all its pictures has a tenth of that; a file made to fill the memory has more. */
+const MAX_PICTURES = 64_000_000
+
+/** A page, or what tells of the pages, that is there and cannot be read. */
+const isBroken = (bytes: Uint8Array): boolean => isCutOff(bytes) || readCentralDirectory(bytes).some((entry) => /(?:\.opf|html?|^META-INF\/container\.xml)$/i.test(entry.name) && !readEntry(bytes, entry))
+
 /** What a file is by its bytes, whatever its name. */
 export function detectFormat(bytes: Uint8Array | ArrayBuffer): 'epub' | 'kindle' | 'unknown' {
   const given = bytesIn(bytes, 'detectFormat')
@@ -669,7 +684,7 @@ export function openBook(bytes: Uint8Array | ArrayBuffer, options: OpenOptions =
     const format = detectFormat(given)
     if (format === 'kindle') return 'wrong_format'
     // an archive of something else, or one that ends too early to be read
-    return code === 'invalid_zip' || code === 'no_spine' ? (format !== 'epub' ? 'not_a_book' : code === 'invalid_zip' || isCutOff(given) ? 'damaged' : 'no_text') : undefined
+    return code === 'invalid_zip' || code === 'no_spine' ? (format !== 'epub' ? 'not_a_book' : code === 'invalid_zip' || isBroken(given) ? 'damaged' : 'no_text') : undefined
   }
   return asNewErrors(() => new BookReader(readBook(given, { blockAttributes: true, ...(maxUnpackedFileBytes && { maxInflatedBytes: maxUnpackedFileBytes }) }, true, maxTextLength)), codeOf)
 }

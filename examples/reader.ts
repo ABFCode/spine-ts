@@ -1,6 +1,6 @@
 // A reader for the browser: chapters, links, notes, highlights in colours, and the place where someone stopped.
 import type { Book, Bookmark, Chapter, Place, Span } from '@abfcode/spine'
-import { placeOfPoint, rangeOfSpan, spanOfRange } from '@abfcode/spine/dom'
+import { elementAt, placeOfPoint, rangeOfSpan, spanOfRange } from '@abfcode/spine/dom'
 
 export interface Highlight {
   words: Bookmark
@@ -31,7 +31,9 @@ export class Reader {
     this.page.innerHTML = this.book.html(this.chapter.own, { marks: marks.map(({ span }) => span) })
     // each mark says which of the list it is of: `0`, or `0 2` where two overlap
     for (const mark of this.page.querySelectorAll<HTMLElement>('mark')) mark.style.backgroundColor = marks[Number(mark.dataset.mark!.split(' ').pop())].color
-    rangeOfSpan(this.page, { start: place, end: place })?.startContainer.parentElement?.scrollIntoView()
+    const line = rangeOfSpan(this.page, { start: place, end: place })?.startContainer
+    // a picture has no line
+    ;(line?.nodeType === 3 ? line.parentElement : elementAt(this.page, place))?.scrollIntoView()
   }
 
   /** The next chapter, or the one before with -1. */

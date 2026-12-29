@@ -1,6 +1,6 @@
 // Blocks as HTML to put into a page. What a book brings along is text here, and never
 // more: no scripts, no styles, no ids, and only addresses that are safe.
-import { escapeAttr, escapeText } from '../escape'
+import { escapeAttr } from '../escape'
 import { checkNames } from './spans'
 import { invalidArgument } from './errors'
 import { checkSpan, lettersOf, partsOf, type Span } from './place'
@@ -14,6 +14,15 @@ interface Marked {
 
 /** Many Hebrew and Arabic books say it only in their styles, which are left out here. */
 const isRightToLeft = (text: string): boolean => /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/.test(text) && /^\P{L}*[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/u.test(text)
+
+/** Every letter of the text is one of the page, also those that nobody sees: places count them. */
+function escapeLetters(text: string): string {
+  if (!/[&<>\0\r]/.test(text)) return text
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\r/g, '&#13;').replace(/\0/g, '\ufffd')
+}
+
+/** A picture that stands in the page itself. In an `<img>` it runs no scripts, whatever it is. */
+const PICTURE_ITSELF = /^data:image\/[\w.+-]+[;,]/i
 
 export class HtmlWriter {
   /** Marks that lie in one block, by that block; and the longer ones. */
@@ -121,6 +130,10 @@ export class HtmlWriter {
     const marks = this.marksIn(block)
     const isPre = block.kind === 'pre'
     if (marks.length === 0) return block.inlines.map((inline) => this.inline(inline, isPre)).join('')
+    marks.sort((a, b) => a.from - b.from)
+    /** Those around the letter at hand. */
+    let open: Marked[] = []
+    let coming = 0
     const cuts = [...new Set(marks.flatMap(({ from, to }) => [from, to]))].sort((a, b) => a - b)
     let html = ''
     let at = 0
@@ -136,7 +149,9 @@ export class HtmlWriter {
       while (from < end) {
         while (next < cuts.length && cuts[next] <= from) next++
         const to = Math.min(end, cuts[next] ?? end)
-        const on = marks.filter((mark) => mark.from <= from && mark.to >= to).map(({ index }) => index).sort((a, b) => a - b)
+        open = open.filter((mark) => mark.to > from)
+        for (; coming < marks.length && marks[coming].from <= from; coming++) if (marks[coming].to > from) open.push(marks[coming])
+        const on = open.map(({ index }) => index).sort((a, b) => a - b)
         const part = this.letters(inline.text.slice(from - at, to - at), isPre)
         inside += on.length > 0 ? `<mark data-mark="${on.join(' ')}">${part}</mark>` : part
         from = to
@@ -148,7 +163,7 @@ export class HtmlWriter {
   }
 
   private letters(text: string, isPre: boolean): string {
-    const html = escapeText(text)
+    const html = escapeLetters(text)
     // so that the letters of the page are those of the text
     return !isPre && html.includes('\n') ? html.replace(/\n/g, '<br>\n') : html
   }
@@ -157,7 +172,7 @@ export class HtmlWriter {
   private inline(inline: Inline, isPre: boolean, inside?: string): string {
     let html: string
     if (inline.kind === 'image') {
-      const url = this.imageUrl(inline.src)
+      const url = PICTURE_ITSELF.test(inline.src) ? inline.src : this.imageUrl(inline.src)
       html = `<img${typeof url === 'string' ? ` src="${escapeAttr(url)}"` : ''} alt="${escapeAttr(inline.alt)}">`
     } else html = inside ?? this.letters(inline.text, isPre)
     if (inline.code) html = `<code>${html}</code>`

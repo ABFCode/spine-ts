@@ -13,6 +13,7 @@ export interface Metadata {
 
     readonly published?: string | undefined;
     readonly modified?: string | undefined;
+
     readonly description?: string | undefined;
     readonly rights?: string | undefined;
     readonly series?: {

@@ -17,6 +17,7 @@ export interface Metadata {
   /** ISO 8601, as is `modified`. */
   readonly published?: string | undefined
   readonly modified?: string | undefined
+  /** As the book has it, often with HTML tags: text from a stranger, not safe HTML. */
   readonly description?: string | undefined
   readonly rights?: string | undefined
   readonly series?: { readonly name: string; readonly position?: string | undefined } | undefined

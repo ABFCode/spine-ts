@@ -1,7 +1,7 @@
 // Finds words whatever their case, accents, quotation marks, and white space.
 import { invalidArgument } from './errors'
 import type { Leaf } from './content'
-import { checkSpan, lettersOf, spanIn, type Span } from './place'
+import { checkSpan, lettersOf, partsOf, placeOf, type Span } from './place'
 import { checkNames, hasLetters } from './spans'
 
 export interface SearchOptions {
@@ -102,12 +102,13 @@ export function* search(leavesIn: (span: Span) => Iterable<Leaf>, whole: Span, w
     if (!hasLetters(block)) continue
     const letters = lettersOf(block)
     const { text, from } = foldText(letters, matchCase)
+    const { document, leaf, letter } = partsOf(block.start)
     let step = 0
     for (let at = text.indexOf(wanted); at !== -1 && left >= 1; at = text.indexOf(wanted, at + step)) {
       step = 1 // one that does not count may stand over one that does
       const [a, b] = from ? [from[at], from[at + wanted.length]] : [at, at + wanted.length]
       if (wholeWords && (isInWord(letters, a) || isInWord(letters, b))) continue
-      const found = spanIn(block, a, b)
+      const found = { start: placeOf(document, leaf, letter + a), end: placeOf(document, leaf, letter + b) }
       if (found.start < span.start || found.end > span.end) continue
       left--
       step = wanted.length

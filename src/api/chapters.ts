@@ -59,7 +59,8 @@ export class ChapterList {
     const isSettled = pages.source.metadata.namedMeta.some(({ name, content }) => name === SETTLED && content === 'settled')
     if (this.entries.length === 0 || (!isSettled && !isSure)) this.lookFurther(isSettled)
     this.addUnlisted()
-    this.chapters = this.build()
+    // `reverse()` by an app would turn the book around
+    this.chapters = Object.freeze(this.build())
   }
 
   /** Of each chapter, the address of its entry: '' if it has none, undefined if the list was made by Spine. */

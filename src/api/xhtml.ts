@@ -115,7 +115,8 @@ export class XhtmlWriter {
           })
           return `<tr>${row.join('')}</tr>`
         })
-        return rows.length === 0 ? '' : `<table${own}>\n${caption}${rows.join('\n')}\n</table>`
+        if (rows.length === 0) return block.caption ? this.block({ ...block.caption, ids: [...(block.ids ?? []), ...(block.caption.ids ?? [])] }) : ''
+        return `<table${own}>\n${caption}${rows.join('\n')}\n</table>`
       }
       case 'figure': {
         const images = block.images.map((image) => this.inline(image, false)).join('')

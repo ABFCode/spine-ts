@@ -101,11 +101,20 @@ export function readCentralDirectory(data: Uint8Array): ZipEntry[] {
     }
   }
 
+  const entries = findList(data, at, size, count, end)
+  if (entries.length >= count) return entries
+  // the list itself has a hole
+  const others = readLocals(data)
+  return others.length > entries.length ? others : entries
+}
+
+function findList(data: Uint8Array, at: number, size: number, count: number, end: number): ZipEntry[] {
   const entries = readList(data, at, count, 0)
   // Bytes in front of the archive, such as those of a program that unpacks it, move all of it.
   // Then no file is where the list says, and what stands in the place of the list may look like one.
   const isRight = (list: ZipEntry[]) => list.length > 0 && u32(data, list[0].offset) === LOCAL_SIG
-  if (end - size <= at || isRight(entries)) return entries
+  // Bytes that are missing move what is behind them the other way.
+  if (end - size === at || end < size || isRight(entries)) return entries
   const others = readList(data, end - size, count, end - size - at)
   return isRight(others) || entries.length === 0 ? others : entries
 }
@@ -194,6 +203,8 @@ function readList(data: Uint8Array, p: number, count: number, moved: number): Zi
       }
     }
 
+    // where bytes are missing in the middle, the files before are where they should be
+    if (moved !== 0 && u32(data, offset + moved) !== LOCAL_SIG && u32(data, offset) === LOCAL_SIG) offset -= moved
     entries.push({ name, offset: offset + moved, compressedSize, method, declaredSize: uncompressedRaw, crc })
     p += 46 + nameLen + extraLen + commentLen
   }

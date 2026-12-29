@@ -63,8 +63,13 @@ export const lettersOf = (block: TextBlock): string => {
   return text
 }
 
+function checkBlock(block: TextBlock, what: string): void {
+  if (!Array.isArray((block as TextBlock | undefined | null)?.inlines)) invalidArgument(`${what} needs a block with letters: if ('inlines' in block)`)
+}
+
 /** Letters `from` up to `to` of a leaf block, as `book.text(block).slice(from, to)` has them: a sentence, a spoken word. */
 export function spanIn(block: TextBlock, from: number, to: number): Span {
+  checkBlock(block, 'spanIn')
   if (!Number.isInteger(from) || !Number.isInteger(to) || from < 0 || to < from) invalidArgument(`spanIn needs whole numbers, 0 <= from <= to, got ${from} and ${to}`)
   const { document, leaf, letter } = partsOf(block.start)
   const last = lettersOf(block).length
@@ -73,6 +78,7 @@ export function spanIn(block: TextBlock, from: number, to: number): Span {
 
 /** How many letters of the block stand before a place: 0 at its start or before it, all of them at its end or behind it. */
 export function offsetIn(block: TextBlock, place: Place): number {
+  checkBlock(block, 'offsetIn')
   const at = partsOf(place)
   if (place <= block.start) return 0
   const { document, leaf, letter } = partsOf(block.start)

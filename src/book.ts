@@ -173,7 +173,8 @@ export class Book {
       this.blockCache.set(clean, []) // warn once
       return []
     }
-    if (text.includes('\ufffd')) this.warn('content', 'some letters could not be decoded, here or by an earlier conversion', clean)
+    const flaws = text.includes('\ufffd') ? text.split('\ufffd').length - 1 : 0
+    if (flaws > 0) this.warn('content', `${flaws * 1000 < text.length ? 'a few' : 'many'} letters could not be decoded, here or by an earlier conversion`, clean)
     const unknown = findUnknownEntities(resolveSubset(text))
     if (unknown.length > 0) {
       this.warn(

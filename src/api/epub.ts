@@ -1,4 +1,5 @@
 // The layer below the book: its files, its lists, and its package as they stand there.
+import { invalidArgument } from './errors'
 import type { Book as Package } from '../book'
 import { elementsByLocal, parseXmlLenient, textOf, type XElement } from '../minidom'
 import type { PageInfo, TocItem } from '../types'
@@ -134,6 +135,7 @@ export class PackageReader implements EpubPackage {
   }
 
   source(href: string): string | undefined {
+    if (typeof href !== 'string') invalidArgument('source needs an address')
     return this.epub.openTextResource(href)
   }
 

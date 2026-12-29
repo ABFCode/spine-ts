@@ -14,7 +14,7 @@ export function problemOf({ code, message, path }: Warning): Problem | undefined
 function kindOf(code: string, message: string): Kind {
   switch (code) {
     case 'content':
-      if (message.includes('could not be decoded')) return ['decoding', 'lost']
+      if (message.includes('could not be decoded')) return ['decoding', message.startsWith('a few') ? 'info' : 'lost']
       if (message.includes('not a document')) return ['cannot_show', 'lost']
       return ['', 'lost'] // the page is looked at by itself
     case 'entity':

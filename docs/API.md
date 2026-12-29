@@ -14,7 +14,7 @@ The [guide](GUIDE.md) shows how the parts work together.
 **Where it runs.** Node 24 and later, browsers, workers, Electron, Bun, Deno, and edge runtimes. ES modules only, ES2022.
 No dependencies. Nothing is asynchronous: for large books in a browser, use a [worker](GUIDE.md#in-a-worker).
 
-**What is what.** Two objects have methods: a `Book`, which never changes, and a `Draft` of changes to one. All else is plain
+**What is what.** Three objects have methods: a `Book`, which never changes, its `epub`, and a `Draft` of changes to a book. All else is plain
 data for JSON, `structuredClone`, and `postMessage`. Of what you pass in, unknown names and wrong values throw
 `invalid_argument` at once.
 
@@ -302,7 +302,7 @@ interface TextOptions {
 interface HtmlOptions {
   /** Spans to put into `<mark>`: highlights, search hits. Each says in `data-mark` which ones of the list it is of, such as `0` or `0 2`. */
   marks?: readonly Span[] | undefined
-  /** Gets the `src`, for `book.file`. Default: the picture itself, as a `data:` address. Undefined: an `<img>` without one, which shows what `alt` says. */
+  /** Gets the `src`, for `book.file`. Default: the picture itself, as a `data:` address, up to 64 million letters of them in one call. Undefined: an `<img>` without one, which shows what `alt` says. */
   imageUrl?: ((src: string) => string | undefined) | undefined
   /** An address for a link inside the book, such as `#/read/…`. Without it, only `data-href` says where it leads. */
   linkUrl?: ((href: string) => string | undefined) | undefined
@@ -369,6 +369,7 @@ interface Metadata {
   /** ISO 8601, as is `modified`. */
   readonly published?: string | undefined
   readonly modified?: string | undefined
+  /** As the book has it, often with HTML tags: text from a stranger, not safe HTML. */
   readonly description?: string | undefined
   readonly rights?: string | undefined
   readonly series?: {
