@@ -263,8 +263,7 @@ By the [plan after 0.22.0](docs/PLAN-2027-readers.md):
 
 ## Next (unscheduled, demand-driven)
 
-- [ ] 1.0, once apps have used its API for a while without needing a break. A [new API](docs/PLAN-api-2.md) for it is
-      proposed, not decided.
+- [ ] 1.0, with the [new API](docs/PLAN-api-2.md): built, tried by newcomers, and waiting for its release.
 - [ ] Execute the [post-0.12 product quality, performance, and 1.0 evidence
       plan](docs/PLAN-post-0.12.md): release verification and consumer dogfood.
 - [ ] Optional full HTML5 entity table as a separate opt-in module.

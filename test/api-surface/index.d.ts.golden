@@ -1,7 +1,8 @@
 import { Book, Bookmark, EpubDocument, EpubFile, EpubPackage, Match, MetadataElement, OpenOptions, Passage, PassageOptions, SearchOptions, TocEntry, detectFormat, openBook } from './openBook.js';
 import { Block, BlockBase, BlockQuote, BookFile, Chapter, ChapterRole, Figure, Heading, HtmlOptions, ImageInline, Inline, InlineBase, LeafBlock, List, ListItem, Missing, Paragraph, Place, Preformatted, Problem, ProblemCode, Rule, Span, Table, TableCell, TableRow, TextBlock, TextInline, TextOptions, isPlace, offsetIn, spanIn } from './types.js';
 import { Identifier, Metadata, Person } from './metadata.js';
-export declare const VERSION = "<version>";
+
+export declare const VERSION: string;
 
 type ErrorCode = 'empty' | 'not_a_book' | 'wrong_format' | 'damaged' | 'no_text' | 'protected' | 'invalid_argument' | 'unsupported_encoding';
 
