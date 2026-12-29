@@ -5,7 +5,7 @@ import { parseOpf, resolveCover, emptyMetadata, type OpfData } from './opf'
 import { resolveNavPath, resolveNcxPath, parseToc, assignTocIds, resolveTocHrefs, isNcx } from './toc'
 import { blockToText } from './chunk'
 import { spineIndexByHref } from './chapters'
-import { collapseWhitespace, parseXhtmlBlocks, traceXhtmlBlocks } from './xhtml'
+import { collapseWhitespace, outlineXhtmlBlocks, parseXhtmlBlocks } from './xhtml'
 import type { BlockPlace } from './trace'
 import { findUnknownEntities } from './entities'
 import { isExternalHref,
@@ -68,8 +68,8 @@ export interface ParseOptions {
   maxInflatedBytes?: number
 }
 
-/** Where the blocks of a page stand, for books that are read with `isTraced`. */
-export const placesOf = new WeakMap<readonly Block[], BlockPlace[]>()
+/** What the blocks of a page stand in, and what the page says of itself, for books that are read with `isTraced`. */
+export const pageOf = new WeakMap<readonly Block[], { places: BlockPlace[]; info: PageInfo }>()
 
 export class Book {
   metadata: Metadata = emptyMetadata()
@@ -181,9 +181,9 @@ export class Book {
     const options = { baseHref: clean, blockAttributes: this.blockAttributes }
     let blocks: Block[]
     if (this.isTraced) {
-      const read = traceXhtmlBlocks(text, options)
+      const read = outlineXhtmlBlocks(text, options)
       blocks = read.blocks
-      placesOf.set(blocks, read.trace.places)
+      pageOf.set(blocks, { places: read.places, info: scanPageInfo(text) })
     } else blocks = parseXhtmlBlocks(text, options)
     this.archive.release(clean)
     this.blockCache.set(clean, blocks)
@@ -220,6 +220,11 @@ export class Book {
     return []
   }
 
+  /** Whoever keeps the page in another form has no need of its blocks. */
+  forget(href: string): void {
+    this.blockCache.delete(this.cleanHref(href))
+  }
+
   /** Every id of the book and the first page that has it. */
   private allIds: Map<string, number> | undefined
 
@@ -237,7 +242,7 @@ export class Book {
   }
 
   /** The very block that has the id, or the start of the page. */
-  private placeOf(href: string): AnchorRef | undefined {
+  placeOf(href: string): AnchorRef | undefined {
     const [path, fragment] = splitHrefAnchor(href)
     // hrefs escape an id, `id` attributes do not; some books escape both
     const candidates = fragment === '' ? [] : [fragment, decodeFragment(fragment)]
@@ -375,7 +380,7 @@ export function parse(input: Uint8Array | ArrayBuffer, options?: ParseOptions): 
   return readBook(input, options, false)
 }
 
-/** @internal `isTraced`: `placesOf` knows the blocks of its pages. */
+/** @internal `isTraced`: `pageOf` knows the blocks of its pages. */
 export function readBook(input: Uint8Array | ArrayBuffer, options: ParseOptions | undefined, isTraced: boolean, maxText?: number): Book {
   const opts = options ?? {}
   // by tag: from another realm (an iframe, a worker) it is no instance of ours

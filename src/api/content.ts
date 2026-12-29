@@ -4,8 +4,8 @@
 import { cellParts } from '../chunk'
 import type { BlockPlace, Container } from '../trace'
 import type { Block as FlatBlock, Inline as FlatInline, PageInfo, Table as FlatTable } from '../types'
-import { lettersOf, placeOf, sortable, type Place } from './place'
-import type { Block, BlockBase, Figure, Heading, ImageInline, Inline, LeafBlock, ListItem, Missing, Paragraph, Preformatted, Problem, Table, TableCell, TableRow, TextBlock } from './types'
+import { placeOf, sortable, type Place } from './place'
+import type { Block, BlockBase, Figure, Heading, ImageInline, Inline, LeafBlock, ListItem, Missing, Paragraph, Problem, Rule, Table, TableCell, TableRow, TextBlock } from './types'
 
 /** A leaf block, and what a plain text has to know about where it stands. */
 export interface Leaf {
@@ -26,6 +26,14 @@ export interface Content {
   leafOf: readonly number[]
   /** Of each table cell, in the order they begin, the number of its first leaf. */
   cells: readonly number[]
+  /** The flat blocks that something can be asked of: by id, or what the book says that they are. */
+  marks: readonly Mark[]
+}
+
+export interface Mark {
+  leaf: number
+  ids: readonly string[]
+  type?: string | undefined
 }
 
 export interface Page {
@@ -61,10 +69,13 @@ function addLink(to: Mutable<Inline>, href: string): void {
   to.isWebLink = true
 }
 
+/** Most are the same in both forms. */
+const isPlain = (flat: FlatInline): boolean => flat.kind === 'text' && !flat.emph && !flat.strong && !flat.code && !flat.sub && !flat.sup && !flat.epubType && !(flat as WithLanguage).lang
+
 // This runs for every piece of text of a book: members are added only where they are
 // there, since an object that loses some again is slow from then on.
 function inlineOf(flat: FlatInline): Inline {
-  if (flat.kind === 'text' && !flat.emph && !flat.strong && !flat.code && !flat.sub && !flat.sup && !flat.epubType && !(flat as WithLanguage).lang) return flat as Inline // most are the same in both
+  if (isPlain(flat)) return flat as Inline
   const inline: Mutable<Inline> = flat.kind === 'image' ? { kind: 'image', src: flat.src ?? '', alt: flat.alt ?? '' } : { kind: 'text', text: flat.text ?? '' }
   if (flat.href) addLink(inline, flat.href)
   if (flat.epubType && /(?:^|\s)noteref(?:\s|$)/i.test(flat.epubType)) inline.isNoteLink = true
@@ -79,10 +90,19 @@ function inlineOf(flat: FlatInline): Inline {
 }
 
 /** An empty link shows nothing. */
-function inlinesOf(flat: readonly FlatInline[] | undefined): Inline[] {
-  const inlines: Inline[] = []
-  for (const inline of flat ?? []) if (inline.kind === 'image' || inline.text) inlines.push(inlineOf(inline))
+function inlinesOf(flat: readonly FlatInline[] = []): readonly Inline[] {
+  let same = 0
+  while (same < flat.length && flat[same].text && isPlain(flat[same])) same++
+  if (same === flat.length) return flat as readonly Inline[]
+  const inlines = flat.slice(0, same) as Inline[]
+  for (let i = same; i < flat.length; i++) if (flat[i].kind === 'image' || flat[i].text) inlines.push(inlineOf(flat[i]))
   return inlines
+}
+
+function lettersIn(inlines: readonly Inline[]): number {
+  let letters = 0
+  for (const inline of inlines) if (inline.kind === 'text') letters += inline.text.length
+  return letters
 }
 
 /** Text beside a table in a cell: the line breaks that part the two are not of the text. */
@@ -103,6 +123,7 @@ class ContentBuilder {
   private readonly leaves: Leaf[] = []
   private readonly leafOf: number[] = []
   private readonly cells: number[] = []
+  private readonly marks: Mark[] = []
   /** Lists, items, and quotations that are open, from the outside in, and where their blocks go. */
   private open: { container: Container; into: Block[]; items?: ListItem[]; node: Mutable<Block | ListItem> }[] = []
   private readonly top: Block[] = []
@@ -126,12 +147,13 @@ class ContentBuilder {
   build(): Content {
     this.page.blocks.forEach((flat, i) => {
       this.leafOf.push(this.leaves.length)
+      if (flat.epubType || (flat.anchors && flat.anchors.length > 0)) this.marks.push({ leaf: this.leaves.length, ids: flat.anchors ?? [], type: flat.epubType })
       const place = this.page.places?.[i]
       const into = this.enter(place?.parent)
       into.push(this.blockOf(flat, place))
     })
     this.leave(0)
-    return { blocks: this.top, leaves: this.leaves, leafOf: this.leafOf, cells: this.cells }
+    return { blocks: this.top, leaves: this.leaves, leafOf: this.leafOf, cells: this.cells, marks: this.marks }
   }
 
   /** Opens the lists, items, and quotations of the next block, and gives where it goes. */
@@ -191,75 +213,92 @@ class ContentBuilder {
   }
 
   private baseOf(attrs: FlatBlock['attrs']): Base {
-    const base: Base = {}
-    const language = attrs?.lang ?? this.pageLanguage
-    if (language && language.toLowerCase() !== this.bookLanguage) base.language = language
-    const dir = attrs?.dir ?? this.page.info.dir
-    if (isDirection(dir)) base.dir = dir
-    if (attrs?.class) base.className = attrs.class
-    if (attrs?.style) base.style = attrs.style
-    return base
+    return this.dress({}, attrs)
   }
 
-  private add<T extends LeafBlock>(block: Omit<T, 'start' | 'end'>, letters: number, isEmptyCell = false): T {
-    const leaf = this.leaves.length
-    // a block without letters is not nothing: a span over it gives it
-    const placed = block as unknown as Mutable<T>
-    const before = `${this.before}${sortable(leaf)}-`
-    placed.start = `${before}10` as Place
-    placed.end = (before + sortable(Math.max(1, letters))) as Place
-    const entry: Leaf = { block: block as unknown as T, rows: this.rows }
+  private dress<T extends Base>(to: T, attrs: FlatBlock['attrs']): T {
+    const language = attrs?.lang ?? this.pageLanguage
+    const dir = attrs?.dir ?? this.page.info.dir
+    if (language && language.toLowerCase() !== this.bookLanguage) to.language = language
+    if (isDirection(dir)) to.dir = dir
+    if (attrs?.class) to.className = attrs.class
+    if (attrs?.style) to.style = attrs.style
+    return to
+  }
+
+  /** Notes the next leaf, which has its place already. */
+  private add<T extends LeafBlock>(block: T, isEmptyCell = false): T {
+    const entry: Leaf = { block, rows: this.rows }
     if (this.item) entry.item = this.item
     if (isEmptyCell) entry.isEmptyCell = true
     this.leaves.push(entry)
     this.item = undefined
-    return block as unknown as T
+    return block
   }
 
-  private addText<T extends TextBlock>(block: Omit<T, 'start' | 'end'>, isEmptyCell?: boolean): T {
-    return this.add<T>(block, lettersOf(block as unknown as T).length, isEmptyCell)
+  /** What the places in the next leaf begin with. */
+  private get at(): string {
+    return `${this.before}${sortable(this.leaves.length)}-`
+  }
+
+  /** A block without letters is not nothing: a span over it gives it. */
+  private endOf(at: string, inlines: readonly Inline[]): Place {
+    return (at + sortable(Math.max(1, lettersIn(inlines)))) as Place
+  }
+
+  /** The paragraph of a caption or cell. */
+  private inner(inlines: readonly Inline[], { isNote, language, dir }: Base, isEmptyCell = false): Paragraph {
+    const { at } = this
+    const block: Mutable<Paragraph> = { kind: 'paragraph', start: `${at}10` as Place, end: this.endOf(at, inlines), inlines }
+    if (isNote) block.isNote = isNote
+    if (language) block.language = language
+    if (dir) block.dir = dir
+    return this.add(block, isEmptyCell)
   }
 
   private blockOf(flat: FlatBlock, place: BlockPlace | undefined): Block {
-    const { attrs } = flat
+    let { attrs } = flat
     // the parser gives the first text of an item what `<li>` has; here the item has it
     const item = place?.parent?.kind === 'item' && flat.kind === 'list_item' ? place.parent.attrs : undefined
     const own = place?.attrs
-    const isOfItem = item !== undefined && attrs?.class === item['class'] && attrs?.style === item['style']
-    const base = this.baseOf(
-      own ? { class: own['class'], style: own['style'], lang: own['xml:lang'] ?? own['lang'] ?? attrs?.lang, dir: own['dir'] ?? attrs?.dir } : isOfItem && attrs ? { lang: attrs.lang, dir: attrs.dir } : attrs,
-    )
-    if (flat.anchors?.length) base.ids = flat.anchors
-    if (flat.epubType && NOTES.test(flat.epubType)) base.isNote = true
-    if (flat.table) return this.tableOf(flat.table, base, inlinesOf(flat.inlines))
+    if (own) attrs = { class: own['class'], style: own['style'], lang: own['xml:lang'] ?? own['lang'] ?? attrs?.lang, dir: own['dir'] ?? attrs?.dir }
+    else if (item && attrs && attrs.class === item['class'] && attrs.style === item['style']) attrs = { lang: attrs.lang, dir: attrs.dir }
+    if (flat.table) return this.tableOf(flat.table, this.more(this.baseOf(attrs), flat), inlinesOf(flat.inlines))
+    const { at } = this
+    const start = `${at}10` as Place
     if (flat.figure) {
       const caption = inlinesOf(flat.figure.caption)
-      const figure = this.add<Mutable<Figure>>({ kind: 'figure', ...base, images: flat.figure.images.map(inlineOf) as ImageInline[] }, 0)
+      const base = this.more(this.baseOf(attrs), flat)
+      const figure = this.add<Mutable<Figure>>({ kind: 'figure', start, end: this.endOf(at, []), ...base, images: flat.figure.images.map(inlineOf) as ImageInline[] })
       if (caption.length > 0) {
-        figure.caption = this.addText<Paragraph>({ kind: 'paragraph', ...this.textBase(base), inlines: caption })
+        figure.caption = this.inner(caption, base)
         this.leaves[this.leaves.length - 1].isCaption = true
         figure.end = figure.caption.end
       }
       return figure
     }
-    if (flat.kind === 'hr') return this.add({ kind: 'rule', ...base }, 0)
+    if (flat.kind === 'hr') return this.add<Rule>(this.more(this.dress<Mutable<Rule>>({ kind: 'rule', start, end: this.endOf(at, []) }, attrs), flat))
     const inlines = inlinesOf(flat.inlines)
-    if (flat.kind === 'heading') return this.addText<Heading>({ kind: 'heading', ...base, level: Math.min(6, Math.max(1, flat.level ?? 1)) as Heading['level'], inlines })
-    if (flat.kind === 'pre') return this.addText<Preformatted>({ kind: 'pre', ...base, inlines })
-    return this.addText<Paragraph>({ kind: 'paragraph', ...base, inlines })
+    const end = this.endOf(at, inlines)
+    const block: Mutable<TextBlock> =
+      flat.kind === 'heading' ? { kind: 'heading', start, end, level: Math.min(6, Math.max(1, flat.level ?? 1)) as Heading['level'], inlines } : { kind: flat.kind === 'pre' ? 'pre' : 'paragraph', start, end, inlines }
+    return this.add<TextBlock>(this.more(this.dress(block, attrs), flat))
   }
 
-  /** What a caption or a cell takes over from the block it is in. */
-  private textBase({ isNote, language, dir }: Base): Base {
-    return { ...(isNote && { isNote }), ...(language && { language }), ...(dir && { dir }) }
+  private more<T extends Base>(to: T, { anchors, epubType }: FlatBlock): T {
+    if (anchors && anchors.length > 0) to.ids = anchors
+    if (epubType && NOTES.test(epubType)) to.isNote = true
+    return to
   }
 
-  private tableOf(flat: FlatTable, base: Base, title: Inline[]): Table {
+  private tableOf(flat: FlatTable, base: Base, title: readonly Inline[]): Table {
     const first = this.leaves.length
-    const inner = this.textBase(base)
+    // what a table in a cell takes over from the one around it
+    const { isNote, language, dir } = base
+    const inherited: Base = { ...(isNote && { isNote }), ...(language && { language }), ...(dir && { dir }) }
     const table = {}
     const around = this.rows
-    const caption = title.length > 0 ? this.addText<Paragraph>({ kind: 'paragraph', ...inner, inlines: title }) : undefined
+    const caption = title.length > 0 ? this.inner(title, base) : undefined
     if (caption) this.leaves[this.leaves.length - 1].isCaption = true
     const rows = flat.rows.map((row): TableRow => {
       this.rows = [...around, { table, row }]
@@ -267,19 +306,19 @@ class ContentBuilder {
         this.cells.push(this.leaves.length)
         const start = placeOf(this.document, this.leaves.length)
         const blocks = cellParts(cell).flatMap((part, _, parts) => {
-          if (!Array.isArray(part)) return this.tableOf(part, inner, [])
+          if (!Array.isArray(part)) return this.tableOf(part, inherited, [])
           const inlines = inlinesOf(parts.length > 1 ? withoutBreaks(part) : part)
-          return inlines.length > 0 ? this.addText<Paragraph>({ kind: 'paragraph', ...inner, inlines }) : []
+          return inlines.length > 0 ? this.inner(inlines, base) : []
         })
         // for the plain text, which has to know that a cell is here
-        if (blocks.length === 0) this.addText<Paragraph>({ kind: 'paragraph', inlines: [] }, true)
+        if (blocks.length === 0) this.inner([], {}, true)
         return { start, end: this.leaves.at(-1)!.block.end, blocks, ...(cell.header && { isHeader: true }), ...(cell.colspan && { colspan: cell.colspan }), ...(cell.rowspan && { rowspan: cell.rowspan }) }
       })
       return { cells }
     })
     this.rows = around
     // a table without a cell still has a place
-    if (this.leaves.length === first) this.addText<Paragraph>({ kind: 'paragraph', inlines: [] }, true)
+    if (this.leaves.length === first) this.inner([], {}, true)
     return { ...base, kind: 'table', start: this.leaves[first].block.start, end: this.leaves.at(-1)!.block.end, ...(caption && { caption }), rows }
   }
 }
@@ -290,5 +329,5 @@ export const contentOf = (document: number, page: Page, bookLanguage: string): C
 export function missingContent(document: number, problem: Omit<Problem, 'at'>): Content {
   const start = placeOf(document, 0)
   const block: Missing = { kind: 'missing', start, end: placeOf(document, 0, 1), problem: { ...problem, at: start } }
-  return { blocks: [block], leaves: [{ block, rows: [] }], leafOf: [], cells: [] }
+  return { blocks: [block], leaves: [{ block, rows: [] }], leafOf: [], cells: [], marks: [] }
 }

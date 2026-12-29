@@ -1,7 +1,7 @@
 // Block extraction: a state machine over start/text/end events, driven by
 // the in-tree streaming tokenizer.
 import { resolveSubset } from './doctype'
-import { Tracer, type Container, type Trace } from './trace'
+import { Outline, Tracer, type BlockPlace, type Container, type Trace } from './trace'
 import { ELEMENTS, escapeWords, mayBeWords, UNDRAWN } from './strayTags'
 import { tokenize, VOID_ELEMENTS } from './tokenizer'
 import { epubTypeNames, epubTypeOf, posixDir, resolvePath, trimTrailing } from './util'
@@ -127,7 +127,7 @@ export interface BlockParser {
  * parseXhtmlBlocks so alternative event sources (e.g. the DOM-walk
  * reference used in differential tests) can drive the same machine.
  */
-export function createBlockParser(opts?: BlockParserOptions, tracer?: Tracer): BlockParser {
+export function createBlockParser(opts?: BlockParserOptions, tracer?: Outline): BlockParser {
   const baseHref = opts?.baseHref ?? ''
   const baseDir = baseHref ? posixDir(baseHref) : ''
   const resolveRef = (href: string): string => {
@@ -140,7 +140,15 @@ export function createBlockParser(opts?: BlockParserOptions, tracer?: Tracer): B
   let cur: Block | null = null
   const keepAttrs = opts?.blockAttributes === true
   /** Open elements such as `<div class>` that text can stand in directly. */
-  const containers: { tag: string; attrs: Record<string, string> }[] = []
+  /** With the language and direction that hold in it. */
+  const containers: { tag: string; attrs: Record<string, string>; lang: string | undefined; dir: string | undefined }[] = []
+  const NONE: Record<string, string> = {}
+  /** In XHTML `xml:lang` says more than `lang`. */
+  const enterContainer = (tag: string, attrs: Record<string, string>, isList: boolean) => {
+    const around = containers.length === 0 ? undefined : containers[containers.length - 1]
+    // text that stands in a list itself has no class of it
+    containers.push({ tag, attrs: isList ? NONE : attrs, lang: attrs['xml:lang'] ?? attrs['lang'] ?? around?.lang, dir: attrs['dir'] ?? around?.dir })
+  }
   let pendingAnchors: string[] = []
   /** The last ids of the open block, with no content after them. */
   let closingAnchors = 0
@@ -441,28 +449,23 @@ export function createBlockParser(opts?: BlockParserOptions, tracer?: Tracer): B
     } else pendingAnchors.push(id)
   }
 
-  /** In XHTML `xml:lang` says more than `lang`. */
-  const valueOf = (attrs: Record<string, string>, name: 'lang' | 'dir'): string | undefined =>
-    (name === 'lang' ? attrs['xml:lang'] : undefined) ?? attrs[name]
   let hasOwnAttrs = false
   const applyBlockAttrs = (attrs: Record<string, string>) => {
     if (!keepAttrs || !cur) return
-    /** Language and direction hold for all that an element contains. */
-    const around = (name: 'lang' | 'dir'): string | undefined => {
-      for (let i = containers.length - 1; i >= Math.max(0, containers.length - 50); i--) {
-        const value = valueOf(containers[i].attrs, name)
-        if (value !== undefined) return value
-      }
-      return undefined
-    }
+    const { class: className, style, dir: ownDir } = attrs
+    const ownLang = attrs['xml:lang'] ?? attrs['lang']
+    hasOwnAttrs = !!className || !!style || !!ownLang || !!ownDir
+    // language and direction hold for all that an element contains
+    const around = containers.length === 0 ? undefined : containers[containers.length - 1]
+    const lang = ownLang ?? around?.lang
+    const dir = ownDir ?? around?.dir
+    if (!className && !style && !lang && !dir) return
     const a: { class?: string; lang?: string; dir?: string; style?: string } = {}
-    if (attrs['class']) a.class = attrs['class']
-    if (attrs['style']) a.style = attrs['style']
-    hasOwnAttrs = Object.keys(a).length > 0 || !!valueOf(attrs, 'lang') || !!attrs['dir']
-    const [lang, dir] = [valueOf(attrs, 'lang') ?? around('lang'), valueOf(attrs, 'dir') ?? around('dir')]
+    if (className) a.class = className
+    if (style) a.style = style
     if (lang) a.lang = lang // an empty one says that it is not known
     if (dir) a.dir = dir
-    if (Object.keys(a).length > 0) cur.attrs = a
+    cur.attrs = a
   }
 
   // Turn a crossed boundary into the '\n' run <br> would have produced.
@@ -645,9 +648,8 @@ export function createBlockParser(opts?: BlockParserOptions, tracer?: Tracer): B
     // that was still open.
     const contained = isBlock && boundary(tag, kind, true)
 
-    if (keepAttrs && (tag === 'blockquote' || kind & IS_GENERIC) && tag !== 'p') containers.push({ tag, attrs })
-    // text that stands in a list itself has no class of it
-    if (keepAttrs && (tag === 'ul' || tag === 'ol')) containers.push({ tag, attrs: { ...(attrs['lang'] !== undefined && { lang: attrs['lang'] }), ...(attrs['xml:lang'] !== undefined && { 'xml:lang': attrs['xml:lang'] }), ...(attrs['dir'] !== undefined && { dir: attrs['dir'] }) } })
+    if (keepAttrs && (tag === 'blockquote' || kind & IS_GENERIC) && tag !== 'p') enterContainer(tag, attrs, false)
+    if (keepAttrs && (tag === 'ul' || tag === 'ol')) enterContainer(tag, attrs, true)
     if (attrs['id']) addAnchor(attrs['id'])
     if (attrs['name'] && attrs['name'] !== attrs['id']) addAnchor(attrs['name'])
     if (tracer && !isBlock) {
@@ -1048,28 +1050,36 @@ export function createBlockParser(opts?: BlockParserOptions, tracer?: Tracer): B
 
 /** Parse an (X)HTML content document into structured blocks. */
 export function parseXhtmlBlocks(source: string, opts?: BlockParserOptions): Block[] {
-  return readBlocks(source, opts, false).blocks
+  return readBlocks(source, opts).blocks
 }
 
 /** The same blocks, and where each of them stands in the source. */
 export function traceXhtmlBlocks(source: string, opts?: BlockParserOptions): { blocks: Block[]; trace: Trace } {
-  const { blocks, trace } = readBlocks(source, opts, true)
-  return { blocks, trace: trace! }
+  const { blocks, outline, source: text } = readBlocks(source, opts, 'trace')
+  return { blocks, trace: { source: text, places: outline!.places, cells: outline!.cells } }
 }
 
-function readBlocks(source: string, opts: BlockParserOptions | undefined, isTraced: boolean): { blocks: Block[]; trace?: Trace } {
+/** The same blocks, and the lists, items, and quotations that each is in. */
+export function outlineXhtmlBlocks(source: string, opts?: BlockParserOptions): { blocks: Block[]; places: BlockPlace[] } {
+  const { blocks, outline } = readBlocks(source, opts, 'outline')
+  return { blocks, places: outline!.places }
+}
+
+function readBlocks(source: string, opts: BlockParserOptions | undefined, more?: 'outline' | 'trace'): { blocks: Block[]; outline?: Outline | undefined; source: string } {
   source = resolveSubset(source)
-  if (isTraced) source = source.replace(/\r\n?/g, '\n') // as the tokenizer counts
+  if (more === 'trace') source = source.replace(/\r\n?/g, '\n') // as the tokenizer counts
   let doubtful = false
-  const read = (text: string): { blocks: Block[]; trace?: Trace } => {
-    const tracer = isTraced ? new Tracer(text) : undefined
-    const parser = createBlockParser(opts, tracer)
+  const read = (text: string): { blocks: Block[]; outline?: Outline | undefined; source: string } => {
+    const tracer = more === 'trace' ? new Tracer(text) : undefined
+    const outline = more === 'outline' ? new Outline() : tracer
+    const parser = createBlockParser(opts, outline)
     // as `walkHtml` does it, with one look at each tag instead of three
     tokenize(text, {
       startTag(tag, attrs, selfClosing) {
         const kind = TAG_KINDS.get(tag) ?? 0
         doubtful ||= mayBeWords(tag, attrs, (kind & IS_ELEMENT) !== 0)
-        tracer?.token(tag, false, false, attrs)
+        if (outline) outline.attrs = attrs
+        tracer?.token(tag, false)
         parser.onStart(tag, attrs, kind)
         if (!selfClosing && !(kind & IS_VOID)) return
         tracer?.token(tag, true, true)
@@ -1078,8 +1088,7 @@ function readBlocks(source: string, opts: BlockParserOptions | undefined, isTrac
       endTag: tracer ? (tag) => (tracer.token(tag, true), parser.onEnd(tag)) : parser.onEnd,
       text: tracer ? (raw) => (tracer.token('', false), parser.onText(raw)) : parser.onText,
     }, { cdata: true, at: tracer })
-    const blocks = parser.finish()
-    return tracer ? { blocks, trace: { source: text, places: tracer.places, cells: tracer.cells } } : { blocks }
+    return { blocks: parser.finish(), outline, source: text }
   }
   const first = read(source)
   const escaped = doubtful ? escapeWords(source) : source

@@ -75,7 +75,7 @@ Book.prototype.chapters = function (options) {
       spine: this.spine,
       toc: this.toc,
       blocks: (i) => this.blocks(i),
-      resolveAnchor: (href) => this['placeOf'](href),
+      resolveAnchor: (href) => this.placeOf(href),
       size: (i) => this['archive'].compressedSize(this.spine[i].href),
       isSettled: this.metadata.namedMeta.some(({ name, content }) => name === 'spine:chapters' && content === 'settled'),
       warn: (message) => {
@@ -91,7 +91,7 @@ Book.prototype.blocksInRange = function (start, end) {
 }
 
 Book.prototype.resolveAnchor = function (href) {
-  const at = this['placeOf'](href)
+  const at = this.placeOf(href)
   if (!at) return undefined
   let { spineIndex, blockIndex } = at
   // but a link to a page, not to a place on it, stays there

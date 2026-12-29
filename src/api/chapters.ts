@@ -3,7 +3,7 @@
 import type { Book as Epub } from '../book'
 import { tocCutPoints, type ChapterSource } from '../chapters'
 import { recoverCuts } from '../recoverChapters'
-import type { AnchorRef, TocItem } from '../types'
+import type { TocItem } from '../types'
 import { decodeFragment, splitHrefAnchor } from '../util'
 import { SETTLED } from './metadata'
 import { placeOf, type Place, type Span } from './place'
@@ -16,7 +16,7 @@ export interface Anchor {
   document: number
   leaf: number
   /** What the book says of that block. */
-  type?: string
+  type?: string | undefined
 }
 
 /** What the list asks of the book. */
@@ -26,7 +26,8 @@ export interface Pages {
   /** Reads nothing. */
   documentOf(href: string): number | undefined
   anchorOf(href: string): Anchor | undefined
-  leafAt(document: number, block: number): Anchor
+  /** Of a block of the engine. */
+  leafAt(document: number, block: number): number
   headingOf(document: number): string
 }
 
@@ -149,12 +150,12 @@ export class ChapterList {
         spine: source.spine,
         toc: source.toc,
         blocks: (i) => source.blocks(i),
-        resolveAnchor: (href) => source['placeOf'](href) as AnchorRef | undefined,
+        resolveAnchor: (href) => source.placeOf(href),
         size: (i) => source['archive'].compressedSize(source.spine[i].href),
         warn: (message) => source.warnings.push({ code: 'toc', message, path: '' }),
       }
       const found = recoverCuts(about, tocCutPoints(about, Infinity))
-      if (found) entries.splice(0, entries.length, ...found.map(({ label, depth, spineIndex, blockIndex }) => ({ title: label, depth, document: spineIndex, leaf: pages.leafAt(spineIndex, blockIndex).leaf })))
+      if (found) entries.splice(0, entries.length, ...found.map(({ label, depth, spineIndex, blockIndex }) => ({ title: label, depth, document: spineIndex, leaf: pages.leafAt(spineIndex, blockIndex) })))
     }
     if (entries.length === 0) entries.push(...source.spine.map((_, document) => ({ title: pages.headingOf(document), depth: 0, document, leaf: 0 })))
   }
@@ -245,7 +246,7 @@ export class ChapterList {
 
   private ownRole(i: number): ChapterRole | undefined {
     const { document, target, title } = this.entries[i]
-    const { type } = (target && this.pages.anchorOf(target)) || this.pages.leafAt(document, 0)
+    const type = this.pages.anchorOf(target ?? this.pages.documents[document].href)?.type
     return roleOfType(type) ?? this.landmarksIn(document).get(this.leafOf(i)) ?? roleOfTitle(title)
   }
 

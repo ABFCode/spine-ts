@@ -1,7 +1,7 @@
 // The layer below the book: its files, its lists, and its package as they stand there.
 import type { Book as Package } from '../book'
 import { elementsByLocal, parseXmlLenient, textOf, type XElement } from '../minidom'
-import type { TocItem } from '../types'
+import type { PageInfo, TocItem } from '../types'
 import { isExternalHref, mediaTypeFromHref } from '../util'
 import type { Place, Span } from './place'
 import type { TextBlock } from './types'
@@ -60,7 +60,9 @@ export interface EpubPackage {
 /** What the layer asks of the book. */
 export interface Documents {
   /** Those with text, in the order of the places, and where each stands. */
-  list(): readonly ({ href: string; isInReadingOrder: boolean; language?: string | undefined; dir?: 'ltr' | 'rtl' | 'auto' | undefined } & Span)[]
+  list(): readonly ({ href: string; isInReadingOrder: boolean } & Span)[]
+  /** Reads the file. */
+  infoOf(document: number): PageInfo
   indexAt(place: Place): number
   innerHtml(block: TextBlock): string
 }
@@ -80,15 +82,23 @@ export class PackageReader implements EpubPackage {
   get documents(): readonly EpubDocument[] {
     if (!this.documentList) {
       const files = new Map(this.files.map((file) => [file.href, file]))
-      this.documentList = this.texts.list().map(({ href, isInReadingOrder, start, end, language, dir }, i): EpubDocument => ({
-        ...(files.get(href) ?? { href, mediaType: mediaTypeFromHref(href), properties: [], isRemote: false }),
-        start,
-        end,
-        isInReadingOrder,
-        isLinear: isInReadingOrder && this.epub.spine[i].linear,
-        ...(language && { language }),
-        ...(dir && { dir }),
-      }))
+      this.documentList = this.texts.list().map(({ href, isInReadingOrder, start, end }, i): EpubDocument => {
+        let info: PageInfo | undefined
+        const infoOf = () => (info ??= this.texts.infoOf(i))
+        return {
+          ...(files.get(href) ?? { href, mediaType: mediaTypeFromHref(href), properties: [], isRemote: false }),
+          start,
+          end,
+          isInReadingOrder,
+          isLinear: isInReadingOrder && this.epub.spine[i].linear,
+          get language() {
+            return infoOf().language
+          },
+          get dir() {
+            return infoOf().dir
+          },
+        }
+      })
     }
     return this.documentList
   }

@@ -1,6 +1,5 @@
-// Where the blocks of a page stand in its source, and in which lists, items, and
-// quotations. The block parser says when a block begins and ends; what is asked
-// of the source itself is kept here, and only on request.
+// In which lists, items, and quotations the blocks of a page are, and on request
+// where they stand in its source. The block parser says when a block begins and ends.
 import type { TableCell } from './types'
 
 export interface SourceRange {
@@ -48,30 +47,108 @@ const OWN = /^(?:p|h[1-6]|pre|table|figure|figcaption)$/
 /** Elements around blocks, and no element at all. */
 const AROUND = /^(?:|li|ul|ol|blockquote)$/
 
-export class Tracer {
+const NOWHERE: BlockPlace = { start: 0, end: 0 }
+
+/** Which lists, items, and quotations each block stands in, and no more: enough to read a book, and quick. */
+export class Outline {
   readonly places: BlockPlace[] = []
   readonly cells = new Map<TableCell, SourceRange>()
   /** Of the tag or text that the tokenizer reads. */
   from = 0
   to = 0
+  /** Of the last start tag. */
+  attrs: Record<string, string> = {}
+  protected isEnd = false
+  /** Where the source ends. */
+  protected last = 0
+  protected containers: Container[] = []
+  private parent: Container | undefined
+  private own: Record<string, string> | undefined
+  private shared: BlockPlace = NOWHERE
+
+  setBorder(): void {}
+  startCaption(): void {}
+  endCaption(): void {}
+  startCell(_cell: TableCell): void {}
+  endCell(_cell: TableCell | null | undefined): void {}
+  finish(): void {}
+  drop(): void {}
+
+  /** The parser begins a block at this tag or text. */
+  begin(): void {
+    this.parent = this.containers.length === 0 ? undefined : this.containers[this.containers.length - 1]
+    this.own = undefined
+  }
+
+  /** `<li><p>`: the open block, still empty, is this element. */
+  narrow(): void {
+    this.own = this.attrs
+  }
+
+  /** The block is done, with this token or before it. */
+  close(_atEnd?: boolean): void {
+    const { parent, own } = this
+    // neighbours often stand in the same
+    if (own || parent !== this.shared.parent) this.shared = parent || own ? { start: 0, end: 0, ...(parent && { parent }), ...(own && { attrs: own }) } : NOWHERE
+    this.places.push(this.shared)
+    if (own) this.shared = NOWHERE
+  }
+
+  /** A block that is one tag. */
+  single(): void {
+    this.begin()
+    this.close()
+  }
+
+  enter(kind: Container['kind'], attrs: Record<string, string>, more?: Pick<Container, 'isOrdered' | 'number'>): Container {
+    if (kind === 'item') this.leave('item')
+    const parent = this.containers.at(-1)
+    const container: Container = { kind, start: this.from, end: this.last, attrs, ...(parent && { parent }), ...more }
+    this.containers.push(container)
+    return container
+  }
+
+  leave(kind: Container['kind']): void {
+    const all = this.containers
+    let at = all.length - 1
+    for (const last = Math.max(0, all.length - MAX_LOOK); at >= last; at--) {
+      if (all[at].kind === kind) break
+      if (kind === 'item' && all[at].kind === 'list') return // of the list around it
+    }
+    if (at < Math.max(0, all.length - MAX_LOOK)) return
+    const isOwn = this.isEnd
+    const over = all.splice(at)
+    for (const container of over) container.end = this.from
+    if (isOwn) over[0].end = this.to
+    // What the end tag does not belong to goes on: the parser counts it as open too.
+    for (const container of over.slice(1)) {
+      if (kind !== 'quote' && container.kind !== 'quote') continue
+      const parent = all.at(-1)
+      const { parent: _, ...rest } = container
+      all.push({ ...rest, start: this.to, end: this.last, continues: true, ...(parent && { parent }) })
+    }
+  }
+}
+
+/** The same, and where each block stands in the source. */
+export class Tracer extends Outline {
   private tag = ''
-  private attrs: Record<string, string> = {}
-  private isEnd = false
   /** Where the last tag that bounds blocks ends, and which it is if it is a start tag. */
   private border = { from: 0, to: 0, tag: '' }
   private open: { start: number; inner: number; tag: string; parent?: Container; caption?: SourceRange; hasMore?: boolean; attrs?: Record<string, string> } | undefined
-  private containers: Container[] = []
   /** Where the body ends. */
   private limit: number | undefined
 
-  constructor(private readonly source: string) {}
+  constructor(private readonly source: string) {
+    super()
+    this.last = source.length
+  }
 
   /** Before each event of the parser. `tag` is '' for text; `isVoid`: a tag that ends itself has no end tag to stand anywhere. */
-  token(tag: string, isEnd: boolean, isVoid = false, attrs: Record<string, string> = {}): void {
+  token(tag: string, isEnd: boolean, isVoid = false): void {
     if (isVoid) this.from = this.to
     const { from, to } = this
     this.tag = tag
-    this.attrs = attrs
     this.isEnd = isEnd
     if (isEnd && (tag === 'body' || tag === 'html')) this.limit ??= from
     else if (tag === 'body' || (tag === '' && this.limit !== undefined && this.source.slice(from, to).trim() !== '')) {
@@ -81,12 +158,12 @@ export class Tracer {
   }
 
   /** After all that the parser does with a tag that bounds blocks. */
-  setBorder(): void {
+  override setBorder(): void {
     this.border = { from: this.from, to: this.to, tag: this.isEnd ? '' : this.tag }
   }
 
   /** The parser begins a block at this tag or text. */
-  begin(): void {
+  override begin(): void {
     const parent = this.containers.at(-1)
     if (!this.isEnd && OWN.test(this.tag)) {
       this.open = { start: this.from, inner: this.to, tag: this.tag, parent }
@@ -103,16 +180,16 @@ export class Tracer {
   }
 
   /** `<li><p>`: the open block, still empty, is this element. */
-  narrow(): void {
+  override narrow(): void {
     if (this.open) Object.assign(this.open, { start: this.from, inner: this.to, tag: this.tag, attrs: this.attrs })
   }
 
-  drop(): void {
+  override drop(): void {
     this.open = undefined
   }
 
   /** The block is done, with this token or before it. */
-  close(atEnd = false): void {
+  override close(atEnd = false): void {
     const { open } = this
     this.open = undefined
     if (!open) return
@@ -135,7 +212,7 @@ export class Tracer {
   }
 
   /** A block that is one tag. */
-  single(): void {
+  override single(): void {
     const parent = this.containers.at(-1)
     this.places.push({ start: this.from, end: this.to, ...(parent && { parent }) })
   }
@@ -146,58 +223,29 @@ export class Tracer {
     return { start, end }
   }
 
-  startCaption(): void {
+  override startCaption(): void {
     if (!this.open) return
     this.open.hasMore = this.open.caption !== undefined
     this.open.caption ??= { start: this.to, end: -1 }
   }
 
   /** Also when a cell or the table shows that it is over. */
-  endCaption(): void {
+  override endCaption(): void {
     const caption = this.open?.caption
     if (caption && caption.end === -1) caption.end = Math.max(caption.start, this.from)
   }
 
-  startCell(cell: TableCell): void {
+  override startCell(cell: TableCell): void {
     this.cells.set(cell, { start: this.to, end: -1 })
   }
 
-  endCell(cell: TableCell | null | undefined): void {
+  override endCell(cell: TableCell | null | undefined): void {
     const range = cell && this.cells.get(cell)
     if (range && range.end === -1) range.end = Math.max(range.start, this.from)
   }
 
-  enter(kind: Container['kind'], attrs: Record<string, string>, more?: Pick<Container, 'isOrdered' | 'number'>): Container {
-    if (kind === 'item') this.leave('item')
-    const parent = this.containers.at(-1)
-    const container: Container = { kind, start: this.from, end: this.source.length, attrs, ...(parent && { parent }), ...more }
-    this.containers.push(container)
-    return container
-  }
-
-  leave(kind: Container['kind']): void {
-    const all = this.containers
-    let at = all.length - 1
-    for (const last = Math.max(0, all.length - MAX_LOOK); at >= last; at--) {
-      if (all[at].kind === kind) break
-      if (kind === 'item' && all[at].kind === 'list') return // of the list around it
-    }
-    if (at < Math.max(0, all.length - MAX_LOOK)) return
-    const isOwn = this.isEnd
-    const over = all.splice(at)
-    for (const container of over) container.end = this.from
-    if (isOwn) over[0].end = this.to
-    // What the end tag does not belong to goes on: the parser counts it as open too.
-    for (const container of over.slice(1)) {
-      if (kind !== 'quote' && container.kind !== 'quote') continue
-      const parent = all.at(-1)
-      const { parent: _, ...rest } = container
-      all.push({ ...rest, start: this.to, end: this.source.length, continues: true, ...(parent && { parent }) })
-    }
-  }
-
   /** What is still open ends with the page. */
-  finish(): void {
+  override finish(): void {
     const end = this.limit ?? this.source.length
     for (const container of this.containers) container.end = Math.max(container.start, end)
     for (const range of this.cells.values()) if (range.end === -1) range.end = Math.max(range.start, end)

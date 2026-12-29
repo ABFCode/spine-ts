@@ -104,9 +104,19 @@ const LONGEST_HEAD = 200_000
 
 /** What `<html>` and `<body>` say of all that is on the page. */
 export function scanPageInfo(source: string): PageInfo {
+  // most often all is said in the first few lines; `<body` may also stand in a comment, and then the rest is looked at
+  const body = source.search(/<body[\s>/]/i)
+  const isShort = body !== -1 && body < LONGEST_HEAD
+  const { info, isWhole } = readPageInfo(source.slice(0, isShort ? body + LONGEST_TAG : LONGEST_HEAD))
+  return isWhole || !isShort ? info : readPageInfo(source.slice(0, LONGEST_HEAD)).info
+}
+
+const LONGEST_TAG = 2000
+
+function readPageInfo(source: string): { info: PageInfo; isWhole: boolean } {
   const info: PageInfo = {}
   const seen = new Set<string>()
-  walkHtml(source.slice(0, LONGEST_HEAD), {
+  walkHtml(source, {
     onStart(tag, attrs) {
       if ((tag !== 'html' && tag !== 'body') || seen.has(tag) || seen.has('body')) return
       seen.add(tag)
@@ -118,7 +128,7 @@ export function scanPageInfo(source: string): PageInfo {
     onEnd() {},
     onText() {},
   })
-  return info
+  return { info, isWhole: seen.has('body') }
 }
 
 /** Streaming scan for the first <title>, first heading, and first picture. */

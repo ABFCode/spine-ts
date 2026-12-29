@@ -1,10 +1,10 @@
 // A book that is read: chapters, places, and what stands there, over the pages that the engine reads.
-import { readBook, placesOf, type Book as Epub } from '../book'
+import { readBook, pageOf, type Book as Epub } from '../book'
 import { isHtmlMedia, scanPageInfo } from '../fallback'
 import { isBalanced } from './elements'
 import { traceXhtmlBlocks } from '../xhtml'
 import type { SourceRange, Trace } from '../trace'
-import type { AnchorRef, PageInfo } from '../types'
+import type { PageInfo } from '../types'
 import { decodeFragment, isExternalHref, mediaTypeFromHref, posixClean, splitHrefAnchor } from '../util'
 import type { Book } from './book'
 import { PackageReader, type EpubPackage } from './epub'
@@ -13,7 +13,7 @@ import { lostFile, notShown, problemOf } from './problems'
 import { XhtmlWriter } from './xhtml'
 import { bookmarkOf, locateIn, type Bookmark } from './bookmark'
 import { ChapterList, type Anchor } from './chapters'
-import { contentOf, missingContent, type Content, type Leaf } from './content'
+import { contentOf, missingContent, type Content, type Leaf, type Mark } from './content'
 import { elementsById } from './elements'
 import { asNewErrors, invalidArgument } from './errors'
 import { readCentralDirectory } from '../zip'
@@ -47,6 +47,8 @@ export class BookReader implements Book {
   private readonly pages = new Set<number>()
   private readonly measures = new Map<number, Measured>()
   private chapterLists: ChapterList | undefined
+  private readonly ids = new Map<number, ReadonlyMap<string, Mark>>()
+  private allIds: Map<string, number> | undefined
   private byPath: Map<string, number> | undefined
   private traced: { document: number; trace: Trace; elements: Map<string, { start: number; end: number }>; leafOf: readonly number[] } | undefined
   private printed: Map<number, { place: Place; label: string }[]> | undefined
@@ -69,7 +71,8 @@ export class BookReader implements Book {
     this.documents = [...order, ...others.map(({ href }) => ({ href, isInReadingOrder: false }))]
     this.span = { start: placeOf(0, 0), end: placeOf(this.documents.length, 0) }
     this.epub = new PackageReader(source, {
-      list: () => this.documents.map((document, i) => ({ ...document, ...this.pageInfo(document.href), start: placeOf(i, 0), end: placeOf(i + 1, 0) })),
+      list: () => this.documents.map((document, i) => ({ ...document, start: placeOf(i, 0), end: placeOf(i + 1, 0) })),
+      infoOf: (document) => this.pageInfo(this.documents[document].href),
       indexAt: (place) => partsOf(place).document,
       innerHtml: (block) => this.innerHtml(block),
     })
@@ -138,15 +141,14 @@ export class BookReader implements Book {
     let content = this.contents.get(document)
     if (!content) {
       const { href } = this.documents[document]
-      const info = this.pageInfo(href) // first, so that the page is unpacked once
       const blocks = this.source.blocksByHref(href)
       const isLost = blocks.length === 0 && this.source.openTextResource(href) === undefined
-      const places = placesOf.get(blocks)
+      const { places, info = {} } = pageOf.get(blocks) ?? {}
       if (places) this.pages.add(document)
       const page = { blocks, places, info }
       content = isLost ? missingContent(document, lostFile(href, this.source['archive'].whyLost(href), 'page')) : contentOf(document, page, this.source.metadata.language)
       this.contents.set(document, content)
-      placesOf.delete(blocks) // found again when a link asks for them
+      this.source.forget(href) // the same in another form
     }
     return content
   }
@@ -235,7 +237,7 @@ export class BookReader implements Book {
       documents: this.documents,
       documentOf: (href) => this.documentOf(href),
       anchorOf: (href) => this.anchorOf(href),
-      leafAt: (document, block) => this.leafAt(document, block),
+      leafAt: (document, block) => this.content(document).leafOf[block] ?? 0,
       headingOf: (document) => this.headingOf(document),
     }))
   }
@@ -246,19 +248,38 @@ export class BookReader implements Book {
 
   /** The very block that has the id, or the start of the file. */
   private anchorOf(href: string): Anchor | undefined {
-    const at = this.source['placeOf'](href) as AnchorRef | undefined
-    if (at) return this.leafAt(at.spineIndex, at.blockIndex)
-    const document = this.documentOf(href)
+    const [path, fragment] = splitHrefAnchor(href)
+    // addresses escape an id, `id` attributes do not; some books escape both
+    const names = fragment === '' ? [] : [fragment, decodeFragment(fragment)]
+    const document = path === '' ? this.documentWith(names) : this.documentOf(href)
     if (document === undefined) return undefined
-    const [, fragment] = splitHrefAnchor(href)
-    const ids = new Set([fragment, decodeFragment(fragment)])
-    const block = this.source.blocksByHref(this.documents[document].href).findIndex(({ anchors }) => anchors?.some((id) => id && ids.has(id)))
-    return this.leafAt(document, Math.max(0, block))
+    const ids = this.idsIn(document)
+    const mark = ids.get(names[0]) ?? ids.get(names[1])
+    if (mark) return { document, leaf: mark.leaf, type: mark.type }
+    const [first] = this.content(document).marks
+    return { document, leaf: 0, type: first?.leaf === 0 ? first.type : undefined }
   }
 
-  private leafAt(document: number, block: number): Anchor {
-    const type = this.source.blocksByHref(this.documents[document].href)[block]?.epubType
-    return { document, leaf: this.content(document).leafOf[block] ?? 0, ...(type && { type }) }
+  private idsIn(document: number): ReadonlyMap<string, Mark> {
+    const known = this.ids.get(document)
+    if (known) return known
+    const ids = new Map<string, Mark>()
+    for (const mark of this.content(document).marks) for (const id of mark.ids) if (id && !ids.has(id)) ids.set(id, mark)
+    this.ids.set(document, ids)
+    return ids
+  }
+
+  /** For `#id` alone, which many books write for a place in another file: the first file of the reading order that has it. */
+  private documentWith(names: readonly string[]): number | undefined {
+    if (names.length === 0) return undefined
+    if (!this.allIds) {
+      this.allIds = new Map()
+      for (const [document, { isInReadingOrder }] of this.documents.entries()) {
+        if (isInReadingOrder) for (const id of this.idsIn(document).keys()) if (!this.allIds.has(id)) this.allIds.set(id, document)
+      }
+    }
+    const found = names.flatMap((id) => this.allIds!.get(id) ?? [])
+    return found.length === 0 ? undefined : Math.min(...found)
   }
 
   private headingOf(document: number): string {
@@ -288,7 +309,7 @@ export class BookReader implements Book {
     if (typeof href !== 'string') invalidArgument('targetOf needs the address of a link')
     if (isExternalHref(href)) return undefined
     const [path, fragment] = splitHrefAnchor(href)
-    const anywhere = path === '' && fragment !== '' ? (this.source['placeOf'](href) as AnchorRef | undefined)?.spineIndex : undefined
+    const anywhere = path === '' && fragment !== '' ? this.anchorOf(href)?.document : undefined
     const document = path === '' ? anywhere : this.documentOf(href)
     if (document === undefined) return undefined
     const whole = { start: placeOf(document, 0), end: placeOf(document + 1, 0) }
