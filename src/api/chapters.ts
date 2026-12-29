@@ -280,7 +280,7 @@ export class ChapterList {
 
 /** Where each id stands in a page, by a quick look. Undefined if that might be wrong. */
 function idsIn(page: string): Map<string, number> | undefined {
-  if (/<!\[CDATA\[|<!ENTITY|<(?:script|style|textarea)\b[^>]*>[^<]*\sid\s*=/i.test(page)) return undefined
+  if (/<!\[CDATA\[|<!ENTITY|<(?:script|style|textarea)\b(?:[^<>]|<(?!script|style|textarea))*>[^<]*\sid\s*=/i.test(page)) return undefined
   const ids = new Map<string, number>()
   let from = Math.max(0, page.search(/<body[\s>]/i)) // or behind the last comment that began
   let comment = page.indexOf('<!--')

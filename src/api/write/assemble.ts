@@ -978,7 +978,7 @@ function withIds(source: string, names: ReadonlyMap<string, string>): string {
 
 /** In a caption one paragraph needs no element, and EPUB 2 allows none. */
 function inCaption(xhtml: string, isEpub2: boolean): string {
-  const paragraphs = xhtml.match(/<p>[^]*?<\/p>/g) ?? []
+  const paragraphs = xhtml.match(/<p>(?:[^<]|<(?!\/?p>))*<\/p>/g) ?? []
   if (paragraphs.join('\n') !== xhtml || (paragraphs.length > 1 && !isEpub2)) return xhtml
   return paragraphs.map((one) => one.slice(3, -4)).join('<br/>')
 }
