@@ -268,9 +268,14 @@ By the [plan after 0.22.0](docs/PLAN-2027-readers.md):
 - [x] Tried by developers new to Spine in several rounds, reviewed five times, and run on 1,428 real books.
 - [x] Tests on Node 24 and 26.
 
+## Milestone 24 — what the first app ran into, and calls that repeat (0.29.0) — DONE
+
+- [x] Details that a book says more than once can be seen and removed; books with missing parts say so when they are opened.
+- [x] Every public call timed, first and again: moved bookmarks, repeated searches, links that jump about, and pictures take a small part of the time.
+
 ## Next (unscheduled, demand-driven)
 
-- [ ] 1.0, once apps have used the API of 0.28 for a while without needing a break.
+- [ ] 1.0, once apps have used the API of 0.28 and 0.29 for a while without needing a break.
 - [ ] Execute the [post-0.12 product quality, performance, and 1.0 evidence
       plan](docs/PLAN-post-0.12.md): release verification and consumer dogfood.
 - [ ] Optional full HTML5 entity table as a separate opt-in module.
