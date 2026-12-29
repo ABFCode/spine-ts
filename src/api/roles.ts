@@ -21,7 +21,7 @@ const BY_TITLE: readonly [role: ChapterRole, title: RegExp][] = [
   ['cover', /^(?:front )?(?:cover|couverture|umschlag|cubierta|portada|copertina|capa|omslag|обложка|okładka|封面|表紙)(?: (?:page|image))?$/iu],
   ['title', /^(?:half )?(?:title ?page|page de titre|titelseite|titelblatt|portadilla|frontespizio|folha de rosto|титульный лист|strona tytułowa|扉|書名頁)$/iu],
   ['contents', /^(?:table of )?contents$|^(?:toc|table des mati[eè]res|sommaire|inhalt|inhaltsverzeichnis|[ií]ndice(?: general)?|contenido|sommario|sum[aá]rio|inhoud(?:sopgave)?|содержание|оглавление|spis treści|目录|目錄|目次|もくじ|차례|목차|innehåll|indhold|innhold|sisällys)$/iu],
-  ['copyright', /^(?:copyright(?: (?:page|notice|information))?|imprint|colophon|impressum|mentions l[eé]gales|cr[eé]ditos|colofon|выходные данные|版权(?:信息|页)?|版權(?:頁)?|奥付)$/iu],
+  ['copyright', /^(?:copyright(?: (?:page|notice|information))?|(?:the )?(?:full )?project gutenberg(?:™|\(tm\)|-tm)? licen[cs]e|imprint|colophon|impressum|mentions l[eé]gales|cr[eé]ditos|colofon|выходные данные|版权(?:信息|页)?|版權(?:頁)?|奥付)$/iu],
   ['dedication', /^(?:dedication|d[eé]dicace|widmung|dedicatoria|dedica|dedicat[oó]ria|opdracht|посвящение|献词|献辞)$/iu],
   ['foreword', /^(?:foreword|avant-propos|geleitwort|voorwoord|förord|предисловие|przedmowa|序|序言)$/iu],
   ['preface', /^(?:preface|pr[eé]face|vorwort|prefacio|pr[oó]logo del autor|prefazione|pref[aá]cio|前言|まえがき|はじめに|머리말)$/iu],

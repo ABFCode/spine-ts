@@ -167,9 +167,18 @@ export class ChapterList {
     entries.forEach(({ document }, i) => {
       if (!firsts.has(document)) firsts.set(document, i)
     })
+    // pages that the book puts aside, such as notes, are none of the chapter before, unless that goes on behind them
+    const aside = new Set<number>()
+    let isEnd = true
+    const { spine } = this.pages.source
+    for (let i = spine.length - 1; i > 0; i--) {
+      if (firsts.has(i)) isEnd = true
+      else if (spine[i].linear) isEnd = false
+      else if (isEnd) aside.add(i)
+    }
     const documents = this.pages.documents.flatMap(({ isInReadingOrder }, document) => {
       const first = firsts.get(document)
-      return (document === 0 || !isInReadingOrder) && (first === undefined || this.leafOf(first) > 0) ? [document] : []
+      return (document === 0 || !isInReadingOrder || aside.has(document)) && (first === undefined || this.leafOf(first) > 0) ? [document] : []
     })
     // from the end, so that the numbers of those before stay
     for (const document of documents.reverse()) {

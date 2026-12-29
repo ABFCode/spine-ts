@@ -43,8 +43,8 @@ export interface FoundChapter {
 }
 
 export interface FindOptions {
-  /** Default 'auto': headings of any kind, a contents page, numbers that count up. A pattern: each line that it fits. */
-  splitAt?: 'auto' | 'headings' | 'blank_lines' | 'texts' | 'nowhere' | RegExp | undefined
+  /** Default 'auto': headings of any kind, a contents page, numbers that count up. 'markdown': only at `#`. 'texts': each text is one, by its name. A pattern: each line that it fits. */
+  splitAt?: 'auto' | 'markdown' | 'blank_lines' | 'texts' | 'nowhere' | RegExp | undefined
   /** A corrected list from before, as `findChapters` gave it: its corrections are kept, also where lines have moved, and chapters that came since are added.
    *  Keep a line that is no chapter with `isChapter: false`, or it is found again. */
   previous?: readonly TextChapter[] | undefined
@@ -92,7 +92,7 @@ function partsOf(source: TextSource): NormalizedPart[] {
 
 const hasText = ({ text }: { text: string }): boolean => /\S/.test(text)
 
-const MODES = { auto: 'heuristic', headings: 'headings', blank_lines: 'blank-runs', texts: 'per-part', nowhere: 'none' } as const
+const MODES = { auto: 'heuristic', markdown: 'headings', blank_lines: 'blank-runs', texts: 'per-part', nowhere: 'none' } as const
 /** Blank lines that part two chapters, where nothing else does. */
 const BLANK_LINES = 4
 
@@ -104,7 +104,7 @@ export function findChapters(text: TextSource, options: FindOptions = {}): reado
   if (!isPattern && !Object.hasOwn(MODES, splitAt as string)) invalidArgument(`splitAt must be ${Object.keys(MODES).map((mode) => `'${mode}'`).join(', ')}, or a RegExp`)
   if (previous !== undefined && !Array.isArray(previous)) invalidArgument('previous must be a list of chapters')
   const parts = partsOf(text).filter(hasText)
-  const found = parts.length === 0 ? [] : isPattern ? headingsIn(parts, { match: splitAt as RegExp }) : splitAt === 'auto' || splitAt === 'headings' ? headingsIn(parts, MODES[splitAt]) : cutsIn(parts, splitAt as 'blank_lines')
+  const found = parts.length === 0 ? [] : isPattern ? headingsIn(parts, { match: splitAt as RegExp }) : splitAt === 'auto' || splitAt === 'markdown' ? headingsIn(parts, MODES[splitAt]) : cutsIn(parts, splitAt as 'blank_lines')
   const chapters = previous ? merged(parts, found, previous) : found
   // the words below a title are its own, not those of the next chapter
   const linesOf = new Map(parts.map((part) => [part.index, part.text.split('\n')]))
@@ -174,14 +174,25 @@ function merged(parts: readonly NormalizedPart[], found: readonly FoundChapter[]
     return known
   }
   const taken = new Set<string>()
-  const kept = previous.flatMap((chapter, n): FoundChapter[] => {
+  /** Of chapters that were found again: where they stood, and how far they have moved. */
+  const moves: { textIndex: number; line: number; by: number }[] = []
+  const again = (chapter: TextChapter, n: number): FoundChapter[] => {
     checkTextChapter(chapter, n)
     const { title, line, textIndex = 0, depth = 0, isChapter = true } = chapter
     const lines = linesOf.get(textIndex)
     if (!lines) return []
-    const headingLines = chapter.headingLines ?? defaultLines(title, lines[line - 1])
     const { excerpt } = chapter as Partial<FoundChapter>
-    const isThere = (at: number) => at >= 0 && at + headingLines <= lines.length && (excerpt === undefined || sameStart(excerptAt(lines, at + headingLines), excerpt))
+    if (excerpt === undefined) {
+      // one that a person added has no words to find it by: it stays with its neighbours
+      const near = moves.filter((move) => move.textIndex === textIndex).sort((a, b) => Number(a.line > line) - Number(b.line > line) || Math.abs(a.line - line) - Math.abs(b.line - line))[0] as (typeof moves)[number] | undefined
+      const at = line - 1 + (near?.by ?? 0)
+      if (at < 0 || at >= lines.length) return []
+      const headingLines = chapter.headingLines ?? defaultLines(title, lines[at])
+      for (let i = 0; i < Math.max(1, headingLines); i++) taken.add(`${textIndex}:${at + i + 1}`)
+      return [{ title, line: at + 1, textIndex, headingLines, depth, isChapter, excerpt: excerptAt(lines, at + headingLines) }]
+    }
+    const headingLines = chapter.headingLines ?? defaultLines(title, lines[line - 1])
+    const isThere = (at: number) => at >= 0 && at + headingLines <= lines.length && sameStart(excerptAt(lines, at + headingLines), excerpt)
     let at = isThere(line - 1) ? line - 1 : -1
     if (at === -1 && excerpt) {
       // the words below it, and the heading above those
@@ -204,8 +215,11 @@ function merged(parts: readonly NormalizedPart[], found: readonly FoundChapter[]
       at = same.line - 1
     }
     for (let i = 0; i < Math.max(1, headingLines); i++) taken.add(`${textIndex}:${at + i + 1}`)
+    moves.push({ textIndex, line, by: at + 1 - line })
     return [{ title, line: at + 1, textIndex, headingLines, depth, isChapter, excerpt: excerptAt(lines, at + headingLines) }]
-  })
+  }
+  const isAdded = (chapter: TextChapter | undefined) => (chapter as Partial<FoundChapter> | undefined)?.excerpt === undefined
+  const kept = [...previous.flatMap((chapter, n) => (isAdded(chapter) ? [] : again(chapter, n))), ...previous.flatMap((chapter, n) => (isAdded(chapter) ? again(chapter, n) : []))]
   const added = found.filter(({ line, textIndex, headingLines }) => !Array.from({ length: Math.max(1, headingLines) }, (_, i) => `${textIndex}:${line + i}`).some((key) => taken.has(key)))
   return [...kept, ...added].sort((a, b) => a.textIndex - b.textIndex || a.line - b.line)
 }

@@ -1,7 +1,8 @@
 // Port of container.go + the zip layer (Go's zip.Reader/indexZipFiles/openZipPath).
 import { canonicalEntryPath, posixClean } from './util'
 import { parseXmlLenient, elementsByLocal, attr } from './minidom'
-import { MAX_INFLATED_BYTES, readCentralDirectory, readEntry, rememberOrigin, type ZipEntry } from './zip'
+import { crc32 } from './crc32'
+import { findZlib, isCutOff, MAX_INFLATED_BYTES, readCentralDirectory, readEntry, rememberOrigin, type ZipEntry } from './zip'
 import { decodeUtf8 } from './utf8'
 import type { WarningCode } from './types'
 import { SpineError } from './errors'
@@ -101,6 +102,8 @@ export function isLegacyEncoded(b: Uint8Array): boolean {
  */
 export class Archive {
   readonly names: string[] = []
+  /** The end of the archive is missing, and files with it. */
+  readonly isCutOff: boolean
   private data: Uint8Array
   private maxInflatedBytes?: number
   /** clean path -> central directory entry */
@@ -125,6 +128,7 @@ export class Archive {
     this.data = bytes
     this.maxInflatedBytes = maxInflatedBytes
     const entries = readCentralDirectory(bytes)
+    this.isCutOff = isCutOff(bytes)
     // old Windows tools write `OEBPS\\ch1.xhtml`
     const names = new Set(entries.map(({ name }) => name))
     for (const entry of entries) {
@@ -226,6 +230,13 @@ export class Archive {
     if (entry === undefined) return 'missing'
     const isTooLarge = entry.declaredSize > (this.maxInflatedBytes ?? MAX_INFLATED_BYTES) || (!this.counted.has(entry) && this.textTotal > this.maxText)
     return isTooLarge ? 'too_large' : 'damaged'
+  }
+
+  /** Are the bytes of a file those that were packed? A file that unpacks may still have wrong letters. */
+  isIntact(p: string): boolean {
+    const entry = this.entry(p)
+    const bytes = entry && (this.textBytes.get(entry) ?? readEntry(this.data, entry, this.maxInflatedBytes))
+    return !bytes || entry.crc === 0 || (findZlib()?.crc32 ?? crc32)(bytes) === entry.crc
   }
 
   /** Nobody is likely to read this text again; who does, waits a little longer. */

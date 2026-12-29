@@ -78,6 +78,12 @@ const personOf = ({ value, fileAs, role }: MetaValue, isAuthor: boolean): Person
   ...(role && !(isAuthor && role === 'aut') && { role }),
 })
 
+/** Some books write `en_US` or `English`: the first can be put right, the second says nothing that a program can use. */
+export function languageTag(language: string): string {
+  const tag = language.trim().replace(/_/g, '-')
+  return /^[a-z]{2,3}(?:-[a-z\d]{1,8})*$/i.test(tag) || /^(?:i|x)-[a-z\d-]+$/i.test(tag) ? tag : ''
+}
+
 /** Whoever the book calls its creator without saying that it means something else than writing. */
 export const isAuthor = ({ role }: Pick<MetaValue, 'role'>): boolean => role === '' || role === 'aut' || role === 'cre'
 
@@ -101,7 +107,7 @@ export function readMetadata(from: Package, ownIdentifier: string, isUntitled: b
     ...(subtitle && { subtitle }),
     authors: creators.map((creator) => personOf(creator, true)),
     contributors: others.map((person) => personOf(person, false)),
-    language: from.language,
+    language: languageTag(from.language),
     subjects: from.subjects.map(({ value }) => value),
     identifiers: identifiers.map(({ value, scheme }) => readIdentifier(value, scheme)),
     ...(from.publisher && { publisher: from.publisher }),

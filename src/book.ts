@@ -408,6 +408,8 @@ export function readBook(input: Uint8Array | ArrayBuffer, options: ParseOptions 
     book.warnings.push({ code, message, path })
   }
 
+  if (archive.isCutOff) warn('container', 'the end of the file is missing, and what stood there')
+
   let rootfiles: string[] = []
   try {
     rootfiles = parseContainer(archive, warn)

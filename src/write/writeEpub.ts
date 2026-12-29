@@ -242,7 +242,7 @@ export function writeEpub(input: EpubSpec, options: WriteOptions = {}): Uint8Arr
       spec.warn('content', `the XHTML of "${ch.title}" cannot be used as it is (${usable.why}); rebuilt from its blocks${lost}`, ch.href)
     }
     for (const path of missing(mediaHrefs)) {
-      spec.warn('resource', `image ${path} referenced by "${ch.title}" is not among resources`, ch.href)
+      spec.warn('resource', `image ${path} referenced by "${ch.title}" is not among the files of the book`, ch.href)
     }
     for (const path of missing(linkHrefs)) {
       spec.warn('content', `"${ch.title}" links to ${path}, which is not in the book`, ch.href)

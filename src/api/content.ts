@@ -4,6 +4,7 @@
 import { cellParts } from '../chunk'
 import type { BlockPlace, Container } from '../trace'
 import type { Block as FlatBlock, Inline as FlatInline, PageInfo, Table as FlatTable } from '../types'
+import { languageTag } from './metadata'
 import { placeOf, sortable, type Place } from './place'
 import type { Block, BlockBase, Figure, Heading, ImageInline, Inline, LeafBlock, ListItem, Missing, Paragraph, Problem, Rule, Table, TableCell, TableRow, TextBlock } from './types'
 
@@ -85,7 +86,8 @@ function inlineOf(flat: FlatInline): Inline {
   if (flat.sub) inline.sub = true
   if (flat.sup) inline.sup = true
   const { lang } = flat as WithLanguage
-  if (lang) inline.language = lang
+  const language = lang && tagOf(lang)
+  if (language) inline.language = language
   return inline
 }
 
@@ -114,6 +116,9 @@ function withoutBreaks(inlines: readonly FlatInline[]): readonly FlatInline[] {
   return inlines.slice(from, to)
 }
 
+/** Most are right already. */
+const tagOf = (language: string): string => (/^[a-z]{2}(?:-[A-Z]{2})?$/.test(language) ? language : languageTag(language))
+
 /** What a block has besides its content. */
 type Base = Mutable<Pick<BlockBase, 'ids' | 'isNote' | 'language' | 'dir' | 'className' | 'style'>>
 
@@ -140,7 +145,7 @@ class ContentBuilder {
   constructor(private readonly document: number, private readonly page: Page, bookLanguage: string) {
     this.bookLanguage = bookLanguage.toLowerCase()
     this.before = placeOf(document, 0).slice(0, -5)
-    const { language } = page.info
+    const language = page.info.language === undefined ? undefined : tagOf(page.info.language)
     this.pageLanguage = language?.toLowerCase() === this.bookLanguage ? undefined : language
   }
 
@@ -217,7 +222,7 @@ class ContentBuilder {
   }
 
   private dress<T extends Base>(to: T, attrs: FlatBlock['attrs']): T {
-    const language = attrs?.lang ?? this.pageLanguage
+    const language = attrs?.lang === undefined ? this.pageLanguage : tagOf(attrs.lang)
     const dir = attrs?.dir ?? this.page.info.dir
     if (language && language.toLowerCase() !== this.bookLanguage) to.language = language
     if (isDirection(dir)) to.dir = dir

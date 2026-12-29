@@ -68,6 +68,15 @@ export function newMetadata(given: NewMetadata): WriteMetadata {
   return metadata
 }
 
+/** EPUB 2 has only names and texts, which hold what EPUB 3 calls properties as well. */
+export function metadataOf2(metadata: WriteMetadata): WriteMetadata {
+  const { properties = {}, ...rest } = metadata
+  const isLayout = ([name]: [string, unknown]) => name.startsWith('rendition:')
+  const named = Object.entries(properties).filter((entry) => !isLayout(entry)).flatMap(([name, value]) => [value ?? []].flat().map((content) => ({ name, content })))
+  if (named.length === 0) return metadata
+  return { ...rest, properties: Object.fromEntries(Object.entries(properties).filter(isLayout)), namedMeta: [...(metadata.namedMeta ?? []), ...named] }
+}
+
 const DUBLIN_CORE = ['source', 'type', 'relation', 'coverage', 'format'] as const
 
 function setOther(metadata: WriteMetadata, name: string, values: readonly string[] | undefined): void {

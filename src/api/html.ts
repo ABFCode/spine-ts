@@ -12,6 +12,9 @@ interface Marked {
   index: number
 }
 
+/** Many Hebrew and Arabic books say it only in their styles, which are left out here. */
+const isRightToLeft = (text: string): boolean => /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/.test(text) && /^\P{L}*[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/u.test(text)
+
 export class HtmlWriter {
   /** Marks that lie in one block, by that block; and the longer ones. */
   private readonly short = new Map<string, { span: Span; index: number }[]>()
@@ -47,7 +50,8 @@ export class HtmlWriter {
   }
 
   private block(block: Block): string {
-    const at = this.attributes(block, block.start)
+    const dir = block.dir === undefined && 'inlines' in block && isRightToLeft(lettersOf(block)) ? 'rtl' : block.dir
+    const at = this.attributes({ language: block.language, dir }, block.start) + (block.isNote ? ' data-footnote' : '')
     const around = this.attributes(block)
     switch (block.kind) {
       case 'paragraph':

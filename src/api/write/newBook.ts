@@ -10,7 +10,7 @@ import type { NewBlock } from '../xhtml'
 import { beginsWith, checkContent, render, wellFormed, type ContentPlace, type Rendered } from './content'
 import { SETTLED } from '../metadata'
 import { idsIn } from './links'
-import { checkMetadata, newMetadata } from './metadata'
+import { checkMetadata, metadataOf2, newMetadata } from './metadata'
 import type { NewBook, NewChapter, NewFile, NewImage } from './newTypes'
 
 export const bytesOf = (bytes: unknown, what: string): Uint8Array => {
@@ -166,10 +166,11 @@ export function specOfNew(book: NewBook, report: (problem: Problem) => void): Ep
       ...(pageSide && !isEpub2 && { spineProperties: [pageSide === 'center' ? 'rendition:page-spread-center' : `page-spread-${pageSide}`] }),
     }
   })
+  const metadata = isEpub2 ? metadataOf2(newMetadata(book.metadata)) : newMetadata(book.metadata)
   if (toc.length === 0) toc.push({ label: book.metadata.title, href: hrefs[0] })
   return {
     target: isEpub2 ? 'epub2' : 'epub3+ncx',
-    metadata: { ...newMetadata(book.metadata), namedMeta: [{ name: SETTLED, content: 'settled' }], ...(book.pageDirection && { pageProgression: book.pageDirection }) },
+    metadata: { ...metadata, namedMeta: [...(metadata.namedMeta ?? []), { name: SETTLED, content: 'settled' }], ...(book.pageDirection && { pageProgression: book.pageDirection }) },
     chapters,
     resources: files,
     toc,

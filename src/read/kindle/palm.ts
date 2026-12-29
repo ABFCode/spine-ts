@@ -22,17 +22,21 @@ export class PalmDatabase {
   /** Up to 31 bytes, where the title of a plain text stands. */
   readonly name: string
   private offsets: number[] = []
+  /** Records of it are behind the end of the file. */
+  readonly isCutOff: boolean
 
   constructor(private data: Uint8Array) {
     if (data.length === 0) throw new SpineError('empty_input', 'empty input')
     const start = ascii(data, 0, 8)
-    if (start.startsWith('PK')) unsupported('this is a zip archive; read an EPUB with `parse`')
+    if (start.startsWith('PK')) unsupported('this is a zip archive, such as an EPUB: see openBook')
     if (start.startsWith('CONT') || start.startsWith('\xeaDRMION')) unsupported('KFX files are not supported')
     if (start.startsWith('TPZ')) unsupported('Topaz files are not supported')
     this.type = ascii(data, 60, 68)
     this.name = ascii(data, 0, 31).split('\0')[0]
     const count = u16(data, 76)
-    if (data.length < 78 + count * 8 || count === 0 || (this.type !== 'BOOKMOBI' && this.type !== 'TEXtREAd')) unsupported('not a Kindle or Mobipocket file')
+    if (this.type !== 'BOOKMOBI' && this.type !== 'TEXtREAd') unsupported('not a Kindle or Mobipocket file')
+    if (data.length < 78 + count * 8 || count === 0) throw new SpineError('malformed_container', 'this Kindle file is cut off before its text')
+    this.isCutOff = u32(data, 78 + (count - 1) * 8) > data.length
     // In a damaged file the offsets may run backwards or past the end. Kept in order,
     // no part of the file is in two records, so none is read more than once.
     for (let i = 0, last = 0; i < count; i++) this.offsets.push((last = Math.max(last, Math.min(u32(data, 78 + i * 8), data.length))))

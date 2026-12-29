@@ -42,6 +42,53 @@ export function spanOfRange(range: Range): Span | undefined {
   return spans.length === 0 ? undefined : { start: spans[0].start, end: spans[spans.length - 1].end }
 }
 
+/** The place at a point of the page, such as that of `document.caretPositionFromPoint(x, y)`: where a click is, or the top of the window. */
+export function placeOfPoint(node: Node, offset: number): Place | undefined {
+  const block = elementOf(node)?.closest(`[${PLACE}]`)
+  const at = block && placeOn(block)
+  if (!at) return undefined
+  const { document, leaf, letter } = partsOf(at)
+  return placeOf(document, leaf, letter + lettersBefore(block, node, offset))
+}
+
+/** The part of the page that a span is: to select it, to scroll to a letter, or for the CSS Custom Highlight API. Undefined if nothing of it is on this page. */
+export function rangeOfSpan(root: Element, { start, end }: Span): Range | undefined {
+  partsOf(start)
+  partsOf(end)
+  const range = root.ownerDocument.createRange()
+  let isFound = false
+  for (const block of [root, ...root.querySelectorAll(`[${PLACE}]`)]) {
+    const at = placeOn(block)
+    // a figure is around its caption, which comes next
+    if (!at || at > end || block.querySelector(`[${PLACE}]`)) continue
+    const { document, leaf, letter } = partsOf(at)
+    const isIn = (place: Place) => partsOf(place).document === document && partsOf(place).leaf === leaf
+    const { length } = block.textContent ?? ''
+    if (!isIn(start) && at < start) continue
+    const from = isIn(start) ? Math.min(length, Math.max(0, partsOf(start).letter - letter)) : 0
+    const to = isIn(end) ? Math.min(length, Math.max(from, partsOf(end).letter - letter)) : length
+    if (at >= end && to === 0 && start !== end) continue
+    if (!isFound) range.setStart(...pointAt(block, from))
+    range.setEnd(...pointAt(block, to))
+    isFound = true
+  }
+  return isFound ? range : undefined
+}
+
+/** The point behind so many letters of a block. */
+function pointAt(block: Element, letters: number): [node: Node, offset: number] {
+  const texts = block.ownerDocument.createTreeWalker(block, 4)
+  let last: Node | undefined
+  let left = letters
+  for (let node = texts.nextNode(); node; node = texts.nextNode()) {
+    const { length } = node.nodeValue ?? ''
+    if (left <= length) return [node, left]
+    left -= length
+    last = node
+  }
+  return last ? [last, last.nodeValue?.length ?? 0] : [block, 0]
+}
+
 /** The element to scroll to: the block that the place is in, or the next one. Undefined if the place is not on this page. */
 export function elementAt(root: Element, place: Place): HTMLElement | undefined {
   partsOf(place)

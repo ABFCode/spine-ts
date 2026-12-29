@@ -17,6 +17,17 @@ export interface Match extends Span {
 }
 
 const AROUND = 40
+/** Up to there, and no half of a word at the far end. */
+function wordsBefore(text: string, at: number): string {
+  const from = Math.max(0, at - AROUND)
+  const part = text.slice(from, at)
+  return from === 0 || /\s/.test(text[from - 1]) ? part : /\s/.test(part.trimEnd()) ? part.replace(/^\S+\s+/, '') : part
+}
+function wordsAfter(text: string, at: number): string {
+  const part = text.slice(at, at + AROUND)
+  return at + AROUND >= text.length || /\s/.test(text[at + AROUND]) ? part : /\s/.test(part.trimStart()) ? part.slice(0, part.search(/\s\S*$/)) : part
+}
+
 const MARK = /\p{M}/u
 /** Alphabets that are read without their accents; in others the marks are letters of their own. */
 const HAS_ACCENTS = /[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}]/u
@@ -90,7 +101,7 @@ export function* search(leavesIn: (span: Span) => Iterable<Leaf>, whole: Span, w
       const found = spanIn(block, a, b)
       if (found.start < span.start || found.end > span.end) continue
       left--
-      yield { ...found, text: letters.slice(a, b), before: letters.slice(Math.max(0, a - AROUND), a), after: letters.slice(b, b + AROUND) }
+      yield { ...found, text: letters.slice(a, b), before: wordsBefore(letters, a), after: wordsAfter(letters, b) }
     }
   }
 }

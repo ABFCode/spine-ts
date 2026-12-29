@@ -12,14 +12,14 @@ import type { Problem } from './types'
 export function openKindle(bytes: Uint8Array | ArrayBuffer, options: OpenOptions = {}): Book {
   checkOpenOptions(options)
   const given = bytesIn(bytes, 'openKindle')
-  if (given[0] === 0x50 && given[1] === 0x4b) asNewErrors.wrongFormat('this is no Kindle file but a zip archive, such as an EPUB: see openBook')
   const known: Problem[] = []
   const onWarning = ({ code, message }: Warning) => {
     const isLost = /missing|damaged|cannot decode/.test(message)
-    known.push({ code: code === 'lossy_decoding' ? 'decoding' : code === 'resource' ? 'file_lost' : 'markup', severity: isLost ? 'lost' : 'repaired', message })
+    const kind = code === 'lossy_decoding' ? 'decoding' : code === 'resource' ? 'file_lost' : code !== 'content' ? 'markup' : message.includes('limit') ? 'too_large' : 'text_lost'
+    known.push({ code: kind, severity: isLost ? 'lost' : 'repaired', message })
   }
   return asNewErrors(() => {
-    const epub = writeEpub(kindleToSpec(given, { onWarning, ...(options.maxTextLength && { maxInflatedBytes: options.maxTextLength }) }), { compressionLevel: 0 })
+    const epub = writeEpub(kindleToSpec(given, { onWarning, isCutAtLimit: true, ...(options.maxTextLength && { maxInflatedBytes: options.maxTextLength }) }), { compressionLevel: 0 })
     return new BookReader(readBook(epub, { blockAttributes: true, ...(options.maxUnpackedFileBytes && { maxInflatedBytes: options.maxUnpackedFileBytes }) }, true), 'kindle', known)
   })
 }

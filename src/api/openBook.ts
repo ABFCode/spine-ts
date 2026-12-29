@@ -16,7 +16,7 @@ import { ChapterList, type Anchor } from './chapters'
 import { contentOf, missingContent, type Content, type Leaf, type Mark } from './content'
 import { elementsById } from './elements'
 import { asNewErrors, invalidArgument } from './errors'
-import { readCentralDirectory } from '../zip'
+import { isCutOff, readCentralDirectory } from '../zip'
 import { checkSpan, lettersOf, partsOf, placeOf, type Place, type Span } from './place'
 import { base64 } from './base64'
 import { HtmlWriter } from './html'
@@ -34,6 +34,11 @@ interface Document {
 interface Measured {
   offsets: number[]
   total: number
+}
+
+const frozen = <T extends object>(value: T): T => {
+  for (const inner of Object.values(value)) if (typeof inner === 'object' && inner !== null) frozen(inner as object)
+  return Object.freeze(value)
 }
 
 export class BookReader implements Book {
@@ -60,7 +65,7 @@ export class BookReader implements Book {
 
   constructor(private readonly source: Epub, format: 'epub' | 'kindle' = 'epub', private readonly known: readonly Problem[] = []) {
     this.format = format
-    this.metadata = readMetadata(source.metadata, source.uniqueIdentifier, source.warnings.some(({ message }) => message === 'missing title'))
+    this.metadata = frozen(readMetadata(source.metadata, source.uniqueIdentifier, source.warnings.some(({ message }) => message === 'missing title')))
     this.pageDirection = source.pageProgression
     const epub = source
     const order = epub.spine.map(({ href }) => ({ href, isInReadingOrder: true }))
@@ -113,6 +118,11 @@ export class BookReader implements Book {
       const text = source.openTextResource(href)
       if (text !== undefined) shown.push(...notShown(text, href).map((problem) => ({ ...problem, at: placeOf(i, 0) })))
     })
+    for (const href of new Set([...this.documents, ...source.manifest.values()].map((file) => file.href))) {
+      if (!href || isExternalHref(href) || source['archive'].isIntact(href)) continue
+      const isPage = this.documents.some((document) => document.href === href)
+      lost.push({ code: isPage ? 'text_lost' : 'file_lost', severity: 'lost', message: `the file ${href} is damaged: parts of it may be wrong or missing`, href })
+    }
     const files = new Set([...pictures, ...[...source.manifest.values()].map(({ href }) => href)])
     for (const href of files) {
       if (!href || seen.has(href) || isExternalHref(href) || source.openResource(href)) continue
@@ -146,7 +156,7 @@ export class BookReader implements Book {
       const { places, info = {} } = pageOf.get(blocks) ?? {}
       if (places) this.pages.add(document)
       const page = { blocks, places, info }
-      content = isLost ? missingContent(document, lostFile(href, this.source['archive'].whyLost(href), 'page')) : contentOf(document, page, this.source.metadata.language)
+      content = isLost ? missingContent(document, lostFile(href, this.source['archive'].whyLost(href), 'page')) : contentOf(document, page, this.metadata.language)
       this.contents.set(document, content)
       this.source.forget(href) // the same in another form
     }
@@ -287,6 +297,15 @@ export class BookReader implements Book {
     return heading ? lettersOf(heading.block as Extract<LeafBlock, { kind: 'heading' }>).replace(/\s+/g, ' ').trim() : ''
   }
 
+  blockAt(place: Place): LeafBlock | undefined {
+    const { document, leaf } = partsOf(place)
+    if (document >= this.documents.length) return undefined
+    const { leaves } = this.content(document)
+    // an empty cell is no block
+    for (let at = leaf; at < leaves.length; at++) if (!leaves[at].isEmptyCell) return leaves[at].block
+    return undefined
+  }
+
   chapterAt(place: Place): Chapter {
     return this.chapterList.at(place, partsOf(place).document)
   }
@@ -316,7 +335,8 @@ export class BookReader implements Book {
     if (fragment === '') return whole
     const { trace, elements, leafOf } = this.trace(document) ?? {}
     const element = elements?.get(fragment) ?? elements?.get(decodeFragment(fragment))
-    if (!trace || !element) return whole
+    // nothing, at the start of the file: a browser goes there too, and a note that is not there must not be a whole chapter
+    if (!trace || !element) return { start: whole.start, end: whole.start }
     const { leaves } = this.content(document)
     const { places } = trace
     const from = firstOf(places.length, (i) => places[i].start >= element.start)
@@ -551,7 +571,8 @@ export function bytesIn(given: unknown, what: string): Uint8Array {
 
 const text = (bytes: Uint8Array, from: number, to: number): string => String.fromCharCode(...bytes.subarray(from, to))
 const isZip = (bytes: Uint8Array): boolean => text(bytes, 0, 4) === 'PK\x03\x04'
-const isKindle = (bytes: Uint8Array): boolean => /^(?:BOOKMOBI|TEXtREAd)$/.test(text(bytes, 60, 68))
+/** Also the kinds that Spine cannot read: Topaz and KFX. */
+const isKindle = (bytes: Uint8Array): boolean => /^(?:BOOKMOBI|TEXtREAd)$/.test(text(bytes, 60, 68)) || /^(?:TPZ|CONT|\xeaDRMION)/.test(text(bytes, 0, 8))
 
 /** What a file is by its bytes, whatever its name. */
 export function detectFormat(bytes: Uint8Array | ArrayBuffer): 'epub' | 'kindle' | 'unknown' {
@@ -571,7 +592,11 @@ export function openBook(bytes: Uint8Array | ArrayBuffer, options: OpenOptions =
   checkOpenOptions(options)
   const given = bytesIn(bytes, 'openBook')
   const { maxUnpackedFileBytes, maxTextLength } = options
-  // an archive that ends too early is a book that did not come through
-  const codeOf = (code: string) => (code === 'invalid_zip' && isZip(given) && detectFormat(given) === 'epub' ? 'damaged' : undefined)
+  const codeOf = (code: string) => {
+    const format = detectFormat(given)
+    if (format === 'kindle') return 'wrong_format'
+    // an archive of something else, or one that ends too early to be read
+    return code === 'invalid_zip' || code === 'no_spine' ? (format !== 'epub' ? 'not_a_book' : code === 'invalid_zip' || isCutOff(given) ? 'damaged' : 'no_text') : undefined
+  }
   return asNewErrors(() => new BookReader(readBook(given, { blockAttributes: true, ...(maxUnpackedFileBytes && { maxInflatedBytes: maxUnpackedFileBytes }) }, true, maxTextLength)), codeOf)
 }

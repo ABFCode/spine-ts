@@ -2,8 +2,9 @@ import { readdirSync, readFileSync } from 'node:fs'
 // @ts-expect-error -- no types
 import { JSDOM } from 'jsdom'
 import { describe, expect, it } from 'vitest'
-import { elementAt, spanOfRange } from '../src/api/dom'
+import { elementAt, placeOfPoint, rangeOfSpan, spanOfRange } from '../src/api/dom'
 import { isSpineError } from '../src/api/errors'
+import { makeZip } from './helpers'
 import { openKindle } from '../src/api/kindle'
 import type { Book } from '../src/api/book'
 import { detectFormat, openBook } from '../src/api/openBook'
@@ -23,6 +24,23 @@ const code = (run: () => unknown) => {
 const bytesOf = (text: string) => new TextEncoder().encode(text)
 const written = (book: NewBook) => openBook(writeEpub(book).bytes)
 const shape = (book: Book) => book.chapters.map(({ title, depth, own }) => `${'  '.repeat(depth)}${title}: ${book.text(own).replace(/\s+/g, ' ')}`)
+/** The first part of a file; `isStream`: written by a program that says the sizes only behind each file. */
+function cutOff(bytes: Uint8Array, part: number, isStream: boolean): Uint8Array {
+  if (!isStream) return bytes.subarray(0, bytes.length * part)
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  const out: number[] = []
+  for (let p = 0; p < bytes.length * part && view.getUint32(p, true) === 0x04034b50; ) {
+    const [size, start] = [view.getUint32(p + 18, true), p + 30 + view.getUint16(p + 26, true) + view.getUint16(p + 28, true)]
+    const head = [...bytes.subarray(p, start)]
+    head[6] |= 8
+    head.fill(0, 14, 26)
+    for (const byte of head) out.push(byte)
+    for (const byte of bytes.subarray(start, start + size)) out.push(byte)
+    out.push(0x50, 0x4b, 7, 8, ...bytes.subarray(p + 14, p + 26))
+    p = start + size
+  }
+  return Uint8Array.from(out.slice(0, -50))
+}
 const epub = readFileSync('test/fixtures/alice.epub')
 const kindles = readdirSync('test/fixtures-kindle').map((name) => readFileSync(`test/fixtures-kindle/${name}`))
 
@@ -38,10 +56,44 @@ describe('opening', () => {
     expect(code(() => openBook(kindles[0]))).toBe('wrong_format')
     expect(code(() => openKindle(zip))).toBe('wrong_format')
     expect(code(() => openKindle(bytesOf('This is no book at all, only a text of some length, so that a header might be in it.')))).toMatch(/^(?:not_a_book|wrong_format)$/)
-    expect(code(() => openBook(zip.subarray(0, zip.length >> 1)))).toBe('damaged')
+    expect(code(() => openBook(zip.subarray(0, 90)))).toBe('damaged')
+    expect(code(() => openBook(makeZip({ 'word/document.xml': '<x/>' })))).toBe('not_a_book')
+    for (const start of ['TPZ0', 'CONT', '\xeaDRMION']) {
+      const other = Uint8Array.from(start.padEnd(100, ' '), (c) => c.charCodeAt(0))
+      expect([detectFormat(other), code(() => openKindle(other)), code(() => openBook(other))]).toEqual(['kindle', 'wrong_format', 'wrong_format'])
+    }
+    expect(code(() => openKindle(kindles[0].subarray(0, 3000)))).toBe('damaged')
     expect(code(() => openBook('text' as never))).toBe('invalid_argument')
     expect(code(() => openBook(zip, { maxInflatedBytes: 5 } as never))).toBe('invalid_argument')
     expect(code(() => openBook(zip, { maxTextLength: 0 }))).toBe('invalid_argument')
+  })
+
+  it('reads what came through of a file that was cut off, and says that the rest is lost', () => {
+    for (const isStream of [false, true]) {
+      const book = openBook(cutOff(readFileSync('test/fixtures/moby-dick.epub'), 0.5, isStream))
+      expect(book.metadata.title).toContain('Moby Dick')
+      expect(book.text(book.span).length).toBeGreaterThan(200_000)
+      expect(book.check().filter(({ severity }) => severity === 'lost').map(({ message }) => message).slice(0, 1)).toEqual(['the end of the file is missing, and what stood there'])
+    }
+  })
+
+  it('tells of a file whose bytes are not what was packed', () => {
+    const { bytes } = writeEpub({ metadata: { title: 'T' }, chapters: [{ title: 'A', content: { text: 'a' } }] })
+    const at = Buffer.from(bytes).indexOf('text/chapter-1.xhtml', Buffer.from(bytes).indexOf('PK\x01\x02')) // in the list of files
+    const wrong = bytes.slice()
+    wrong[at - 46 + 16] ^= 1
+    expect(openBook(bytes).check()).toEqual([])
+    expect(openBook(wrong).check()).toMatchObject([{ code: 'text_lost', severity: 'lost', href: 'text/chapter-1.xhtml' }])
+  })
+
+  it('tells of Kindle files that lost text, and keeps to the limit without a throw', () => {
+    const whole = openKindle(kindles[1])
+    const less = openKindle(kindles[1], { maxTextLength: 9000 })
+    expect(less.text(less.span).length).toBeLessThan(whole.text(whole.span).length)
+    expect(less.check().filter(({ severity }) => severity === 'lost').map((problem) => problem.code)).toEqual(['too_large'])
+    const hurt = new Uint8Array(kindles[1])
+    hurt.fill(0, 9528, 9588)
+    expect(openKindle(hurt).check().some((problem) => problem.code === 'text_lost' || problem.code === 'file_lost')).toBe(true)
   })
 
   it('never throws for a limit: what is above it is missing', () => {
@@ -106,6 +158,12 @@ describe('texts', () => {
       ['Chapter 4: Morning again', 20, true],
     ])
     expect(findChapters(novel, { previous: JSON.parse(JSON.stringify(corrected)) }).map(({ title }) => title)).toEqual(['By', 'Morning', 'Chapter 2: Dusk', 'Chapter 3: Night'])
+  })
+
+  it('keep a chapter that a person added with those around it', () => {
+    const old = 'Chapter 1\n\nOne a.\n\nOne b.\n\nChapter 2\n\nTwo a.\n'
+    const list = [...findChapters(old), { title: 'Added', line: 5 }]
+    expect(findChapters(`(updated)\n\n${old}`, { previous: list }).map(({ title, line }) => [title, line])).toEqual([['Chapter 1', 3], ['Added', 7], ['Chapter 2', 9]])
   })
 
   it('split where they are told', () => {
@@ -177,6 +235,20 @@ describe('a page in a browser', () => {
     const page = document.createElement('div')
     page.innerHTML = book.html(book.span, { marks: [span] })
     expect([...page.querySelectorAll('mark')].map((mark) => mark.textContent)).toEqual(['wo', ' three', 'four', 'five', 'si'])
+  })
+
+  it('goes from a point to a place, and from a span to the part of the page', () => {
+    expect(placeOfPoint(node('two'), 2)).toBe(spanIn(texts[0], 6, 6).start)
+    expect(placeOfPoint(root, 0)).toBeUndefined()
+    for (const [a, x, b, y] of [[node('two'), 1, node(' three'), 3], [node('one '), 0, node('\nseven'), 6], [node('five'), 2, node('five'), 3]] as const) {
+      const span = select(a, x, b, y)!
+      const range = rangeOfSpan(root, span)!
+      expect([spanOfRange(range), range.startContainer, range.startOffset]).toEqual([span, a, x])
+    }
+    const part = document.createElement('div')
+    part.innerHTML = book.html(texts[1])
+    expect(rangeOfSpan(part, book.span)?.toString()).toBe('four')
+    expect(rangeOfSpan(part, texts[0])).toBeUndefined()
   })
 
   it('finds the element of a place', () => {

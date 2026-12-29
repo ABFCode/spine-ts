@@ -34,9 +34,12 @@ export interface Book {
   search(words: string, options?: SearchOptions): readonly Match[]
 
   /** What a link of the book leads to: the block or blocks of the element with its `#id`; if that is part of a paragraph or shows nothing,
-   *  the block it stands in, or the next that shows something. The whole file if there is no `#id`, or none such.
+   *  the block it stands in, or the next that shows something. The whole file if there is no `#id`;
+   *  if there is none such, a span with nothing in it, at the start of the file.
    *  Undefined: no such file, or a web address. */
   targetOf(href: string): Span | undefined
+  /** The whole leaf block that a place is in: the paragraph around a search hit. Undefined behind the last one of a file. */
+  blockAt(place: Place): LeafBlock | undefined
   /** The innermost one, out of `chapters`. Of several that begin at one place, the one with the text. */
   chapterAt(place: Place): Chapter
   /** The page of the printed book that a place is on, such as '12' or 'xiv', if the EPUB knows. */

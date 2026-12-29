@@ -14,7 +14,7 @@ import type { Problem, ProblemCode } from '../types'
 import { Assembler, sourceOf } from './assemble'
 import { BookDraft, changesIn, type Changes, type Draft } from './draft'
 import { changeLinks } from './links'
-import { changedMetadata } from './metadata'
+import { changedMetadata, metadataOf2 } from './metadata'
 import { specOfNew } from './newBook'
 import type { NewBook, WrittenEpub } from './newTypes'
 
@@ -67,6 +67,7 @@ function specOfDraft(draft: BookDraft, changes: Changes, report: (problem: Probl
   if (spec.metadata.title.trim() === '') spec.metadata.title = base.metadata.title
   if (changes.isRearranged) spec.metadata.namedMeta = [...(spec.metadata.namedMeta ?? []).filter(({ name }) => name !== SETTLED), { name: SETTLED, content: 'settled' }]
   if (changes.language?.dir) spec.metadata.pageProgression = changes.language.dir
+  if (spec.target === 'epub2') spec.metadata = metadataOf2(spec.metadata)
   return spec
 }
 

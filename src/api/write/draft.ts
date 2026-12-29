@@ -44,7 +44,8 @@ export interface Draft {
 
   /** Default: at the end of the book, at depth 0. Its depth comes from `where`. Of several added at one place, the later stands later. */
   addChapter(chapter: Omit<NewChapter, 'depth'>, where?: Where): AddedChapter
-  /** In the contents list, and in its heading if that said the same when it was read. One that was not listed is then. */
+  /** In the contents list, and in its heading if that said the same when it was read. One that was not listed is then.
+   *  With '' the entry goes away and the text stays, as a part of the chapter before: so two chapters are joined. */
   renameChapter(chapter: Chapter | AddedChapter, title: string): void
   /** With all below it. Throws if `where` is the chapter or one below it. */
   moveChapter(chapter: Chapter | AddedChapter, where: Where): void
@@ -141,6 +142,9 @@ export class BookDraft implements Draft {
 
   setFile(file: NewFile): void {
     const resource = checkFile(file)
+    const { source } = this.changes.inside
+    const isList = [...source.manifest.values()].some(({ href, properties, mediaType }) => href === resource.href && (properties.includes('nav') || mediaType === 'application/x-dtbncx+xml'))
+    if (isList || resource.href === source.rootfilePath) invalidArgument(`${resource.href} is a list of the book, which is made anew: change its chapters and metadata`)
     if (this.changes.inside.documents.some(({ href }) => href === resource.href)) invalidArgument(`${resource.href} is a page of the book: change its blocks`)
     this.changes.files.set(resource.href, resource)
   }
@@ -197,9 +201,9 @@ export class BookDraft implements Draft {
 
   renameChapter(chapter: Chapter | AddedChapter, title: string): void {
     const node = this.nodeOf(chapter, 'renameChapter')
-    if (typeof title !== 'string' || title.trim() === '') invalidArgument('renameChapter needs a title')
+    if (typeof title !== 'string') invalidArgument('renameChapter needs a title')
     if (node.isGone) invalidArgument('this chapter was removed')
-    node.title = title
+    node.title = title.trim()
     if (node.added) node.added = { ...node.added, title }
     this.changes.isRearranged = true
   }

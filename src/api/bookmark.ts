@@ -123,11 +123,32 @@ const END = 150
 
 export function locateIn(source: Source & { count: number }, bookmark: Bookmark): Span | undefined {
   const found = locateText(source, bookmark)
-  if (found || bookmark.text.length <= LONG) return found
+  if (found) return found
   const { text, before, after, progress, hint } = bookmark
+  if (text.length <= LONG) return overTwo(source, bookmark)
   const first = locateText(source, { text: text.slice(0, END), before, after: text.slice(END, END + AROUND), progress, hint })
   const last = first && locateText(source, { text: text.slice(-END), before: text.slice(-END - AROUND, -END), after, progress })
   return first && last && last.end > first.start ? { start: first.start, end: last.end } : undefined
+}
+
+/** A short text that begins at the end of a file and goes on in the next: cut where that must be. */
+function overTwo(source: Source & { count: number }, { text, before, after, progress, hint }: Bookmark): Span | undefined {
+  for (let cut = text.indexOf('\n'); cut !== -1; cut = text.indexOf('\n', cut + 1)) {
+    const [head, tail] = [text.slice(0, cut), text.slice(cut + 1)]
+    if (head.trim() === '' || tail.trim() === '') continue
+    const first = locateText(source, { text: head, before, after: '', progress, hint })
+    if (!first) continue
+    const { document } = partsOf(first.start)
+    const isLast = (leaves: readonly Leaf[]) => first.end >= (leaves[leaves.length - 1]?.block.end ?? '')
+    if (document + 1 >= source.count || !isLast(source.leavesOf(document))) continue
+    const leaves = source.leavesOf(document + 1)
+    const letters = lettersIn(leaves)
+    const [all, wanted] = [fold(letters.text), fold(tail).text.trim()]
+    if (!all.text.trimStart().startsWith(wanted)) continue
+    const from = all.text.length - all.text.trimStart().length
+    return { start: first.start, end: placeIn(letters, leaves, document + 1, all.from[from + wanted.length - 1] + 1, true) }
+  }
+  return undefined
 }
 
 function locateText(source: Source & { count: number }, bookmark: Bookmark): Span | undefined {

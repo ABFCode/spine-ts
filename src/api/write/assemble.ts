@@ -186,7 +186,7 @@ export class Assembler {
     const own = (): TextChange[] => {
       if (node.index === undefined || node.isGone) return []
       const { title } = this.book.chapters[node.index]
-      if (node.title === title || title === '') return []
+      if (node.title === title || title === '' || node.title === '') return []
       const squeeze = (text: string) => text.replace(/\s+/g, ' ').trim().toLowerCase()
       const [piece] = this.piecesOf(node)
       if (!piece) return []

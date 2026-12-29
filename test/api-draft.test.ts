@@ -150,12 +150,21 @@ describe('chapters of a book that was read', () => {
       () => draft.addChapter({ title: 'X' } as never),
       () => draft.addChapter({ title: 'X', content: { text: 'a', html: 'b' } } as never),
       () => draft.renameChapter(undefined as never, 'x'),
-      () => draft.renameChapter(a, ''),
+      () => draft.renameChapter(a, 5 as never),
       () => draft.renameChapter({ ...a, title: 'other' }, 'x'),
       () => editBook(book, { version: '2', pages: 'keep' }),
       () => editBook(book, { rebuild: true } as never),
     ]) expect(code(run)).toBe('invalid_argument')
     expect(code(() => draft.renameChapter(structuredClone(a), 'copy'))).toBe('nothing thrown')
+  })
+
+  it('leave the contents list, and their text stays with the chapter before', () => {
+    const book = pages({ 'one.xhtml': '<h1>One</h1><p>a</p>', 'two.xhtml': '<h1 id="t">Two</h1><p>b</p><h2 id="s">Part</h2><p>c <a href="#t">up</a></p>' }, { toc: toc(['One', 'one.xhtml'], ['Two', 'two.xhtml', ...toc(['Part', 'two.xhtml#s'])]) })
+    const draft = editBook(book)
+    draft.renameChapter(chapter(book, 'Two'), '')
+    const { book: now, problems } = saved(draft)
+    expect([shape(now), problems]).toEqual([['One: One a Two b', 'Part: Part c up'], []])
+    expect(now.text(now.targetOf('two.xhtml#t')!)).toBe('Two')
   })
 
   it('work in a book whose contents list was made by Spine', () => {
@@ -433,4 +442,19 @@ describe('links that newcomers found broken', () => {
     draft.removeChapter(book.chapters[0])
     expect(saved(draft).book.epub.files.map(({ href }) => href).filter((href) => href.endsWith('png')).sort()).toEqual(['b.png', 'both.png', 'free.png'])
   })
+})
+
+it('the lists of a book are no files that an app sets', () => {
+  const draft = editBook(pages({ 'a.xhtml': '<p>a</p>' }))
+  for (const href of draft.book.epub.files.filter(({ properties, mediaType }) => properties.includes('nav') || mediaType.includes('ncx')).map(({ href }) => href)) expect(code(() => draft.setFile({ href, bytes: new Uint8Array(1) }))).toBe('invalid_argument')
+})
+
+it('EPUB 2 keeps what EPUB 3 calls properties, by name', () => {
+  const { bytes, problems } = write({ metadata: { title: 'T', other: { 'schema:accessibilitySummary': ['Good.'] } }, version: '2', chapters: [{ title: 'A', content: { text: 'a' } }] })
+  expect(problems).toEqual([])
+  const book = openBook(bytes)
+  const draft = editBook(book)
+  draft.metadata.other['schema:accessMode'] = ['textual', 'visual']
+  const { book: now, problems: later } = saved(draft)
+  expect([now.metadata.other, later]).toEqual([{ 'schema:accessibilitySummary': ['Good.'], 'schema:accessMode': ['textual', 'visual'] }, []])
 })

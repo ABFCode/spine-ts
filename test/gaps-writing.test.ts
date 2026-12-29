@@ -1179,7 +1179,7 @@ describe('the files of a book', () => {
   it('include the pictures and pages that a chapter names, or a warning says which is missing', () => {
     const inlines: Inline[] = [{ kind: 'image', src: 'a.png', alt: '' }, { kind: 'link', text: 'x', href: 'b.xhtml#c' }, { kind: 'link', text: 'x', href: '#d' }]
     expect(write(withPage({ content: [p('', { inlines })] })).warnings).toEqual([
-      { code: 'resource', path: 'text/ch00001.xhtml', message: 'image a.png referenced by "One" is not among resources' },
+      { code: 'resource', path: 'text/ch00001.xhtml', message: 'image a.png referenced by "One" is not among the files of the book' },
       { code: 'content', path: 'text/ch00001.xhtml', message: '"One" links to b.xhtml, which is not in the book' },
     ])
   })

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
+import type { Book } from '../src/api/book'
 import { openBook } from '../src/api/openBook'
 import { isPlace, offsetIn, placeOf, spanIn } from '../src/api/place'
 import { isSpineError } from './engine'
@@ -8,8 +9,8 @@ import { writeEpub } from '../src/write/index'
 import type { Block, LeafBlock, TextBlock } from '../src/api/types'
 import type { ChapterSpec, EpubSpec, TocEntrySpec } from '../src/write/index'
 
-const pages = (bodies: string[], more: Partial<EpubSpec> = {}) => {
-  const chapters: ChapterSpec[] = bodies.map((body, i) => ({ title: `Page ${i}`, href: `p${i}.xhtml`, content: { xhtml: body.includes('<html') ? body : `<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>t</title></head><body>${body}</body></html>` } }))
+const pages = (bodies: string[], more: Partial<EpubSpec> = {}, linear: boolean[] = []) => {
+  const chapters: ChapterSpec[] = bodies.map((body, i) => ({ title: `Page ${i}`, href: `p${i}.xhtml`, linear: linear[i] ?? true, content: { xhtml: body.includes('<html') ? body : `<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>t</title></head><body>${body}</body></html>` } }))
   return openBook(writeEpub({ metadata: { title: 'T', language: 'en' }, chapters, ...more }))
 }
 const toc = (...entries: [label: string, href: string, ...children: TocEntrySpec[]][]): TocEntrySpec[] => entries.map(([label, href, ...children]) => ({ label, href, children }))
@@ -241,9 +242,11 @@ describe('links', () => {
     expect(at('p0.xhtml#end')).toMatch(/^(?:j|k)$/)
   })
 
-  it('lead to the whole file without an id, or with one that is not there', () => {
+  it('lead to the whole file without an id', () => {
     expect(at('p1.xhtml')).toBe('k l')
-    expect(at('p1.xhtml#nowhere')).toBe('k l')
+    // one that is not there leads to the start of the file, and is nothing to show
+    const nowhere = book.targetOf('p1.xhtml#nowhere')!
+    expect([at('p1.xhtml#nowhere'), nowhere.start]).toEqual(['', book.targetOf('p1.xhtml')!.start])
     expect([at('p9.xhtml'), at('https://e.org/'), at('')]).toEqual([undefined, undefined, undefined])
   })
 })
@@ -342,5 +345,46 @@ describe('a book with damage, and files outside the reading order', () => {
     expect(book.text(book.targetOf('notes.xhtml#n1')!)).toBe('A note.')
     expect(book.progressAt(book.targetOf('notes.xhtml')!.start)).toBe(1)
     expect(book.chapterAt(book.placeAt(1)).title).toBe('Page 0')
+  })
+})
+
+describe('what newcomers ran into', () => {
+  it('a bookmark over the end of a file is found again', () => {
+    const book = pages(['<p>First words.</p>', '<p>Second words.</p><p>x</p>'])
+    const [x, y] = book.leafBlocks(book.span) as TextBlock[]
+    const span = { start: spanIn(x, 2, 2).start, end: spanIn(y, 0, 2).end }
+    expect(book.locate(JSON.parse(JSON.stringify(book.bookmark(span))))).toEqual(span)
+    const other = pages(['<p>New.</p>', '<p>First words.</p>', '<p>Second words.</p><p>x</p>'])
+    expect(other.text(other.locate(book.bookmark(span))!)).toBe(book.text(span))
+  })
+
+  it('pages that are put aside are none of the chapter before', () => {
+    const make = (...linear: boolean[]) => pages(linear.map((_, i) => `<p>${i}</p>`), { toc: toc(['Story', 'p0.xhtml']) }, linear)
+    const shape = (book: Book) => book.chapters.map(({ title, own }) => `${title}: ${book.text(own).replace(/\s+/g, ' ')}`)
+    expect(shape(make(true, true, false))).toEqual(['Story: 0 1', ': 2'])
+    expect(shape(make(true, false, true))).toEqual(['Story: 0 1 2'])
+  })
+
+  it('the block of a place is whole', () => {
+    const book = pages(['<p>One two.</p><p>Three.</p>'])
+    const [hit] = book.search('two')
+    expect([book.text(book.blockAt(hit.start)!), book.blockAt(book.span.end)]).toEqual(['One two.', undefined])
+  })
+
+  it('what stands around a hit has no half words', () => {
+    const [hit] = pages(['<p>Abcdefgh abcdefgh abcdefgh abcdefgh abcdefgh here abcdefgh abcdefgh abcdefgh abcdefgh abcdefgh.</p>']).search('here')
+    expect([hit.before, hit.after]).toEqual(['abcdefgh abcdefgh abcdefgh abcdefgh ', ' abcdefgh abcdefgh abcdefgh abcdefgh'])
+  })
+
+  it('languages are tags, and the metadata of a book does not change', () => {
+    const book = pages(['<p lang="fr_CA">a</p><p lang="French">b</p>'], { metadata: { title: 'T', language: 'en_US' } })
+    expect([book.metadata.language, ...book.leafBlocks(book.span).map(({ language }) => language)]).toEqual(['en-US', 'fr-CA', undefined])
+    expect(() => ((book.metadata as { title: string }).title = 'x')).toThrow(TypeError)
+    expect(() => (book.metadata.authors as unknown[]).push(1)).toThrow(TypeError)
+  })
+
+  it('Hebrew is shown from the right, also where only the styles of the book say so', () => {
+    const book = pages(['<p>שלום</p><p>Hello ש</p>'])
+    expect(book.html(book.span).match(/dir="\w+"/g)).toEqual(['dir="rtl"'])
   })
 })

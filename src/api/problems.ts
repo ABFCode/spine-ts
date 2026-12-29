@@ -8,7 +8,7 @@ type Kind = [code: ProblemCode, severity: Problem['severity']]
 export function problemOf({ code, message, path }: Warning): Problem | undefined {
   const [kind, severity] = kindOf(code, message)
   if (kind === '') return undefined
-  return { code: kind, severity, message, ...(path && { href: path }) }
+  return { code: kind, severity, message, ...(path && message !== 'missing title' && { href: path }) }
 }
 
 function kindOf(code: string, message: string): Kind {
@@ -30,6 +30,7 @@ function kindOf(code: string, message: string): Kind {
     case 'drm':
       return ['protected', 'lost']
     case 'container':
+      if (message.includes('the end of the file is missing')) return ['file_lost', 'lost']
       return ['package', message.includes('several versions') ? 'info' : 'repaired']
     default:
       return ['package', 'repaired']
