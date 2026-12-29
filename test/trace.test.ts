@@ -118,7 +118,7 @@ describe('where blocks stand in the source', () => {
     for (const { href } of book.spine) {
       const { blocks, trace } = traceXhtmlBlocks(book.openTextResource(href)!, { baseHref: href })
       trace.places.forEach(({ start, end }, i) => {
-        const [again, ...more] = parseXhtmlBlocks(page(trace.source.slice(start, end)), { baseHref: href })
+        const [again, ...more] = traceXhtmlBlocks(page(trace.source.slice(start, end)), { baseHref: href }).blocks
         expect(more).toEqual([])
         expect(again?.inlines ?? []).toEqual(blocks[i].inlines ?? [])
       })
