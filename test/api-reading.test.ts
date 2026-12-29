@@ -350,12 +350,17 @@ describe('a book with damage, and files outside the reading order', () => {
 
 describe('what newcomers ran into', () => {
   it('a bookmark over the end of a file is found again', () => {
-    const book = pages(['<p>First words.</p>', '<p>Second words.</p><p>x</p>'])
-    const [x, y] = book.leafBlocks(book.span) as TextBlock[]
+    const book = pages(['<p>First words.</p><p id="empty"></p>', '<p>Second words.</p><p>x</p>'])
+    const [x, , y] = book.leafBlocks(book.span) as TextBlock[]
     const span = { start: spanIn(x, 2, 2).start, end: spanIn(y, 0, 2).end }
     expect(book.locate(JSON.parse(JSON.stringify(book.bookmark(span))))).toEqual(span)
     const other = pages(['<p>New.</p>', '<p>First words.</p>', '<p>Second words.</p><p>x</p>'])
-    expect(other.text(other.locate(book.bookmark(span))!)).toBe(book.text(span))
+    expect(other.text(other.locate(book.bookmark(span))!)).toBe('rst words.\n\nSe')
+    // also a long one, whose last words are in the next file
+    const long = pages([`<p>${'Many words, and more of them. '.repeat(20)}</p>`, '<p>The end is here.</p>'])
+    const [first, last] = long.leafBlocks(long.span) as TextBlock[]
+    const all = { start: spanIn(first, 3, 3).start, end: spanIn(last, 0, 7).end }
+    expect(long.locate(long.bookmark(all))).toEqual(all)
   })
 
   it('pages that are put aside are none of the chapter before', () => {

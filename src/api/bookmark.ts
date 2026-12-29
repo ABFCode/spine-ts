@@ -126,8 +126,10 @@ export function locateIn(source: Source & { count: number }, bookmark: Bookmark)
   if (found) return found
   const { text, before, after, progress, hint } = bookmark
   if (text.length <= LONG) return overTwo(source, bookmark)
-  const first = locateText(source, { text: text.slice(0, END), before, after: text.slice(END, END + AROUND), progress, hint })
-  const last = first && locateText(source, { text: text.slice(-END), before: text.slice(-END - AROUND, -END), after, progress })
+  // each end may itself go over the end of a file
+  const part = (one: Bookmark) => locateText(source, one) ?? overTwo(source, one)
+  const first = part( { text: text.slice(0, END), before, after: text.slice(END, END + AROUND), progress, hint })
+  const last = first && part( { text: text.slice(-END), before: text.slice(-END - AROUND, -END), after, progress })
   return first && last && last.end > first.start ? { start: first.start, end: last.end } : undefined
 }
 
@@ -139,8 +141,9 @@ function overTwo(source: Source & { count: number }, { text, before, after, prog
     const first = locateText(source, { text: head, before, after: '', progress, hint })
     if (!first) continue
     const { document } = partsOf(first.start)
-    const isLast = (leaves: readonly Leaf[]) => first.end >= (leaves[leaves.length - 1]?.block.end ?? '')
-    if (document + 1 >= source.count || !isLast(source.leavesOf(document))) continue
+    // empty lines may stand behind it
+    const isLast = source.leavesOf(document).every(({ block }) => block.start < first.end || !hasLetters(block) || lettersOf(block).trim() === '')
+    if (document + 1 >= source.count || !isLast) continue
     const leaves = source.leavesOf(document + 1)
     const letters = lettersIn(leaves)
     const [all, wanted] = [fold(letters.text), fold(tail).text.trim()]
