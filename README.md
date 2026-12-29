@@ -219,7 +219,7 @@ of July 2026 and this one taking turns. Machine measurements, not guarantees:
 - `pnpm bench` times all of what an app does: also chapters, one page, writing,
   rewriting, text import, and Kindle files. The first run of a program is slower, until
   the engine has compiled the code.
-- `pnpm bench:compare --against 0.26.0` compares with any published version, in turns, so
+- `pnpm bench:compare --against 0.27.0` compares with any published version, in turns, so
   that a busy computer does not matter. `pnpm verify:perf` fails when a task takes longer than
   [its limit](corpus/perf-reference.json), and `pnpm verify:scale` when twice the chapters take
   much more than twice the time.
