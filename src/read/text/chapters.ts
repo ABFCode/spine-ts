@@ -117,7 +117,8 @@ export function headingsFromChoices(
     })
   }
 
-  const filledOf = new Map([...linesOf].map(([part, lines]) => [part, filledLines(lines)]))
+  // only lists that carry their headings are compared with the text
+  const filledOf = new Map(places.some(({ heading }) => heading !== undefined) ? [...linesOf].map(([part, lines]) => [part, filledLines(lines)]) : [])
   for (const { at, heading, part, line, end } of places) {
     // with no line of its own, there is nothing to compare
     if (heading === undefined || end === line || isTextOf(heading, filledOf.get(part)!, line, end)) continue

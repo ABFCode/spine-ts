@@ -13,7 +13,7 @@ export type TextInput = string | Uint8Array | readonly TextPart[]
 /** One file of several, as text or as bytes. Its name, usually a file name,
  *  gives untitled chapters a title and warnings their `path`. */
 export type TextPart =
-  | { name: string; text: string; bytes?: undefined }
+  | { name: string; text: string; bytes?: undefined; /** `normalizeText` was here already. */ isNormal?: boolean }
   | { name: string; bytes: Uint8Array; text?: undefined }
 
 export interface DecodeOptions {
@@ -169,7 +169,7 @@ export function normalizeInput(input: TextInput, opts: DecodeOptions, warn: Warn
     } else {
       throw new SpineError('invalid_input', `part ${path} needs text or bytes`)
     }
-    parts.push({ name: part.name, text: normalizeText(text), index: i })
+    parts.push({ name: part.name, text: part.isNormal ? text : normalizeText(text), index: i })
   }
   if (!parts.some((p) => hasContent(p.text))) throw new SpineError('empty_input', 'empty input')
   return parts

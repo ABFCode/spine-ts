@@ -8,7 +8,7 @@ import type { NewBlock } from '../xhtml'
 import { checkMetadata } from '../write/metadata'
 import { bytesOf } from '../write/newBook'
 import type { NewBook, NewChapter, NewMetadata } from '../write/newTypes'
-import { toFoundChapters, type ChapterChoice } from '../../read/text/chapters'
+import type { ChapterChoice } from '../../read/text/chapters'
 import { stripGutenberg } from '../../read/text/boilerplate'
 import { normalizeInput, normalizeText, type NormalizedPart } from '../../read/text/input'
 import { MD_HEADING_RULE } from '../../read/text/rules'
@@ -104,34 +104,43 @@ export function findChapters(text: TextSource, options: FindOptions = {}): reado
   if (!isPattern && !Object.hasOwn(MODES, splitAt as string)) invalidArgument(`splitAt must be ${Object.keys(MODES).map((mode) => `'${mode}'`).join(', ')}, or a RegExp`)
   if (previous !== undefined && !Array.isArray(previous)) invalidArgument('previous must be a list of chapters')
   const parts = partsOf(text).filter(hasText)
-  const found = parts.length === 0 ? [] : isPattern ? headingsIn(parts, { match: splitAt as RegExp }) : splitAt === 'auto' || splitAt === 'markdown' ? headingsIn(parts, MODES[splitAt]) : cutsIn(parts, splitAt as 'blank_lines')
-  const chapters = previous ? merged(parts, found, previous) : found
-  // the words below a title are its own, not those of the next chapter
+  const chapters = findIn(parts, splitAt, previous)
   const linesOf = new Map(parts.map((part) => [part.index, part.text.split('\n')]))
   return chapters.map((one, i) => {
-    const next = chapters[i + 1] as FoundChapter | undefined
+    // the words below a title are its own, not those of the next chapter
+    const next = chapters[i + 1] as Found | undefined
     return { ...one, excerpt: excerptAt(linesOf.get(one.textIndex)!, one.line - 1 + one.headingLines, next?.textIndex === one.textIndex ? next.line - 1 : undefined) }
   })
 }
 
-function headingsIn(parts: readonly NormalizedPart[], mode: ChapterMode): FoundChapter[] {
+/** What finds them needs no excerpts. */
+type Found = Omit<FoundChapter, 'excerpt'>
+
+function findIn(all: readonly NormalizedPart[], splitAt: NonNullable<FindOptions['splitAt']> = 'auto', previous?: FindOptions['previous']): readonly Found[] {
+  const isPattern = typeof splitAt === 'object'
+  const parts = all.filter(hasText)
+  const found = parts.length === 0 ? [] : isPattern ? headingsIn(parts, { match: splitAt as RegExp }) : splitAt === 'auto' || splitAt === 'markdown' ? headingsIn(parts, MODES[splitAt]) : cutsIn(parts, splitAt as 'blank_lines')
+  return previous ? merged(parts, found, previous) : found
+}
+
+function headingsIn(parts: readonly NormalizedPart[], mode: ChapterMode): Found[] {
   const headings = headingsFor(parts, { chapters: mode }, () => {})!
   /** Levels of headings around the one at hand; those left out may be deeper by any number. */
   const open: number[] = []
-  return toFoundChapters(parts, headings).map(({ title, line, part, lines, level, include, excerpt }): FoundChapter => {
+  return parts.flatMap((part, i) => headings[i].map(({ title, line, end, level, skipped }): Found => {
     let depth = 0
-    if (include) {
+    if (!skipped) {
       while (open.length > 0 && open[open.length - 1] >= level) open.pop()
       depth = open.length
       open.push(level)
     }
-    return { title, line, textIndex: part, headingLines: lines, depth, isChapter: include, excerpt }
-  })
+    return { title, line: line + 1, textIndex: part.index, headingLines: end - line, depth, isChapter: !skipped }
+  }))
 }
 
 /** Where there are no headings to go by. */
-function cutsIn(parts: readonly NormalizedPart[], mode: 'blank_lines' | 'texts' | 'nowhere'): FoundChapter[] {
-  const at = (part: NormalizedPart, line: number, title: string): FoundChapter => ({ title, line, textIndex: part.index, headingLines: 0, depth: 0, isChapter: true, excerpt: excerptAt(part.text.split('\n'), line - 1) })
+function cutsIn(parts: readonly NormalizedPart[], mode: 'blank_lines' | 'texts' | 'nowhere'): Found[] {
+  const at = (part: NormalizedPart, line: number, title: string): Found => ({ title, line, textIndex: part.index, headingLines: 0, depth: 0, isChapter: true })
   if (mode === 'nowhere') return [at(parts[0], 1, '')]
   if (mode === 'texts') return parts.map((part, i) => at(part, 1, titleFromPartName(part.name) || `Part ${i + 1}`))
   return parts.flatMap((part) => {
@@ -157,7 +166,7 @@ function excerptAt(lines: readonly string[], from: number, to = lines.length): s
 }
 
 /** The corrected list from before, on a text that may have changed since. */
-function merged(parts: readonly NormalizedPart[], found: readonly FoundChapter[], previous: readonly TextChapter[]): FoundChapter[] {
+function merged(parts: readonly NormalizedPart[], found: readonly Found[], previous: readonly TextChapter[]): Found[] {
   const linesOf = new Map(parts.map((part) => [part.index, part.text.split('\n')]))
   /** Lines by what stands in them, made for a text when one of its chapters has moved. */
   const places = new Map<number, Map<string, number[]>>()
@@ -176,15 +185,14 @@ function merged(parts: readonly NormalizedPart[], found: readonly FoundChapter[]
   const taken = new Set<string>()
   /** Of chapters that were found again: where they stood, and how far they have moved. */
   const moves: { textIndex: number; line: number; by: number }[] = []
-  const isFree = ({ textIndex, line }: FoundChapter) => !taken.has(`${textIndex}:${line}`)
-  const keep = ({ title, line, textIndex = 0, depth = 0, isChapter = true }: TextChapter, at: number, headingLines: number): FoundChapter => {
-    const lines = linesOf.get(textIndex)!
+  const isFree = ({ textIndex, line }: Found) => !taken.has(`${textIndex}:${line}`)
+  const keep = ({ title, line, textIndex = 0, depth = 0, isChapter = true }: TextChapter, at: number, headingLines: number): Found => {
     for (let i = 0; i < Math.max(1, headingLines); i++) taken.add(`${textIndex}:${at + i + 1}`)
     moves.push({ textIndex, line, by: at + 1 - line })
-    return { title, line: at + 1, textIndex, headingLines, depth, isChapter, excerpt: excerptAt(lines, at + headingLines) }
+    return { title, line: at + 1, textIndex, headingLines, depth, isChapter }
   }
   /** By the words below it, and the heading above those. */
-  const byWords = (chapter: TextChapter): FoundChapter | undefined => {
+  const byWords = (chapter: TextChapter): Found | undefined => {
     const { title, line, textIndex = 0 } = chapter
     const { excerpt } = chapter as Partial<FoundChapter>
     const lines = linesOf.get(textIndex)!
@@ -208,13 +216,13 @@ function merged(parts: readonly NormalizedPart[], found: readonly FoundChapter[]
     return candidates.length > 0 ? keep(chapter, candidates[0], headingLines) : undefined
   }
   /** By its title, as it stands in the text. */
-  const byTitle = (chapter: TextChapter): FoundChapter | undefined => {
+  const byTitle = (chapter: TextChapter): Found | undefined => {
     const { title, line, textIndex = 0 } = chapter
     const [same] = found.filter((one) => one.textIndex === textIndex && one.title === title && isFree(one)).sort((a, b) => Math.abs(a.line - line) - Math.abs(b.line - line))
     return same && keep(chapter, same.line - 1, chapter.headingLines ?? same.headingLines)
   }
   /** By those around it: a title that a person changed, over words that were changed as well, or a chapter that a person added. */
-  const byPlace = (chapter: TextChapter): FoundChapter | undefined => {
+  const byPlace = (chapter: TextChapter): Found | undefined => {
     const { title, line, textIndex = 0 } = chapter
     const lines = linesOf.get(textIndex)!
     const near = moves.filter((move) => move.textIndex === textIndex).sort((a, b) => Number(a.line > line) - Number(b.line > line) || Math.abs(a.line - line) - Math.abs(b.line - line))[0] as (typeof moves)[number] | undefined
@@ -228,7 +236,7 @@ function merged(parts: readonly NormalizedPart[], found: readonly FoundChapter[]
     return excerpt === undefined && at >= 0 && at < lines.length ? keep(chapter, at, chapter.headingLines ?? defaultLines(title, lines[at])) : undefined
   }
   previous.forEach(checkTextChapter)
-  const kept: FoundChapter[] = []
+  const kept: Found[] = []
   let left = previous.filter(({ textIndex = 0 }) => linesOf.has(textIndex))
   for (const find of [byWords, byTitle, byPlace]) {
     left = left.filter((chapter) => {
@@ -265,7 +273,7 @@ export function bookFromText(text: TextSource, options: BookFromTextOptions = {}
   if (typeof removeGutenbergNotes !== 'boolean') invalidArgument('removeGutenbergNotes must be true or false')
   checkMetadata({ title: '', ...metadata })
   const parts = partsOf(text).map((part) => (removeGutenbergNotes ? { ...part, text: withoutNotes(part.text) } : part))
-  const given = options.chapters ?? findChapters(parts)
+  const given = options.chapters ?? findIn(parts)
   if (!Array.isArray(given)) invalidArgument('chapters must be a list, such as findChapters gives')
   const linesOf = parts.map((part) => part.text.split('\n'))
   if (!parts.some(hasText)) return { metadata: { ...metadata, title: metadata.title || 'Untitled' }, chapters: [{ title: '', content: { text: '' } }] }
@@ -292,7 +300,7 @@ export function bookFromText(text: TextSource, options: BookFromTextOptions = {}
     rule: /^\s{0,3}#{1,6}\s/.test(linesOf[textIndex][line - 1]) ? MD_HEADING_RULE.name : 'chosen',
     level: Math.min(6, (chapters.find((one) => one.line === line && one.textIndex === textIndex)?.depth ?? 0) + 1),
   }))
-  const spec = asNewErrors(() => textToSpec(parts.map((part, i) => ({ name: part.name || `text-${i + 1}`, text: part.text || ' ' })), {
+  const spec = asNewErrors(() => textToSpec(parts.map((part, i) => ({ name: part.name || `text-${i + 1}`, text: part.text || ' ', isNormal: true })), {
     chapters: choices,
     lineBreaks: lineBreaks === 'join' ? 'space' : 'preserve',
     metadata: metadata.title ? { title: metadata.title } : {},
