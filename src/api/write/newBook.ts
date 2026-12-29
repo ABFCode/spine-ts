@@ -1,7 +1,7 @@
 // A new book, as the writer of EPUBs takes it.
 import { escapeAttr, escapeText } from '../../escape'
 import type { ChapterSpec, EpubSpec, ResourceSpec, TocEntrySpec } from '../../write/model'
-import { mediaTypeFromHref, splitHrefAnchor } from '../../util'
+import { decodeFragment, mediaTypeFromHref, splitHrefAnchor } from '../../util'
 import { pathProblem } from '../../write/paths'
 import { invalidArgument } from '../errors'
 import { checkNames } from '../spans'
@@ -31,14 +31,14 @@ export function checkChapter(chapter: NewChapter): void {
   if (chapter.showTitle !== undefined && typeof chapter.showTitle !== 'boolean') invalidArgument(`showTitle of ${what} must be a boolean`)
   if (chapter.id !== undefined && (typeof chapter.id !== 'string' || !/^[^\s#]+$/.test(chapter.id))) invalidArgument(`the id of ${what} must be a text without spaces and #`)
   if (chapter.dir !== undefined && chapter.dir !== 'ltr' && chapter.dir !== 'rtl') invalidArgument(`dir of ${what} must be 'ltr' or 'rtl'`)
-  if (chapter.role !== undefined && typeof chapter.role !== 'string') invalidArgument(`role of ${what} must be a text, such as notes`)
+  if (chapter.role !== undefined && !/^[a-z][\w-]*$/i.test(String(chapter.role))) invalidArgument(`role of ${what} must be one word, such as notes`)
   checkLanguage(chapter.language, `language of ${what}`)
   if (chapter.stylesheets !== undefined && !(Array.isArray(chapter.stylesheets) && chapter.stylesheets.every((href) => typeof href === 'string'))) invalidArgument(`stylesheets of ${what} must be a list of addresses`)
   if (chapter.pageSide !== undefined && !['left', 'right', 'center'].includes(chapter.pageSide)) invalidArgument(`pageSide of ${what} must be 'left', 'right', or 'center'`)
 }
 
 const EPUB_TYPES: Record<string, string> = { title: 'titlepage', contents: 'toc', copyright: 'copyright-page', notes: 'endnotes' }
-const typeOf = (role: ChapterRole): string => EPUB_TYPES[role] ?? role
+const typeOf = (role: ChapterRole): string => (Object.hasOwn(EPUB_TYPES, role) ? EPUB_TYPES[role] : role)
 
 /** A chapter as a section, with its title above it. */
 export function renderChapter(chapter: NewChapter, place: ContentPlace, depth: number, isPage: boolean): Rendered {
@@ -94,9 +94,14 @@ export function checkImage(image: NewImage, what: string): { bytes: Uint8Array; 
 
 const BOOK = ['metadata', 'chapters', 'cover', 'css', 'files', 'pageDirection', 'fixedLayout', 'version']
 
-export function specOfNew(book: NewBook, report: (problem: Problem) => void): EpubSpec {
-  if (typeof book !== 'object' || book === null) invalidArgument('writeEpub needs a book: { metadata, chapters }, or a draft of editBook')
-  checkNames('a new book', book, BOOK)
+/** A title of blanks is none. */
+export const withTitle = <T extends { title: string }>(chapter: T): T => (chapter.title !== '' && chapter.title.trim() === '' ? { ...chapter, title: '' } : chapter)
+
+export function specOfNew(given: NewBook, report: (problem: Problem) => void): EpubSpec {
+  if (typeof given !== 'object' || given === null) invalidArgument('writeEpub needs a book: { metadata, chapters }, or a draft of editBook')
+  checkNames('a new book', given, BOOK)
+  if (Array.isArray(given.chapters)) given.chapters.forEach(checkChapter)
+  const book = Array.isArray(given.chapters) ? { ...given, chapters: given.chapters.map(withTitle) } : given
   checkMetadata(book.metadata)
   if (book.metadata.title.trim() === '') invalidArgument('metadata.title is empty: a book needs a title')
   if (!Array.isArray(book.chapters) || book.chapters.length === 0) invalidArgument('a book needs at least one chapter')
@@ -124,10 +129,7 @@ export function specOfNew(book: NewBook, report: (problem: Problem) => void): Ep
   const css = book.css === undefined ? undefined : free('style', '.css')
   if (css) files.push({ href: css, bytes: new TextEncoder().encode(book.css), mediaType: 'text/css' })
 
-  const hrefs = book.chapters.map((chapter, i) => {
-    checkChapter(chapter)
-    return free(`text/chapter-${i + 1}`, '.xhtml')
-  })
+  const hrefs = book.chapters.map((_, i) => free(`text/chapter-${i + 1}`, '.xhtml'))
   const pages = new Map<string, string>()
   const double = new Set<string>()
   const ids = book.chapters.map((chapter) => new Set(idsOf(chapter)))
@@ -156,7 +158,8 @@ export function specOfNew(book: NewBook, report: (problem: Problem) => void): Ep
     }
     const own = ids[i]
     const linkTo = (href: string): string | null => {
-      const [path, id] = splitHrefAnchor(href)
+      const [path, fragment] = splitHrefAnchor(href)
+      const id = pages.has(fragment) ? fragment : decodeFragment(fragment)
       if (path !== '' && names.has(path) && !hrefs.includes(path)) return href
       // blocks of another book have its addresses, and pages of the same names would be the wrong ones
       const page = own.has(id) ? hrefs[i] : path !== '' && double.has(id) ? undefined : pages.get(id)

@@ -3,7 +3,7 @@
 // stands together it stays the page it was, with what was put between its chapters inside;
 // what has gone elsewhere becomes a part of the page there, or a page of its own.
 import { decodeText } from '../../container'
-import { splitHrefAnchor } from '../../util'
+import { decodeFragment, splitHrefAnchor } from '../../util'
 import { traceXhtmlBlocks } from '../../xhtml'
 import type { Container, SourceRange, Trace } from '../../trace'
 import { decodeEntities } from '../../entities'
@@ -522,8 +522,6 @@ export class Assembler {
     for (const chapter of spec.chapters) filesOf(sourceOf(chapter), chapter.href!, after)
     const text = new TextDecoder()
     let styles = ''
-    // a page may name a file in a style too, or in `srcset`
-    const isInPage = (name: string) => spec.chapters.some((chapter) => sourceOf(chapter)?.includes(name))
     for (const { href, mediaType = '', bytes } of spec.resources ?? []) {
       if (bytes && /html|svg/i.test(mediaType)) filesOf(text.decode(bytes), href, after)
       else if (bytes && /css|xml|script/i.test(mediaType)) styles += text.decode(bytes)
@@ -532,7 +530,7 @@ export class Assembler {
     spec.resources = spec.resources?.filter(({ href, mediaType = '' }) => {
       const name = href.slice(href.lastIndexOf('/') + 1)
       const isUsed = !before.has(href) || after.has(href) || href === cover || /html/i.test(mediaType) || this.changes.files.has(href)
-      return isUsed || [name, encodeHref(name)].some((one) => styles.includes(one) || isInPage(one))
+      return isUsed || styles.includes(name) || styles.includes(encodeHref(name))
     })
   }
 
@@ -593,8 +591,9 @@ export class Assembler {
   /** The place of new content that goes into a page. */
   private placeIn(href: string, what: string): ContentPlace {
     const linkTo = (link: string): string | null => {
-      const [path, id] = splitHrefAnchor(link)
-      if (path === '') return this.newIds.has(id) ? NEW + link : this.pageWith(id, href) === undefined ? null : `${this.pageWith(id, href)}${link}`
+      const [path, fragment] = splitHrefAnchor(link)
+      const id = this.newIds.has(fragment) ? fragment : decodeFragment(fragment)
+      if (path === '') return this.newIds.has(id) ? `${NEW}#${id}` : this.pageWith(id, href) === undefined ? null : `${this.pageWith(id, href)}${link}`
       const name = path.replace(/^\//, '')
       return this.names.has(name) || this.changes.files.has(name) || this.hrefs.includes(name) || this.changes.inside.source.openResource(name) ? link : null
     }

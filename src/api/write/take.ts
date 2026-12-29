@@ -19,7 +19,8 @@ export function takeChapters(book: Book, chapters: readonly Chapter[] = book.cha
     const at = all.findIndex((one) => one === chapter || (one.own.start === chapter?.own?.start && one.title === chapter.title && one.depth === chapter.depth))
     if (at === -1 || typeof chapter !== 'object') invalidArgument(`takeChapters: the chapter ${JSON.stringify(chapter?.title)} is not one of this book`)
     taken.add(at)
-    for (let i = at + 1; i < all.length && all[i].depth > all[at].depth; i++) taken.add(i)
+    // of two at one place, one has the text of both
+    for (let i = at + 1; i < all.length && (all[i].depth > all[at].depth || all[i].own.start === all[at].own.start); i++) taken.add(i)
   }
   const list = [...taken].sort((a, b) => a - b).filter((i) => all[i].title !== '' || book.leafBlocks(all[i].own).length > 0)
   // two editions of a book often have one identifier
@@ -28,7 +29,7 @@ export function takeChapters(book: Book, chapters: readonly Chapter[] = book.cha
 
   /** Of each file, its ids by their new names: two files may have the same. */
   const ids = new Map<string, string>()
-  const names = new Set<string>()
+  const names = new Set(list.map((i) => idOf(`chapter-${i}`)))
   const documentOf = (start: Place) => start.slice(0, start.indexOf('-'))
   const contents = list.map((i) => {
     const blocks = book.blocks(all[i].own)
@@ -58,12 +59,29 @@ export function takeChapters(book: Book, chapters: readonly Chapter[] = book.cha
     if (holder === undefined) return undefined
     const [, id] = splitHrefAnchor(href)
     const document = documentOf(target!.start)
-    return `#${ids.get(`${document} ${id}`) ?? ids.get(`${document} ${decodeFragment(id)}`) ?? idOf(`chapter-${holder}`)}`
+    const known = ids.get(`${document} ${id}`) ?? ids.get(`${document} ${decodeFragment(id)}`)
+    if (known !== undefined) return `#${known}`
+    return target!.start === all[holder].own.start || !starts.has(target!.start) ? `#${idOf(`chapter-${holder}`)}` : `#${idAt(target!.start)}`
+  }
+  /** Where the blocks begin. */
+  const starts = new Set<Place>()
+  /** For blocks that a link leads to without an id of theirs. */
+  const extra = new Map<Place, string>()
+  const idAt = (place: Place): string => {
+    let name = extra.get(place)
+    if (name === undefined) {
+      name = idOf(`place-${extra.size + 1}`)
+      while (names.has(name)) name += '-2'
+      names.add(name)
+      extra.set(place, name)
+    }
+    return name
   }
 
   const collect = (value: unknown, document: string): void => {
     if (typeof value !== 'object' || value === null) return
-    const { ids: own } = value as { ids?: readonly string[] }
+    const { ids: own, start } = value as { ids?: readonly string[]; start?: Place }
+    if (start !== undefined) starts.add(start)
     for (const id of own ?? []) {
       let name = idOf(id)
       for (let n = 2; names.has(name); n++) name = `${idOf(id)}-${n}`
@@ -73,16 +91,28 @@ export function takeChapters(book: Book, chapters: readonly Chapter[] = book.cha
     for (const inner of Object.values(value)) if (inner !== own) collect(inner, document)
   }
   for (const { blocks } of contents) for (const block of blocks) collect(block, documentOf(block.start))
+  /** Every address, before the blocks that they lead to are made. */
+  const look = (value: unknown): void => {
+    if (typeof value !== 'object' || value === null) return
+    const { href, isWebLink } = value as { href?: unknown; isWebLink?: unknown }
+    if (typeof href === 'string' && !isWebLink) linkTo(href)
+    Object.values(value).forEach(look)
+  }
+  for (const { blocks } of contents) look(blocks)
   /** The file of the block at hand. */
   let at = ''
   const change = (value: unknown): unknown => {
     if (Array.isArray(value)) return value.map(change)
     if (typeof value !== 'object' || value === null) return value
-    const { ids: own, href, isWebLink, src, start: _, end: __, className: ___, style: ____, ...rest } = value as Record<string, unknown>
+    const { ids: own, href, isWebLink, src, start, end: __, className: ___, style: ____, ...rest } = value as Record<string, unknown>
+    // the outermost of those that begin there
+    const place = typeof start === 'string' ? extra.get(start as Place) : undefined
+    if (place !== undefined) extra.delete(start as Place)
+    const newIds = [...(Array.isArray(own) ? own.map((id: string) => ids.get(`${at} ${id}`)!) : []), ...(place === undefined ? [] : [place])]
     const to = typeof href === 'string' ? (isWebLink ? href : linkTo(href)) : undefined
     return {
       ...Object.fromEntries(Object.entries(rest).map(([key, inner]) => [key, change(inner)])),
-      ...(Array.isArray(own) && { ids: own.map((id: string) => ids.get(`${at} ${id}`)!) }),
+      ...(newIds.length > 0 && { ids: newIds }),
       ...(to !== undefined && { href: to, ...(isWebLink === true && { isWebLink }) }),
       ...(typeof src === 'string' && { src: pictureAt(src) }),
     }

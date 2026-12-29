@@ -90,6 +90,13 @@ function decodeRaw(bytes: Uint8Array, opts: DecodeOptions, path: string, warn: W
     // In-tree, TextDecoder-free
     return decodeUtf16(bytes, UTF16LE_LABELS.has(label), 0)
   }
+  // letters of UTF-8 are never 0; in UTF-16 one half of each Latin letter and line end is
+  if (label === '') {
+    const nuls = [0, 0]
+    for (let i = bytes.indexOf(0), n = 0; i !== -1 && n < 10_000; i = bytes.indexOf(0, i + 1), n++) nuls[i % 2]++
+    const [even, odd] = nuls
+    if (Math.max(even, odd) > 0 && Math.min(even, odd) * 50 < Math.max(even, odd) && (even + odd) * 500 > Math.min(bytes.length, 10_000)) return decodeUtf16(bytes, odd > even, 0)
+  }
   if (label === '' || UTF8_LABELS.has(label)) return decodeText(bytes)
   if (typeof TextDecoder !== 'function') {
     throw new SpineError(

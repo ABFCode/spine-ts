@@ -139,9 +139,9 @@ describe('decoding', () => {
     })
   })
 
-  it('recognizes unmarked UTF-16 by its NULs, and does not put them in the book', () => {
+  it('reads unmarked UTF-16, which its NULs show', () => {
     const { warnings, chapters } = ingest(utf16('Chapter 1\n\nHello.'))
-    expect(warnings.find((w) => w.code === 'lossy_decoding')?.message).toContain('UTF-16 without a byte-order mark')
+    expect(warnings.filter((w) => w.code === 'lossy_decoding')).toEqual([])
     expect(chapters).toEqual(['Chapter 1'])
   })
 

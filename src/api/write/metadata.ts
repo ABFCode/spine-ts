@@ -95,6 +95,9 @@ export function metadataOf2(metadata: WriteMetadata): WriteMetadata {
 
 const DUBLIN_CORE = ['source', 'type', 'relation', 'coverage', 'format'] as const
 
+/** Of EPUB itself, or of a vocabulary whose prefix needs no telling. */
+const PROPERTY = /^(?:(?:a11y|dcterms|marc|media|onix|rendition|schema|xsd):[\w-]+|source-of|pageBreakSource)$/
+
 function setOther(metadata: WriteMetadata, name: string, values: readonly string[] | undefined): void {
   const list = values?.length ? [...values] : undefined
   const element = /^dc:(.+)$/.exec(name)?.[1]
@@ -105,8 +108,10 @@ function setOther(metadata: WriteMetadata, name: string, values: readonly string
     metadata.dublinCore = { ...metadata.dublinCore, [known]: list }
     if (!list) delete metadata.dublinCore[known]
   } else {
-    const named = metadata.namedMeta?.some((meta) => meta.name === name)
-    if (named) metadata.namedMeta = [...metadata.namedMeta!.filter((meta) => meta.name !== name), ...(list ?? []).map((content) => ({ name, content }))]
+    if (name === 'dcterms:modified') invalidArgument('metadata.other cannot have dcterms:modified: set metadata.modified')
+    // what is no property that every reader knows is written by its name alone, as the book had it that it came from
+    const named = metadata.namedMeta?.some((meta) => meta.name === name) || !(PROPERTY.test(name) || Object.hasOwn(metadata.properties ?? {}, name))
+    if (named) metadata.namedMeta = [...(metadata.namedMeta ?? []).filter((meta) => meta.name !== name), ...(list ?? []).map((content) => ({ name, content }))]
     else {
       metadata.properties = { ...metadata.properties }
       if (list) metadata.properties[name] = list

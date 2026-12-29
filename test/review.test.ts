@@ -8,7 +8,9 @@ import { openBook } from '../src/api/openBook'
 import { spanIn, type Span } from '../src/api/place'
 import type { Book } from '../src/api/book'
 import type { Chapter, TextBlock } from '../src/api/types'
-import { editBook, writeEpub, type Draft, type EditOptions } from '../src/api/write/index'
+import { bookFromText, decodeText, findChapters } from '../src/api/text/index'
+import { editBook, takeChapters, writeEpub, type Draft, type EditOptions, type NewBook } from '../src/api/write/index'
+import { newBook } from './kindle-file'
 import { CONTAINER_XML, makeZip } from './helpers'
 
 const simpleEpub = (files: Record<string, string | Uint8Array>, { manifest = '' } = {}) =>
@@ -330,5 +332,105 @@ describe('reading', () => {
     const book = made({ 'a.xhtml': `<table>${'<tr><td>a <i>b</i></td><td>c</td></tr>'.repeat(10_000)}</table>` })
     const blocks = book.leafBlocks(book.span) as TextBlock[]
     quick(() => expect(blocks.map((block) => book.epub.innerHtml(block)).filter((html) => html === 'a <i>b</i>')).toHaveLength(10_000), 1500)
+  })
+})
+
+describe('making books', () => {
+  const again = (book: NewBook) => {
+    const { bytes, problems } = writeEpub(book)
+    return { book: openBook(bytes), problems }
+  }
+  const page = (html: string, more: Partial<NewBook> = {}) => {
+    const { book, problems } = again({ metadata: { title: 'T' }, chapters: [{ title: '', content: { html } }], ...more })
+    return { source: book.epub.source('text/chapter-1.xhtml')!, problems }
+  }
+  const part = (n: number) => `The story of part ${n} goes on for a while here, with words enough to be a chapter.\n\nAnd more of it follows.\n\n`
+
+  it('a chapter in the list is one in the book, also with a # before it', () => {
+    const text = `### The Arrival\n\n${part(1)}Chapter 2\n\n${part(2)}Chapter 3\n\n${part(3)}`
+    const titles = findChapters(text).map(({ title }) => title)
+    expect(titles).toEqual(['The Arrival', 'Chapter 2', 'Chapter 3'])
+    expect(bookFromText(text).chapters.map(({ title }) => title)).toEqual(titles)
+    const files = [1, 2, 3].map((n) => ({ name: `${n}.txt`, text: `${n === 1 ? '# ' : ''}Chapter ${n}\n\n${part(n)}` }))
+    expect(bookFromText(files).chapters).toHaveLength(3)
+  })
+  it('many chapters of a text take their time once', () => {
+    const text = Array.from({ length: 20_000 }, (_, i) => `Chapter ${i + 1}\n\nSome text here.\n\n`).join('')
+    const chapters = findChapters(text)
+    const start = performance.now()
+    expect(bookFromText(text, { chapters }).chapters).toHaveLength(20_000)
+    expect(performance.now() - start).toBeLessThan(1500)
+  })
+  it('chapters are taken from a book whose ids look like those that are made', () => {
+    const book = again({ metadata: { title: 'A' }, chapters: [{ title: 'One', content: { html: '<p id="chapter-1">a</p><p>b</p><p>the list</p>' } }, { title: 'Two', content: { html: '<p><a href="#chapter-1">back</a></p>' } }] }).book
+    const now = again({ metadata: { title: 'B' }, ...takeChapters(book) }).book
+    const [link] = now.leafBlocks(now.span).flatMap((block) => ('inlines' in block ? block.inlines : [])).filter(({ href }) => href)
+    expect(now.text(now.targetOf(link.href!)!)).toBe('a')
+  })
+  it('a link to a page in the middle of a chapter still leads there', () => {
+    const book = openBook(
+      makeZip({
+        mimetype: 'application/epub+zip',
+        'META-INF/container.xml': CONTAINER_XML,
+        'OEBPS/content.opf': '<package xmlns="http://www.idpf.org/2007/opf" xmlns:dc="http://purl.org/dc/elements/1.1/" version="3.0" unique-identifier="u"><metadata><dc:title>T</dc:title><dc:identifier id="u">x</dc:identifier><dc:language>en</dc:language></metadata><manifest><item id="n" href="n.xhtml" properties="nav" media-type="application/xhtml+xml"/><item id="a" href="a.xhtml" media-type="application/xhtml+xml"/><item id="b" href="b.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="a"/><itemref idref="b"/></spine></package>',
+        'OEBPS/n.xhtml': '<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><body><nav epub:type="toc"><ol><li><a href="a.xhtml">One</a></li></ol></nav></body></html>',
+        'OEBPS/a.xhtml': '<html xmlns="http://www.w3.org/1999/xhtml"><body><h1>One</h1><p><a href="b.xhtml">list</a></p></body></html>',
+        'OEBPS/b.xhtml': '<html xmlns="http://www.w3.org/1999/xhtml"><body><ul><li>The list</li></ul></body></html>',
+      }),
+    )
+    const now = again({ metadata: { title: 'B' }, ...takeChapters(book) }).book
+    const [link] = now.leafBlocks(now.span).flatMap((block) => ('inlines' in block ? block.inlines : [])).filter(({ href }) => href)
+    expect(now.text(now.targetOf(link.href!)!)).toBe('The list')
+  })
+  it('drawings and formulas as on the web are drawings and formulas', () => {
+    const { source, problems } = page('<svg viewBox="0 0 1 1"><circle r="1"/><use xlink:href="#a"/></svg><p>x <math><mi>x</mi></math></p>')
+    expect(source).toContain('<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox')
+    expect(source).toContain('<math xmlns="http://www.w3.org/1998/Math/MathML"')
+    expect(problems).toEqual([])
+  })
+  it('addresses in styles and for large screens count from the top of the book too', () => {
+    const files = ['a b.png', 'b.png', 'c.css'].map((href) => ({ href, bytes: new TextEncoder().encode('p{}') }))
+    const { source, problems } = page('<style>@import "c.css"; p { background: url( \'b.png\' ) }</style><p style="background:url(b.png)">x</p><img srcset="b.png 1x, a%20b.png 2x" src="b.png" alt=""/>', { files })
+    for (const part of ['@import "../c.css"', "url( '../b.png' )", 'style="background:url(../b.png)"', 'srcset="../b.png 1x, ../a%20b.png 2x"', 'src="../b.png"']) expect(source).toContain(part)
+    expect(problems).toEqual([])
+  })
+  it('links find ids that are written in another way', () => {
+    const { book, problems } = again({ metadata: { title: 'T' }, chapters: [{ title: 'A', content: { html: '<p><a href="#%C3%A9">x</a></p><p><a href="#a%20b">y</a></p>' } }, { title: 'B', content: { html: '<p id="é">e</p><p id="a b">s</p>' } }] })
+    const links = book.leafBlocks(book.span).flatMap((block) => ('inlines' in block ? block.inlines : [])).flatMap(({ href }) => (href ? [book.text(book.targetOf(href)!)] : []))
+    expect([links, problems]).toEqual([['e', 's'], []])
+    expect(book.epub.source('text/chapter-1.xhtml')).toContain('#a%20b"')
+  })
+  it('a picture on the web is told, since a reader may not load it', () => {
+    expect(page('<img src="https://e.com/a.png" alt=""/>').problems).toMatchObject([{ code: 'file_lost', severity: 'lost', href: 'https://e.com/a.png' }])
+  })
+  it('names of metadata that are no property are written as names', () => {
+    const other = { 'calibre:title_sort': ['T'], 'Sigil version': ['1'], 'schema:accessMode': ['textual'] }
+    const { book } = again({ metadata: { title: 'T', other }, chapters: [{ title: 'A', content: { text: 'a' } }] })
+    const opf = book.epub.source(book.epub.path)!
+    expect(opf).toContain('<meta name="calibre:title_sort" content="T"/>')
+    expect(opf).toContain('<meta name="Sigil version" content="1"/>')
+    expect(opf).toContain('<meta property="schema:accessMode">textual</meta>')
+    expect(book.metadata.other).toEqual(other)
+    expect(() => again({ metadata: { title: 'T', other: { 'dcterms:modified': ['2020'] } }, chapters: [{ title: 'A', content: { text: 'a' } }] })).toThrow('set metadata.modified')
+  })
+  it('a role is one word, and a title of blanks is none', () => {
+    const chapter = { title: '', content: { text: 'a' } }
+    expect(() => again({ metadata: { title: 'T' }, chapters: [{ ...chapter, role: 'a b"<' }] })).toThrow('one word')
+    expect(again({ metadata: { title: 'T' }, chapters: [{ ...chapter, role: 'constructor' }] }).book.epub.source('text/chapter-1.xhtml')).toContain('epub:type="constructor"')
+    expect(page('x', { chapters: [{ title: '  ', content: { text: 'a' } }] }).source).not.toContain('<h1>')
+  })
+  it('UTF-16 without a mark is read', () => {
+    for (const isLittle of [true, false]) {
+      const text = 'Chapter 1\n\n日本語 and “he”.\n'
+      const bytes = new Uint8Array(text.length * 2)
+      for (let i = 0; i < text.length; i++) new DataView(bytes.buffer).setUint16(i * 2, text.charCodeAt(i), isLittle)
+      expect(decodeText(bytes)).toEqual({ text, problems: [] })
+    }
+  })
+  it('a Kindle file without a contents list has all headings of its pages', () => {
+    const body = (names: string[]) => `<html><head><title>t</title></head><body>${names.map((name) => `<h1>${name}</h1><p>${'Words of it. '.repeat(30)}</p>`).join('')}</body></html>`
+    const book = openKindle(newBook([body(['One', 'Two', 'Three']), body(['Four', 'Five'])]))
+    expect(book.chapters.map(({ title }) => title)).toEqual(['One', 'Two', 'Three', 'Four', 'Five'])
+    expect(openBook(writeEpub(editBook(book)).bytes).chapters.map(({ title }) => title)).toEqual(['One', 'Two', 'Three', 'Four', 'Five'])
   })
 })

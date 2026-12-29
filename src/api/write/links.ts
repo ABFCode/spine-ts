@@ -4,44 +4,77 @@ import { tokenize } from '../../tokenizer'
 import { isExternalHref, posixDir, relativizeHref, resolvePath } from '../../util'
 import { encodeHref } from '../../write/escape'
 
-const NAMES = ['href', 'src', 'xlink:href', 'poster', 'data']
-const ADDRESS = /(\s(?:href|src|xlink:href|poster|data)\s*=\s*)(?:"[^"]*"|'[^']*')/g
+const NAMES = ['href', 'src', 'xlink:href', 'poster', 'data', 'srcset', 'style']
+const ADDRESS = /(\s(?:href|src|xlink:href|poster|data|srcset|style)\s*=\s*)(?:"[^"]*"|'[^']*')/g
+/** In a style. */
+const URL_IN_STYLE = /(\burl\(\s*)("[^"\n]*"|'[^'\n]*'|[^\s"'()]+)(?=\s*\))|(@import\s+)("[^"\n]*"|'[^'\n]*')/gi
 
 /** `change` gets each address as an archive path, or as it is if it leaves the book, and gives another one in the
  *  same form, undefined to leave it, or null to take it away. `to`: the page that they are written for, if it is another. */
-export function changeLinks(source: string, from: string, change: (href: string, attribute: string) => string | null | undefined, to = from): string {
+export function changeLinks(source: string, from: string, change: (href: string, attribute: string, tag: string) => string | null | undefined, to = from): string {
   const given = source
   source = source.replace(/\r\n?/g, '\n') // as the tokenizer counts
   const folder = posixDir(from)
   const at = { from: 0, to: 0 }
   const parts: string[] = []
   let done = 0
+  /** Undefined: it stays. */
+  const next = (raw: string, attribute: string, tag: string): string | null | undefined => {
+    const href = isExternalHref(raw) ? raw : raw.startsWith('#') ? from + raw : resolvePath(folder, raw)
+    const other = change(href, attribute, tag)
+    return other === undefined && to === from ? undefined : other === null ? null : relativeTo(other ?? href, to)
+  }
+  /** What is not there is left as it is. */
+  const inStyle = (style: string): string =>
+    style.replace(URL_IN_STYLE, (all, url: string | undefined, address: string | undefined, rule: string | undefined, imported: string | undefined) => {
+      const given = (address ?? imported)!
+      const quote = /^["']/.exec(given)?.[0] ?? ''
+      const raw = quote ? given.slice(1, -1).trim() : given
+      const href = raw === '' || /^(?:#|data:)/.test(raw) ? undefined : next(raw, 'style', '')
+      return href == null ? all : `${url ?? rule}${quote}${href}${quote}`
+    })
+  /** Pictures for other screens: `a.png 2x, b.png 480w`. */
+  const inSet = (set: string, tag: string): string =>
+    set.includes('data:') ? set : set.split(/,\s+|,(?=[^,\s]+(?:\s|$))/).map((one) => {
+      const [address, ...size] = one.trim().split(/\s+/)
+      return address ? [next(address, 'srcset', tag) ?? address, ...size].join(' ') : ''
+    }).filter(Boolean).join(', ')
+  let isStyle = false
   tokenize(source, {
-    startTag(_, attrs) {
+    startTag(name_, attrs) {
+      isStyle = name_ === 'style'
       if (!NAMES.some((name) => attrs[name] !== undefined)) return
       let isChanged = false
       const tag = source.slice(at.from, at.to).replace(ADDRESS, (all, name: string) => {
         const attribute = name.slice(0, name.indexOf('=')).trim()
         const raw = attrs[attribute]?.trim()
-        if (!raw || raw.startsWith('data:')) return all
-        const href = isExternalHref(raw) ? raw : raw.startsWith('#') ? from + raw : resolvePath(folder, raw)
-        const next = change(href, attribute)
-        if (next === undefined && to === from) return all
+        if (!raw || (raw.startsWith('data:') && attribute !== 'style')) return all
+        const isList = attribute === 'style' || attribute === 'srcset'
+        const other = !isList ? next(raw, attribute, name_) : attribute === 'style' ? inStyle(raw) : inSet(raw, name_)
+        if (other === undefined || (isList && other === raw)) return all
         isChanged = true
-        if (next === null) return ''
-        return `${name}"${escapeAttr(relativeTo(next ?? href, to))}"`
+        return other === null ? '' : `${name}"${escapeAttr(other)}"`
       })
       if (!isChanged) return
       parts.push(source.slice(done, at.from), tag)
       done = at.to
     },
-    endTag() {},
-    text() {},
+    endTag() {
+      isStyle = false
+    },
+    text() {
+      if (!isStyle) return
+      const style = source.slice(at.from, at.to)
+      const changed = inStyle(style)
+      if (changed === style) return
+      parts.push(source.slice(done, at.from), changed)
+      done = at.to
+    },
   }, { xml: true, at })
   return done === 0 ? given : parts.join('') + source.slice(done)
 }
 
-const relativeTo = (href: string, baseHref: string): string => (isExternalHref(href) ? href : encodeHref(relativizeHref(href, baseHref)))
+const relativeTo = (href: string, baseHref: string): string => (isExternalHref(href) ? href : encodeHref(relativizeHref(href, baseHref)).replace(/ /g, '%20'))
 
 /** All ids of a page or a piece of one, in order. */
 export function idsIn(source: string): string[] {

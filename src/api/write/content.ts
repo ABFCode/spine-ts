@@ -102,7 +102,11 @@ function renderHtml(html: string, place: ContentPlace): string {
   // addresses are those of the book, whatever folder the page is in
   const sound = wellFormed(html, place)
   const inBlock = place.isEpub2 && hasLooseText(sound) ? `<div>${sound}</div>` : sound
-  return changeLinks(inBlock, '', (href, name) => (name === 'href' ? linkFrom(href, place) : href), place.baseHref)
+  return changeLinks(inBlock, '', (href, name, tag) => {
+    if (name === 'href') return linkFrom(href, place)
+    if (tag === 'img' && name === 'src' && isExternalHref(href)) place.report({ code: 'file_lost', severity: 'lost', message: `the picture ${href} in ${place.what} is on the web, which most readers do not load: put it into the book`, href })
+    return href
+  }, place.baseHref)
 }
 
 const BLOCKS = /^(?:p|h[1-6]|div|ul|ol|dl|table|blockquote|pre|hr|address|fieldset|form|ins|del|script|noscript)$/
@@ -164,9 +168,20 @@ function withEndedParagraphs(html: string): string {
   return done === 0 && parts.length === 0 ? html : parts.join('') + source.slice(done)
 }
 
+/** On the web a drawing or formula needs no namespace; in XHTML it is nothing without one. */
+function withNamespaces(html: string): string {
+  if (!/<(?:svg|math)[\s>/]/.test(html)) return html
+  const usesLinks = html.includes('xlink:')
+  return html.replace(/<(svg|math)(?=[\s>/])[^<>]*/g, (tag, name: string) => {
+    const own = /\sxmlns\s*=/.test(tag) ? '' : ` xmlns="${name === 'svg' ? 'http://www.w3.org/2000/svg' : 'http://www.w3.org/1998/Math/MathML'}"`
+    const links = usesLinks && !tag.includes('xmlns:xlink') ? ' xmlns:xlink="http://www.w3.org/1999/xlink"' : ''
+    return `<${name}${own}${links}${tag.slice(name.length + 1)}`
+  })
+}
+
 /** As XML, which readers want: named letters as the letters, and tags that are left open closed. */
 export function wellFormed(given: string, { isEpub2, report, what }: Pick<ContentPlace, 'isEpub2' | 'report' | 'what'>): string {
-  const html = stripIllegalXml(withEndedParagraphs(/<body[\s>]/i.test(given) ? insideBody(given) : given)).replace(/\p{Cs}/gu, '\ufffd')
+  const html = withNamespaces(stripIllegalXml(withEndedParagraphs(/<body[\s>]/i.test(given) ? insideBody(given) : given)).replace(/\p{Cs}/gu, '\ufffd'))
   const plain = html.includes('<![CDATA[') ? html : html.replace(/&([A-Za-z][A-Za-z0-9]*);/g, (entity, name) => (/^(?:amp|lt|gt|quot|apos)$/.test(name) ? entity : decodeEntities(entity)))
   if (isWellFormed(pageAround(plain), false)) return plain
   const repaired = repairDocument(pageAround(html), 'x.xhtml', isEpub2)

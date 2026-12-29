@@ -290,15 +290,18 @@ export function bookFromText(text: TextSource, options: BookFromTextOptions = {}
     return isChapter && !isEmpty ? [{ ...chapter, headingLines, textIndex }] : []
   })
   chapters.sort((a, b) => a.textIndex - b.textIndex || a.line - b.line)
-  const choices = chapters.map(({ title, line, textIndex, headingLines }): ChapterChoice => ({
+  // `# My Book` above all others is the title of the book, if no other is given; anything else in the list is a chapter
+  const [top, ...others] = chapters
+  const isTop = top !== undefined && /^\s{0,3}#{1,6}\s/.test(linesOf[top.textIndex][top.line - 1]) && others.length > 0 && others.every(({ depth = 0 }) => depth > (top.depth ?? 0))
+  const choices = chapters.map(({ title, line, textIndex, headingLines, depth = 0 }, i): ChapterChoice => ({
     // a title that was cleared is one that is not shown
     title: title.trim() === '' ? NO_TITLE : title,
     line,
     part: textIndex,
     lines: headingLines,
     // the first heading may be the title of the book: see `isBookTitle`
-    rule: /^\s{0,3}#{1,6}\s/.test(linesOf[textIndex][line - 1]) ? MD_HEADING_RULE.name : 'chosen',
-    level: Math.min(6, (chapters.find((one) => one.line === line && one.textIndex === textIndex)?.depth ?? 0) + 1),
+    rule: isTop && i === 0 ? MD_HEADING_RULE.name : 'chosen',
+    level: Math.min(6, depth + 1),
   }))
   const spec = asNewErrors(() => textToSpec(parts.map((part, i) => ({ name: part.name || `text-${i + 1}`, text: part.text || ' ', isNormal: true })), {
     chapters: choices,
@@ -307,7 +310,8 @@ export function bookFromText(text: TextSource, options: BookFromTextOptions = {}
   }))
   const derived = spec.metadata.title === 'text 1' || spec.metadata.title === 'text-1' ? 'Untitled' : spec.metadata.title
   const around: number[] = []
-  let next = 0
+  // the title of the book is no chapter: then the first one is the second in the list
+  let next = chapters.length - spec.chapters.filter(isTitled).length
   return {
     metadata: { ...metadata, title: metadata.title || derived },
     chapters: spec.chapters.map(({ title, content }): NewChapter => {
@@ -325,8 +329,7 @@ export function bookFromText(text: TextSource, options: BookFromTextOptions = {}
   }
 
   function depthOf(i: number): number {
-    // the title of the book is no chapter: then the first one is the second in the list
-    const chapter = chapters[i + (chapters.length - spec.chapters.filter(isTitled).length)] as TextChapter | undefined
+    const chapter = chapters[i] as TextChapter | undefined
     const depth = chapter?.depth ?? 0
     while (around.length > 0 && around[around.length - 1] >= depth) around.pop()
     around.push(depth)

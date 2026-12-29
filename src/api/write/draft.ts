@@ -9,7 +9,7 @@ import type { Chapter, TextBlock } from '../types'
 import type { ResourceSpec } from '../../write/model'
 import { checkContent } from './content'
 import { checkMetadata, type DraftMetadata } from './metadata'
-import { checkChapter, checkFile, checkImage } from './newBook'
+import { checkChapter, checkFile, checkImage, withTitle } from './newBook'
 import type { Content, NewChapter, NewFile, NewImage, OneOf } from './newTypes'
 
 export interface EditOptions {
@@ -206,7 +206,7 @@ export class BookDraft implements Draft {
 
   addChapter(given: NewChapter, where?: Where): AddedChapter {
     checkChapter(given)
-    const { depth = 0, ...chapter } = given
+    const { depth = 0, ...chapter } = withTitle(given)
     if (!Number.isInteger(depth) || depth < 0) invalidArgument(`depth must be a number from 0, got ${String(depth)}`)
     if (where !== undefined && depth > 0) invalidArgument('a chapter with { after }, { before }, or { under } has the depth of that place: leave out depth')
     if (chapter.id !== undefined && this.addedIds.has(chapter.id)) invalidArgument(`two chapters have the id ${chapter.id}`)

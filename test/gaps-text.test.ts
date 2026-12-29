@@ -916,7 +916,7 @@ describe('bytes', () => {
   })
 
   it('that do not fit the encoding are counted', () => {
-    expect(read([0x41, 0x00, 0x42, 0x00])[1]).toBe('2 character(s) did not decode as UTF-8; the file looks like UTF-16 without a byte-order mark (see the encoding option)')
+    expect(read([0x41, 0x00, 0x42, 0x00])).toEqual(['AB'])
     expect(read([0x41, 0xff, 0x00, 0x42])[1]).toBe('2 character(s) did not decode as UTF-8; the file may use another encoding (see the encoding option)')
     expect(read([0x41, 0x00, 0x42], 'utf-16le')).toEqual(['A', 'odd byte length; the trailing byte was dropped'])
   })
