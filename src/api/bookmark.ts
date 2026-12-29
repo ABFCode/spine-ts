@@ -154,19 +154,39 @@ function overTwo(source: Source & { count: number }, { text, before, after, prog
   return undefined
 }
 
+/** In the same file all is as it was, also over several files of the book. */
+function exactly(source: Source & { count: number }, { text, before, after }: Bookmark, at: Place): Span | undefined {
+  const { document, leaf, letter } = partsOf(at)
+  if (document >= source.count) return undefined
+  let leaves = source.leavesOf(document)
+  if (leaf >= leaves.length) return undefined
+  let letters = lettersIn(leaves)
+  let from = offsetOf(letters, leaves, leaf, letter)
+  if (letters.text.slice(Math.max(0, from - AROUND), from) !== before) return undefined
+  let left = text
+  for (let i = document; ; ) {
+    const here = letters.text.length - from
+    if (left.length <= here) {
+      const to = from + left.length
+      if (!letters.text.startsWith(left, from) || letters.text.slice(to, to + AROUND) !== after) return undefined
+      return { start: at, end: text === '' ? at : placeIn(letters, leaves, i, to, true) }
+    }
+    // a line for the end of the file, as when it was stored
+    if (letters.text.slice(from) !== left.slice(0, here) || left[here] !== '\n' || ++i >= source.count) return undefined
+    left = left.slice(here + 1)
+    leaves = source.leavesOf(i)
+    letters = lettersIn(leaves)
+    from = 0
+  }
+}
+
 function locateText(source: Source & { count: number }, bookmark: Bookmark): Span | undefined {
   const { text, before, after, progress, hint } = (bookmark as Bookmark | undefined) ?? invalidArgument('locate needs a bookmark')
   if (typeof text !== 'string' || typeof before !== 'string' || typeof after !== 'string' || typeof progress !== 'number') invalidArgument('this is no bookmark: { text, before, after, progress }')
   const at = isPlace(hint) ? hint : undefined
   if (at) {
-    // the same file: exactly as it was
-    const { document, leaf, letter } = partsOf(at)
-    const leaves = document < source.count ? source.leavesOf(document) : []
-    const letters = lettersIn(leaves)
-    const first = offsetOf(letters, leaves, leaf, letter)
-    const last = first + text.length
-    const isSame = letters.text.startsWith(text, first) && letters.text.slice(Math.max(0, first - AROUND), first) === before && letters.text.slice(last, last + AROUND) === after
-    if (leaf < leaves.length && isSame) return { start: at, end: text === '' ? at : placeIn(letters, leaves, document, last, true) }
+    const same = exactly(source, bookmark, at)
+    if (same) return same
   }
   const [wanted, wantedBefore, wantedAfter] = [fold(text).text.trim(), fold(before).text, fold(after).text]
   if (wanted + wantedBefore.trim() + wantedAfter.trim() === '') return at && partsOf(at).document < source.count ? { start: at, end: at } : undefined
