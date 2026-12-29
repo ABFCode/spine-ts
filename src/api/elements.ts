@@ -33,3 +33,19 @@ export function elementsById(source: string): Map<string, SourceRange> {
   for (const { ranges } of open) for (const range of ranges) range.end = source.length
   return found
 }
+
+/** Whether each tag in a piece of a page has its other half in it too. */
+export function isBalanced(source: string): boolean {
+  const open: string[] = []
+  let isRight = true
+  tokenize(source, {
+    startTag(tag, _, isSingle) {
+      if (!isSingle && !VOID_ELEMENTS.has(tag)) open.push(tag)
+    },
+    endTag(tag) {
+      if (!VOID_ELEMENTS.has(tag) && open.pop() !== tag) isRight = false
+    },
+    text() {},
+  }, { cdata: true })
+  return isRight && open.length === 0
+}

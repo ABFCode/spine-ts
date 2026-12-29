@@ -121,6 +121,11 @@ describe('blocks as a tree', () => {
     ])
   })
 
+  it('knows the language of single words', () => {
+    const book = one('<p>a <i lang="fr">b <b>c</b></i> d <span xml:lang="de">e<span>f</span></span> g</p>')
+    expect((book.leafBlocks(book.span)[0] as TextBlock).inlines.map((inline) => [inline.kind === 'text' && inline.text, inline.language])).toEqual([['a ', undefined], ['b ', 'fr'], ['c', 'fr'], [' d ', undefined], ['ef', 'de'], [' g', undefined]])
+  })
+
   it('is plain data', () => {
     const blocks = moby.blocks(moby.chapters[20].whole)
     expect(JSON.parse(JSON.stringify(blocks))).toEqual(blocks)

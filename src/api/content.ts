@@ -12,6 +12,7 @@ export interface Leaf {
   block: LeafBlock
   /** An empty cell has a place, but is no block. */
   isEmptyCell?: boolean
+  isCaption?: boolean
   /** The rows it stands in, from the outside in, each with its table. */
   rows: readonly { table: object; row: object }[]
   /** The items it is the first block of, and how deep they are. */
@@ -46,6 +47,9 @@ const SCHEME = /^(?:[a-z][a-z\d+.-]*:|\/\/)/i
 /** What browsers leave out of an address before they look at it. */
 const HIDDEN = /[\u0000-\u0020\u007f]/g
 
+/** Of words with a language of their own; the parser notes it for this API alone. */
+type WithLanguage = FlatInline & { lang?: string }
+
 function addLink(to: Mutable<Inline>, href: string): void {
   const seen = href.replace(HIDDEN, '')
   if (WEB.test(seen)) to.href = href.trim()
@@ -60,7 +64,7 @@ function addLink(to: Mutable<Inline>, href: string): void {
 // This runs for every piece of text of a book: members are added only where they are
 // there, since an object that loses some again is slow from then on.
 function inlineOf(flat: FlatInline): Inline {
-  if (flat.kind === 'text' && !flat.emph && !flat.strong && !flat.code && !flat.sub && !flat.sup && !flat.epubType) return flat as Inline // most are the same in both
+  if (flat.kind === 'text' && !flat.emph && !flat.strong && !flat.code && !flat.sub && !flat.sup && !flat.epubType && !(flat as WithLanguage).lang) return flat as Inline // most are the same in both
   const inline: Mutable<Inline> = flat.kind === 'image' ? { kind: 'image', src: flat.src ?? '', alt: flat.alt ?? '' } : { kind: 'text', text: flat.text ?? '' }
   if (flat.href) addLink(inline, flat.href)
   if (flat.epubType && /(?:^|\s)noteref(?:\s|$)/i.test(flat.epubType)) inline.isNoteLink = true
@@ -69,6 +73,8 @@ function inlineOf(flat: FlatInline): Inline {
   if (flat.code) inline.code = true
   if (flat.sub) inline.sub = true
   if (flat.sup) inline.sup = true
+  const { lang } = flat as WithLanguage
+  if (lang) inline.language = lang
   return inline
 }
 
@@ -231,6 +237,7 @@ class ContentBuilder {
       const figure = this.add<Mutable<Figure>>({ kind: 'figure', ...base, images: flat.figure.images.map(inlineOf) as ImageInline[] }, 0)
       if (caption.length > 0) {
         figure.caption = this.addText<Paragraph>({ kind: 'paragraph', ...this.textBase(base), inlines: caption })
+        this.leaves[this.leaves.length - 1].isCaption = true
         figure.end = figure.caption.end
       }
       return figure
@@ -253,6 +260,7 @@ class ContentBuilder {
     const table = {}
     const around = this.rows
     const caption = title.length > 0 ? this.addText<Paragraph>({ kind: 'paragraph', ...inner, inlines: title }) : undefined
+    if (caption) this.leaves[this.leaves.length - 1].isCaption = true
     const rows = flat.rows.map((row): TableRow => {
       this.rows = [...around, { table, row }]
       const cells = row.cells.map((cell): TableCell => {

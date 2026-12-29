@@ -30,7 +30,7 @@ export interface Problem {
 export type ProblemCode = 'text_lost' | 'file_lost' | 'too_large' | 'cannot_show' | 'protected' | 'decoding' | 'markup' | 'package' | 'contents' | 'metadata' | (string & {})
 
 // ── content: a tree, as on the page ─────────────────────────────────────
-/** No kind is added before 2.0. What Spine cannot show, such as a video, is `missing`, with the problem `cannot_show`. */
+/** No kind is added before 2.0. What Spine cannot show, such as a video, is left out: `book.check()` says so, with `cannot_show`. */
 export type Block = Paragraph | Heading | List | BlockQuote | Preformatted | Table | Figure | Rule | Missing
 export interface BlockBase extends Span {
   /** What links name. */

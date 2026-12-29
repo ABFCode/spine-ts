@@ -248,3 +248,29 @@ export function epubTypeOf(attrs: Record<string, string>, names: readonly string
   for (const name of names) if (attrs[name]) return attrs[name]
   return undefined
 }
+
+/** 'text/ch1.xhtml' viewing 'images/x.png' -> '../images/x.png'. */
+export function relativizeHref(target: string, baseHref: string): string {
+  if (target === '' || isExternalHref(target)) {
+    return target // external scheme or empty
+  }
+  const hash = target.indexOf('#')
+  const path = hash === -1 ? target : target.slice(0, hash)
+  const frag = hash === -1 ? '' : target.slice(hash)
+  if (path === '') return target // pure fragment
+  if (path === baseHref) return frag || path.slice(path.lastIndexOf('/') + 1) // same document
+  const baseParts = baseHref.split('/')
+  baseParts.pop() // drop filename
+  const targetParts = path.split('/')
+  let common = 0
+  while (
+    common < baseParts.length &&
+    common < targetParts.length - 1 &&
+    baseParts[common] === targetParts[common]
+  ) {
+    common++
+  }
+  const ups = baseParts.length - common
+  const rel = '../'.repeat(ups) + targetParts.slice(common).join('/')
+  return rel + frag
+}

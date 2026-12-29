@@ -1,6 +1,6 @@
 // Blocks as HTML to put into a page. What a book brings along is text here, and never
 // more: no scripts, no styles, no ids, and only addresses that are safe.
-import { escapeAttr, escapeText } from '../write/escape'
+import { escapeAttr, escapeText } from '../escape'
 import { checkNames } from './spans'
 import { invalidArgument } from './errors'
 import { checkSpan, lettersOf, partsOf, type Span } from './place'
@@ -161,6 +161,7 @@ export class HtmlWriter {
     if (inline.sup) html = `<sup>${html}</sup>`
     if (inline.strong) html = `<strong>${html}</strong>`
     if (inline.em) html = `<em>${html}</em>`
+    if (inline.language) html = `<span lang="${escapeAttr(inline.language)}">${html}</span>`
     return inline.href === undefined ? html : `<a${this.link(inline.href, inline)}>${html}</a>`
   }
 

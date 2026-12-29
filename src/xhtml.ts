@@ -152,6 +152,8 @@ export function createBlockParser(opts?: BlockParserOptions, tracer?: Tracer): B
   const styleDepth: Record<StyleFlag, number> = { emph: 0, strong: 0, code: 0, sub: 0, sup: 0 }
   // One entry per open <a>; href '' for anchor-only <a name> so pops balance.
   const linkStack: { href: string; epubType?: string; hadContent: boolean }[] = []
+  /** Languages of words in a text, for the new API: `sameTag` counts as for `epubTypeStack`. */
+  const languages: { tag: string; language: string; sameTag: number }[] = []
   const topLink = (): { href: string; epubType?: string; hadContent: boolean } | null =>
     linkStack.length > 0 ? linkStack[linkStack.length - 1] : null
   // epub:type context (footnote/endnote/noteref...): nearest enclosing value.
@@ -278,6 +280,7 @@ export function createBlockParser(opts?: BlockParserOptions, tracer?: Tracer): B
       a.kind === b.kind &&
       a.href === b.href &&
       a.epubType === b.epubType &&
+      (a as Inline & { lang?: string }).lang === (b as Inline & { lang?: string }).lang &&
       a.emph === b.emph && a.strong === b.strong && a.code === b.code && a.sub === b.sub && a.sup === b.sup
     // in place, and in one pass: a paragraph can have a million runs
     let kept = 0
@@ -525,6 +528,7 @@ export function createBlockParser(opts?: BlockParserOptions, tracer?: Tracer): B
     if (styleDepth.code > 0) inline.code = true
     if (styleDepth.sub > 0) inline.sub = true
     if (styleDepth.sup > 0) inline.sup = true
+    if (languages.length > 0) (inline as Inline & { lang?: string }).lang = languages[languages.length - 1].language
     const link = topLink()
     if (link && link.href !== '') {
       inline.kind = 'link'
@@ -646,6 +650,12 @@ export function createBlockParser(opts?: BlockParserOptions, tracer?: Tracer): B
     if (keepAttrs && (tag === 'ul' || tag === 'ol')) containers.push({ tag, attrs: { ...(attrs['lang'] !== undefined && { lang: attrs['lang'] }), ...(attrs['xml:lang'] !== undefined && { 'xml:lang': attrs['xml:lang'] }), ...(attrs['dir'] !== undefined && { dir: attrs['dir'] }) } })
     if (attrs['id']) addAnchor(attrs['id'])
     if (attrs['name'] && attrs['name'] !== attrs['id']) addAnchor(attrs['name'])
+    if (tracer && !isBlock) {
+      const language = attrs['xml:lang'] ?? attrs['lang']
+      const top = languages[languages.length - 1]
+      if (language && !(kind & IS_VOID) && tag !== 'body' && tag !== 'html') languages.push({ tag, language, sameTag: 0 })
+      else if (top?.tag === tag) top.sameTag++
+    }
     const epubType = epubTypeOf(attrs, typeNames)
     if (epubType) {
       epubTypeStack.push({ tag, value: epubType, sameTagDepth: 0 })
@@ -867,6 +877,10 @@ export function createBlockParser(opts?: BlockParserOptions, tracer?: Tracer): B
     endInDrawing(tag)
     if (isBlock) endRaised(tag)
     updateRuby(tag, false)
+    if (languages.length > 0) {
+      const top = languages[languages.length - 1]
+      if (top.tag === tag && top.sameTag-- === 0) languages.pop()
+    }
     // asked first: item -1 of an empty list is slow to look for, and this is every tag
     if (epubTypeStack.length > 0) {
       const top = epubTypeStack[epubTypeStack.length - 1]

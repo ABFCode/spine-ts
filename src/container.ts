@@ -220,6 +220,14 @@ export class Archive {
     return decodeText(b)
   }
 
+  /** Why a file that is asked for does not come. */
+  whyLost(p: string): 'missing' | 'too_large' | 'damaged' {
+    const entry = this.entry(p)
+    if (entry === undefined) return 'missing'
+    const isTooLarge = entry.declaredSize > (this.maxInflatedBytes ?? MAX_INFLATED_BYTES) || (!this.counted.has(entry) && this.textTotal > this.maxText)
+    return isTooLarge ? 'too_large' : 'damaged'
+  }
+
   /** Nobody is likely to read this text again; who does, waits a little longer. */
   release(p: string): void {
     const entry = this.entry(p)

@@ -1,0 +1,112 @@
+// What a book says of itself, in one shape: from the many lists of the package.
+import type { Metadata as Package, MetaValue } from '../types'
+
+/** Texts that the book does not have are absent, except `title` and `language`, which are ''; lists are empty. */
+export interface Metadata {
+  readonly title: string
+  readonly authors: readonly Person[]
+  /** BCP 47, such as `en` or `pt-BR`. */
+  readonly language: string
+  readonly subjects: readonly string[]
+  /** The first is the one the book goes by. */
+  readonly identifiers: readonly Identifier[]
+  readonly subtitle?: string | undefined
+  /** Translators, illustrators, and others, by `role`. */
+  readonly contributors: readonly Person[]
+  readonly publisher?: string | undefined
+  /** ISO 8601, as is `modified`. */
+  readonly published?: string | undefined
+  readonly modified?: string | undefined
+  readonly description?: string | undefined
+  readonly rights?: string | undefined
+  readonly series?: { readonly name: string; readonly position?: string | undefined } | undefined
+  /** All else by its EPUB 3 name, such as `schema:accessMode` or `dc:source`. */
+  readonly other: Readonly<Record<string, readonly string[]>>
+}
+
+export interface Person {
+  readonly name: string
+  /** 'Melville, Herman' */
+  readonly sortAs?: string | undefined
+  /** MARC code: aut, edt, ill, trl. Of an author, only if it is another than aut. */
+  readonly role?: string | undefined
+}
+
+export interface Identifier {
+  /** Without the `urn:isbn:` and the like that a known scheme has in front. */
+  readonly value: string
+  /** 'isbn', 'uuid', or 'doi' where Spine knows it, however the book writes it; else as the book has it. */
+  readonly scheme?: string | undefined
+}
+
+const UUID = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i
+const PREFIXES: readonly [scheme: string, prefix: RegExp][] = [
+  ['isbn', /^(?:urn:)?isbn(?:-1[03])?[:\s]\s*/i],
+  ['uuid', /^(?:urn:)?uuid:\s*/i],
+  ['doi', /^(?:(?:urn:|info:)?doi[:/]\s*|https?:\/\/(?:dx\.)?doi\.org\/)/i],
+]
+const KNOWN = new Set(PREFIXES.map(([scheme]) => scheme))
+
+function isIsbn(value: string): boolean {
+  const digits = value.replace(/[-\s]/g, '')
+  if (!/^(?:97[89]\d{10}|\d{9}[\dXx])$/.test(digits)) return false
+  const sum = [...digits].reduce((all, digit, i) => all + (/x/i.test(digit) ? 10 : Number(digit)) * (digits.length === 13 ? (i % 2 === 0 ? 1 : 3) : 10 - i), 0)
+  return sum % (digits.length === 13 ? 10 : 11) === 0
+}
+
+export function readIdentifier(value: string, scheme: string): Identifier {
+  for (const [known, prefix] of PREFIXES) if (prefix.test(value)) return { value: value.replace(prefix, ''), scheme: known }
+  const said = scheme.trim()
+  // codes of the ONIX list 5: 02 and 15 are ISBNs, 06 is a DOI
+  const name = /^(?:isbn.*|0?2|15)$/i.test(said) ? 'isbn' : /^uuid$/i.test(said) || UUID.test(value) ? 'uuid' : /^(?:doi|0?6)$/i.test(said) ? 'doi' : said === '' && isIsbn(value) ? 'isbn' : said
+  return name === '' ? { value } : { value, scheme: name }
+}
+
+/** As it stands in a package: the known ones as URNs. */
+export const writeIdentifier = ({ value, scheme }: Identifier): { value: string; scheme?: string } => {
+  const known = scheme?.toLowerCase()
+  if (known && KNOWN.has(known)) return { value: PREFIXES.some(([, prefix]) => prefix.test(value)) ? value : `urn:${known}:${value}` }
+  return { value, ...(scheme && { scheme }) }
+}
+
+const personOf = ({ value, fileAs, role }: MetaValue, isAuthor: boolean): Person => ({
+  name: value,
+  ...(fileAs && { sortAs: fileAs }),
+  ...(role && !(isAuthor && role === 'aut') && { role }),
+})
+
+/** Whoever the book calls its creator without saying that it means something else than writing. */
+export const isAuthor = ({ role }: Pick<MetaValue, 'role'>): boolean => role === '' || role === 'aut' || role === 'cre'
+
+export function readMetadata(from: Package, ownIdentifier: string, isUntitled: boolean): Metadata {
+  const creators = from.creators.some(isAuthor) ? from.creators.filter(isAuthor) : from.creators
+  const others = [...from.creators.filter((creator) => !creators.includes(creator)), ...from.contributors]
+  const subtitle = from.titles.find(({ type }) => type === 'subtitle')?.value
+  const identifiers = [...from.identifiers].sort((a, b) => Number(b.value === ownIdentifier) - Number(a.value === ownIdentifier))
+  const other: Record<string, string[]> = {}
+  const add = (name: string, values: readonly string[]) => {
+    // names come from the file: `__proto__` must stay a name
+    if (values.length > 0) Object.defineProperty(other, name, { value: [...(Object.hasOwn(other, name) ? other[name] : []), ...values], enumerable: true, configurable: true, writable: true })
+  }
+  for (const [name, values] of Object.entries(from.dublinCore)) add(`dc:${name}`, values.map(({ value }) => value))
+  add('dc:language', from.languages.slice(1))
+  add('dc:publisher', from.publishers.slice(1).map(({ value }) => value))
+  for (const [name, values] of Object.entries(from.properties)) add(name, values)
+  for (const { name, content } of from.namedMeta) add(name, [content])
+  return {
+    title: isUntitled ? '' : from.title,
+    ...(subtitle && { subtitle }),
+    authors: creators.map((creator) => personOf(creator, true)),
+    contributors: others.map((person) => personOf(person, false)),
+    language: from.language,
+    subjects: from.subjects.map(({ value }) => value),
+    identifiers: identifiers.map(({ value, scheme }) => readIdentifier(value, scheme)),
+    ...(from.publisher && { publisher: from.publisher }),
+    ...(from.date && { published: from.date }),
+    ...(from.modified && { modified: from.modified }),
+    ...(from.description && { description: from.description }),
+    ...(from.rights && { rights: from.rights }),
+    ...(from.series && { series: { name: from.series.name, ...(from.series.index && { position: from.series.index }) } }),
+    other,
+  }
+}
