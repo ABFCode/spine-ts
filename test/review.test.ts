@@ -3,7 +3,9 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { elementAt, rangeOfSpan, spanOfRange } from '../src/api/dom'
+import { base64, ownBase64 } from '../src/api/base64'
 import type { Bookmark } from '../src/api/bookmark'
+import { foldText } from '../src/api/search'
 import { openKindle } from '../src/api/kindle'
 import { openBook } from '../src/api/openBook'
 import { spanIn, type Span } from '../src/api/place'
@@ -604,6 +606,84 @@ describe('what was known and left', () => {
       const book = openBook(bytes)
       const rules = book.leafBlocks(book.span).filter((block) => block.kind === 'rule' || /---/.test(book.text(block))).length
       expect(rules, `line ${line}`).toBe(3)
+    }
+  })
+})
+
+describe('in no more time than it takes', () => {
+  const war = openBook(new Uint8Array(readFileSync('test/fixtures/war-and-peace.epub')))
+  const quick = (run: () => unknown, ms: number) => {
+    const start = performance.now()
+    run()
+    expect(performance.now() - start).toBeLessThan(ms)
+  }
+  const long = war.leafBlocks(war.span).filter((block): block is TextBlock => 'inlines' in block && war.text(block).length > 120)
+  const some = Array.from({ length: 200 }, (_, i) => long[(i * 7919) % long.length])
+
+  it('two hundred highlights of an older edition are found in a whole novel', () => {
+    const marks = some.map((block) => ({ ...war.bookmark(spanIn(block, 10, 90)), hint: undefined }))
+    // 16 s once, when each looked through the whole book anew
+    quick(() => expect(marks.map((mark) => war.locate(mark))).toEqual(some.map((block) => spanIn(block, 10, 90))), 2000)
+  })
+  it('who searches again does not read again', () => {
+    war.search('nowhere to be found')
+    quick(() => Array.from({ length: 200 }, (_, i) => war.search(`nowhere ${i}`)), 700)
+  })
+  it('links may jump about in the book', () => {
+    const links = war.epub.toc.flatMap((entry) => [entry, ...entry.children]).map(({ href }) => href)
+    links.forEach((href) => war.targetOf(href))
+    quick(() => Array.from({ length: 5000 }, (_, i) => war.targetOf(links[(i * 7919) % links.length])), 700)
+  })
+  it('a picture is the same whoever writes its letters', () => {
+    const { Buffer } = globalThis
+    const bytes = Uint8Array.from({ length: 1003 }, (_, i) => (i * 151) & 255)
+    const toBase64 = Object.getOwnPropertyDescriptor(Uint8Array.prototype, 'toBase64')
+    for (const length of [0, 1, 2, 3, 4, 255, 1000, 1001, 1002, 1003]) {
+      const part = bytes.subarray(0, length)
+      const wanted = Buffer.from(part).toString('base64')
+      expect(ownBase64(part)).toBe(wanted)
+      expect(base64(part)).toBe(wanted)
+      // a part of a larger piece of memory
+      expect(base64(bytes.subarray(1, 1 + length))).toBe(Buffer.from(bytes.subarray(1, 1 + length)).toString('base64'))
+      Object.assign(part, { toBase64: () => 'by the runtime' })
+      expect(base64(part)).toBe('by the runtime')
+    }
+    expect(toBase64).toEqual(Object.getOwnPropertyDescriptor(Uint8Array.prototype, 'toBase64'))
+  })
+  it('what a book calls the type of a picture cannot leave its attribute', () => {
+    const book = bookOf('<p><img src="i.png" alt=""/></p>', { 'i.png': 'x' }, '<item id="i" href="i.png" media-type="image/png&quot; onerror=&quot;alert(1)"/>')
+    expect(book.html(book.span)).toContain('src="data:image/png&quot; onerror=&quot;alert(1);base64,eA=="')
+    expect(book.html(book.span, { imageUrl: () => '"x' })).toContain('src="&quot;x"')
+  })
+  it('letters that move are folded as each by itself', () => {
+    // the plain way, to compare with: a mark behind a letter with an accent goes, white space is one space
+    const letters = [...'aZ9 .-\n\t', '\u00a0', '\u00ad', '\u200b', 'é', 'e\u0301', '\u0301', 'İ', 'ß', 'Σ', 'ς', '…', '½', 'ﬁ', '“', '’', '語', 'か\u3099', 'ا\u064e', '😀', '\ud800', '\0']
+    let seed = 3
+    const any = (n: number) => (seed = (seed * 1103515245 + 12345) % 2147483648) % n
+    for (let round = 0; round < 3000; round++) {
+      const text = Array.from({ length: any(12) }, () => letters[any(letters.length)]).join('')
+      for (const matchCase of [true, false]) {
+        const { text: folded, from } = foldText(text, matchCase)
+        const wanted = { text: '', from: [] as number[] }
+        let at = 0
+        let accented = false
+        for (const letter of text) {
+          const isMark = /\p{M}/u.test(letter)
+          let is = isMark && accented ? '' : (foldText(letter, true).text)
+          if (!isMark) accented = /[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}]/u.test(letter)
+          if (!matchCase) is = is.toLowerCase().replace(/\u0307/g, '')
+          is = is.replace(/ς/g, 'σ')
+          if (is === ' ' && wanted.text.endsWith(' ')) is = ''
+          for (let i = 0; i < is.length; i++) wanted.from.push(at)
+          wanted.text += is
+          at += letter.length
+        }
+        wanted.from.push(at)
+        expect(folded, JSON.stringify(text)).toBe(wanted.text)
+        // absent: no letter has moved
+        if (from) expect(from, JSON.stringify(text)).toEqual(wanted.from)
+        else expect(folded).toHaveLength(text.length)
+      }
     }
   })
 })

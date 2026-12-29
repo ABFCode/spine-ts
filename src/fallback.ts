@@ -107,11 +107,23 @@ export function scanPageInfo(source: string): PageInfo {
   // most often all is said in the first few lines; `<body` may also stand in a comment, and then the rest is looked at
   const body = source.search(/<body[\s>/]/i)
   const isShort = body !== -1 && body < LONGEST_HEAD
+  // of nearly all pages these two tags are all that is to be read
+  const html = isShort ? plainTag(source, source.indexOf('<html')) : ''
+  const own = html && plainTag(source, body)
+  if (own && !/<!--|<!\[|<(?:script|style|title|textarea|template)\b[^<]*<(?!\/)|<body[\s>/]/i.test(source.slice(0, body))) return readPageInfo(html + own).info
   const { info, isWhole } = readPageInfo(source.slice(0, isShort ? body + LONGEST_TAG : LONGEST_HEAD))
   return isWhole || !isShort ? info : readPageInfo(source.slice(0, LONGEST_HEAD)).info
 }
 
 const LONGEST_TAG = 2000
+
+/** A tag as it should be written; '' if there is none at this place, or one that only a parser can read. */
+function plainTag(source: string, at: number): string {
+  if (at === -1) return ''
+  PLAIN_TAG.lastIndex = at
+  return PLAIN_TAG.exec(source)?.[0] ?? ''
+}
+const PLAIN_TAG = /<[a-z]+(?:\s+[\w:.-]+\s*=\s*(?:"[^"<]*"|'[^'<]*'))*\s*>/iy
 
 function readPageInfo(source: string): { info: PageInfo; isWhole: boolean } {
   const info: PageInfo = {}

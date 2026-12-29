@@ -1,6 +1,24 @@
 {
-  "note": "Releases that every task is compared with by `pnpm verify:perf`, in turns on one machine: how much of that release's time a task may take, on average over the books; one book alone may take half as much again. Set about a tenth above what was measured on 2026-12-29, with the new API: a block knows its place now, so reading everything takes longer than in 0.27.0, and `page` makes the whole contents list, which it did not before. After a release, put it first with 1.15 for each task, since two equal builds differ by up to 0.09, and keep 0.12.0: many small steps add up.",
+  "note": "Releases that every task is compared with by `pnpm verify:perf`, in turns on one machine: how much of that release's time a task may take, on average over the books; one book alone may take half as much again. Set about a tenth above what was measured on 2026-12-29, with the new API: a block knows its place now, so reading everything takes longer than in 0.27.0, and `page` makes the whole contents list, which it did not before. `search`, `marks`, and `links` are done again and again on an open book. After a release, put it first with 1.15 for each task, since two equal builds differ by up to 0.09, and keep 0.12.0: many small steps add up.",
   "releases": [
+    {
+      "version": "0.28.0",
+      "tasks": {
+        "open": 1.15,
+        "contents": 1.15,
+        "page": 1.15,
+        "blocks": 1.15,
+        "chapters": 1.15,
+        "chunks": 1.15,
+        "rewrite": 1.15,
+        "write": 1.15,
+        "text": 1.15,
+        "kindle": 1.15,
+        "search": 0.13,
+        "marks": 0.05,
+        "links": 0.8
+      }
+    },
     {
       "version": "0.27.0",
       "tasks": {
@@ -21,8 +39,8 @@
       "tasks": {
         "open": 0.95,
         "contents": 0.11,
-        "page": 3.2,
-        "blocks": 0.54,
+        "page": 3.4,
+        "blocks": 0.58,
         "chapters": 0.58,
         "chunks": 0.54,
         "rewrite": 0.31,

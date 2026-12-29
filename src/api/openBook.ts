@@ -1,4 +1,5 @@
 // A book that is read: chapters, places, and what stands there, over the pages that the engine reads.
+import { escapeAttr } from '../escape'
 import { headingOf, readBook, pageOf, type Book as Epub } from '../book'
 import { isHtmlMedia, scanPageInfo } from '../fallback'
 import { isBalanced } from './elements'
@@ -11,7 +12,7 @@ import { PackageReader, type EpubPackage } from './epub'
 import { readMetadata, type Metadata } from './metadata'
 import { lostFile, notShown, problemOf } from './problems'
 import { XhtmlWriter } from './xhtml'
-import { bookmarkOf, locateIn, type Bookmark } from './bookmark'
+import { bookmarkOf, locateIn, Words, type Bookmark } from './bookmark'
 import { ChapterList, type Anchor } from './chapters'
 import { contentOf, missingContent, type Content, type Leaf, type Mark } from './content'
 import { elementsById } from './elements'
@@ -60,6 +61,8 @@ export class BookReader implements Book {
   private readonly ids = new Map<number, ReadonlyMap<string, Mark>>()
   private allIds: Map<string, number> | undefined
   private byPath: Map<string, number> | undefined
+  private readonly leavesOf = (document: number): readonly Leaf[] => this.content(document).leaves
+  private readonly words = new Words(this.leavesOf)
   private readonly traces: ({ document: number; trace: Trace; elements: Map<string, SourceRange>; leafOf: readonly number[] })[] = []
   private printed: Map<number, { place: Place; label: string }[]> | undefined
   /** How much of the reading order stands before each of its files, by their size. */
@@ -238,6 +241,10 @@ export class BookReader implements Book {
     }
   }
 
+  private *filesIn(span: Span): Generator<readonly Leaf[]> {
+    for (const { leaves } of this.contentsIn(span)) yield leaves
+  }
+
   private *leavesIn(span: Span): Generator<Leaf> {
     for (const { leaves } of this.contentsIn(span)) yield* leavesIn(leaves, span)
   }
@@ -284,13 +291,14 @@ export class BookReader implements Book {
     return new HtmlWriter(options, urlOf).blocks(this.blocksIn(span, false))
   }
 
+  /** Only the type can have letters that an attribute cannot. */
   private dataUrl(src: string): string | undefined {
     const file = this.file(src)
-    return file && `data:${file.mediaType};base64,${base64(file.bytes)}`
+    return file && `data:${escapeAttr(file.mediaType)};base64,${base64(file.bytes)}`
   }
 
   search(words: string, options?: SearchOptions): readonly Match[] {
-    return [...search((span) => this.leavesIn(span), this.span, words, options)]
+    return [...search((span) => this.filesIn(span), this.span, words, options)]
   }
 
   passages(options: PassageOptions = {}): readonly Passage[] {
@@ -483,7 +491,7 @@ export class BookReader implements Book {
       if (!trace || !elements) return undefined
       const { places } = trace
       const captions = new Map(places.flatMap(({ caption }, i): [number, SourceRange][] => (caption ? [[i, caption]] : [])))
-      known = { elements, starts: Uint32Array.from(places, ({ start }) => start), ends: Uint32Array.from(places, ({ end }) => end), captions, ranges: rangesOf(trace) }
+      known = { elements: withOwnNames(elements), starts: Uint32Array.from(places, ({ start }) => start), ends: Uint32Array.from(places, ({ end }) => end), captions, ranges: rangesOf(trace) }
       this.positionsOf.set(document, known)
     }
     return known
@@ -642,7 +650,7 @@ export class BookReader implements Book {
       const last = this.contentsLast()
       return this.bookmark(last ?? invalidArgument('this place is not in this book'))
     }
-    return bookmarkOf({ leavesOf: (i) => this.content(i).leaves, progressAt: (place) => this.progressAt(place) }, span)
+    return bookmarkOf({ leavesOf: this.leavesOf, words: this.words, progressAt: (place) => this.progressAt(place) }, span)
   }
 
   private contentsLast(): Place | undefined {
@@ -654,7 +662,7 @@ export class BookReader implements Book {
   }
 
   locate(bookmark: Bookmark): Span | undefined {
-    return locateIn({ leavesOf: (i) => this.content(i).leaves, count: this.documents.length, progressAt: (place) => this.progressAt(place) }, bookmark)
+    return locateIn({ leavesOf: this.leavesOf, words: this.words, count: this.documents.length, progressAt: (place) => this.progressAt(place) }, bookmark)
   }
 }
 
@@ -700,6 +708,12 @@ export interface Inside {
 
 export function insideBook(book: BookReader): Inside {
   return { source: book['source'], documents: book['documents'], content: (i) => book['content'](i), hrefs: book['chapterList'].hrefs, anchorOf: (href) => book['anchorOf'](href), isListMade: book['source'].toc.some((item) => headingOf.has(item)), hasId: (document, id) => book['idsIn'](document).has(id) || book['idsIn'](document).has(decodeFragment(id)) }
+}
+
+/** Names that are parts of the source would keep all of it in the memory. */
+function withOwnNames(elements: ReadonlyMap<string, SourceRange>): ReadonlyMap<string, SourceRange> {
+  const names = [...elements.keys()].join('\n').split('\n')
+  return names.length === elements.size ? new Map([...elements.values()].map((range, i) => [names[i], range])) : elements
 }
 
 /** Has it text, a picture, or a line of its own? */
