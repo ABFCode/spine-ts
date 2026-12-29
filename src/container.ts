@@ -2,7 +2,7 @@
 import { canonicalEntryPath, posixClean } from './util'
 import { parseXmlLenient, elementsByLocal, attr } from './minidom'
 import { crc32 } from './crc32'
-import { findZlib, isCutOff, MAX_INFLATED_BYTES, readCentralDirectory, readEntry, rememberOrigin, type ZipEntry } from './zip'
+import { findZlib, hasHole, isCutOff, MAX_INFLATED_BYTES, readCentralDirectory, readEntry, rememberOrigin, type ZipEntry } from './zip'
 import { decodeUtf8 } from './utf8'
 import type { WarningCode } from './types'
 import { SpineError } from './errors'
@@ -104,6 +104,10 @@ export class Archive {
   readonly names: string[] = []
   /** The end of the archive is missing, and files with it. */
   readonly isCutOff: boolean
+  /** Nothing is missing, as far as that shows without unpacking anything. */
+  get isWhole(): boolean {
+    return !this.isCutOff && !hasHole(this.data, this.entries)
+  }
   private data: Uint8Array
   private maxInflatedBytes?: number
   /** clean path -> central directory entry */

@@ -59,6 +59,9 @@ export interface Book {
   file(href: string): BookFile | undefined
   cover(): BookFile | undefined
 
+  /** False: a part of the file is missing, as after a download that stopped, or pages that the book lists are not in it. Known at once, without reading the book.
+   *  True does not say that nothing is damaged: for that, and for what is missing, see `check()`. */
+  readonly isComplete: boolean
   /** Reads the whole book, once, and gives all that is wrong with it. `[]`: nothing. */
   check(): readonly Problem[]
   /** The EPUB itself. Of a Kindle book, the one that Spine made of it. */

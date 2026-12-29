@@ -30,6 +30,16 @@ interface Document {
   isInReadingOrder: boolean
 }
 
+/** Of a file: where its elements with an id, blocks, captions, and cells stand in the source. */
+interface Positions {
+  elements: ReadonlyMap<string, SourceRange>
+  starts: Uint32Array
+  ends: Uint32Array
+  /** By block. */
+  captions: ReadonlyMap<number, SourceRange>
+  ranges: readonly SourceRange[]
+}
+
 /** How far each leaf of a file is into it, in letters; a block without any counts as one. */
 interface Measured {
   offsets: number[]
@@ -50,7 +60,7 @@ export class BookReader implements Book {
   private readonly ids = new Map<number, ReadonlyMap<string, Mark>>()
   private allIds: Map<string, number> | undefined
   private byPath: Map<string, number> | undefined
-  private readonly traces: ({ document: number; trace: Trace; elements: Map<string, { start: number; end: number }>; leafOf: readonly number[] })[] = []
+  private readonly traces: ({ document: number; trace: Trace; elements: Map<string, SourceRange>; leafOf: readonly number[] })[] = []
   private printed: Map<number, { place: Place; label: string }[]> | undefined
   /** How much of the reading order stands before each of its files, by their size. */
   private sizes: number[] | undefined
@@ -88,6 +98,17 @@ export class BookReader implements Book {
     // a piece with halves of elements that reach out of it is no use to anybody
     if (source !== undefined && isBalanced(source)) return source
     return new XhtmlWriter({ baseHref: this.documents[document]?.href ?? '' }).inlines(block)
+  }
+
+  private complete: boolean | undefined
+  get isComplete(): boolean {
+    return (this.complete ??= this.findComplete())
+  }
+
+  private findComplete(): boolean {
+    const archive = this.source['archive']
+    // a Kindle file is read when it is opened
+    return archive.isWhole && this.known.every(({ code, severity }) => severity !== 'lost' || (code !== 'text_lost' && code !== 'file_lost')) && this.documents.every(({ href, isInReadingOrder }) => !isInReadingOrder || isExternalHref(href) || archive.has(href))
   }
 
   check(): readonly Problem[] {
@@ -177,7 +198,7 @@ export class BookReader implements Book {
 
   /** Also of an element that no block is told of. */
   private hasElement(document: number, id: string): boolean {
-    const elements = this.trace(document)?.elements
+    const elements = this.positions(document)?.elements
     return elements !== undefined && (elements.has(id) || elements.has(decodeFragment(id)))
   }
 
@@ -392,28 +413,27 @@ export class BookReader implements Book {
     if (document === undefined) return undefined
     const whole = { start: placeOf(document, 0), end: placeOf(document + 1, 0) }
     if (fragment === '') return whole
-    const { trace, elements, leafOf } = this.trace(document) ?? {}
-    const element = elements?.get(fragment) ?? elements?.get(decodeFragment(fragment))
+    const positions = this.positions(document)
+    const element = positions?.elements.get(fragment) ?? positions?.elements.get(decodeFragment(fragment))
     // nothing, at the start of the file: a browser goes there too, and a note that is not there must not be a whole chapter
-    if (!trace || !element) return { start: whole.start, end: whole.start }
-    const { leaves } = this.content(document)
-    const { places } = trace
-    const from = firstOf(places.length, (i) => places[i].start >= element.start)
-    const to = firstOf(places.length, (i) => places[i].end > element.end)
-    const inside = leaves.slice(leafOf![from] ?? leaves.length, leafOf![to] ?? leaves.length)
+    if (!positions || !element) return { start: whole.start, end: whole.start }
+    const { leaves, leafOf } = this.content(document)
+    const { starts, ends } = positions
+    const from = firstOf(starts.length, (i) => starts[i] >= element.start)
+    const to = firstOf(ends.length, (i) => ends[i] > element.end)
+    const inside = leaves.slice(leafOf[from] ?? leaves.length, leafOf[to] ?? leaves.length)
     if (from < to && inside.some(shows)) return { start: inside[0].block.start, end: endOf(inside[inside.length - 1]) }
-    const cells = this.cellsIn(document, element)
+    const cells = this.cellsIn(document, positions, element)
     if (cells) return cells
     // in a block, or between two: that one, or the next that shows something
     const id = this.anchorOf(href)!
-    const part = from > 0 && places[from - 1].end > element.start ? this.partAt(document, from - 1, element.start) : undefined
+    const part = from > 0 && ends[from - 1] > element.start ? this.partAt(document, positions, from - 1, element.start) : undefined
     return this.firstShown(document, part ?? id.leaf) ?? whole
   }
 
   /** All that stands in the cells of a cell, a row, or a table in a cell. */
-  private cellsIn(document: number, { start, end }: { start: number; end: number }): Span | undefined {
+  private cellsIn(document: number, { ranges }: Positions, { start, end }: SourceRange): Span | undefined {
     const { leaves, cells } = this.content(document)
-    const ranges = rangesOf(this.trace(document)!.trace)
     const [first, behind] = [firstOf(ranges.length, (i) => ranges[i].start > start), firstOf(ranges.length, (i) => ranges[i].start >= end)]
     if (first >= behind) return undefined
     const last = behind - 1
@@ -426,14 +446,12 @@ export class BookReader implements Book {
   }
 
   /** The cell or caption at this place in the source, if it is in one. */
-  private partAt(document: number, block: number, at: number): number | undefined {
-    const { trace, leafOf } = this.trace(document)!
-    const { leaves, cells } = this.content(document)
-    const ranges = rangesOf(trace)
+  private partAt(document: number, { starts, ranges, captions }: Positions, block: number, at: number): number | undefined {
+    const { leaves, cells, leafOf } = this.content(document)
     // the innermost one begins last
     const nearest = firstOf(ranges.length, (i) => ranges[i].start > at) - 1
     let index = nearest
-    while (index >= 0 && ranges[index].start >= trace.places[block].start && ranges[index].end < at) index--
+    while (index >= 0 && ranges[index].start >= starts[block] && ranges[index].end < at) index--
     let found = index >= 0 && ranges[index].end >= at ? (cells[index] as number | undefined) : undefined
     if (found !== undefined && index < nearest) {
       // behind a table in this cell
@@ -442,7 +460,7 @@ export class BookReader implements Book {
       while (behind < leaves.length && leaves[behind].rows.length > depth) behind++
       if (leaves[behind]?.rows.length === depth && cells[firstOf(cells.length, (i) => cells[i] >= behind)] !== behind) found = behind
     }
-    const { caption } = trace.places[block]
+    const caption = captions.get(block)
     if (found === undefined && caption && at >= caption.start && at <= caption.end) return leaves[leafOf[block]].block.kind === 'figure' ? leafOf[block] + 1 : leafOf[block]
     return found
   }
@@ -457,7 +475,22 @@ export class BookReader implements Book {
     return undefined
   }
 
-  /** The source of a file and where all stands in it: of the last ones asked for, as links come in groups, and lead from a chapter to its notes and back. */
+  /** Where the targets of links stand in a file. Little, so that it is kept: links lead to one file and another in turn. */
+  private positions(document: number): Positions | undefined {
+    let known = this.positionsOf.get(document)
+    if (!known) {
+      const { trace, elements } = this.trace(document) ?? {}
+      if (!trace || !elements) return undefined
+      const { places } = trace
+      const captions = new Map(places.flatMap(({ caption }, i): [number, SourceRange][] => (caption ? [[i, caption]] : [])))
+      known = { elements, starts: Uint32Array.from(places, ({ start }) => start), ends: Uint32Array.from(places, ({ end }) => end), captions, ranges: rangesOf(trace) }
+      this.positionsOf.set(document, known)
+    }
+    return known
+  }
+  private readonly positionsOf = new Map<number, Positions>()
+
+  /** The source of a file and where all stands in it: only of the last ones asked for. */
   private trace(document: number) {
     let traced = this.traces.find((one) => one.document === document)
     if (!traced) {

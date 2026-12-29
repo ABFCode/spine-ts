@@ -77,7 +77,8 @@ describe('the metadata of a new book', () => {
   it('is read back from EPUB 2 but for what that has no place for, which is told', () => {
     const { book, problems } = made({ metadata: full, version: '2' })
     const { subtitle, modified, ...rest } = read
-    expect(book.metadata).toEqual(rest)
+    // a second title is all that EPUB 2 knows of it
+    expect(book.metadata).toEqual({ ...rest, other: { ...rest.other, 'dc:title': [subtitle] } })
     expect(book.epub.metadataElements.filter(({ name }) => name === 'dc:title').map(({ value }) => value)).toEqual(['The Tides', subtitle])
     expect(problems.map(({ code }) => code)).toEqual(['metadata'])
     expect(problems[0].message).toMatch(/modified.*subtitle/)
@@ -636,7 +637,8 @@ describe('metadata that is changed in a book that has much more of it', () => {
     draft.metadata.other['schema:accessMode'].push('tactile')
     const { subtitle, modified, ...rest } = rich.metadata
     const { metadata: now } = openBook(writeEpub(draft).bytes)
-    expect(now).toEqual({ ...rest, other: { ...rest.other, 'schema:accessMode': ['textual', 'visual', 'tactile'] } })
+    const { 'belongs-to-collection': _, 'dc:title': titles = [], ...other } = rest.other
+    expect(now).toEqual({ ...rest, other: { ...other, 'dc:title': [subtitle, ...titles], 'schema:accessMode': ['textual', 'visual', 'tactile'] } })
   })
 
   it('is not taken if it is wrong, whichever part it is', () => {
@@ -646,7 +648,7 @@ describe('metadata that is changed in a book that has much more of it', () => {
       ['needs a value', (m) => { m.identifiers.push({ value: '' }) }],
       ['needs a name', (m) => { m.contributors.push({ name: '' }) }],
       ["metadata.other['x:y']", (m) => { m.other['x:y'] = wrong('z') }],
-      ['dc:title', (m) => { m.other['dc:title'] = ['z'] }],
+      ['dc:creator', (m) => { m.other['dc:creator'] = ['z'] }],
     ] as [string, (metadata: DraftMetadata) => void][]) refuses(() => changed(change), word)
   })
 })

@@ -202,9 +202,12 @@ export function textOf(leaves: Iterable<Leaf>, span: Span, how: PlainText): stri
 
 /** With all that is in it: what a book gives away is still its own. */
 export function frozen<T extends object>(value: T): T {
-  for (const name in value) {
-    const inner = value[name]
-    if (typeof inner === 'object' && inner !== null) frozen(inner)
-  }
+  if (Array.isArray(value)) {
+    // most lists hold one or two: `for in` would make a text of each number
+    for (let i = 0; i < value.length; i++) lockInner(value[i])
+  } else for (const name in value) lockInner(value[name])
   return Object.freeze(value)
+}
+const lockInner = (inner: unknown): void => {
+  if (typeof inner === 'object' && inner !== null) frozen(inner)
 }
