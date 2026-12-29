@@ -20,7 +20,7 @@ function kindOf(code: string, message: string): Kind {
     case 'entity':
       return ['markup', 'info']
     case 'toc':
-      return ['contents', 'repaired']
+      return ['contents', message.includes('nothing in the text') ? 'info' : 'repaired']
     case 'metadata':
       return ['metadata', message === 'missing title' ? 'info' : 'repaired']
     case 'spine':

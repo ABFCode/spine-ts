@@ -1,95 +1,78 @@
-import { ChapterContent, ChapterSpec, ContainerEntrySpec, CoverSpec, DocumentLinkSpec, DocumentMetaSpec, DublinCoreElement, EpubSpec, EpubTarget, InlineStyleSpec, ResourceSpec, TocEntrySpec, WriteCollection, WriteIdentifier, WriteLink, WriteMetaValue, WriteMetadata, WriteOptions, WritePerson, WriteTitle } from './model.js';
-import { Block, Book, RefinedProperty, Refinement, Warning, WarningCode } from './book.js';
+import { Book } from './openBook.js';
+import { Chapter, Span, TextBlock } from './place.js';
+import { Identifier, Metadata, Person } from './metadata.js';
+import { Content, NewBlock, NewBook, NewChapter, NewFile, NewImage, NewMetadata, OneOf, WrittenEpub } from './types.js';
 
-export declare function writeEpub(input: EpubSpec, options?: WriteOptions): Uint8Array<ArrayBuffer>;
-interface XhtmlWriterOptions {
+type DraftMetadata = { -readonly [K in keyof Omit<Metadata, 'language' | 'other' | 'authors' | 'contributors' | 'subjects' | 'identifiers'>]: Metadata[K]; } & {
 
-    title?: string;
-    language?: string;
-    dir?: 'ltr' | 'rtl' | 'auto';
+    readonly language: string;
+    authors: Person[];
+    contributors: Person[];
+    subjects: string[];
+    identifiers: Identifier[];
+    other: Record<string, string[]>;
+};
+interface EditOptions {
 
-    epubPrefix?: string;
-    htmlAttributes?: Record<string, string>;
-    headAttributes?: Record<string, string>;
-    bodyAttributes?: Record<string, string>;
-    headMetadata?: DocumentMetaSpec[];
-    headLinks?: DocumentLinkSpec[];
+    pages?: 'keep' | 'plain' | undefined;
 
-    cssHrefs?: string[];
-
-    bodyOnly?: boolean;
-
-    prettyPrint?: boolean;
-
-    target?: 'epub3' | 'epub2';
-
-    baseHref?: string;
-
-    viewport?: {
-        width: number;
-        height: number;
-    } | string;
-
-    inlineStyles?: InlineStyleSpec[];
+    version?: '2' | '3' | undefined;
 }
 
-export declare function textToParagraphBlocks(text: string): Block[];
-
-export declare function relativizeHref(target: string, baseHref: string): string;
-
-export declare function blocksToXhtml(blocks: Block[], opts?: XhtmlWriterOptions): string;
-interface BookToSpecOptions {
-
-    includeResources?: boolean;
-
-    documents?: 'repair' | 'rebuild' | 'keep';
-
-    onWarning?: (warning: Warning) => void;
+type Where = OneOf<{
+    after: Chapter | AddedChapter;
+    before: Chapter | AddedChapter;
+    under: Chapter | AddedChapter;
+}>;
+interface AddedChapter {
+    readonly addedId: number;
 }
-export declare function bookToSpec(book: Book, opts?: BookToSpecOptions): EpubSpec;
-interface DocumentMetadata {
-    language?: string;
-    dir?: 'ltr' | 'rtl' | 'auto';
 
-    epubPrefix?: string;
-    documentTitle?: string;
-    htmlAttributes: Record<string, string>;
-    headAttributes: Record<string, string>;
-    bodyAttributes: Record<string, string>;
-    headMetadata: {
-        name?: string;
-        property?: string;
-        httpEquiv?: string;
-        content?: string;
-        refines?: string;
-        scheme?: string;
-        attributes?: Record<string, string>;
-    }[];
-    headLinks: {
-        href: string;
-        rel?: string;
-        media?: string;
-        type?: string;
-        title?: string;
-        attributes?: Record<string, string>;
-    }[];
-    stylesheetHrefs: string[];
-    viewport?: string;
-    inlineStyles: {
-        css: string;
-        media?: string;
-        type?: string;
-        title?: string;
-        attributes?: Record<string, string>;
-    }[];
+export declare class Draft {
+    readonly book: Book;
 
-    legacyXhtml: boolean;
+    readonly metadata: DraftMetadata;
+    private readonly nodes;
+    private readonly added;
 
-    unmodeledFeatures: string[];
+    constructor(book: Book, options: EditOptions);
+    private get changes();
 
-    mediaHrefs: string[];
+    setLanguage(language: string, dir?: 'ltr' | 'rtl'): void;
 
-    linkHrefs: string[];
+    setCover(image: NewImage | undefined): void;
+
+    setFile(file: NewFile): void;
+    private nodeOf;
+    private put;
+
+    addChapter(chapter: Omit<NewChapter, 'depth'>, where?: Where): AddedChapter;
+
+    renameChapter(chapter: Chapter | AddedChapter, title: string): void;
+
+    moveChapter(chapter: Chapter | AddedChapter, where: Where): void;
+
+    removeChapter(chapter: Chapter | AddedChapter): void;
+
+    private leavesOf;
+    private isGone;
+    private change;
+
+    replace(span: Span, content: Content): void;
+
+    insert(content: Content, where: OneOf<{
+        before: Span;
+        after: Span;
+    }>): void;
+
+    remove(span: Span): void;
+
+    setInnerHtml(block: TextBlock, html: string): void;
+
+    check(): void;
 }
-export declare function extractDocumentMetadata(source: string, baseHref?: string): DocumentMetadata;
-export type { BookToSpecOptions, ChapterContent, ChapterSpec, ContainerEntrySpec, CoverSpec, DocumentLinkSpec, DocumentMetaSpec, DocumentMetadata, DublinCoreElement, EpubSpec, EpubTarget, InlineStyleSpec, RefinedProperty, Refinement, ResourceSpec, TocEntrySpec, Warning, WarningCode, WriteCollection, WriteIdentifier, WriteLink, WriteMetaValue, WriteMetadata, WriteOptions, WritePerson, WriteTitle, XhtmlWriterOptions };
+
+export declare function editBook(book: Book, options?: EditOptions): Draft;
+
+export declare function writeEpub(book: NewBook | Draft): WrittenEpub;
+export type { AddedChapter, Content, DraftMetadata, EditOptions, NewBlock, NewBook, NewChapter, NewFile, NewImage, NewMetadata, Where, WrittenEpub };

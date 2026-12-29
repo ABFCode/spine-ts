@@ -55,6 +55,10 @@
       "types": "./dist/kindle.d.ts",
       "default": "./dist/kindle.js"
     },
+    "./dom": {
+      "types": "./dist/dom.d.ts",
+      "default": "./dist/dom.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [

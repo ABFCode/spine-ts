@@ -180,6 +180,8 @@ export class PassageCutter {
       if (room === 0) invalidArgument(`one letter, or the text for one picture, measures more than maxSize (${this.maxSize})`)
       let next = room >= rest.length ? rest.length : cutPoint(rest, 0, room)
       while (next > 1 && !fits(next)) next--
+      // a character of two halves is never cut
+      if (/[\ud800-\udbff]/.test(rest[next - 1]) && /[\udc00-\udfff]/.test(rest[next] ?? '')) next += next > 1 ? -1 : 1
       const { length } = rest.slice(0, next).trimEnd()
       const span = spanIn(block, from, from + length)
       previous = textOf(from, from + length)

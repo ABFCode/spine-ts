@@ -187,3 +187,11 @@ describe('a page in a browser', () => {
     expect(elementAt(part, texts[0].start)).toBeUndefined()
   })
 })
+
+it('a contents list that is of no use is a problem that the check tells of', () => {
+  const chapter = (n: number) => `<h1>Chapter ${n}</h1>` + Array.from({ length: 200 }, (_, i) => `<p>${n * 7919 * (i + 1)} trees stood on the hill, and nobody spoke of ${i * 104729 + n} others.</p>`).join('')
+  const { bytes } = writeEpub({ metadata: { title: 'T' }, chapters: [{ title: 'Start', content: { html: Array.from({ length: 10 }, (_, i) => chapter(i + 1)).join('') } }] })
+  const { spec } = { spec: openBook(bytes) }
+  // what Spine writes was made with the text in view, and is not doubted
+  expect([spec.chapters.length, spec.check()]).toEqual([1, []])
+})

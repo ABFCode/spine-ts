@@ -3,7 +3,7 @@
 import { deflateRawSync } from 'node:zlib'
 import { zipSync } from 'fflate'
 import { describe, expect, it } from 'vitest'
-import { blockInlines, parse, type Block, type Inline, type TocItem } from '../src'
+import { blockInlines, parse, type Block, type Inline, type TocItem } from './engine'
 import { Archive, decodeText, isLegacyEncoded, parseContainer } from '../src/container'
 import { parseXmlLenient } from '../src/minidom'
 import { parseOpf, resolveCover } from '../src/opf'

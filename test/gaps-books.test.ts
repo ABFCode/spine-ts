@@ -1,7 +1,8 @@
 // What a parsed book promises, and what a rewritten one keeps: found by making small
 // mistakes in the source that no other test noticed.
 import { describe, expect, it } from 'vitest'
-import { blockInlines, blocksToText, blockToText, parse, parseXhtmlBlocks, type Block, type ChapterOptions, type Inline, type ParseOptions, type Table, type TocItem } from '../src'
+import { blockInlines, blocksToText, blockToText, parse, parseXhtmlBlocks, type Block, type Inline, type ParseOptions, type Table, type TocItem } from './engine'
+import { openBook } from '../src/api/openBook'
 import { escapeWords } from '../src/strayTags'
 import { bookToSpec, writeEpub, type BookToSpecOptions } from '../src/write'
 import { cssOf, extractDocumentMetadata } from '../src/write/documentMetadata'
@@ -97,19 +98,8 @@ it('all links and pictures of a page are found, also in cells, captions, and fig
   expect([...blockInlines(blocks)].map(({ text, src }) => src ?? text).filter((text) => text !== '\n')).toEqual(['cap', 'a', 'in', 'b', '1.png', 'fig', 'p'])
 })
 
-describe('chunks', () => {
-  const cut = (text: string, maxChars: number) => read({ pages: { 'a.xhtml': /^<(?:p|pre)>/.test(text) ? text : `<p>${text}</p>` } }).chunks({ maxChars }).map((chunk) => chunk.text)
-
-  it('have other ids in another book, also where the two run together to the same', () => {
-    const id = (identifier: string, title: string) => read({ id: identifier, title: `<dc:title>${title}</dc:title>` }).chunks()[0].id
-    expect(id('x1', '2 Kings')).toBe(id('x1', '2 Kings'))
-    expect(new Set([id('x1', '2Kings'), id('x12', 'Kings'), id('x1', '3 Kings'), id('x2', '2 Kings')]).size).toBe(4)
-    // a package may forget to say which identifier is its own
-    const opf = (identifier: string) => `<package><metadata><identifier>${identifier}</identifier><title>T</title></metadata><manifest>${item('a', 'a.xhtml')}</manifest><spine><itemref idref="a"/></spine></package>`
-    const [one, other] = ['x1', 'x2'].map((identifier) => read({ files: { 'OEBPS/content.opf': opf(identifier) } }))
-    expect(one.metadata.identifiers[0].value).toBe('x1')
-    expect(one.chunks()[0].id).not.toBe(other.chunks()[0].id)
-  })
+describe('passages', () => {
+  const cut = (text: string, maxSize: number) => openBook(epub({ pages: { 'a.xhtml': /^<(?:p|pre)>/.test(text) ? text : `<p>${text}</p>` } })).passages({ maxSize }).map((passage) => passage.text)
 
   it.each([
     ['an abbreviation, which a small letter follows', 'It took them approx. ten minutes to get there', 28, ['It took them approx. ten', 'minutes to get there']],
@@ -132,29 +122,10 @@ describe('chunks', () => {
   it('are not cut inside a word with an apostrophe', () => {
     expect(cut('It seems they really don’t know the way', 25)).toEqual(['It seems they really', 'don’t know the way'])
   })
-
-  it('say which part of a long block they hold, and where the text goes on', () => {
-    const book = read({ pages: { 'a.xhtml': '<p>Short.</p><p>One two three. Four five six.</p><p>End.</p>' } })
-    const chunks = book.chunks({ maxChars: 16 })
-    expect(chunks.map(({ text, start, end, textRange }) => [text, start.blockIndex, end.blockIndex, textRange])).toEqual([
-      ['Short.', 0, 1, undefined],
-      ['One two three.', 1, 2, { blockIndex: 1, start: 0, end: 14 }],
-      ['Four five six.', 1, 2, { blockIndex: 1, start: 15, end: 29 }],
-      ['End.', 2, 0, undefined],
-    ])
-    expect(chunks.flatMap(({ anchors }) => anchors)).toEqual([])
-  })
-
-  it('hold what shows no text, and name only ids that are there', () => {
-    const [chunk, ...others] = read({ pages: { 'a.xhtml': '<p>a</p><p><img src="p.png" alt=""/></p><hr/><p id="x"><img src="p.png" alt=""/></p>' } }).chunks({ text: { imagePlaceholder: '', includeHorizontalRules: false } })
-    expect(others).toEqual([])
-    expect(chunk).toMatchObject({ text: 'a', end: { spineIndex: 1, blockIndex: 0 }, anchors: ['x'] })
-    expect(read({ pages: { 'a.xhtml': '<hr/>' } }).chunks()).toMatchObject([{ text: '---', anchors: [] }])
-  })
 })
 
 describe('chapters', () => {
-  const titles = (parts: Parts, options?: ChapterOptions) => read(parts).chapters(options).map(({ title }) => title)
+  const titles = (parts: Parts) => read(parts).chapters().map(({ title }) => title)
 
   it('that go on in the next file have all of it', () => {
     const book = read({ pages: { 'a.xhtml': '<p>before</p><p>it</p><h1 id="one">One</h1><p>a</p>', 'b.xhtml': '<p>b</p><p>c</p><p>d</p><p>e</p>' }, nav: link('a.xhtml#one', 'One') })
@@ -171,32 +142,9 @@ describe('chapters', () => {
     expect(titles({ nav: link('a.xhtml', 'One') + link('a.xhtml', 'Again') })).toEqual(['One'])
   })
 
-  it('take their titles from where they are told to', () => {
-    const parts: Parts = {
-      pages: { 'first_page.xhtml': '<h1>Heading</h1>', 'b.xhtml': '<h1>Other</h1>', 'c.xhtml': '<p>c</p>' },
-      nav: `<li><span>Part</span><ol>${link('first_page.xhtml', 'One')}${link('first_page.xhtml', 'Again')}</ol></li>${link('b.xhtml', '')}${link('b.xhtml', 'Two')}${link('gone.xhtml', 'Gone')}`,
-    }
-    const from = (titleSource: ChapterOptions['titleSource']) => titles(parts, { titleSource, titleFallback: '-', granularity: 'spine' })
-    expect(from('toc')).toEqual(['One', 'Two', '-'])
-    expect(from('heading')).toEqual(['Heading', 'Other', '-'])
-    expect(from('filename')).toEqual(['first page', 'b', 'c'])
-    expect(from('none')).toEqual(['-', '-', '-'])
-    expect(from('auto')).toEqual(['One', 'Two', 'c'])
-    expect(titles({ nav: link('a.xhtml', ''), pages: { 'a.xhtml': '<h1><a id="x"></a></h1><h1>Heading</h1>' } }, { titleSource: 'toc', titleFallback: '-', granularity: 'toc' })).toEqual(['-'])
-    expect(titles({ nav: link('a.xhtml', ''), pages: { 'a.xhtml': '<h1><a id="x"></a></h1><h1>Heading</h1>' } })).toEqual(['Heading'])
-  })
-
   it('follow the pages, whatever the order of the contents list', () => {
     const book = read({ pages: { 'a.xhtml': '<h1 id="1">1</h1><h1 id="2">2</h1>', 'b.xhtml': '<h1>3</h1>' }, nav: link('b.xhtml', 'Three') + link('a.xhtml#2', 'Two') + link('a.xhtml#1', 'One') })
     expect(book.chapters().map(({ title, text }) => [title, text])).toEqual([['One', '1'], ['Two', '2'], ['Three', '3']])
-  })
-
-  it('say it of the whole book, not of a file, that its contents list is of no use', () => {
-    const chapter = (n: number) => `<h1>Chapter ${n}</h1>` + Array.from({ length: 200 }, (_, i) => `<p>${n * 7919 * (i + 1)} trees stood on the hill, and nobody spoke of ${i * 104729 + n} others.</p>`).join('')
-    const book = read({ pages: { 'a.xhtml': Array.from({ length: 10 }, (_, i) => chapter(i + 1)).join('') }, nav: link('a.xhtml', 'Start') })
-    expect(book.chapters()).toHaveLength(10)
-    expect(book.chapters({ titleSource: 'heading' })).toHaveLength(10)
-    expect(book.warnings).toMatchObject([{ code: 'toc', path: '' }])
   })
 })
 
@@ -204,19 +152,19 @@ describe('a contents list made from headings', () => {
   it('nests them, leads to them, and has an id for each entry', () => {
     const book = read({ pages: { 'a.xhtml': '<h1 id="one">One</h1><h2>Part</h2><h2 id="x"></h2><h1>Two</h1>', 'b.xhtml': '<h2>Part</h2>' } })
     expect(book.toc).toMatchObject([
-      { label: 'One', href: 'OEBPS/a.xhtml#one', children: [{ label: 'Part', href: 'OEBPS/a.xhtml', children: [] }, { label: 'Untitled', href: 'OEBPS/a.xhtml#x', children: [] }] },
+      { label: 'One', href: 'OEBPS/a.xhtml#one', children: [{ label: 'Part', href: 'OEBPS/a.xhtml', children: [] }] },
       { label: 'Two', href: 'OEBPS/a.xhtml', children: [{ label: 'Part', href: 'OEBPS/b.xhtml', children: [] }] },
     ])
     const ids = (items: TocItem[]): string[] => items.flatMap(({ id, children }) => [id, ...ids(children)])
-    expect(new Set(ids(book.toc)).size).toBe(5)
+    expect(new Set(ids(book.toc)).size).toBe(4)
   })
 })
 
 describe('a heading that is only a picture', () => {
   const pages = { 'a.xhtml': '<h1><img src="1.png"/></h1><h2>Two</h2>' }
   it('gives no name of its own', () => {
-    expect(read({ pages }).toc).toMatchObject([{ label: 'Untitled', children: [{ label: 'Two' }] }])
-    expect(read({ pages, nav: '' }).chapters({ titleSource: 'heading' })[0].title).toBe('Two')
+    expect(read({ pages }).toc).toMatchObject([{ label: 'Two' }])
+    expect(openBook(epub({ pages, nav: '' })).chapters[0].title).toBe('Two')
   })
   it('has the words that stand for the picture', () => {
     expect(read({ pages: { 'a.xhtml': '<h1><img src="1.png" alt="One"/></h1>' } }).toc).toMatchObject([{ label: 'One' }])

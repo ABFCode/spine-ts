@@ -323,8 +323,7 @@ export function recoverCuts(src: ChapterSource, tocCuts: CutPoint[]): CutPoint[]
   const share100 = `${Math.round(held * 100)}% of the book`
   const useless = tocCuts.length > 0 ? `the contents list puts ${share100} in one chapter` : `there is no working contents list, and one file holds ${share100}`
   if (!found) {
-    const files = documentStarts.filter((start, i) => (documentStarts[i + 1] ?? total) > start).length
-    src.warn?.(`${useless}, and nothing in the text shows where others start` + (files > 1 ? `; granularity 'spine' cuts at its ${files} files` : ''))
+    src.warn?.(`${useless}, and nothing in the text shows where others start`)
     return undefined
   }
   src.warn?.(`${useless}; chapters were found in the text instead`)

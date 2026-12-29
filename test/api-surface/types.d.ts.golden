@@ -1,0 +1,89 @@
+import { Identifier, Metadata, Person } from './metadata.js';
+import { Block, ChapterRole, Problem } from './place.js';
+type WithoutPlaces<T> = T extends readonly (infer U)[] ? readonly WithoutPlaces<U>[] : T extends {
+    start: unknown;
+    end: unknown;
+} ? { [K in keyof Omit<T, 'start' | 'end'>]: WithoutPlaces<T[K & keyof T]>; } & {
+    start?: unknown;
+    end?: unknown;
+} : T extends {
+    readonly cells: unknown;
+} ? { [K in keyof T]: WithoutPlaces<T[K]>; } : T;
+
+export type NewBlock = WithoutPlaces<Block>;
+export interface WrittenEpub {
+    readonly bytes: Uint8Array<ArrayBuffer>;
+
+    readonly problems: readonly Problem[];
+}
+export interface NewBook {
+    metadata: NewMetadata;
+
+    chapters: readonly NewChapter[];
+    cover?: NewImage | undefined;
+
+    css?: string | undefined;
+
+    files?: readonly NewFile[] | undefined;
+    pageDirection?: 'ltr' | 'rtl' | undefined;
+
+    fixedLayout?: {
+        width: number;
+        height: number;
+    } | undefined;
+    version?: '2' | '3' | undefined;
+}
+export interface NewMetadata {
+    title: string;
+    authors?: readonly (string | Person)[] | undefined;
+    contributors?: readonly Person[] | undefined;
+    language?: string | undefined;
+    subjects?: readonly string[] | undefined;
+
+    identifiers?: readonly Identifier[] | undefined;
+    subtitle?: string | undefined;
+    publisher?: string | undefined;
+    published?: string | undefined;
+    description?: string | undefined;
+    rights?: string | undefined;
+
+    modified?: string | undefined;
+    series?: Metadata['series'];
+    other?: Metadata['other'] | undefined;
+}
+export interface NewChapter {
+
+    title: string;
+
+    content: Content;
+
+    depth?: number | undefined;
+
+    showTitle?: boolean | undefined;
+
+    id?: string | undefined;
+    role?: ChapterRole | undefined;
+    language?: string | undefined;
+    dir?: 'ltr' | 'rtl' | undefined;
+
+    stylesheets?: readonly string[] | undefined;
+    pageSide?: 'left' | 'right' | 'center' | undefined;
+}
+export type OneOf<T> = { [K in keyof T]: { [P in K]: T[P]; } & { [P in Exclude<keyof T, K>]?: never; }; }[keyof T];
+export type Content = OneOf<{
+
+    text: string;
+
+    html: string;
+    blocks: readonly NewBlock[];
+}>;
+export interface NewImage {
+    bytes: Uint8Array | ArrayBuffer;
+    mediaType?: string | undefined;
+}
+export interface NewFile {
+    href: string;
+    bytes: Uint8Array | ArrayBuffer;
+    mediaType?: string | undefined;
+}
+export {};

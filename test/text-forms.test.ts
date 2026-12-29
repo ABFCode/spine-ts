@@ -1,8 +1,8 @@
 // The forms plain text comes in: what names the book, where a paragraph ends, and
 // which spaces matter. Found by a review with invented texts.
 import { describe, expect, it } from 'vitest'
-import { blocksToText } from '../src'
-import { findChapters, MD_HEADING_RULE, textToBook, textToSpec, type TextIngestOptions } from '../src/read/text'
+import { blocksToText } from './engine'
+import { findChapters, MD_HEADING_RULE, textToBook, textToSpec, type TextIngestOptions } from './engine'
 import type { Block } from '../src/types'
 
 const PROSE = 'The road went on over the hill and nobody spoke of what had happened there. '

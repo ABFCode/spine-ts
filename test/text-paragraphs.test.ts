@@ -2,7 +2,7 @@
 // authored-heading title derivation (docs/PLAN-text-ingestion.md §5 phase 3).
 import { describe, it, expect } from 'vitest'
 import { strToU8 } from 'fflate'
-import { textToSpec, textToBook } from '../src/read/text/index'
+import { textToSpec, textToBook } from './engine'
 import { textToBlocks } from '../src/read/text/paragraphs'
 import { collectWarnings as collect } from './helpers'
 

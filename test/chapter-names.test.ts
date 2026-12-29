@@ -1,7 +1,7 @@
 // Numbered chapters and the names below their numbers; and titles that only the
 // empty lines show, in books where lines in capitals or numerals say something else.
 import { describe, expect, it } from 'vitest'
-import { findChapters, textToBook, textToSpec } from '../src/read/text'
+import { findChapters, textToBook, textToSpec } from './engine'
 
 const PROSE = `${'The road went on over the hill, and nobody spoke of what had happened there. '.repeat(12)}\n\n${'They walked until it was dark. '.repeat(20)}`
 const NAMES = ['The Mill', 'A Letter', 'Two Roads', 'The Bridge', 'Home Again', 'The Last Boat']

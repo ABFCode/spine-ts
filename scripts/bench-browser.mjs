@@ -51,7 +51,7 @@ fixtures.push({ name: 'webnovel-3000.epub', path: scale })
 // ── the measurement protocol — identical string runs in worker and Node ─────
 // median of ITERS timed runs per task, after one warmup.
 const PROTOCOL = `
-export async function measure(parse, bytes) {
+export async function measure(openBook, bytes) {
   const median = (xs) => xs.sort((a, b) => a - b)[Math.floor(xs.length / 2)]
   const time = (fn, iters) => {
     fn()
@@ -65,15 +65,15 @@ export async function measure(parse, bytes) {
   }
   const iters = bytes.byteLength > 4_000_000 ? 5 : 15
   return {
-    metadata: time(() => parse(bytes), Math.max(iters, 25)),
-    fullExtract: time(() => parse(bytes).chunks({ mode: 'size', maxChars: 2000 }), iters),
-    chapters: time(() => parse(bytes).chapters(), iters),
+    metadata: time(() => openBook(bytes), Math.max(iters, 25)),
+    fullExtract: time(() => openBook(bytes).passages({ maxSize: 2000 }), iters),
+    chapters: time(() => openBook(bytes).chapters, iters),
   }
 }
 `
 
 const WORKER_JS = `
-import { parse } from '/spine.browser.js'
+import { openBook } from '/spine.browser.js'
 import { measure } from '/protocol.js'
 self.onmessage = async (e) => {
   // async rejections don't reach worker.onerror — report explicitly so the
@@ -81,7 +81,7 @@ self.onmessage = async (e) => {
   try {
     const res = await fetch('/fixture/' + e.data)
     const bytes = new Uint8Array(await res.arrayBuffer())
-    self.postMessage(await measure(parse, bytes))
+    self.postMessage(await measure(openBook, bytes))
   } catch (err) {
     self.postMessage({ error: String(err && err.stack ? err.stack : err) })
   }
@@ -119,7 +119,7 @@ await new Promise((r) => server.listen(0, '127.0.0.1', r))
 const port = server.address().port
 
 // ── run both sides ───────────────────────────────────────────────────────────
-const { parse } = await import(join(root, 'dist', 'index.js'))
+const { openBook } = await import(join(root, 'dist', 'index.js'))
 const { measure } = await import(
   'data:text/javascript,' + encodeURIComponent(PROTOCOL)
 )
@@ -136,7 +136,7 @@ try {
   const results = []
   for (const fixture of fixtures) {
     const bytes = new Uint8Array(readFileSync(fixture.path))
-    const node = await measure(parse, bytes)
+    const node = await measure(openBook, bytes)
     const worker = await page.evaluate((name) => window.bench(name), fixture.name)
     results.push({
       fixture: fixture.name,

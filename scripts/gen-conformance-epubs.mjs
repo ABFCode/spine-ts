@@ -5,8 +5,8 @@
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join, resolve } from 'node:path'
-import { writeEpub, bookToSpec } from '../dist/write.js'
-import { parse } from '../dist/index.js'
+import { writeEpub, bookToSpec } from '../.inner/write.js'
+import { parse } from '../.inner/index.js'
 import { makeWebNovelSpec } from './webnovel-fixture.mjs'
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)))
@@ -184,7 +184,7 @@ console.log('generated normalized-alice.epub')
 // heuristic splitting with heading blocks, boilerplate stripping, preserve
 // mode with <br/>, and CJK content all exercised against epubcheck via the
 // adversarial fixture corpus.
-const { textToEpub } = await import('../dist/text.js')
+const { textToEpub } = await import('../.inner/index.js')
 const textFixtureDir = resolve(root, 'test/fixtures-text')
 const textCases = [
   ['text-chapter-variants.epub', 'chapter-variants.txt', {}],

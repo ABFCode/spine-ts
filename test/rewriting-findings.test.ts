@@ -1,6 +1,6 @@
 // Found by a second review of reading and rewriting, with invented and real books.
 import { describe, expect, it } from 'vitest'
-import { blocksToText, blockToText, parse, type Block } from '../src'
+import { blocksToText, blockToText, parse, type Block } from './engine'
 import { bookToSpec, writeEpub, type BookToSpecOptions, type EpubSpec } from '../src/write'
 import { CONTAINER_XML, makeZip } from './helpers'
 

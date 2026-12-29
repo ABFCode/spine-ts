@@ -19,7 +19,7 @@ import { describe, it, expect } from 'vitest'
 import { existsSync, readFileSync, writeFileSync, mkdirSync, readdirSync, statSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { resolve, join } from 'node:path'
-import { textToSpec, textToBook, type TextIngestOptions, type TextInput } from '../src/read/text/index'
+import { textToSpec, textToBook, type TextIngestOptions, type TextInput } from './engine'
 import type { Warning } from '../src/types'
 import { summarize } from './golden-summary'
 

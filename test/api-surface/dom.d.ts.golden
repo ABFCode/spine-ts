@@ -1,0 +1,5 @@
+import { Place, Span } from './place.js';
+
+export declare function spanOfRange(range: Range): Span | undefined;
+
+export declare function elementAt(root: Element, place: Place): HTMLElement | undefined;

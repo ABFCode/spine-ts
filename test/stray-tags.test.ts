@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { blocksToText, parse, parseXhtmlBlocks } from '../src/index'
+import { blocksToText, parse, parseXhtmlBlocks } from './engine'
 import { escapeWords } from '../src/strayTags'
 import { blocksToXhtml } from '../src/write'
 import { CONTAINER_XML, makeZip } from './helpers'

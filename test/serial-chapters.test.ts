@@ -1,6 +1,6 @@
 // Titles of serial fiction, whose number can stand anywhere in the line.
 import { describe, it, expect } from 'vitest'
-import { findChapters, textToSpec } from '../src/read/text'
+import { findChapters, textToSpec } from './engine'
 
 const PROSE = 'The road went on over the hill and nobody spoke of what had happened there. '
 const body = (length = 900) => PROSE.repeat(Math.ceil(length / PROSE.length))

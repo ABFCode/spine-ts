@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { parse } from '../src/index'
+import { parse } from './engine'
 import { makeZip, CHAPTER1 } from './helpers'
 
 const CH = (title: string, heading: string) => `<?xml version="1.0"?>

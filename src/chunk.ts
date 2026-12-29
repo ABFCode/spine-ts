@@ -1,14 +1,10 @@
-// Block→text extraction and chunk generation.
-import { atLeastOne, invalidInput, oneOf } from './errors'
-import { globalId, trimTrailing, collapseSpacesAroundNewlines } from './util'
+// The text of blocks, and where a long one is best cut.
+import { invalidInput } from './errors'
+import { trimTrailing, collapseSpacesAroundNewlines } from './util'
 import type {
   Block,
-  Position,
-  ChunkingOptions,
-  Chunk,
   Inline,
   Figure,
-  SpineItem,
   Table,
   TableCell,
   TextOptions,
@@ -114,6 +110,8 @@ function figureToText(fig: Figure, opts: ResolvedTextOptions): string {
   return fig.images.map((img) => inlineToText(img, opts)).join(' ').trim()
 }
 
+const SEPARATOR = '\n\n'
+
 /** Concatenate the text of all blocks, blank-line separated. */
 export function blocksToText(blocks: readonly Block[], options?: TextOptions): string {
   return extractAll(blocks, resolveTextOptions(options))
@@ -195,123 +193,4 @@ export function cutPoint(text: string, from: number, max: number): number {
   if (space !== -1) return space
   const splitsPair = /[\ud800-\udbff]/.test(text[limit - 1]) && /[\udc00-\udfff]/.test(text[limit])
   return !splitsPair ? limit : max > 1 ? limit - 1 : limit + 1
-}
-
-/** Where to cut a text into pieces of at most `max` characters. */
-function splitText(text: string, max: number): { start: number; end: number }[] {
-  const pieces: { start: number; end: number }[] = []
-  let from = 0
-  while (text.length - from > max) {
-    const to = cutPoint(text, from, max)
-    pieces.push({ start: from, end: to })
-    from = to
-    while (/\s/.test(text[from] ?? '')) from++
-  }
-  if (from < text.length) pieces.push({ start: from, end: text.length })
-  return pieces
-}
-
-interface ChunkSource {
-  /** Tells this book's chunks from another's. */
-  identity: string
-  spine: SpineItem[]
-  blocks(spineIndex: number): Block[]
-  /** Where the chapters of the book start. */
-  chapterStarts(): Position[]
-}
-
-const SEPARATOR = '\n\n'
-
-export function chunkBook(src: ChunkSource, opts: ChunkingOptions): Chunk[] {
-  const mode = opts.mode ?? 'paragraph'
-  oneOf('mode', mode, ['paragraph', 'size'])
-  const max = opts.maxChars ?? (mode === 'size' ? 4000 : Infinity)
-  atLeastOne('maxChars', max)
-  if (opts.splitAtChapters != null && typeof opts.splitAtChapters !== 'boolean') invalidInput('splitAtChapters must be a boolean')
-  const starts = new Set(opts.splitAtChapters && mode === 'size' ? src.chapterStarts().map(({ spineIndex, blockIndex }) => `${spineIndex}:${blockIndex}`) : [])
-  const textOpts = resolveTextOptions(opts.text)
-  const out: Chunk[] = []
-
-  src.spine.forEach(({ href }, spineIndex) => {
-    if (!href) return
-    const blocks = src.blocks(spineIndex)
-    const position = (blockIndex: number): Position =>
-      blockIndex < blocks.length ? { spineIndex, blockIndex } : { spineIndex: spineIndex + 1, blockIndex: 0 }
-    const firstChunk = out.length
-    let from = 0 // first block of the chunk being filled, with or without text
-    let begin = 0 // its first block with text
-    let filled = 0 // end of its last block with text
-    let text = ''
-    const emit = (to: number, body: string, textRange?: Chunk['textRange']) => {
-      const index = out.length
-      out.push({
-        id: globalId(src.identity, String(spineIndex), href, String(from), String(index - firstChunk), body),
-        index,
-        text: body,
-        href,
-        // blocks without text above may still be in the chapter before
-        start: position(begin),
-        end: position(to),
-        ...(textRange && { textRange }),
-        anchors: blocks.slice(from, to).flatMap((b) => b.anchors ?? []),
-      })
-    }
-    const flush = () => {
-      if (text === '') return
-      emit(filled, text)
-      from = filled
-      text = ''
-    }
-    /** Blocks without text from `from` on belong to the last chunk. */
-    const giveToLast = (to: number) => {
-      const last = out[out.length - 1]
-      if (from >= to || out.length === firstChunk) return
-      const { start } = last // the pieces of one long block share its range
-      for (let i = out.length - 1; i >= firstChunk && out[i].start.blockIndex === start.blockIndex; i--) {
-        out[i].end = position(to)
-        for (const block of blocks.slice(from, to)) for (const anchor of block.anchors ?? []) out[i].anchors.push(anchor)
-      }
-    }
-
-    blocks.forEach((block, i) => {
-      if (starts.size > 0 && starts.has(`${spineIndex}:${i}`)) {
-        flush()
-        giveToLast(i)
-        from = i
-      }
-      const own = extract(block, textOpts)
-      // The ids of a block without text (an anchor, a dropped image) go to the next one.
-      if (own === '') return
-      if (mode === 'paragraph' || text.length + SEPARATOR.length + own.length > max) flush()
-      if (text === '') begin = i
-      if (own.length > max) {
-        for (const range of splitText(own, max)) emit(i + 1, own.slice(range.start, range.end), { blockIndex: i, ...range })
-        from = i + 1
-      } else {
-        text = text === '' ? own : text + SEPARATOR + own
-        filled = i + 1
-      }
-    })
-    flush()
-    giveToLast(blocks.length)
-  })
-  return out
-}
-
-/** Which position comes first in the book: negative, 0, or positive, for `sort`. */
-export function comparePositions(a: Position, b: Position): number {
-  return a.spineIndex - b.spineIndex || a.blockIndex - b.blockIndex
-}
-
-/** Index of the chunk or chapter that holds a position (a resolved anchor, a
- *  chapter's `start`), else of the next one; -1 when there are none. */
-export function indexAt(ranges: readonly { end: Position }[], at: Position): number {
-  let low = 0
-  let high = ranges.length - 1
-  while (low < high) {
-    const mid = (low + high) >> 1
-    if (comparePositions(ranges[mid].end, at) > 0) high = mid
-    else low = mid + 1
-  }
-  return high
 }

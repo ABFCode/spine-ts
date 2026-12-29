@@ -8,7 +8,7 @@
 import { describe, it, expect } from 'vitest'
 import { existsSync, readFileSync, writeFileSync, mkdirSync, readdirSync } from 'node:fs'
 import { resolve, basename } from 'node:path'
-import { parse } from '../src/index'
+import { parse } from './engine'
 import { summarize } from './golden-summary'
 
 const FIXTURE_DIR = resolve('test/fixtures')

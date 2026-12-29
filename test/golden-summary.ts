@@ -3,7 +3,7 @@
 // corpus (test/text-golden.test.ts) so a regression in either input spoke
 // surfaces as the same kind of golden diff.
 import { createHash } from 'node:crypto'
-import { flattenToc, blockToText, type Book } from '../src/index'
+import { flattenToc, blockToText, type Book } from './engine'
 
 export const sha1 = (s: string) => createHash('sha1').update(s, 'utf8').digest('hex')
 
@@ -38,7 +38,6 @@ export function summarize(book: Book) {
     warnings: book.warnings.map((w) => w.code),
     spineLength: book.spine.length,
     toc: flattenToc(book.toc).map((t) => ({ depth: t.depth, label: t.label, href: t.href })),
-    chunkCount: book.chunks().length,
     fullTextSha1: sha1(sectionTexts.join('\n\n')),
     sections,
   }

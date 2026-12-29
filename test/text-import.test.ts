@@ -1,7 +1,7 @@
 // Regressions from the December 2026 review: chapters cut in the wrong places,
 // titles that lose words, and text decoded wrongly without a word about it.
 import { describe, it, expect } from 'vitest'
-import { textToBook, textToSpec, type TextIngestOptions, type TextInput } from '../src/read/text'
+import { textToBook, textToSpec, type TextIngestOptions, type TextInput } from './engine'
 import { stripGutenberg } from '../src/read/text/boilerplate'
 import type { Block, Warning } from '../src/types'
 

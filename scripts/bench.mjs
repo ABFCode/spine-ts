@@ -59,7 +59,7 @@ rmSync(join(out, 'versions', 'now'), { recursive: true, force: true })
 cpSync(join(root, 'dist'), beside, { recursive: true })
 writeFileSync(join(beside, '..', 'package.json'), '{"type":"module"}\n')
 const now = await load(beside)
-const made = await load(join(root, 'dist'))
+const made = await load(join(root, '.inner'))
 
 // ── the books ────────────────────────────────────────────────────────────────
 const epubs = readdirSync(join(root, 'test/fixtures')).filter((name) => name.endsWith('.epub')).sort().map((name) => [name.replace('.epub', ''), read('test/fixtures', name)])
@@ -73,23 +73,26 @@ const texts = ['frankenstein', 'moby-dick', 'war-and-peace', 'leaves-of-grass'].
 const kindles = readdirSync(join(root, 'test/fixtures-kindle')).sort().map((name) => [name, read('test/fixtures-kindle', name)])
 
 // ── the tasks: what an app does ──────────────────────────────────────────────
+// Each task in the words of a build: those before 1.0 had another API.
 const specOf = new Map() // made once: writing is measured without reading
+const plain = (b) => specOf.get(b) ?? specOf.set(b, made.parse(b).spine.map((_, i) => made.parse(b).blocks(i).filter(({ kind }) => kind !== 'figure').map(({ kind, level, inlines }) => ({ kind: kind === 'heading' ? kind : 'paragraph', level, inlines: (inlines ?? []).filter((inline) => inline.kind === 'text').map(({ kind, text }) => ({ kind, text })) })))).get(b)
+const isNew = (l) => typeof l.openBook === 'function'
+const either = (now, before) => (l, b) => (isNew(l) ? now(l, b) : before(l, b))
 const TASKS = {
-  open: [epubs, (l, b) => l.parse(b).toc.length],
-  page: [epubs, (l, b) => { const book = l.parse(b); return book.blocks(book.spine.length >> 1).length }],
-  blocks: [epubs, (l, b) => { const book = l.parse(b); return book.spine.reduce((n, _, i) => n + book.blocks(i).length, 0) }],
-  chapters: [epubs, (l, b) => l.parse(b).chapters().length],
-  chunks: [epubs, (l, b) => l.parse(b).chunks({ mode: 'size', maxChars: 2000 }).length],
-  rewrite: [epubs, (l, b) => l.writeEpub(l.bookToSpec(l.parse(b))).length, 'bookToSpec'],
-  write: [epubs, (l, b) => {
-    if (!specOf.has(b)) {
-      const book = made.parse(b)
-      specOf.set(b, { metadata: { title: 'T', language: 'en' }, chapters: book.spine.map((_, i) => ({ title: `${i + 1}`, content: book.blocks(i).filter(({ kind }) => kind !== 'figure').map(({ kind, level, inlines }) => ({ kind: kind === 'heading' ? kind : 'paragraph', level, inlines: (inlines ?? []).filter((inline) => inline.kind === 'text') })) })) })
-    }
-    return l.writeEpub(specOf.get(b)).length
-  }, 'writeEpub'],
-  text: [texts, (l, b) => l.textToEpub(b, { metadata: { title: 'T' } }).length, 'textToEpub'],
-  kindle: [kindles, (l, b) => l.kindleToEpub(b).length, 'kindleToEpub'],
+  // title and contents
+  open: [epubs, either((l, b) => l.openBook(b).metadata.title.length, (l, b) => l.parse(b).metadata.title.length)],
+  contents: [epubs, either((l, b) => l.openBook(b).chapters.length, (l, b) => { const book = l.parse(b); return l.flattenToc(book.toc).map(({ href }) => book.resolveAnchor(href)).length })],
+  // the contents list, and one chapter of it
+  page: [epubs, either((l, b) => { const book = l.openBook(b); return book.blocks(book.chapters[book.chapters.length >> 1].own).length }, (l, b) => { const book = l.parse(b); return book.blocks(book.spine.length >> 1).length })],
+  blocks: [epubs, either((l, b) => { const book = l.openBook(b); return book.blocks(book.span).length }, (l, b) => { const book = l.parse(b); return book.spine.reduce((n, _, i) => n + book.blocks(i).length, 0) })],
+  chapters: [epubs, either((l, b) => { const book = l.openBook(b); return book.chapters.reduce((n, { own }) => n + book.text(own).length, 0) }, (l, b) => l.parse(b).chapters().length)],
+  chunks: [epubs, either((l, b) => l.openBook(b).passages({ maxSize: 2000 }).length, (l, b) => l.parse(b).chunks({ mode: 'size', maxChars: 2000 }).length)],
+  rewrite: [epubs, either((l, b) => l.writeEpub(l.editBook(l.openBook(b))).bytes.length, (l, b) => l.writeEpub(l.bookToSpec(l.parse(b))).length), ['bookToSpec', 'editBook']],
+  write: [epubs, either(
+    (l, b) => l.writeEpub({ metadata: { title: 'T', language: 'en' }, chapters: plain(b).map((blocks, i) => ({ title: `${i + 1}`, content: { blocks } })) }).bytes.length,
+    (l, b) => l.writeEpub({ metadata: { title: 'T', language: 'en' }, chapters: plain(b).map((content, i) => ({ title: `${i + 1}`, content })) }).length), ['writeEpub']],
+  text: [texts, either((l, b) => l.writeEpub(l.bookFromText(l.decodeText(b).text, { metadata: { title: 'T' } })).bytes.length, (l, b) => l.textToEpub(b, { metadata: { title: 'T' } }).length), ['textToEpub', 'bookFromText']],
+  kindle: [kindles, either((l, b) => l.openKindle(b).metadata.title.length, (l, b) => l.kindleToBook(b).metadata.title.length), ['kindleToBook', 'openKindle']],
 }
 
 // ── measuring ────────────────────────────────────────────────────────────────
@@ -145,7 +148,7 @@ for (const { version, tasks: limits = {} } of against) {
   const old = await load(existsSync(version) ? join(resolve(version), 'dist') : published(version))
   console.log(`\nthis build (${now.VERSION}) against ${version}${old.VERSION && old.VERSION !== version ? ` (${old.VERSION})` : ''}: time before → now, and now as a part of before`)
   for (const [task, [books, run, needs]] of Object.entries(TASKS)) {
-    if (!wanted(args.task, task) || (needs && !old[needs])) continue
+    if (!wanted(args.task, task) || (needs && !needs.some((name) => old[name]))) continue
     const rows = []
     for (const [book, bytes] of books) {
       if (!wanted(args.book, book)) continue

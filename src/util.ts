@@ -148,21 +148,6 @@ export function stableId(...parts: string[]): string {
   return 'id_' + hash53(parts.join(String.fromCharCode(0)))
 }
 
-/** An id that must stay unique across many books: 106 bits, not 53. */
-export function globalId(...parts: string[]): string {
-  const str = parts.join(String.fromCharCode(0))
-  // two of the above with different seeds, in one pass: this is the whole text
-  let [a1, a2, b1, b2] = [SEED_1, SEED_2, SEED_1 ^ 1, SEED_2 ^ 1]
-  for (let i = 0; i < str.length; i++) {
-    const ch = str.charCodeAt(i)
-    a1 = Math.imul(a1 ^ ch, 2654435761)
-    a2 = Math.imul(a2 ^ ch, 1597334677)
-    b1 = Math.imul(b1 ^ ch, 2654435761)
-    b2 = Math.imul(b2 ^ ch, 1597334677)
-  }
-  return finish53(a1, a2) + finish53(b1, b2)
-}
-
 const HEX = Array.from({ length: 256 }, (_, i) => i.toString(16).padStart(2, '0'))
 const SEED_1 = 0xdeadbeef | 0
 const SEED_2 = 0x41c6ce57

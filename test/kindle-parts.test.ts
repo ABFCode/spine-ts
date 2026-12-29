@@ -1,7 +1,7 @@
 // The parts of the Kindle reader on their own, against small encoders written for
 // these tests: what whole files made by one tool do not show.
 import { describe, expect, it } from 'vitest'
-import { isSpineError } from '../src'
+import { isSpineError } from './engine'
 import { ByteSink, HuffmanReader, readText, unpackPalmDoc } from '../src/read/kindle/compression'
 import type { KindleHeader } from '../src/read/kindle/header'
 import { readIndex } from '../src/read/kindle/indx'

@@ -1,8 +1,8 @@
 // Small files that cost much more than their size. Found by a review.
 import { describe, it, expect } from 'vitest'
-import { parse, SpineError, type TocItem } from '../src/index'
+import { parse, SpineError, type TocItem } from './engine'
 import { bookToSpec, writeEpub, type EpubSpec } from '../src/write'
-import { findChapters } from '../src/read/text'
+import { findChapters } from './engine'
 import { CONTAINER_XML, makeZip } from './helpers'
 
 const range = (n: number) => Array.from({ length: n }, (_, i) => i)
@@ -62,11 +62,6 @@ describe('small files that ask for much', () => {
       expect(b.resolveAnchor('#y77')).toMatchObject({ spineIndex: 77, id: 'y77' })
       expect(b.resolveAnchor('#gone')).toBeUndefined()
     })
-  }, 20_000)
-
-  it('shares one chunk end among many empty blocks', () => {
-    const b = book({ files: { 'OEBPS/a.xhtml': page(`<p>text</p>${range(200_000).map((i) => `<p id="i${i}"></p>`).join('')}`) } })
-    expect(b.chunks()[0].anchors).toHaveLength(200_000)
   }, 20_000)
 
   it('takes no name for a property of Object', () => {

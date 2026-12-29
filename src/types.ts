@@ -71,11 +71,6 @@ export interface CoverInfo {
   mediaType: string
 }
 
-export interface Cover extends CoverInfo {
-  /** Freshly allocated — safe as BlobPart and to transfer to a worker. */
-  bytes: Uint8Array<ArrayBuffer>
-}
-
 export interface Identifier {
   id: string
   value: string
@@ -347,88 +342,11 @@ export interface TextOptions {
   imagePlaceholder?: string
 }
 
-export type ChunkingMode = 'paragraph' | 'size'
-
-export interface ChunkingOptions {
-  /** 'paragraph' (default): one chunk per block with text. 'size': as many
-   *  whole blocks as fit in `maxChars`. */
-  mode?: ChunkingMode
-  /** Longest `text` of a chunk, in characters (UTF-16 units, as in
-   *  `string.length`). A longer paragraph is split, at the end of a sentence
-   *  or word where there is one. Default 4000 in 'size' mode, unlimited in
-   *  'paragraph' mode. */
-  maxChars?: number
-  /** In 'size' mode, begin a chunk where a chapter of `book.chapters()` begins,
-   *  so that none has text of two, nor blocks. Default false. */
-  splitAtChapters?: boolean
-  text?: TextOptions
-}
-
 // ── Chapters ─────────────────────────────────────────────────────────────────
 
-export type ChapterTitleSource = 'auto' | 'toc' | 'heading' | 'filename' | 'none'
-
-export interface ChapterOptions {
-  /**
-   * 'toc' (default): cut chapters at TOC targets — multiple chapters per
-   * file and chapters spanning files both work; degrades to 'spine'
-   * automatically when the TOC is missing or unusable.
-   * 'spine': one chapter per spine document.
-   */
-  granularity?: 'toc' | 'spine'
-  /** How many levels of the contents list start a chapter: 1 for the top level
-   *  only. Default all. */
-  maxDepth?: number
-  titleSource?: ChapterTitleSource
-  /** Used when title resolution comes up empty. */
-  titleFallback?: string
-  text?: TextOptions
-}
-
-/**
- * A block position, ordered lexicographically (spineIndex, then blockIndex).
- *
- * Canonical encoding (contract): chapters TILE the book — `chapters[c].end`
- * is identical to `chapters[c+1].start`, the last chapter ends at the
- * terminal sentinel `{spineIndex: spine.length, blockIndex: 0}`, and a
- * chapter ending at a file boundary encodes it as `{nextFile, 0}`, never
- * `{lastFile, blockCount}`. Slice content with `Book.blocksInRange`.
- */
+/** A block, by its page and its number on that page. */
 export interface Position {
   spineIndex: number
   blockIndex: number
 }
 
-export interface Chapter {
-  index: number
-  title: string
-  /** Href of the chapter start (may carry a #fragment for TOC-cut chapters). */
-  href: string
-  /** TOC nesting depth (0 = top level; always 0 at 'spine' granularity). */
-  depth: number
-  /** Index of the parent chapter in this list (-1 = top level). */
-  parent: number
-  start: Position
-  /** Exclusive end: the first position NOT in this chapter (see Position). */
-  end: Position
-  text: string
-}
-
-export interface Chunk {
-  /** Unique across books, positions, and texts, and the same every time the
-   *  same book is chunked the same way by one version of the package. */
-  id: string
-  index: number
-  text: string
-  /** Archive path of the document the chunk is in; chunks never span two. */
-  href: string
-  /** The blocks the text came from: `book.blocksInRange(start, end)`. Chunks
-   *  split from one long paragraph share the same range. */
-  start: Position
-  end: Position
-  /** Only for a piece of a paragraph longer than `maxChars`: which block of the
-   *  document it is from, and where it stands in `blockToText(block, options.text)`. */
-  textRange?: { blockIndex: number; start: number; end: number }
-  /** Element ids within the range. */
-  anchors: string[]
-}

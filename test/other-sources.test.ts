@@ -3,7 +3,7 @@
 import { describe, it, expect } from 'vitest'
 import * as fc from 'fast-check'
 import { SaxesParser } from 'saxes'
-import { blockToText, parse, parseXhtmlBlocks, resolvePath } from '../src/index'
+import { blockToText, parse, parseXhtmlBlocks, resolvePath } from './engine'
 import type { Warning } from '../src/types'
 import { blocksToXhtml, bookToSpec, writeEpub } from '../src/write'
 import { isWellFormed } from '../src/write/wellFormed'

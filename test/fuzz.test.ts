@@ -7,9 +7,11 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { unzipSync, strFromU8 } from 'fflate'
 import { tokenize } from '../src/tokenizer'
+import { openBook } from '../src/api/openBook'
+import { exerciseBook } from './exercise'
 import { parseXhtmlBlocks } from '../src/xhtml'
 import { parseXmlLenient } from '../src/minidom'
-import { parse, isSpineError } from '../src/index'
+import { parse, isSpineError } from './engine'
 
 // mulberry32 — tiny deterministic PRNG
 function prng(seed: number): () => number {
@@ -100,8 +102,8 @@ describe('fuzz: tokenizer and parsers terminate on any input', () => {
       try {
         const book = parse(truncated)
         // parseable-despite-corruption is fine; APIs must still not crash
-        book.chunks({ mode: 'size', maxChars: 2000 })
         book.chapters()
+        exerciseBook(openBook(truncated))
       } catch (e) {
         expect(e instanceof Error, `seed case ${i} threw a non-Error`).toBe(true)
         if (!isSpineError(e)) {

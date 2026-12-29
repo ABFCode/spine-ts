@@ -1,5 +1,7 @@
 node_modules/
 dist/
+.inner/
+.dts-build/
 *.log
 .DS_Store
 .idea/

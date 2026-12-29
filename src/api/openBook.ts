@@ -134,6 +134,7 @@ export class Book {
       const isPicture = pictures.has(href) || /^image\//.test(this.typeOf(href))
       lost.push(lostFile(href, source['archive'].whyLost(href), isPicture ? 'picture' : 'other'))
     }
+    void this.chapters
     // after all is read: reading notices more
     const noticed = source.warnings.flatMap((warning) => problemOf(warning) ?? [])
     const all = [...this.known, ...noticed, ...lost, ...shown]
@@ -315,6 +316,7 @@ export class Book {
       blocks: (i) => epub.blocks(i),
       resolveAnchor: (href) => epub['placeOf'](href) as AnchorRef | undefined,
       size: (i) => epub['archive'].compressedSize(epub.spine[i].href),
+      warn: (message) => epub.warnings.push({ code: 'toc', message, path: '' }),
     }
     const isSettled = epub.metadata.namedMeta.some(({ name, content }) => name === 'spine:chapters' && content === 'settled')
     const recovered = isSettled ? undefined : recoverCuts(source, tocCutPoints(source, Infinity))

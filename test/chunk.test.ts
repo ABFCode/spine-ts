@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest'
 import { parseXhtmlBlocks } from '../src/xhtml'
-import { blockToText, blocksToText, indexAt } from '../src/chunk'
+import { openBook } from '../src/api/openBook'
+import type { PassageOptions } from '../src/api/passages'
+import { blockToText, blocksToText } from '../src/chunk'
 import { stableId } from '../src/util'
-import { parse } from '../src/index'
-import type { ChunkingOptions } from '../src/types'
-import { writeEpub } from '../src/write/writeEpub'
+import { parse } from './engine'
 import { simpleEpub, simpleOpf } from './helpers'
 
 function textOf(bodyHtml: string): string[] {
@@ -64,28 +64,6 @@ describe('stableId', () => {
   })
 })
 
-describe('chunks cache', () => {
-  const LONG_CHAPTER = `<?xml version="1.0"?>
-<html xmlns="http://www.w3.org/1999/xhtml"><head><title>Ch1</title></head><body>
-${Array.from({ length: 20 }, (_, i) => `<p>Paragraph number ${i} with some padding text.</p>`).join('\n')}
-</body></html>`
-
-  it('computes fresh results for different options', () => {
-    const book = parse(simpleEpub({ 'OEBPS/chapter1.xhtml': LONG_CHAPTER }))
-    const byParagraph = book.chunks({ mode: 'paragraph', maxChars: 4000 })
-    const bySize = book.chunks({ mode: 'size', maxChars: 100 })
-    expect(byParagraph).not.toBe(bySize)
-    expect(byParagraph.length).not.toBe(bySize.length)
-  })
-
-  it('returns the cached array for repeated identical options', () => {
-    const book = parse(simpleEpub({ 'OEBPS/chapter1.xhtml': LONG_CHAPTER }))
-    const a = book.chunks({ mode: 'size', maxChars: 100 })
-    const b = book.chunks({ mode: 'size', maxChars: 100 })
-    expect(a).toBe(b)
-  })
-})
-
 describe('opf sanity for helper', () => {
   it('simpleOpf parses without warnings end-to-end', () => {
     const book = parse(simpleEpub({ 'OEBPS/content.opf': simpleOpf('Plain') }))
@@ -115,35 +93,35 @@ describe('imagePlaceholder', () => {
   })
 })
 
-describe('chunks', () => {
+describe('passages', () => {
   const book = (body: string, title = 'Book') =>
     parse(simpleEpub({ 'OEBPS/content.opf': simpleOpf(title), 'OEBPS/chapter1.xhtml': `<html><body>${body}</body></html>` }))
-  const texts = (body: string, opts?: ChunkingOptions) => book(body).chunks(opts).map((c) => c.text)
+  const texts = (body: string, options?: PassageOptions) => openBook(simpleEpub({ 'OEBPS/chapter1.xhtml': `<html><body>${body}</body></html>` })).passages(options).map(({ text }) => text)
   const words = (n: number) => Array.from({ length: n }, (_, i) => `w${i}`).join(' ')
 
-  it('holds whole blocks up to maxChars, counting the text between them', () => {
+  it('hold whole blocks up to maxSize, counting the text between them', () => {
     const body = '<p>aaaa</p><p>bbbb</p><p>cccc</p>'
-    expect(texts(body, { mode: 'size', maxChars: 10 })).toEqual(['aaaa\n\nbbbb', 'cccc'])
-    expect(texts(body, { mode: 'size', maxChars: 9 })).toEqual(['aaaa', 'bbbb', 'cccc'])
+    expect(texts(body, { maxSize: 10 })).toEqual(['aaaa\n\nbbbb', 'cccc'])
+    expect(texts(body, { maxSize: 9 })).toEqual(['aaaa', 'bbbb', 'cccc'])
     expect(texts(body)).toEqual(['aaaa', 'bbbb', 'cccc'])
   })
 
   it('counts characters, not bytes', () => {
-    expect(texts('<p>一二三四</p><p>五六七八</p>', { mode: 'size', maxChars: 10 })).toEqual(['一二三四\n\n五六七八'])
+    expect(texts('<p>一二三四</p><p>五六七八</p>', { maxSize: 10 })).toEqual(['一二三四\n\n五六七八'])
   })
 
   it('splits a long paragraph after a sentence, else a word, else a character', () => {
-    expect(texts('<p>One two three. Four five six seven.</p>', { mode: 'size', maxChars: 20 })).toEqual(['One two three.', 'Four five six seven.'])
-    expect(texts('<p>He said “stop.” Then he ran away.</p>', { maxChars: 24 })).toEqual(['He said “stop.”', 'Then he ran away.'])
-    expect(texts('<p>甲乙丙丁。戊己庚辛壬癸</p>', { maxChars: 8 })).toEqual(['甲乙丙丁。', '戊己庚辛壬癸'])
-    expect(texts('<p>alpha beta gamma</p>', { maxChars: 12 })).toEqual(['alpha beta', 'gamma'])
-    expect(texts('<p>abcdefghij</p>', { maxChars: 4 })).toEqual(['abcd', 'efgh', 'ij'])
-    expect(texts('<p>😀😀😀</p>', { maxChars: 3 })).toEqual(['😀', '😀', '😀'])
-    expect(texts('<p>😀😀</p>', { maxChars: 1 })).toEqual(['😀', '😀'])
+    expect(texts('<p>One two three. Four five six seven.</p>', { maxSize: 20 })).toEqual(['One two three.', 'Four five six seven.'])
+    expect(texts('<p>He said “stop.” Then he ran away.</p>', { maxSize: 24 })).toEqual(['He said “stop.”', 'Then he ran away.'])
+    expect(texts('<p>甲乙丙丁。戊己庚辛壬癸</p>', { maxSize: 8 })).toEqual(['甲乙丙丁。', '戊己庚辛壬癸'])
+    expect(texts('<p>alpha beta gamma</p>', { maxSize: 12 })).toEqual(['alpha beta', 'gamma'])
+    expect(texts('<p>abcdefghij</p>', { maxSize: 4 })).toEqual(['abcd', 'efgh', 'ij'])
+    expect(texts('<p>😀😀😀</p>', { maxSize: 3 })).toEqual(['😀', '😀', '😀'])
+    expect(texts('<p>😀😀</p>', { maxSize: 1 })).toEqual(['😀', '😀'])
   })
 
   it('splits a long sentence after a comma rather than a word, in any script', () => {
-    const cut = (text: string, maxChars: number) => texts(`<p>${text}</p>`, { maxChars })
+    const cut = (text: string, maxSize: number) => texts(`<p>${text}</p>`, { maxSize })
     expect(cut('the road went on, over the hill and down', 25)).toEqual(['the road went on,', 'over the hill and down'])
     expect(cut('he paused; the road went on. She did, then not', 34)).toEqual(['he paused; the road went on.', 'She did, then not'])
     expect(cut('山路走過了山頭，沒有人說起那裡的事情大家', 14)).toEqual(['山路走過了山頭，', '沒有人說起那裡的事情大家'])
@@ -161,87 +139,15 @@ describe('chunks', () => {
     expect(cut('so, the road went on over the hill', 25)).toEqual(['so, the road went on over', 'the hill'])
   })
 
-  it('never exceeds maxChars, and loses nothing', () => {
+  it('never are larger than asked, and lose nothing', () => {
     const body = `<h1>T</h1><p>${words(500)}</p><p>short</p><pre>  a\n    b</pre><p>${'x'.repeat(777)}</p>`
     const whole = book(body).chapters()[0].text.replace(/\s+/g, '')
-    for (const mode of ['size', 'paragraph'] as const) {
-      for (const maxChars of [2, 7, 50, 333, 5000]) {
-        const chunks = texts(body, { mode, maxChars })
-        expect(Math.max(...chunks.map((t) => t.length))).toBeLessThanOrEqual(maxChars)
-        expect(chunks.join('').replace(/\s+/g, '')).toBe(whole)
-        expect(chunks).not.toContain('')
-      }
+    for (const maxSize of [2, 7, 50, 333, 5000]) {
+      const passages = texts(body, { maxSize })
+      expect(Math.max(...passages.map((t) => t.length))).toBeLessThanOrEqual(maxSize)
+      expect(passages.join('').replace(/\s+/g, '')).toBe(whole)
+      expect(passages).not.toContain('')
     }
     expect(texts(body)).toContain('  a\n    b')
-  })
-
-  it('points at its blocks, in chapter coordinates', () => {
-    const b = book(`<p>one</p><p><a id="gap"></a></p><p id="t">two</p><p>${words(40)}</p><p id="end"><img src="x.png"/></p>`)
-    const chunks = b.chunks({ mode: 'paragraph', maxChars: 60, text: { imagePlaceholder: '' } })
-    expect(chunks[1]).toMatchObject({ index: 1, text: 'two', href: 'OEBPS/chapter1.xhtml', anchors: ['gap', 't'] })
-    expect(blocksToText(b.blocksInRange(chunks[1].start, chunks[1].end))).toBe('two')
-    const long = chunks.slice(2)
-    expect(long.length).toBeGreaterThan(1)
-    expect(new Set(long.map((c) => c.start.blockIndex))).toEqual(new Set([3]))
-    expect(chunks.at(-1)).toMatchObject({ end: { spineIndex: 1, blockIndex: 0 } })
-    expect(chunks.at(-1)!.anchors).toContain('end')
-  })
-
-  it('limits size mode to 4000 characters by default, and paragraph mode not at all', () => {
-    const body = `<p>${words(2000)}</p>`
-    expect(words(2000).length).toBeGreaterThan(8000)
-    const sizes = texts(body, { mode: 'size' }).map((t) => t.length)
-    expect(sizes.length).toBeGreaterThan(2)
-    expect(Math.max(...sizes)).toBeLessThanOrEqual(4000)
-    expect(Math.max(...sizes)).toBeGreaterThan(3900)
-    expect(texts(body)).toEqual([words(2000)])
-  })
-
-  it('lists each id once, in the chunk that holds it', () => {
-    const b = book('<p id="a">one</p><p id="b">two</p><p id="c"></p>')
-    expect(b.chunks().map((c) => c.anchors)).toEqual([['a'], ['b', 'c']])
-    expect(b.chunks({ mode: 'size' }).map((c) => c.anchors)).toEqual([['a', 'b', 'c']])
-    expect(book('<p id="only"></p>').chunks()).toEqual([])
-  })
-
-  it('indexAt finds the chunk of a link or a chapter', () => {
-    const b = book('<h1 id="a">A</h1><p>one</p><h1 id="b">B</h1><p>two</p>')
-    const chunks = b.chunks({ mode: 'size', maxChars: 6 })
-    expect(chunks.map((c) => c.text)).toEqual(['A\n\none', 'B\n\ntwo'])
-    expect(indexAt(chunks, b.resolveAnchor('#a')!)).toBe(0)
-    expect(indexAt(chunks, b.resolveAnchor('OEBPS/chapter1.xhtml#b')!)).toBe(1)
-    expect(indexAt(chunks, { spineIndex: 0, blockIndex: 3 })).toBe(1)
-    expect(indexAt(chunks, { spineIndex: 9, blockIndex: 0 })).toBe(1)
-    expect(indexAt([], { spineIndex: 0, blockIndex: 0 })).toBe(-1)
-    const split = book(`<p>${words(40)}</p>`).chunks({ maxChars: 20 })
-    expect(indexAt(split, { spineIndex: 0, blockIndex: 0 })).toBe(0)
-  })
-
-  it('starts where its text does, not at the empty line above, which may be in the chapter before', () => {
-    const made = book('<p>&#160;</p><h2 id="two">Two</h2><p>x</p><p id="gap"></p><p>y</p>')
-    const starts = (options?: ChunkingOptions) => made.chunks(options).map(({ start, end, anchors }) => [start.blockIndex, end.blockIndex, anchors])
-    expect(starts()).toEqual([[1, 2, ['two']], [2, 3, []], [4, 0, ['gap']]])
-    expect(starts({ mode: 'size' })).toEqual([[1, 0, ['two', 'gap']]])
-    // a link to the empty line still leads to the text below it
-    expect(indexAt(made.chunks(), made.resolveAnchor('#gap')!)).toBe(2)
-    expect(starts({ maxChars: 1 }).slice(0, 3)).toEqual([[1, 2, ['two']], [1, 2, ['two']], [1, 2, ['two']]])
-  })
-
-  it('ids differ between books, options, and repeated paragraphs, and are repeatable', () => {
-    const body = '<p>same</p><p>same</p><p>other words here</p>'
-    const all = [
-      ...book(body, 'One').chunks(),
-      ...book(body, 'Two').chunks(),
-      ...book(body, 'One').chunks({ mode: 'size', maxChars: 11 }),
-      ...book(body, 'One').chunks({ maxChars: 5 }).slice(2),
-    ]
-    expect(new Set(all.map((c) => c.id)).size).toBe(all.length)
-    expect(book(body, 'One').chunks()).toEqual(all.slice(0, 3))
-    const written = (text: string) => parse(writeEpub({ metadata: { title: 'T' }, chapters: [{ title: 'A', content: { text } }] }))
-    expect(written('Contents\n\none').chunks()[0].id).not.toBe(written('Contents\n\ntwo').chunks()[0].id)
-  })
-
-  it.each([0, -1, Number.NaN])('refuses maxChars %s', (maxChars) => {
-    expect(() => texts('<p>x</p>', { maxChars })).toThrow(expect.objectContaining({ code: 'invalid_input' }))
   })
 })

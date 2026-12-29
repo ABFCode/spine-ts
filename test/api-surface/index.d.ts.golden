@@ -1,66 +1,15 @@
-import { AnchorRef, Block, BlockKind, Book, Chapter, ChapterOptions, ChapterTitleSource, Chunk, ChunkingMode, ChunkingOptions, Collection, Cover, CoverInfo, FallbackPolicy, Figure, FlatTocItem, Identifier, Inline, InlineKind, ManifestItem, MetaValue, Metadata, MetadataLink, NamedMeta, PageInfo, ParseOptions, Position, RefinedProperty, Refinement, STYLE_FLAGS, SpineItem, StyleFlag, Table, TableCell, TableRow, TextOptions, TocItem, Warning, WarningCode, parse } from './book.js';
+import { Book, Bookmark, EpubDocument, EpubFile, EpubPackage, Match, MetadataElement, OpenOptions, Passage, PassageOptions, SearchOptions, TocEntry, detectFormat, openBook } from './openBook.js';
+import { Block, BlockBase, BlockQuote, BookFile, Chapter, ChapterRole, Figure, Heading, HtmlOptions, ImageInline, Inline, InlineBase, LeafBlock, List, ListItem, Missing, Paragraph, Place, Preformatted, Problem, ProblemCode, Rule, Span, Table, TableCell, TableRow, TextBlock, TextInline, TextOptions, isPlace, offsetIn, spanIn } from './place.js';
+import { Identifier, Metadata, Person } from './metadata.js';
 export declare const VERSION = "<version>";
 
-export declare function flattenToc(items: TocItem[]): FlatTocItem[];
+type ErrorCode = 'empty' | 'not_a_book' | 'wrong_format' | 'damaged' | 'no_text' | 'protected' | 'invalid_argument' | 'unsupported_encoding';
 
-export declare function cellParts(cell: TableCell): (Inline[] | Table)[];
-
-export declare function blockInlines(blocks: readonly Block[]): Generator<Inline, void, undefined>;
-
-export declare function blocksToText(blocks: readonly Block[], options?: TextOptions): string;
-
-export declare function blockToText(block: Block, options?: TextOptions): string;
-
-export declare function comparePositions(a: Position, b: Position): number;
-
-export declare function indexAt(ranges: readonly {
-    end: Position;
-}[], at: Position): number;
-interface BlockParserOptions {
-
-    baseHref?: string;
-
-    blockAttributes?: boolean;
+interface SpineError extends Error {
+    readonly code: ErrorCode | (string & {});
 }
-
-export declare function parseXhtmlBlocks(source: string, opts?: BlockParserOptions): Block[];
-interface TokenSink {
-    startTag(name: string, attrs: Record<string, string>, selfClosing: boolean): void;
-    endTag(name: string): void;
-    text(data: string): void;
-    comment?(data: string): void;
-    doctype?(name: string | null, publicId: string | null, systemId: string | null, forceQuirks: boolean): void;
-}
-interface TokenizeOptions {
-
-    xml?: boolean;
-
-    cdata?: boolean;
-
-    keepCase?: boolean;
-
-    at?: {
-        from: number;
-        to: number;
-    };
-}
-export declare function tokenize(source: string, sink: TokenSink, opts?: TokenizeOptions): void;
-
-export declare function walkHtml(source: string, events: {
-    onStart(tag: string, attrs: Record<string, string>): void;
-    onEnd(tag: string): void;
-    onText(raw: string): void;
-}): void;
-export declare function isExternalHref(href: string): boolean;
-
-export declare function resolvePath(base: string, href: string): string;
-export declare function mediaTypeFromHref(href: string): string;
-type SpineErrorCode = 'empty_input' | 'invalid_zip' | 'missing_container' | 'malformed_container' | 'no_rootfile' | 'no_spine' | 'drm_encrypted' | 'invalid_spec' | 'duplicate_href' | 'unresolved_reference' | 'invalid_input' | 'unsupported_encoding' | 'unsupported_format';
-export declare class SpineError extends Error {
-    readonly code: SpineErrorCode;
-    constructor(code: SpineErrorCode, message: string, options?: {
-        cause?: unknown;
-    });
-}
-export declare function isSpineError(e: unknown, code?: SpineErrorCode): e is SpineError;
-export { AnchorRef, Block, BlockKind, type BlockParserOptions, Book, Chapter, ChapterOptions, ChapterTitleSource, Chunk, ChunkingMode, ChunkingOptions, Collection, Cover, CoverInfo, type FallbackPolicy, Figure, FlatTocItem, Identifier, Inline, InlineKind, ManifestItem, MetaValue, Metadata, MetadataLink, NamedMeta, PageInfo, type ParseOptions, Position, RefinedProperty, Refinement, STYLE_FLAGS, type SpineErrorCode, SpineItem, StyleFlag, Table, TableCell, TableRow, TextOptions, TocItem, type TokenSink, type TokenizeOptions, Warning, WarningCode, parse };
+export declare function isSpineError(error: unknown): error is SpineError;
+export declare function isSpineError<C extends ErrorCode>(error: unknown, code: C): error is SpineError & {
+    readonly code: C;
+};
+export { type Block, type BlockBase, type BlockQuote, Book, type BookFile, type Bookmark, type Chapter, type ChapterRole, type EpubDocument, type EpubFile, type EpubPackage, type ErrorCode, type Figure, type Heading, type HtmlOptions, type Identifier, type ImageInline, type Inline, type InlineBase, type LeafBlock, type List, type ListItem, type Match, type Metadata, type MetadataElement, type Missing, type OpenOptions, type Paragraph, type Passage, type PassageOptions, type Person, type Place, type Preformatted, type Problem, type ProblemCode, type Rule, type SearchOptions, type Span, type SpineError, type Table, type TableCell, type TableRow, type TextBlock, type TextInline, type TextOptions, type TocEntry, detectFormat, isPlace, offsetIn, openBook, spanIn };

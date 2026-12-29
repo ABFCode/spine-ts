@@ -1,7 +1,7 @@
 import * as fc from 'fast-check'
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { parse } from '../src/index'
+import { parse } from './engine'
 import { parseXhtmlBlocks, traceXhtmlBlocks } from '../src/xhtml'
 import type { Container, SourceRange } from '../src/trace'
 

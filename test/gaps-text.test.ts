@@ -1,8 +1,8 @@
 // Promises of plain-text import and of finding chapters that no other test held:
 // what counts as an empty line, a title, a list, a number, in many layouts and languages.
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { parse } from '../src/index'
-import { findChapters, textToBook, textToSpec, type TextIngestOptions, type TextInput } from '../src/read/text'
+import { parse } from './engine'
+import { findChapters, textToBook, textToSpec, type TextIngestOptions, type TextInput } from './engine'
 import { CONTAINER_XML, makeZip } from './helpers'
 
 const LINES = 'The road went on over the hill, and nobody spoke of\nwhat had happened at the old mill in the winter, for\nthe miller had gone, and his house stood dark.'

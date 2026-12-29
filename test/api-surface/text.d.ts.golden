@@ -1,88 +1,55 @@
-import { Book, Warning, WarningCode } from './book.js';
-import { EpubSpec, WriteMetadata, WriteOptions } from './model.js';
+import { Problem } from './place.js';
+import { NewBook, NewMetadata } from './types.js';
 
-type TextInput = string | Uint8Array | readonly TextPart[];
-
-type TextPart = {
-    name: string;
-    text: string;
-    bytes?: undefined;
-} | {
-    name: string;
-    bytes: Uint8Array;
-    text?: undefined;
-};
-interface HeadingRule {
-
-    name: string;
-
-    match: RegExp;
-
-    title?: (line: string, m: RegExpMatchArray) => string;
-
-    level?: number | ((line: string, m: RegExpMatchArray) => number);
-
-    requireBlankAbove?: boolean;
-
-    minMatches?: number;
-
-    maxMatches?: number;
-}
-
-export declare const MD_HEADING_RULE: HeadingRule;
-export declare const BUILTIN_RULES: readonly HeadingRule[];
-
-interface ChapterChoice {
+export type TextSource = string | readonly {
+    readonly name: string;
+    readonly text: string;
+}[];
+export interface TextChapter {
     title: string;
 
     line: number;
 
-    part?: number;
+    textIndex?: number | undefined;
 
-    lines?: number;
+    headingLines?: number | undefined;
+    depth?: number | undefined;
 
-    level?: number;
+    isChapter?: boolean | undefined;
+}
+export interface FoundChapter {
+    title: string;
+    line: number;
+    textIndex: number;
+    headingLines: number;
+    depth: number;
+    isChapter: boolean;
 
-    include?: boolean;
+    readonly excerpt: string;
+}
+export interface FindOptions {
 
-    heading?: string;
+    splitAt?: 'auto' | 'headings' | 'blank_lines' | 'texts' | 'nowhere' | RegExp | undefined;
 
-    rule?: string;
+    previous?: readonly TextChapter[] | undefined;
+}
+export interface BookFromTextOptions {
+    metadata?: Partial<NewMetadata> | undefined;
+
+    chapters?: readonly TextChapter[] | undefined;
+
+    lineBreaks?: 'join' | 'keep' | undefined;
+
+    removeGutenbergNotes?: boolean | undefined;
 }
 
-interface FoundChapter extends Required<ChapterChoice> {
+export declare function decodeText(bytes: Uint8Array | ArrayBuffer, options?: {
+    encoding?: string | undefined;
+}): {
+    readonly text: string;
+    readonly problems: readonly Problem[];
+};
 
-    excerpt: string;
-}
-type ChapterMode = 'heuristic' | 'headings' | 'blank-runs' | 'per-part' | 'none' | {
-    match: RegExp;
-} | readonly ChapterChoice[];
-interface TextIngestOptions {
+export declare function findChapters(text: TextSource, options?: FindOptions): readonly FoundChapter[];
 
-    metadata?: Partial<WriteMetadata>;
-
-    chapters?: ChapterMode;
-
-    blankRunSize?: number;
-
-    rules?: readonly HeadingRule[];
-
-    stripBoilerplate?: boolean;
-
-    lineBreaks?: 'space' | 'preserve';
-
-    encoding?: string;
-
-    decode?: (bytes: Uint8Array, encoding?: string) => string;
-
-    onWarning?: (warning: Warning) => void;
-}
-
-export declare function textToSpec(input: TextInput, opts?: TextIngestOptions): EpubSpec;
-
-export declare function findChapters(input: TextInput, opts?: TextIngestOptions): FoundChapter[];
-
-export declare function textToEpub(input: TextInput, opts?: TextIngestOptions & WriteOptions): Uint8Array<ArrayBuffer>;
-
-export declare function textToBook(input: TextInput, opts?: TextIngestOptions): Book;
-export type { ChapterChoice, ChapterMode, FoundChapter, HeadingRule, TextIngestOptions, TextInput, TextPart, Warning, WarningCode };
+export declare function bookFromText(text: TextSource, options?: BookFromTextOptions): NewBook;

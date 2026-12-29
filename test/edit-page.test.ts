@@ -1,7 +1,7 @@
 import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { parseXhtmlBlocks, traceXhtmlBlocks } from '../src/xhtml'
-import { blockInlines, blocksToText, type Block } from '../src/index'
+import { blockInlines, blocksToText, type Block } from './engine'
 import { editPage, takeFromPage, type PageEdit } from '../src/write/editPage'
 import { isWellFormed } from '../src/write/wellFormed'
 

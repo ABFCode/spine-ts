@@ -19,7 +19,7 @@ import { describe, it, expect } from 'vitest'
 import { parseXhtmlBlocks } from '../src/xhtml'
 import { blocksToXhtml } from '../src/write/xhtmlWriter'
 import type { Block, Inline } from '../src/types'
-import { parse } from '../src/index'
+import { parse } from './engine'
 import { writeEpub } from '../src/write/index'
 
 // ── deterministic PRNG ───────────────────────────────────────────────────────

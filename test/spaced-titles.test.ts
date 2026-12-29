@@ -1,6 +1,6 @@
 // Titles that only the empty lines around them show, in any language.
 import { describe, expect, it } from 'vitest'
-import { findChapters, textToSpec } from '../src/read/text'
+import { findChapters, textToSpec } from './engine'
 
 const SENTENCE = 'The road went on over the hill and nobody spoke of what had happened there.'
 /** Paragraphs of about `length` characters. */

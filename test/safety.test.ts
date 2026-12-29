@@ -3,7 +3,7 @@
 import { deflateRawSync } from 'node:zlib'
 import { describe, it, expect, vi } from 'vitest'
 import { strToU8, zipSync } from 'fflate'
-import { parse } from '../src/book'
+import { parse } from './engine'
 import { parseXmlLenient, elementsByLocal, textOf } from '../src/minidom'
 import { blocksToText } from '../src/chunk'
 import { parseXhtmlBlocks } from '../src/xhtml'
@@ -106,16 +106,6 @@ describe('bytes belong to the caller', () => {
     again.fill(0)
     expect(book.openTextResource('OEBPS/c.xhtml')).toContain('Text.')
     expect(input.length).toBeGreaterThan(0)
-  })
-})
-
-describe('chunk options', () => {
-  it('are all part of the cache key', () => {
-    const bytes = makeZip(files({ 'OEBPS/c.xhtml': page('<p>see <img src="i.png"/></p>') }))
-    const book = parse(bytes)
-    expect(book.chunks({ mode: 'paragraph' })[0].text).toBe('see [image]')
-    expect(book.chunks({ mode: 'paragraph', text: { imagePlaceholder: '' } })[0].text).toBe('see')
-    expect(book.chunks({ mode: 'paragraph' })).toBe(book.chunks({ mode: 'paragraph', text: {} }))
   })
 })
 

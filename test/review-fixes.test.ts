@@ -1,6 +1,6 @@
 // Regression tests for the pre-0.5.0-publish review findings.
 import { describe, it, expect } from 'vitest'
-import { parse, parseXhtmlBlocks, flattenToc } from '../src/index'
+import { parse, parseXhtmlBlocks, flattenToc } from './engine'
 import { assignTocIds } from '../src/toc'
 import { makeZip, simpleEpub, CHAPTER1 } from './helpers'
 import type { TocItem } from '../src/types'

@@ -2,7 +2,7 @@
 // from EPUB 3.3, OPF 2.0.1, the NCX of EPUB2, and XHTML 1.1; EPUBCheck finds nothing in them.
 import { unzipSync, strFromU8, strToU8 } from 'fflate'
 import { describe, expect, it } from 'vitest'
-import { isSpineError, parse } from '../src/index'
+import { isSpineError, parse } from './engine'
 import type { Block, Inline, Table, TableCell, Warning } from '../src/types'
 import { blocksToXhtml, bookToSpec, writeEpub, type ChapterSpec, type EpubSpec, type WriteMetadata, type WriteOptions } from '../src/write'
 import { withHtml5Doctype } from '../src/write/documentMetadata'

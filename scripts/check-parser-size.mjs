@@ -82,7 +82,7 @@ if (files.length < 2) {
 const offenders = []
 for (const f of files) {
   for (const input of Object.keys(meta.outputs[f].inputs ?? {})) {
-    if (/^src\/(write|read)\//.test(input)) offenders.push(`${f}: ${input}`)
+    if (/^src\/(?:write|read|api\/(?:write|text)\/|api\/kindle)/.test(input)) offenders.push(`${f}: ${input}`)
   }
 }
 if (offenders.length > 0) {

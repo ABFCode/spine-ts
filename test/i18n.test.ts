@@ -4,7 +4,7 @@
 // property is asserted precisely (not buried in a snapshot hash); the
 // writer↔parser round-trip is itself the coverage.
 import { describe, it, expect } from 'vitest'
-import { parse } from '../src/book'
+import { parse } from './engine'
 import { writeEpub } from '../src/write/writeEpub'
 import { parseXhtmlBlocks } from '../src/xhtml'
 import { blockToText } from '../src/chunk'
