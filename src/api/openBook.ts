@@ -2,7 +2,7 @@
 import { readBook, pageOf, type Book as Epub } from '../book'
 import { isHtmlMedia, scanPageInfo } from '../fallback'
 import { isBalanced } from './elements'
-import { traceXhtmlBlocks } from '../xhtml'
+import { parseXhtmlBlocks, traceXhtmlBlocks } from '../xhtml'
 import type { SourceRange, Trace } from '../trace'
 import type { PageInfo } from '../types'
 import { decodeFragment, isExternalHref, mediaTypeFromHref, posixClean, splitHrefAnchor } from '../util'
@@ -424,7 +424,10 @@ export class BookReader implements Book {
       this.printed = new Map()
       for (const { href, label } of this.source.pageList) {
         const at = this.documentOf(href)
-        if (at !== undefined) labels.set(at, [...(labels.get(at) ?? []), { href, label }])
+        if (at === undefined) continue
+        const same = labels.get(at)
+        if (same) same.push({ href, label })
+        else labels.set(at, [{ href, label }])
       }
       this.pageLabels = labels
     }
@@ -443,13 +446,35 @@ export class BookReader implements Book {
     let pages = this.printed!.get(document)
     if (!pages) {
       pages = (this.pageLabels.get(document) ?? []).flatMap(({ href, label }) => {
-        const at = this.anchorOf(href)
-        return at && label ? [{ place: placeOf(at.document, at.leaf), label }] : []
+        return label ? [{ place: this.exactPlace(document, href), label }] : []
       })
       pages.sort((a, b) => (a.place < b.place ? -1 : a.place > b.place ? 1 : 0))
       this.printed!.set(document, pages)
     }
     return pages
+  }
+
+  /** Where a link leads, to the letter: a page of a printed book often ends inside a paragraph. */
+  private exactPlace(document: number, href: string): Place {
+    const { leaf } = this.anchorOf(href)!
+    const [, fragment] = splitHrefAnchor(href)
+    const { trace, elements, leafOf } = (fragment !== '' && this.trace(document)) || {}
+    const element = elements?.get(fragment) ?? elements?.get(decodeFragment(fragment))
+    if (!trace || !element) return placeOf(document, leaf)
+    const { places, source } = trace
+    const index = firstOf(places.length, (i) => places[i].end > element.start)
+    const content = this.content(document)
+    for (let at = leafOf![index] ?? Infinity; at < (leafOf![index + 1] ?? content.leaves.length); at++) {
+      const { block, isEmptyCell } = content.leaves[at]
+      const inside = isEmptyCell || !hasLetters(block) ? undefined : insideOf(content, trace, at)
+      if (!inside || element.start < inside.start || element.start >= inside.end) continue
+      const [before] = parseXhtmlBlocks(`<${block.kind === 'pre' ? 'pre' : 'p'}>${source.slice(inside.start, element.start)}`)
+      const letters = lettersOf(block as TextBlock)
+      let letter = before ? (before.inlines ?? []).reduce((sum, { kind, text = '' }) => sum + (kind === 'image' ? 0 : text.length), 0) : 0
+      while (/\s/.test(letters[letter] ?? '')) letter++
+      return letter < letters.length ? placeOf(document, at, letter) : later(placeOf(document, leaf), block.end)
+    }
+    return placeOf(document, leaf)
   }
 
   // ── bookmarks ──

@@ -267,6 +267,14 @@ describe('progress', () => {
     expect(book.leafBlocks(book.span).map((block) => book.printedPageAt(block.start))).toEqual([undefined, '7', '7', '7', '8'])
     expect(moby.printedPageAt(moby.span.end)).toBeUndefined()
   })
+
+  it('knows it to the letter: most pages end inside a paragraph', () => {
+    const page = '<p>one <a href="#x">two</a> <b>three<span id="p7"/></b> <a id="p8"></a> four</p><table><tr><td>a</td><td>b <i id="p9">c</i></td></tr></table><p>end</p>'
+    const book = pages([page], { pageList: toc(['7', 'p0.xhtml#p7'], ['8', 'p0.xhtml#p8'], ['9', 'p0.xhtml#p9']) })
+    const [first, a, b, end] = book.leafBlocks(book.span) as TextBlock[]
+    const at = (block: TextBlock, words: string) => book.printedPageAt(spanIn(block, letters(block).indexOf(words), letters(block).length).start)
+    expect([at(first, 'one'), at(first, 'three'), at(first, 'four'), at(a, 'a'), at(b, 'b'), at(b, 'c'), at(end, 'end')]).toEqual([undefined, undefined, '8', '8', '8', '9', '9'])
+  })
 })
 
 describe('bookmarks', () => {

@@ -13,7 +13,7 @@ import { stripGutenberg } from '../../read/text/boilerplate'
 import { normalizeInput, normalizeText, type NormalizedPart } from '../../read/text/input'
 import { MD_HEADING_RULE } from '../../read/text/rules'
 import { canonicalTitle } from '../../read/text/split'
-import { headingsFor, textToSpec, type ChapterMode } from '../../read/text/textToSpec'
+import { headingsFor, textToSpec, titleFromPartName, type ChapterMode } from '../../read/text/textToSpec'
 
 /** Several texts of one book, such as a file for each chapter, or all in one. */
 export type TextSource = string | readonly { readonly name: string; readonly text: string }[]
@@ -133,7 +133,7 @@ function headingsIn(parts: readonly NormalizedPart[], mode: ChapterMode): FoundC
 function cutsIn(parts: readonly NormalizedPart[], mode: 'blank_lines' | 'texts' | 'nowhere'): FoundChapter[] {
   const at = (part: NormalizedPart, line: number, title: string): FoundChapter => ({ title, line, textIndex: part.index, headingLines: 0, depth: 0, isChapter: true, excerpt: excerptAt(part.text.split('\n'), line - 1) })
   if (mode === 'nowhere') return [at(parts[0], 1, '')]
-  if (mode === 'texts') return parts.map((part, i) => at(part, 1, titleOfName(part.name) || `Part ${i + 1}`))
+  if (mode === 'texts') return parts.map((part, i) => at(part, 1, titleFromPartName(part.name) || `Part ${i + 1}`))
   return parts.flatMap((part) => {
     const lines = part.text.split('\n')
     const starts: number[] = []
@@ -148,10 +148,6 @@ function cutsIn(parts: readonly NormalizedPart[], mode: 'blank_lines' | 'texts' 
     return starts.map((line) => ({ part, line }))
   }).map(({ part, line }, i) => at(part, line + 1, `Chapter ${i + 1}`))
 }
-
-/** 'my_novel-01.txt' → 'my novel 01' */
-const titleOfName = (name: string): string =>
-  name.slice(Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\')) + 1).replace(/\.(?:txt|text|md|mdown|markdown|asc)$/i, '').replace(/[_\s]+/g, ' ').trim()
 
 const EXCERPT = 120
 function excerptAt(lines: readonly string[], from: number, to = lines.length): string {
