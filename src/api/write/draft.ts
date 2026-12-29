@@ -13,7 +13,7 @@ import { checkChapter, checkFile, checkImage } from './newBook'
 import type { Content, NewChapter, NewFile, NewImage, OneOf } from './newTypes'
 
 export interface EditOptions {
-  /** 'plain' makes every page anew from its blocks: clean, but without the look of the book. Default 'keep'. */
+  /** 'plain' makes every page anew from its blocks: clean, but without the look of the book. Default 'keep', or 'plain' with another `version`. */
   pages?: 'keep' | 'plain' | undefined
   /** Default that of the book. For another one every page is made anew: with `pages: 'keep'` that throws. */
   version?: '2' | '3' | undefined
@@ -39,7 +39,7 @@ export interface Draft {
   setLanguage(language: string, dir?: 'ltr' | 'rtl'): void
   /** Undefined takes it away. */
   setCover(image: NewImage | undefined): void
-  /** Adds it, or takes the place of the one with this `href`. */
+  /** Adds a picture, style, or font, or takes the place of the one with this `href`. */
   setFile(file: NewFile): void
 
   /** Default: at the end of the book, at depth 0. Its depth comes from `where`. Of several added at one place, the later stands later. */
@@ -59,7 +59,8 @@ export interface Draft {
   insert(content: Content, where: OneOf<{ before: Span; after: Span }>): void
   /** As `replace`, with nothing in its place. */
   remove(span: Span): void
-  /** What stands inside the element of a block; the element stays, with its class and ids. If no element is this block alone, the block is replaced. */
+  /** What stands inside the element of a block; the element stays, with its class and ids. If no element is this block alone, the block is replaced.
+   *  Addresses in it are as in the page, as `book.epub.innerHtml(block)` gives them. */
   setInnerHtml(block: TextBlock, html: string): void
 }
 

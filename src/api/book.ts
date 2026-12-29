@@ -26,7 +26,7 @@ export interface Book {
   /** The content of a span as plain text. */
   text(span: Span, options?: TextOptions): string
   /** The content of a span as HTML to put into a page. Safe: no scripts, no ids or styles of the book, and only web, mail, and book addresses.
-   *  Each leaf block has its place in `data-place`; a link inside the book has its address in `data-href`, and `data-note` if it leads to a note. */
+   *  Each leaf block has its place in `data-place`, and `data-footnote` if it is one. A link inside the book has its address in `data-href`, and `data-note` if it is the number of a note. */
   html(span: Span, options?: HtmlOptions): string
   /** Pieces for search and AI. None has text of two chapters. */
   passages(options?: PassageOptions): readonly Passage[]

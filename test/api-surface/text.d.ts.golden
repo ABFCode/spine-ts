@@ -29,7 +29,7 @@ export interface FoundChapter {
 }
 export interface FindOptions {
 
-    splitAt?: 'auto' | 'headings' | 'blank_lines' | 'texts' | 'nowhere' | RegExp | undefined;
+    splitAt?: 'auto' | 'markdown' | 'blank_lines' | 'texts' | 'nowhere' | RegExp | undefined;
 
     previous?: readonly TextChapter[] | undefined;
 }

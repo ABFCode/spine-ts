@@ -6,10 +6,10 @@ The [guide](GUIDE.md) shows how the parts work together.
 | import from | what |
 | --- | --- |
 | [`@abfcode/spine`](#abfcodespine) | `openBook`, `detectFormat`, `isSpineError`, places |
-| [`@abfcode/spine/write`](#abfcodespinewrite) | `writeEpub`, `editBook` |
+| [`@abfcode/spine/write`](#abfcodespinewrite) | `writeEpub`, `editBook`, `takeChapters` |
 | [`@abfcode/spine/text`](#abfcodespinetext) | `decodeText`, `findChapters`, `bookFromText` |
 | [`@abfcode/spine/kindle`](#abfcodespinekindle) | `openKindle` |
-| [`@abfcode/spine/dom`](#abfcodespinedom) | `spanOfRange`, `elementAt`: the only part that needs a DOM |
+| [`@abfcode/spine/dom`](#abfcodespinedom) | `spanOfRange`, `rangeOfSpan`, `placeOfPoint`, `elementAt`: the only part that needs a DOM |
 
 **Where it runs.** Node 24 and later, browsers, workers, Electron, Bun, Deno, and edge runtimes. ES modules only, ES2022.
 No dependencies. Nothing is asynchronous: for large books in a browser, use a [worker](GUIDE.md#in-a-worker).
@@ -66,16 +66,19 @@ interface Book {
   /** The content of a span as plain text. */
   text(span: Span, options?: TextOptions): string
   /** The content of a span as HTML to put into a page. Safe: no scripts, no ids or styles of the book, and only web, mail, and book addresses.
-   *  Each leaf block has its place in `data-place`; a link inside the book has its address in `data-href`, and `data-note` if it leads to a note. */
+   *  Each leaf block has its place in `data-place`, and `data-footnote` if it is one. A link inside the book has its address in `data-href`, and `data-note` if it is the number of a note. */
   html(span: Span, options?: HtmlOptions): string
   /** Pieces for search and AI. None has text of two chapters. */
   passages(options?: PassageOptions): readonly Passage[]
   /** Where these words stand one after another, whatever their case, accents, quotation marks, and white space. Within one leaf block. All, if `limit` does not say otherwise. None for ''. */
   search(words: string, options?: SearchOptions): readonly Match[]
   /** What a link of the book leads to: the block or blocks of the element with its `#id`; if that is part of a paragraph or shows nothing,
-   *  the block it stands in, or the next that shows something. The whole file if there is no `#id`, or none such.
+   *  the block it stands in, or the next that shows something. The whole file if there is no `#id`
+   *  if there is none such, a span with nothing in it, at the start of the file.
    *  Undefined: no such file, or a web address. */
   targetOf(href: string): Span | undefined
+  /** The whole leaf block that a place is in: the paragraph around a search hit. Undefined behind the last one of a file. */
+  blockAt(place: Place): LeafBlock | undefined
   /** The innermost one, out of `chapters`. Of several that begin at one place, the one with the text. */
   chapterAt(place: Place): Chapter
   /** The page of the printed book that a place is on, such as '12' or 'xiv', if the EPUB knows. */
@@ -173,7 +176,7 @@ interface BlockBase extends Span {
   readonly ids?: readonly string[] | undefined
   /** In a footnote or endnote, however deep, as far as the book marks them. */
   readonly isNote?: boolean | undefined
-  /** Its own, or that of what it stands in, if it is not `metadata.language`. */
+  /** Its own, or that of what it stands in, if it is not `metadata.language`. Words in it may have another: see `Inline`. */
   readonly language?: string | undefined
   readonly dir?: 'ltr' | 'rtl' | 'auto' | undefined
   readonly className?: string | undefined
@@ -198,6 +201,7 @@ interface List extends BlockBase {
 }
 
 interface ListItem extends BlockBase {
+  /** What it shows in an ordered list. */
   readonly number?: number | undefined
   readonly blocks: readonly Block[]
 }
@@ -231,7 +235,8 @@ interface TableCell extends BlockBase {
 
 interface Figure extends BlockBase {
   readonly kind: 'figure'
-  readonly images: readonly ImageInline[]; /** One of the `leafBlocks` too, behind the figure. */
+  readonly images: readonly ImageInline[]
+  /** One of the `leafBlocks` too, behind the figure. */
   readonly caption?: Paragraph | undefined
 }
 
@@ -250,8 +255,10 @@ interface Missing extends BlockBase {
 type Inline = TextInline | ImageInline
 
 interface InlineBase {
+  /** The link it is in: one for `book.targetOf`, or with `isWebLink` one for the browser. Never one that runs a script. */
   readonly href?: string | undefined
-  readonly isWebLink?: boolean | undefined; /** The number of a note. */
+  readonly isWebLink?: boolean | undefined
+  /** The number of a note. */
   readonly isNoteLink?: boolean | undefined
   readonly language?: string | undefined
   readonly em?: boolean | undefined
@@ -263,6 +270,7 @@ interface InlineBase {
 
 interface TextInline extends InlineBase {
   readonly kind: 'text'
+  /** '\n' is a line break, as in verse. */
   readonly text: string
 }
 
@@ -288,13 +296,16 @@ interface TextOptions {
 }
 
 interface HtmlOptions {
-  marks?: readonly Span[] | undefined; /** Gets the `src`, for `book.file`. Default: the picture itself, as a `data:` address. */
-  imageUrl?: ((src: string) => string | undefined) | undefined; /** An address for a link inside the book, such as `#/read/…`. Without it, only `data-href` says where it leads. */
+  /** Spans to put into `<mark>`: highlights, search hits. Each says in `data-mark` which ones of the list it is of, such as `0` or `0 2`. */
+  marks?: readonly Span[] | undefined
+  /** Gets the `src`, for `book.file`. Default: the picture itself, as a `data:` address. Undefined: an `<img>` without one, which shows what `alt` says. */
+  imageUrl?: ((src: string) => string | undefined) | undefined
+  /** An address for a link inside the book, such as `#/read/…`. Without it, only `data-href` says where it leads. */
   linkUrl?: ((href: string) => string | undefined) | undefined
 }
 
 interface PassageOptions extends TextOptions {
-  /** `measure(overlapText + text)` is never more. Without it, each leaf block with text is a passage.
+  /** No passage measures more, with its overlap: `measure(overlapText + text) <= maxSize`. Without it, each leaf block with text is a passage.
    *  Throws `invalid_argument` if not above `overlap`, or if one letter measures more. */
   maxSize?: number | undefined
   /** The size of a text. Default its length; for tokens, a function that counts them. */
@@ -406,7 +417,7 @@ interface SpineError extends Error {
 }
 
 /** empty: no bytes. not_a_book: neither format. wrong_format: a Kindle file for `openBook`, an EPUB for `openKindle`, or a kind of either that
- *  Spine cannot read. damaged: a book, but nothing in it can be read. no_text: nothing in it to read. protected: by DRM. unsupported_encoding: from `decodeText`.
+ *  Spine cannot read. damaged: a book that ends too early or is broken, so that no page can be read. no_text: a book without a page. protected: by DRM. unsupported_encoding: from `decodeText`.
  *  Limits never throw: what is above them is missing, with the problem `too_large`. */
 type ErrorCode = 'empty' | 'not_a_book' | 'wrong_format' | 'damaged' | 'no_text' | 'protected' | 'invalid_argument' | 'unsupported_encoding'
 ```
@@ -543,7 +554,8 @@ interface NewChapter {
 type Content = OneOf<{
   /** An empty line between paragraphs. */
   text: string
-  /** What stands inside a page. `href="#id"` leads to that id in any new chapter, as it does in `blocks`; an address as `Inline.href` has it, into the book of a draft. */
+  /** What stands inside a page, as sloppy as on the web. `href="#storm"` leads to what has that id, in any new chapter or in the book that is changed
+   *  other addresses count from the top of the book, such as `images/map.png`. A link to nothing becomes plain text, and a problem says so. */
   html: string
   blocks: readonly NewBlock[]
 }>
@@ -568,6 +580,18 @@ interface NewFile {
 
 `OneOf` asks for exactly one of the names. `WithoutPlaces` takes `start` and `end` away, as deep as it goes.
 
+### Chapters of other books
+
+```ts
+/** The chapters of a book, for a new book or for `draft.addChapter`, with the pictures in them: to join books, or to make a selection.
+ *  Links from one of them to another lead there, and all others are plain text. The look of the book stays behind.
+ *  `chapters`: with those below each; default all that have a title or text. */
+function takeChapters(book: Book, chapters?: readonly Chapter[]): {
+  chapters: NewChapter[]
+  files: NewFile[]
+}
+```
+
 ### A changed book
 
 ```ts
@@ -575,7 +599,7 @@ interface NewFile {
 function editBook(book: Book, options?: EditOptions): Draft
 
 interface EditOptions {
-  /** 'plain' makes every page anew from its blocks: clean, but without the look of the book. Default 'keep'. */
+  /** 'plain' makes every page anew from its blocks: clean, but without the look of the book. Default 'keep', or 'plain' with another `version`. */
   pages?: 'keep' | 'plain' | undefined
   /** Default that of the book. For another one every page is made anew: with `pages: 'keep'` that throws. */
   version?: '2' | '3' | undefined
@@ -594,11 +618,12 @@ interface Draft {
   setLanguage(language: string, dir?: 'ltr' | 'rtl'): void
   /** Undefined takes it away. */
   setCover(image: NewImage | undefined): void
-  /** Adds it, or takes the place of the one with this `href`. */
+  /** Adds a picture, style, or font, or takes the place of the one with this `href`. */
   setFile(file: NewFile): void
   /** Default: at the end of the book, at depth 0. Its depth comes from `where`. Of several added at one place, the later stands later. */
   addChapter(chapter: Omit<NewChapter, 'depth'>, where?: Where): AddedChapter
-  /** In the contents list, and in its heading if that said the same when it was read. One that was not listed is then. */
+  /** In the contents list, and in its heading if that said the same when it was read. One that was not listed is then.
+   *  With '' the entry goes away and the text stays, as a part of the chapter before: so two chapters are joined. */
   renameChapter(chapter: Chapter | AddedChapter, title: string): void
   /** With all below it. Throws if `where` is the chapter or one below it. */
   moveChapter(chapter: Chapter | AddedChapter, where: Where): void
@@ -614,7 +639,8 @@ interface Draft {
   }>): void
   /** As `replace`, with nothing in its place. */
   remove(span: Span): void
-  /** What stands inside the element of a block; the element stays, with its class and ids. If no element is this block alone, the block is replaced. */
+  /** What stands inside the element of a block; the element stays, with its class and ids. If no element is this block alone, the block is replaced.
+   *  Addresses in it are as in the page, as `book.epub.innerHtml(block)` gives them. */
   setInnerHtml(block: TextBlock, html: string): void
 }
 
@@ -665,8 +691,8 @@ type TextSource = string | readonly {
 }[]
 
 interface FindOptions {
-  /** Default 'auto': headings of any kind, a contents page, numbers that count up. A pattern: each line that it fits. */
-  splitAt?: 'auto' | 'headings' | 'blank_lines' | 'texts' | 'nowhere' | RegExp | undefined
+  /** Default 'auto': headings of any kind, a contents page, numbers that count up. 'markdown': only at `#`. 'texts': each text is one, by its name. A pattern: each line that it fits. */
+  splitAt?: 'auto' | 'markdown' | 'blank_lines' | 'texts' | 'nowhere' | RegExp | undefined
   /** A corrected list from before, as `findChapters` gave it: its corrections are kept, also where lines have moved, and chapters that came since are added.
    *  Keep a line that is no chapter with `isChapter: false`, or it is found again. */
   previous?: readonly TextChapter[] | undefined
@@ -727,6 +753,12 @@ function openKindle(bytes: Uint8Array | ArrayBuffer, options?: OpenOptions): Boo
 ```ts
 /** `getSelection().getRangeAt(0)`, in a page of `book.html`. Undefined if nothing of the book is in it. */
 function spanOfRange(range: Range): Span | undefined
+
+/** The part of the page that a span is: to select it, to scroll to a letter, or for the CSS Custom Highlight API. Undefined if nothing of it is on this page. */
+function rangeOfSpan(root: Element, { start, end }: Span): Range | undefined
+
+/** The place at a point of the page, such as that of `document.caretPositionFromPoint(x, y)`: where a click is, or the top of the window. */
+function placeOfPoint(node: Node, offset: number): Place | undefined
 
 /** The element to scroll to: the block that the place is in, or the next one. Undefined if the place is not on this page. */
 function elementAt(root: Element, place: Place): HTMLElement | undefined

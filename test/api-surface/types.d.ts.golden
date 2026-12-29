@@ -67,6 +67,7 @@ export interface List extends BlockBase {
     readonly items: readonly ListItem[];
 }
 export interface ListItem extends BlockBase {
+
     readonly number?: number | undefined;
     readonly blocks: readonly Block[];
 }
@@ -95,6 +96,7 @@ export interface TableCell extends BlockBase {
 export interface Figure extends BlockBase {
     readonly kind: 'figure';
     readonly images: readonly ImageInline[];
+
     readonly caption?: Paragraph | undefined;
 }
 export interface Rule extends BlockBase {
@@ -110,8 +112,10 @@ export type LeafBlock = TextBlock | Figure | Rule | Missing;
 export type TextBlock = Paragraph | Heading | Preformatted;
 export type Inline = TextInline | ImageInline;
 export interface InlineBase {
+
     readonly href?: string | undefined;
     readonly isWebLink?: boolean | undefined;
+
     readonly isNoteLink?: boolean | undefined;
     readonly language?: string | undefined;
     readonly em?: boolean | undefined;
@@ -122,6 +126,7 @@ export interface InlineBase {
 }
 export interface TextInline extends InlineBase {
     readonly kind: 'text';
+
     readonly text: string;
 }
 export interface ImageInline extends InlineBase {
@@ -140,8 +145,11 @@ export interface TextOptions {
     ruleText?: string | undefined;
 }
 export interface HtmlOptions {
+
     marks?: readonly Span[] | undefined;
+
     imageUrl?: ((src: string) => string | undefined) | undefined;
+
     linkUrl?: ((href: string) => string | undefined) | undefined;
 }
 export interface BookFile {

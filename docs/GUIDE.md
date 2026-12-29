@@ -36,8 +36,8 @@ Three words are all there is to it:
 - A **place** is a point in the text, to the letter. It is a string, so that `a < b` says which comes first.
 - A **span** is all from one place, `start`, up to another, `end`. Blocks, passages, search hits, and what links
   lead to are spans, and `book.text`, `book.html`, `book.blocks`, and `book.leafBlocks` take any of them. `book.span` is the whole book.
-- A **chapter** is an entry of the contents list, and has two spans. `whole` is all of it, with the chapters below: take it to show or send *one*
-  chapter. `own` ends where the first chapter below begins: take it to go through *all* of them, so that nothing comes twice.
+- A **chapter** is an entry of the contents list, and has two spans. `whole` is all of it, with the chapters below: take it for *one* chapter.
+  `own` ends where the next entry of any level begins: take it to go through *all* of them, as a reader does that turns pages, so that nothing comes twice.
 
 ```ts
 book.text(chapter.whole) // Part One with its twelve chapters
@@ -50,7 +50,7 @@ book.text(chapter.own) // Part One: only its heading, as the rest is in the chap
 const story = book.chapters.filter(({ role }) => !['cover', 'title', 'contents', 'copyright', 'index'].includes(role ?? ''))
 ```
 
-Blocks are a tree, as on the page, with everything that Spine knows of the text. For most uses the leaves are simpler: paragraphs, headings, pictures, wherever they stand.
+Blocks are a tree, as on the page, with everything that Spine knows of the text. For most uses the leaves are simpler: paragraphs, headings, and figures, wherever they stand.
 
 ```ts
 for (const block of book.leafBlocks(chapter.whole)) {
@@ -61,64 +61,88 @@ for (const block of book.leafBlocks(chapter.whole)) {
 }
 ```
 
+A picture is a `figure` only where the book says so. Most stand in a paragraph, as one of its `inlines`:
+
+```ts
+const pictures = book.leafBlocks(book.span).flatMap((block) =>
+  block.kind === 'figure' ? block.images : 'inlines' in block ? block.inlines.filter((inline) => inline.kind === 'image') : [])
+```
+
 ## A reader
 
 `book.html(span)` gives HTML that is safe to put into your page. It has no styles of the book: those are yours. Every block has
-its place in `data-place`, and `@abfcode/spine/dom` goes from a selection to a span and back.
+its place in `data-place`, and `@abfcode/spine/dom` goes from a selection to a span, and back from a span to a part of the page.
 
 ```ts
-// A reader for the browser: chapters, links, notes, highlights, and the place where someone stopped.
-import { isPlace, type Book, type Bookmark, type Chapter, type Place } from '@abfcode/spine'
-import { elementAt, spanOfRange } from '@abfcode/spine/dom'
+// A reader for the browser: chapters, links, notes, highlights in colours, and the place where someone stopped.
+import type { Book, Bookmark, Chapter, Place, Span } from '@abfcode/spine'
+import { placeOfPoint, rangeOfSpan, spanOfRange } from '@abfcode/spine/dom'
+
+export interface Highlight {
+  words: Bookmark
+  color: string
+}
 
 export class Reader {
   /** To store as JSON, with the book. */
-  readonly highlights: Bookmark[] = []
+  readonly highlights: Highlight[] = []
   chapter: Chapter
 
   /** `page`: the element that chapters go into. `showNote` gets the HTML of a note whose number was clicked. */
   constructor(readonly book: Book, readonly page: HTMLElement, private readonly showNote: (html: string) => void) {
     this.chapter = book.chapters[0]
-    page.addEventListener('click', (event) => this.click(event))
+    page.addEventListener('click', (event) => this.follow(event))
+    // links inside the book have no address, so a browser does nothing on Enter
+    page.addEventListener('keydown', (event) => event.key === 'Enter' && this.follow(event))
   }
 
-  /** Shows the chapter of a place, and scrolls to it: `goTo(chapter.own.start)`, `goTo(hit.start)`. */
+  /** Shows the chapter of a place, and scrolls to it, to the line: `goTo(chapter.own.start)`, `goTo(hit.start)`. */
   goTo(place: Place): void {
     this.chapter = this.book.chapterAt(place)
-    // the words of a highlight may be gone from a new edition
-    const marks = this.highlights.flatMap((highlight) => this.book.locate(highlight) ?? [])
-    this.page.innerHTML = this.book.html(this.chapter.own, { marks })
-    elementAt(this.page, place)?.scrollIntoView()
+    const marks: { span: Span; color: string }[] = []
+    for (const { words, color } of this.highlights) {
+      const span = this.book.locate(words) // its words may be gone from a new edition
+      if (span) marks.push({ span, color })
+    }
+    this.page.innerHTML = this.book.html(this.chapter.own, { marks: marks.map(({ span }) => span) })
+    // each mark says which of the list it is of: `0`, or `0 2` where two overlap
+    for (const mark of this.page.querySelectorAll<HTMLElement>('mark')) mark.style.backgroundColor = marks[Number(mark.dataset.mark!.split(' ').pop())].color
+    rangeOfSpan(this.page, { start: place, end: place })?.startContainer.parentElement?.scrollIntoView()
   }
 
   /** The next chapter, or the one before with -1. */
   turn(by: 1 | -1 = 1): void {
-    const next = this.book.chapters[this.book.chapters.indexOf(this.chapter) + by]
-    if (next) this.goTo(next.own.start)
+    const { chapters } = this.book
+    let at = chapters.indexOf(this.chapter) + by
+    // a part may begin where its first chapter does, and has nothing of its own to show
+    while (chapters[at] && chapters[at].own.start === chapters[at].own.end) at += by
+    if (chapters[at]) this.goTo(chapters[at].own.start)
   }
 
-  private click(event: Event): void {
+  private follow(event: Event): void {
     const link = (event.target as Element).closest<HTMLElement>('[data-href]')
     const target = link && this.book.targetOf(link.dataset.href!)
     if (!target) return // no link, or one that the browser follows
     event.preventDefault()
-    if (link.dataset.note !== undefined) this.showNote(this.book.html(target))
+    const note = link.dataset.note === undefined ? '' : this.book.html(target) // '' if the book does not have it
+    if (note) this.showNote(note)
     else this.goTo(target.start)
   }
 
   /** Keeps what is selected. */
-  highlight(selection: Selection | null = getSelection()): void {
+  highlight(color: string, selection: Selection | null = getSelection()): void {
     const span = selection?.rangeCount ? spanOfRange(selection.getRangeAt(0)) : undefined
     if (!span) return
-    this.highlights.push(this.book.bookmark(span))
+    this.highlights.push({ words: this.book.bookmark(span), color })
     this.goTo(span.start)
   }
 
-  /** Where the top of the window is: store it, and `open` there the next time. */
+  /** The first words that can be seen: store them, and `open` there the next time, whatever the size of the letters is then. */
   position(): Bookmark {
-    const blocks = [...this.page.querySelectorAll<HTMLElement>('[data-place]')]
-    const top = blocks.find((block) => block.getBoundingClientRect().bottom > 0)?.dataset.place
-    return this.book.bookmark(isPlace(top) ? top : this.chapter.own.start)
+    const { left } = this.page.getBoundingClientRect()
+    const top = document.caretPositionFromPoint?.(left + 20, 20)
+    const place = top && this.page.contains(top.offsetNode) ? placeOfPoint(top.offsetNode, top.offset) : undefined
+    return this.book.bookmark(place ?? this.chapter.own.start)
   }
 
   open(position: Bookmark): void {
@@ -128,7 +152,9 @@ export class Reader {
 ```
 
 - Offer a contents list from `book.chapters`: `title`, `depth`, and `goTo(chapter.own.start)`.
-- For languages from right to left, `book.html` sets `dir` where the book says it. `book.pageDirection` says which way pages turn.
+- Text from right to left says so in `dir`. `book.pageDirection` says which way pages turn.
+- Links to the web open where your page is: to keep the reader open, set `target="_blank"` on `a[href]`.
+- Footnotes on the page have `data-footnote`, to hide or to make small.
 - Pictures are part of the HTML, as `data:` addresses. To load them one by one, give `imageUrl`, and make the address from `book.file(src)`:
 
 ```ts
@@ -171,11 +197,13 @@ Copying a whole chapter object also works, but makes it look up where it begins 
 ## Search and AI
 
 ```ts
-for (const hit of book.search('white whale', { limit: 50 })) {
+const hits = book.search('white whale', { limit: 50 })
+for (const hit of hits) {
   const { title } = book.chapterAt(hit.start)
   show(title, `${hit.before}[${hit.text}]${hit.after}`, book.printedPageAt(hit.start))
 }
 article.innerHTML = book.html(chapter.own, { marks: book.search('white whale', { span: chapter.own }) })
+book.text(book.blockAt(hits[0].start)!) // the whole paragraph
 ```
 
 For many books in one index, and for models, there are passages: whole paragraphs where they fit, cut at a sentence where not, and never
@@ -212,7 +240,7 @@ export function recordsOf(book: Book, bookId: string, countTokens: (text: string
   return records
 }
 
-/** After a new edition, or a new Spine: only what has changed is embedded again. */
+/** After a new edition, or a new Spine: only what has changed is embedded again. Write all records anew, though: the same words may stand at another place. */
 export function toEmbed(records: readonly PassageRecord[], stored: ReadonlySet<string>): PassageRecord[] {
   return records.filter(({ input }) => !stored.has(input))
 }
@@ -232,7 +260,9 @@ import { offsetIn, spanIn } from '@abfcode/spine'
 const sentences = new Intl.Segmenter(book.metadata.language || 'en', { granularity: 'sentence' })
 for (const block of book.leafBlocks(chapter.whole)) {
   if (!('inlines' in block) || block.isNote) continue
-  for (const { segment, index } of sentences.segment(book.text(block))) {
+  // the numbers of notes are not read out: spaces in their place keep the count of letters
+  const words = block.inlines.map((inline) => (inline.kind === 'image' ? '' : inline.isNoteLink ? ' '.repeat(inline.text.length) : inline.text)).join('')
+  for (const { segment, index } of sentences.segment(words)) {
     const span = spanIn(block, index, index + segment.trimEnd().length)
     article.innerHTML = book.html(chapter.own, { marks: [span] })
     await speak(segment) // for the word that a voice is at: spanIn(block, index + event.charIndex, …)
@@ -245,7 +275,7 @@ for (const block of book.leafBlocks(chapter.whole)) {
 ## Changing a book
 
 `editBook` gives a draft. You name chapters, spans, and blocks of the book as it was read; the book itself stays as it is.
-Pages that you do not touch stay byte for byte, and links and the contents list follow what moves.
+Pages that you do not touch stay byte for byte. Links and the contents list follow what moves; the page of the contents list itself is made anew.
 
 ```ts
 import { editBook, writeEpub } from '@abfcode/spine/write'
@@ -255,7 +285,7 @@ draft.metadata.title = 'Annotated'
 draft.metadata.series = { name: 'The Sea', position: '2' }
 draft.setCover({ bytes: jpeg })
 
-draft.renameChapter(chapter, 'The Storm')
+draft.renameChapter(chapter, 'The Storm') // with '', its entry goes and its text joins the chapter before
 draft.moveChapter(chapter, { before: other })
 draft.addChapter({ title: 'Afterword', content: { text: 'It was long ago.\n\nNobody remembers.' } })
 for (const one of book.chapters) if (one.role === 'copyright') draft.removeChapter(one)
@@ -269,7 +299,8 @@ for (const block of book.leafBlocks(book.span)) {
 const { bytes: changed, problems } = writeEpub(draft) // problems: what could not be done as asked
 ```
 
-`draft.replace(span, content)`, `insert`, and `remove` work on whole blocks, and take what a new chapter takes: text, HTML, or blocks.
+`draft.replace(span, content)`, `insert`, and `remove` work on whole blocks, and take what a new chapter takes: text, HTML, or blocks. In
+new content `href="#id"` leads to that id wherever it is, also in the old text. `book` stays as it was: what you changed is seen when you open the new file.
 To write every page anew in one clean form, without the look of the book, use `editBook(book, { pages: 'plain' })`.
 
 ### Translating
@@ -353,17 +384,22 @@ const { bytes, problems } = writeEpub({
 })
 ```
 
-The title stands in the contents list and above the text. HTML may be as sloppy as on the web, but scripts and styles in it stay in: give only what you trust.
+The title stands in the contents list and above the text. HTML may be as sloppy as on the web. Scripts and styles in it go into the book as they are, so give only what you trust.
 Always give an identifier that stays, or a reader app takes each new version for another book.
 
-To make a new book out of parts of others, use their blocks. Links and pictures have the addresses of the old book, so take the files along:
+To join books, or make a new one of parts, use `takeChapters`. It gives the chapters with their pictures, and links among them that work, whatever the names in each book:
 
 ```ts
-const parts = book.chapters.filter(({ role }) => role === undefined)
+import { takeChapters } from '@abfcode/spine/write'
+
+const parts = books.map((one) => takeChapters(one, one.chapters.filter(({ role }) => role === undefined)))
 writeEpub({
   metadata: { title: 'Selected Stories', identifiers: [{ value: 'selection-1' }] },
-  chapters: parts.map((part) => ({ title: part.title, showTitle: false, content: { blocks: book.blocks(part.own) } })),
-  files: book.epub.files.filter(({ mediaType }) => mediaType.startsWith('image/')).flatMap(({ href }) => book.file(href) ?? []),
+  chapters: books.flatMap((one, i) => [
+    { title: one.metadata.title, content: { text: '' } }, // a part for each book
+    ...parts[i].chapters.map((part) => ({ ...part, depth: part.depth! + 1 })),
+  ]),
+  files: parts.flatMap(({ files }) => files),
 })
 ```
 
@@ -372,12 +408,13 @@ writeEpub({
 ```ts
 import { bookFromText, decodeText, findChapters } from '@abfcode/spine/text'
 
-const { text, problems } = decodeText(bytes) // UTF-8 and UTF-16; for others: { encoding: 'gb18030' }
+const { text, problems } = decodeText(bytes) // UTF-8 or UTF-16. Any other has to be named: { encoding: 'gb18030' }
 const chapters = findChapters(text)
 ```
 
-Show this list before you make the book: no program finds every chapter of every text. Each entry has a title, its line, and the first words below; people can
-rename one, set `isChapter: false` where it is none, or add `{ title, line }`. Nothing of the text is ever lost by it.
+Show this list before you make the book: no program finds every chapter of every text. Each entry has a title, its line, and the first words below. Those with
+`isChapter: false`, such as the lines of a contents page, look like chapters and are none; `chapters.filter(({ isChapter }) => isChapter)` leaves them out. People can
+rename one, change `isChapter`, or add `{ title, line }`. Nothing of the text is ever lost by it.
 
 ```ts
 const corrected = chapters.map((one) => (one.title.startsWith('Chapter 9') ? { ...one, title: 'The End' } : one))
@@ -391,6 +428,7 @@ When the text grows, keep the corrections: `findChapters(longer, { previous: cor
 ## Kindle files
 
 ```ts
+import { detectFormat, openBook } from '@abfcode/spine'
 import { openKindle } from '@abfcode/spine/kindle'
 
 const format = detectFormat(bytes) // whatever the file is called
@@ -457,12 +495,15 @@ For books from strangers on a server, lower the limits: `openBook(bytes, { maxUn
 | 0.x | 1.0 |
 | --- | --- |
 | `parse(bytes)` | `openBook(bytes)` |
-| `book.chapters()`, `chapter.text` | `book.chapters`, `book.text(chapter.own)` |
+| `book.chapters()`, `chapter.text` | `book.chapters`, `book.text(chapter.own)`; what stands before the first entry has the title `''` |
+| `chapters({ maxDepth: 1 })` | `book.chapters.filter(({ depth }) => depth === 0)`, and `whole` |
 | `chapter.parent` | `chapter.path`, `chapter.depth` |
 | `book.blocks(i)` | `book.blocks(book.epub.documents[i])`, or by chapter |
 | `list_item` and `blockquote` blocks with a `level` | the tree of `book.blocks`, or `book.leafBlocks` |
-| `blockToText(block)`, `blocksToText(blocks)` | `book.text(block)`, `book.text(span)` |
-| `book.chunks({ mode: 'size', maxChars })` | `book.passages({ maxSize })` |
+| `blockToText(block)`, `blocksToText(blocks)` | `book.text(block)`, `book.text(span)`. Bullets, `---`, and `[image]` come only if you ask: `{ listMarkers: true, ruleText: '---', imageText: ({ alt }) => alt \|\| '[image]' }` |
+| `emph`, `epubType: 'noteref'`, `kind: 'hr'`, `kind: 'link'` | `em`, `isNoteLink`, `kind: 'rule'`, any inline with an `href` |
+| `render.ts` and `highlight.ts` of the old guide | `book.html(span, { marks })`, `spanOfRange` |
+| `book.chunks({ mode: 'size', maxChars })` | `book.passages({ maxSize })`, where the overlap counts too; `start` is the key in place of `id`, and `book.epub.documentAt(start).href` the file |
 | `{ spineIndex, blockIndex }`, `comparePositions`, `indexAt` | a `Place`, `a < b`, `book.chapterAt(place)` |
 | `book.resolveAnchor(href)` | `book.targetOf(href)` |
 | `book.openResource(href)`, `openTextResource(href)` | `book.file(href)`, `book.epub.source(href)` |
@@ -470,10 +511,32 @@ For books from strangers on a server, lower the limits: `openBook(bytes, { maxUn
 | `book.toc`, `spine`, `manifest`, `pageList`, `landmarks` | `book.epub.toc`, `documents`, `files`, `printedPages`, `landmarks` |
 | `metadata.authors` (names) | `metadata.authors` (`{ name, sortAs, role }`) |
 | `bookToSpec(book)`, then change `spec` | `editBook(book)`, then its methods |
-| `writeEpub(spec)` gives bytes | `writeEpub(book)` gives `{ bytes, problems }` |
+| `writeEpub(spec)` gives bytes | `writeEpub(draft)` and `writeEpub(newBook)` give `{ bytes, problems }` |
 | `textToBook(bytes)`, `textToEpub(bytes)` | `bookFromText(decodeText(bytes).text)`, then `writeEpub` |
+| `chapters: 'headings'`, `'per-part'`, `stripBoilerplate` | `findChapters(text, { splitAt: 'markdown' })`, `'texts'`, `removeGutenbergNotes` |
+| `maxInflatedBytes` | `maxUnpackedFileBytes`, `maxTextLength` |
 | `kindleToBook(bytes)`, `kindleToEpub(bytes)` | `openKindle(bytes)`, then `writeEpub(editBook(book))` |
-| codes `invalid_zip`, `drm_encrypted`, `no_spine`, … | `not_a_book`, `protected`, `no_text`, … |
+| code `invalid_zip` | `not_a_book`, or `damaged` for a book that ends too early |
+| codes `drm_encrypted`, `no_spine`, `unsupported_format` | `protected`, `no_text`, `wrong_format` |
 
-Positions that you have stored are of another kind. Turn them into bookmarks once: open the book with 0.27, take the text of the block, and
-look for it with `book.search(text.slice(0, 80))` in 1.0.
+Positions that you have stored are of another kind. Turn them into bookmarks once. The old numbers still say where to look, and the text of the block, if you stored
+it, whether that is right:
+
+```ts
+/** `{ spineIndex, blockIndex }` of 0.x: a table was one block, and a caption no block of its own. */
+function placeOfOld(book: Book, spineIndex: number, blockIndex: number): Place | undefined {
+  const document = book.epub.documents[spineIndex]
+  const places: Place[] = []
+  const add = (blocks: readonly Block[]) => {
+    for (const block of blocks) {
+      if (block.kind === 'list') block.items.forEach((item) => add(item.blocks))
+      else if (block.kind === 'quote') add(block.blocks)
+      else places.push(block.start)
+    }
+  }
+  if (document) add(book.blocks(document))
+  return places[blockIndex]
+}
+const place = placeOfOld(book, old.spineIndex, old.blockIndex)
+if (place) save(book.bookmark(place))
+```

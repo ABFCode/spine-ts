@@ -47,7 +47,7 @@ draft.addChapter({ title: 'Afterword', content: { text: 'It was long ago.' } })
 const { bytes: changed, problems } = writeEpub(draft)
 ```
 
-Pages that you do not touch stay byte for byte. Links and the contents list follow what moves.
+Pages that you do not touch stay byte for byte. Links and the contents list follow what moves. `takeChapters` puts chapters of several books together.
 
 ## Make a book
 
@@ -69,8 +69,8 @@ The same input always gives the same bytes. Books pass EPUBCheck, as EPUB 3 with
 import { bookFromText, decodeText, findChapters } from '@abfcode/spine/text'
 import { openKindle } from '@abfcode/spine/kindle'
 
-const { text } = decodeText(bytes) // of a .txt file, in most encodings
-const chapters = findChapters(text) // show them, let people correct them
+const { text } = decodeText(bytes) // of a .txt file, in UTF-8 or an encoding that you name
+const chapters = findChapters(text) // show them, and let people correct them
 const novel = writeEpub(bookFromText(text, { chapters, metadata: { title: 'My Rip' } })).bytes
 
 const kindle = openKindle(bytes) // .mobi and .azw3 without DRM: a book like any other

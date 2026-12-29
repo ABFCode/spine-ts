@@ -37,33 +37,95 @@ export interface BlockBase extends Span {
   readonly ids?: readonly string[] | undefined
   /** In a footnote or endnote, however deep, as far as the book marks them. */
   readonly isNote?: boolean | undefined
-  /** Its own, or that of what it stands in, if it is not `metadata.language`. */
+  /** Its own, or that of what it stands in, if it is not `metadata.language`. Words in it may have another: see `Inline`. */
   readonly language?: string | undefined
   readonly dir?: 'ltr' | 'rtl' | 'auto' | undefined
   readonly className?: string | undefined
   readonly style?: string | undefined
 }
-export interface Paragraph extends BlockBase { readonly kind: 'paragraph'; readonly inlines: readonly Inline[] }
-export interface Heading extends BlockBase { readonly kind: 'heading'; readonly level: 1 | 2 | 3 | 4 | 5 | 6; readonly inlines: readonly Inline[] }
-export interface List extends BlockBase { readonly kind: 'list'; readonly isOrdered: boolean; readonly items: readonly ListItem[] }
-export interface ListItem extends BlockBase { /** What it shows in an ordered list. */ readonly number?: number | undefined; readonly blocks: readonly Block[] }
-export interface BlockQuote extends BlockBase { readonly kind: 'quote'; readonly blocks: readonly Block[] }
-export interface Preformatted extends BlockBase { readonly kind: 'pre'; readonly inlines: readonly Inline[] }
-export interface Table extends BlockBase { readonly kind: 'table'; readonly caption?: Paragraph | undefined; readonly rows: readonly TableRow[] }
-export interface TableRow { readonly cells: readonly TableCell[] }
-export interface TableCell extends BlockBase { readonly blocks: readonly Block[]; readonly isHeader?: boolean | undefined; readonly colspan?: number | undefined; readonly rowspan?: number | undefined }
-export interface Figure extends BlockBase { readonly kind: 'figure'; readonly images: readonly ImageInline[]; /** One of the `leafBlocks` too, behind the figure. */ readonly caption?: Paragraph | undefined }
-export interface Rule extends BlockBase { readonly kind: 'rule' }
+export interface Paragraph extends BlockBase {
+  readonly kind: 'paragraph'
+  readonly inlines: readonly Inline[]
+}
+export interface Heading extends BlockBase {
+  readonly kind: 'heading'
+  readonly level: 1 | 2 | 3 | 4 | 5 | 6
+  readonly inlines: readonly Inline[]
+}
+export interface List extends BlockBase {
+  readonly kind: 'list'
+  readonly isOrdered: boolean
+  readonly items: readonly ListItem[]
+}
+export interface ListItem extends BlockBase {
+  /** What it shows in an ordered list. */
+  readonly number?: number | undefined
+  readonly blocks: readonly Block[]
+}
+export interface BlockQuote extends BlockBase {
+  readonly kind: 'quote'
+  readonly blocks: readonly Block[]
+}
+export interface Preformatted extends BlockBase {
+  readonly kind: 'pre'
+  readonly inlines: readonly Inline[]
+}
+export interface Table extends BlockBase {
+  readonly kind: 'table'
+  readonly caption?: Paragraph | undefined
+  readonly rows: readonly TableRow[]
+}
+export interface TableRow {
+  readonly cells: readonly TableCell[]
+}
+export interface TableCell extends BlockBase {
+  readonly blocks: readonly Block[]
+  readonly isHeader?: boolean | undefined
+  readonly colspan?: number | undefined
+  readonly rowspan?: number | undefined
+}
+export interface Figure extends BlockBase {
+  readonly kind: 'figure'
+  readonly images: readonly ImageInline[]
+  /** One of the `leafBlocks` too, behind the figure. */
+  readonly caption?: Paragraph | undefined
+}
+export interface Rule extends BlockBase {
+  readonly kind: 'rule'
+}
 /** Text is missing here: damaged, over a limit, or not in the file. */
-export interface Missing extends BlockBase { readonly kind: 'missing'; readonly problem: Problem }
+export interface Missing extends BlockBase {
+  readonly kind: 'missing'
+  readonly problem: Problem
+}
 export type LeafBlock = TextBlock | Figure | Rule | Missing
 /** The blocks with letters: `if ('inlines' in block)`. */
 export type TextBlock = Paragraph | Heading | Preformatted
 
 export type Inline = TextInline | ImageInline
-export interface InlineBase { /** The link it is in: one for `book.targetOf`, or with `isWebLink` one for the browser. Never one that runs a script. */ readonly href?: string | undefined; readonly isWebLink?: boolean | undefined; /** The number of a note. */ readonly isNoteLink?: boolean | undefined; readonly language?: string | undefined; readonly em?: boolean | undefined; readonly strong?: boolean | undefined; readonly code?: boolean | undefined; readonly sub?: boolean | undefined; readonly sup?: boolean | undefined }
-export interface TextInline extends InlineBase { readonly kind: 'text'; readonly text: string }
-export interface ImageInline extends InlineBase { readonly kind: 'image'; readonly src: string; readonly alt: string }
+export interface InlineBase {
+  /** The link it is in: one for `book.targetOf`, or with `isWebLink` one for the browser. Never one that runs a script. */
+  readonly href?: string | undefined
+  readonly isWebLink?: boolean | undefined
+  /** The number of a note. */
+  readonly isNoteLink?: boolean | undefined
+  readonly language?: string | undefined
+  readonly em?: boolean | undefined
+  readonly strong?: boolean | undefined
+  readonly code?: boolean | undefined
+  readonly sub?: boolean | undefined
+  readonly sup?: boolean | undefined
+}
+export interface TextInline extends InlineBase {
+  readonly kind: 'text'
+  /** '\n' is a line break, as in verse. */
+  readonly text: string
+}
+export interface ImageInline extends InlineBase {
+  readonly kind: 'image'
+  readonly src: string
+  readonly alt: string
+}
 
 export interface TextOptions {
   /** '- ' and '3. '. Default false. */
@@ -75,7 +137,14 @@ export interface TextOptions {
   /** For a line between paragraphs. Default ''. */
   ruleText?: string | undefined
 }
-export interface HtmlOptions { /** Spans to put into `<mark>`: highlights, search hits. Each says in `data-mark` which ones of the list it is of, such as `0` or `0 2`. */ marks?: readonly Span[] | undefined; /** Gets the `src`, for `book.file`. Default: the picture itself, as a `data:` address. */ imageUrl?: ((src: string) => string | undefined) | undefined; /** An address for a link inside the book, such as `#/read/…`. Without it, only `data-href` says where it leads. */ linkUrl?: ((href: string) => string | undefined) | undefined }
+export interface HtmlOptions {
+  /** Spans to put into `<mark>`: highlights, search hits. Each says in `data-mark` which ones of the list it is of, such as `0` or `0 2`. */
+  marks?: readonly Span[] | undefined
+  /** Gets the `src`, for `book.file`. Default: the picture itself, as a `data:` address. Undefined: an `<img>` without one, which shows what `alt` says. */
+  imageUrl?: ((src: string) => string | undefined) | undefined
+  /** An address for a link inside the book, such as `#/read/…`. Without it, only `data-href` says where it leads. */
+  linkUrl?: ((href: string) => string | undefined) | undefined
+}
 
 export interface BookFile {
   readonly href: string

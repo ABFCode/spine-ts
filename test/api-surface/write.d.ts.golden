@@ -61,5 +61,10 @@ interface Draft {
 
 export declare function editBook(book: Book, options?: EditOptions): Draft;
 
+export declare function takeChapters(book: Book, chapters?: readonly Chapter[]): {
+    chapters: NewChapter[];
+    files: NewFile[];
+};
+
 export declare function writeEpub(book: NewBook | Draft): WrittenEpub;
 export type { AddedChapter, Content, Draft, DraftMetadata, EditOptions, NewBlock, NewBook, NewChapter, NewFile, NewImage, NewMetadata, Where, WrittenEpub };

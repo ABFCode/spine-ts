@@ -21,6 +21,11 @@ declare global {
   const { openKindle }: typeof import('@abfcode/spine/kindle')
   const { bookFromText, decodeText, findChapters }: typeof texts
   const bytes: Uint8Array<ArrayBuffer>, jpeg: Uint8Array, png: Uint8Array
+  const old: { spineIndex: number; blockIndex: number }, books: spine.Book[]
+  type Book = spine.Book
+  type Block = spine.Block
+  type Place = spine.Place
+  const save: (what: unknown) => void
   const book: spine.Book, chapter: spine.Chapter, other: spine.Chapter, span: spine.Span, stored: spine.Bookmark
   const draft: write.Draft
   const text: string, chapters: texts.FoundChapter[]

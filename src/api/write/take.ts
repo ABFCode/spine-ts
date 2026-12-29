@@ -8,7 +8,7 @@ import type { NewBlock } from '../xhtml'
 import type { NewChapter, NewFile } from './newTypes'
 
 /** The chapters of a book, for a new book or for `draft.addChapter`, with the pictures in them: to join books, or to make a selection.
- *  Links from one of them to another lead there, all others become plain text. The look of the book stays behind.
+ *  Links from one of them to another lead there, and all others are plain text. The look of the book stays behind.
  *  `chapters`: with those below each; default all that have a title or text. */
 export function takeChapters(book: Book, chapters: readonly Chapter[] = book.chapters): { chapters: NewChapter[]; files: NewFile[] } {
   const { chapters: all, metadata } = book

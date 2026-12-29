@@ -17,7 +17,7 @@ export interface Passage extends Span {
 }
 
 export interface PassageOptions extends TextOptions {
-  /** `measure(overlapText + text)` is never more. Without it, each leaf block with text is a passage.
+  /** No passage measures more, with its overlap: `measure(overlapText + text) <= maxSize`. Without it, each leaf block with text is a passage.
    *  Throws `invalid_argument` if not above `overlap`, or if one letter measures more. */
   maxSize?: number | undefined
   /** The size of a text. Default its length; for tokens, a function that counts them. */

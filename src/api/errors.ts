@@ -2,7 +2,7 @@
 import { isSpineError as isError, SpineError as OldError, type SpineErrorCode } from '../errors'
 
 /** empty: no bytes. not_a_book: neither format. wrong_format: a Kindle file for `openBook`, an EPUB for `openKindle`, or a kind of either that
- *  Spine cannot read. damaged: a book, but nothing in it can be read. no_text: nothing in it to read. protected: by DRM. unsupported_encoding: from `decodeText`.
+ *  Spine cannot read. damaged: a book that ends too early or is broken, so that no page can be read. no_text: a book without a page. protected: by DRM. unsupported_encoding: from `decodeText`.
  *  Limits never throw: what is above them is missing, with the problem `too_large`. */
 export type ErrorCode = 'empty' | 'not_a_book' | 'wrong_format' | 'damaged' | 'no_text' | 'protected' | 'invalid_argument' | 'unsupported_encoding'
 

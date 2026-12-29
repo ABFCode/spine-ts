@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vitest'
 import { openBook, type Book } from '../src/index'
 import { writeEpub, type NewBook } from '../src/api/write/index'
+import { writeEpub as writeSpec } from '../src/write/index'
 import { recordsOf, toEmbed } from '../examples/passages'
 import { Reader } from '../examples/reader'
 import { growSerial, startSerial } from '../examples/serial'
@@ -49,6 +50,15 @@ describe('reader.ts', () => {
     expect(reader.chapter.title).toBe('One')
   })
 
+  it('turns back over a part that begins where its first chapter does', () => {
+    const page = (body: string) => ({ xhtml: `<html xmlns="http://www.w3.org/1999/xhtml"><head><title>t</title></head><body>${body}</body></html>` })
+    const bytes = writeSpec({ metadata: { title: 'T' }, chapters: ['a', 'b', 'c'].map((name) => ({ title: name, href: `${name}.xhtml`, content: page(`<p>${name}</p>`) })), toc: [{ label: 'Before', href: 'a.xhtml' }, { label: 'Part', href: 'b.xhtml', children: [{ label: 'One', href: 'b.xhtml' }, { label: 'Two', href: 'c.xhtml' }] }] })
+    const reader = new Reader(openBook(bytes), document.createElement('main'), () => {})
+    const seen: string[] = []
+    for (reader.goTo(reader.book.chapters[3].own.start); seen.at(-1) !== reader.chapter.title; reader.turn(-1)) seen.push(reader.chapter.title)
+    expect(seen).toEqual(['Two', 'One', 'Before'])
+  })
+
   it('follows links, and shows notes', () => {
     const { reader, page, notes, scrolled } = start()
     page.querySelector<HTMLElement>('[data-note]')!.click()
@@ -59,12 +69,16 @@ describe('reader.ts', () => {
 
   it('keeps highlights and the place, also in another edition', () => {
     const { reader, page } = start()
-    reader.highlight(select(page, 'storm', 'Then'))
+    reader.highlight('gold', select(page, 'storm', 'Then'))
+    reader.highlight('pink', select(page, 'storm', 'came'))
+    expect(page.querySelector('mark')!.style.backgroundColor).toBe('pink')
+    reader.highlights.pop()
+    reader.goTo(reader.book.span.start)
     expect([...page.querySelectorAll('mark')].map((mark) => mark.textContent).join('|')).toMatch(/^storm\| came\.\|.*\|Then$/)
     const stored = JSON.parse(JSON.stringify(reader.highlights))
     const newer = new Reader(openBook(made([{ title: 'Before', content: { text: 'New.' } }, { title: 'One', content: { html: '<p>The storm came.1 See the end.</p><p>Then it went.</p>' } }])), page, () => {})
     newer.highlights.push(...stored)
-    newer.open(stored[0])
+    newer.open(stored[0].words)
     expect([newer.chapter.title, page.querySelectorAll('mark').length]).toEqual(['One', 2])
     expect(newer.book.locate(newer.position())).toBeDefined()
   })

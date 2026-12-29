@@ -2,4 +2,8 @@ import { Place, Span } from './types.js';
 
 export declare function spanOfRange(range: Range): Span | undefined;
 
+export declare function placeOfPoint(node: Node, offset: number): Place | undefined;
+
+export declare function rangeOfSpan(root: Element, { start, end }: Span): Range | undefined;
+
 export declare function elementAt(root: Element, place: Place): HTMLElement | undefined;

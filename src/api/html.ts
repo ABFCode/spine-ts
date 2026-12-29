@@ -136,7 +136,7 @@ export class HtmlWriter {
       while (from < end) {
         while (next < cuts.length && cuts[next] <= from) next++
         const to = Math.min(end, cuts[next] ?? end)
-        const on = marks.filter((mark) => mark.from <= from && mark.to >= to).map(({ index }) => index)
+        const on = marks.filter((mark) => mark.from <= from && mark.to >= to).map(({ index }) => index).sort((a, b) => a - b)
         const part = this.letters(inline.text.slice(from - at, to - at), isPre)
         inside += on.length > 0 ? `<mark data-mark="${on.join(' ')}">${part}</mark>` : part
         from = to

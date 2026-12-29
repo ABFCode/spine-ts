@@ -28,7 +28,7 @@ export function recordsOf(book: Book, bookId: string, countTokens: (text: string
   return records
 }
 
-/** After a new edition, or a new Spine: only what has changed is embedded again. */
+/** After a new edition, or a new Spine: only what has changed is embedded again. Write all records anew, though: the same words may stand at another place. */
 export function toEmbed(records: readonly PassageRecord[], stored: ReadonlySet<string>): PassageRecord[] {
   return records.filter(({ input }) => !stored.has(input))
 }

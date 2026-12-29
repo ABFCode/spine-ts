@@ -6,10 +6,10 @@ The [guide](GUIDE.md) shows how the parts work together.
 | import from | what |
 | --- | --- |
 | [`@abfcode/spine`](#abfcodespine) | `openBook`, `detectFormat`, `isSpineError`, places |
-| [`@abfcode/spine/write`](#abfcodespinewrite) | `writeEpub`, `editBook` |
+| [`@abfcode/spine/write`](#abfcodespinewrite) | `writeEpub`, `editBook`, `takeChapters` |
 | [`@abfcode/spine/text`](#abfcodespinetext) | `decodeText`, `findChapters`, `bookFromText` |
 | [`@abfcode/spine/kindle`](#abfcodespinekindle) | `openKindle` |
-| [`@abfcode/spine/dom`](#abfcodespinedom) | `spanOfRange`, `elementAt`: the only part that needs a DOM |
+| [`@abfcode/spine/dom`](#abfcodespinedom) | `spanOfRange`, `rangeOfSpan`, `placeOfPoint`, `elementAt`: the only part that needs a DOM |
 
 **Where it runs.** Node 24 and later, browsers, workers, Electron, Bun, Deno, and edge runtimes. ES modules only, ES2022.
 No dependencies. Nothing is asynchronous: for large books in a browser, use a [worker](GUIDE.md#in-a-worker).
@@ -77,6 +77,10 @@ For what chapters hide: files, the lists as they stand in the book, and the sour
 
 `OneOf` asks for exactly one of the names. `WithoutPlaces` takes `start` and `end` away, as deep as it goes.
 
+### Chapters of other books
+
+<!-- takeChapters -->
+
 ### A changed book
 
 <!-- editBook EditOptions Draft DraftMetadata Where AddedChapter -->
@@ -99,4 +103,4 @@ metadata, and of KF8 styles and fonts too. KFX is not supported.
 
 ## `@abfcode/spine/dom`
 
-<!-- spanOfRange elementAt -->
+<!-- spanOfRange rangeOfSpan placeOfPoint elementAt -->

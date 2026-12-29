@@ -67,7 +67,8 @@ export type OneOf<T> = { [K in keyof T]: { [P in K]: T[P] } & { [P in Exclude<ke
 export type Content = OneOf<{
   /** An empty line between paragraphs. */
   text: string
-  /** What stands inside a page. `href="#id"` leads to that id in any new chapter, as it does in `blocks`; an address as `Inline.href` has it, into the book of a draft. */
+  /** What stands inside a page, as sloppy as on the web. `href="#storm"` leads to what has that id, in any new chapter or in the book that is changed;
+   *  other addresses count from the top of the book, such as `images/map.png`. A link to nothing becomes plain text, and a problem says so. */
   html: string
   blocks: readonly NewBlock[]
 }>
