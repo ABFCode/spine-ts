@@ -363,6 +363,26 @@ describe('what newcomers ran into', () => {
     expect(long.locate(long.bookmark(all))).toEqual(all)
   })
 
+  it('a bookmark of a word is found by the words around it, corrected or not, and nowhere else', () => {
+    const text = (first: string) => [`<p>${first}</p>`, '<p>It rained.</p><p>There is no such thing! Alice was beginning very angrily, but he went on with his tale.</p>']
+    const book = pages(text('One day, long ago, Alice was beginning to get very tired of sitting by her sister.'))
+    const mark = book.bookmark(book.search('Alice')[0])
+    const found = (first: string) => {
+      const other = pages(text(first))
+      const span = other.locate(mark)
+      return span && other.text(other.blockAt(span.start)!).slice(0, 7)
+    }
+    expect(found('One day, long since, Alice had been getting very tired of sitting by her sister.')).toBe('One day')
+    expect(found('Something else stands here now, and she is gone.')).toBeUndefined()
+  })
+
+  it('a citation has the pages of all that is cited', () => {
+    const book = pages(['<p>one <a id="p7"/>two <a id="p8"/>three</p><p id="p9">four</p>'], { pageList: toc(['7', 'p0.xhtml#p7'], ['8', 'p0.xhtml#p8'], ['9', 'p0.xhtml#p9']) })
+    const [first, second] = book.leafBlocks(book.span) as TextBlock[]
+    const cited = (from: number, to: number) => book.printedPageAt(spanIn(first, from, to))
+    expect([cited(0, 4), cited(4, 8), cited(4, 9), cited(8, 13), book.printedPageAt({ start: first.start, end: second.end }), cited(5, 5)]).toEqual([undefined, '7', '7–8', '8', '9', '7'])
+  })
+
   it('pages that are put aside are none of the chapter before', () => {
     const make = (...linear: boolean[]) => pages(linear.map((_, i) => `<p>${i}</p>`), { toc: toc(['Story', 'p0.xhtml']) }, linear)
     const shape = (book: Book) => book.chapters.map(({ title, own }) => `${title}: ${book.text(own).replace(/\s+/g, ' ')}`)

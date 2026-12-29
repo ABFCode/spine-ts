@@ -12,9 +12,10 @@ import { editPage, takeRanges, type PageEdit, type RangeEdit } from '../../write
 import { documentXhtml } from '../../write/xhtmlWriter'
 import { isWellFormed } from '../../write/wellFormed'
 import { insideOf } from '../openBook'
-import { escapeText } from '../../escape'
+import { escapeAttr, escapeText } from '../../escape'
 import { firstOf, hasLetters } from '../spans'
 import { lettersOf, partsOf, placeOf, type Place } from '../place'
+import { roleOfType } from '../roles'
 import type { Problem } from '../types'
 import { XhtmlWriter } from '../xhtml'
 import { renderContent, wellFormed, type ContentPlace } from './content'
@@ -128,36 +129,39 @@ export class Assembler {
   }
 
   /** A page from its blocks, with the head it had. */
-  madeAnew(document: number): string {
-    const { inside } = this.changes
+  madeAnew(document: number, isPlain = false): string {
     const href = this.hrefs[document]
-    const body = new XhtmlWriter({ baseHref: href, isEpub2: this.isEpub2 }).blocks(inside.content(document).blocks)
+    const body = new XhtmlWriter({ baseHref: href, isEpub2: this.isEpub2, isPlain }).blocks(this.changes.inside.content(document).blocks)
     const chapter: Partial<ChapterSpec> = this.specs.get(document) ?? {}
-    const { id: _, ...bodyAttributes } = chapter.bodyAttributes ?? {}
+    const { id: _, ...attributes } = chapter.bodyAttributes ?? {}
+    // what the page is, which an element that is not made again may have said
+    const [first] = this.changes.inside.content(document).marks
+    const type = first?.leaf === 0 && !this.isEpub2 && roleOfType(first.type) ? first.type! : undefined
+    const inside = type === undefined ? body : `<section epub:type="${escapeAttr(type)}">\n${body}\n</section>`
     const { id: __, ...htmlAttributes } = chapter.htmlAttributes ?? {}
-    return documentXhtml(body || '<p></p>', {
+    return documentXhtml(inside || '<p></p>', {
       title: chapter.documentTitle ?? (chapter.title?.trim() || this.book.metadata.title || href),
       language: chapter.language ?? (this.book.metadata.language || undefined),
       dir: chapter.dir,
       htmlAttributes,
       headAttributes: chapter.headAttributes,
-      bodyAttributes,
+      bodyAttributes: isPlain ? {} : attributes,
       headMetadata: chapter.headMetadata,
-      headLinks: chapter.headLinks,
-      cssHrefs: chapter.cssHrefs,
+      headLinks: isPlain ? [] : chapter.headLinks,
+      cssHrefs: isPlain ? [] : chapter.cssHrefs,
       baseHref: href,
       viewport: chapter.viewport,
-      inlineStyles: chapter.inlineStyles,
+      inlineStyles: isPlain ? [] : chapter.inlineStyles,
       target: this.isEpub2 ? 'epub2' : 'epub3',
     })
   }
 
   /** Every page from its blocks: clean, and in the version that is asked for. */
-  makeAllAnew(): void {
+  makeAllAnew(isPlain: boolean): void {
     for (const document of this.specs.keys()) {
       const { leaves } = this.changes.inside.content(document)
       if (leaves.some(({ block }) => block.kind === 'missing') || sourceOf(this.specs.get(document)!) === undefined) continue
-      this.setPage(document, this.madeAnew(document))
+      this.setPage(document, this.madeAnew(document, isPlain))
     }
   }
 
@@ -170,7 +174,7 @@ export class Assembler {
     for (const change of texts) {
       for (const [document, one] of this.splitByFile(change)) byDocument.set(document, [...(byDocument.get(document) ?? []), one])
     }
-    for (const { content } of texts) if (content) for (const id of idsOf({ content })) this.newIds.set(id, '')
+    for (const { content, html } of texts) for (const id of content ? idsOf({ content }) : html !== undefined ? idsOf({ content: { html } }) : []) this.newIds.set(id, '')
     if (!isRearranged) {
       for (const [document, changes] of byDocument) this.setPage(document, this.changedPage(document, changes, [], new Set()))
       return this.relink({ ...this.spec })
@@ -573,6 +577,7 @@ export class Assembler {
     const [first, last] = [this.flatAt(page, from), this.flatAt(page, to)]
     if (change.kind === 'inside') {
       const range = insideOf(content, trace, from)
+      for (const id of idsOf({ content: { html: change.html! } })) this.newIds.set(id, href)
       const xhtml = this.inlineOf(change.html!, place)
       if (range) return page.leafOf[first] === from && trace.places[first].inner === range ? [{ from: first, to: first + 1, xhtml, isInside: true }] : [{ ...range, xhtml, isInside: true }]
       this.report({ code: 'markup', severity: 'lost', message: 'a table cell with several blocks cannot be changed one by one; replace the cell', href, at: change.start })

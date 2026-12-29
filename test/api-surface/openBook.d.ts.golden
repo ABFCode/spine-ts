@@ -77,6 +77,8 @@ export interface SearchOptions {
     limit?: number | undefined;
     span?: Span | undefined;
     matchCase?: boolean | undefined;
+
+    wholeWords?: boolean | undefined;
 }
 export interface Match extends Span {
     readonly text: string;
@@ -111,7 +113,7 @@ export interface Book {
 
     chapterAt(place: Place): Chapter;
 
-    printedPageAt(place: Place): string | undefined;
+    printedPageAt(at: Place | Span): string | undefined;
 
     progressAt(place: Place): number;
     placeAt(progress: number): Place;

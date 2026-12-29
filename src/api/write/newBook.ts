@@ -22,11 +22,11 @@ export const bytesOf = (bytes: unknown, what: string): Uint8Array => {
 
 const CHAPTER = ['title', 'content', 'depth', 'showTitle', 'id', 'role', 'language', 'dir', 'stylesheets', 'pageSide']
 
-export function checkChapter(chapter: NewChapter, isInDraft = false): void {
+export function checkChapter(chapter: NewChapter): void {
   if (typeof chapter !== 'object' || chapter === null) invalidArgument('a chapter must be an object: { title, content }')
   if (typeof chapter.title !== 'string') invalidArgument("a chapter needs a title; '' for one that is not in the contents list")
   const what = `the chapter "${chapter.title}"`
-  checkNames(what, chapter, isInDraft ? CHAPTER.filter((name) => name !== 'depth') : CHAPTER)
+  checkNames(what, chapter, CHAPTER)
   checkContent(chapter.content, what)
   if (chapter.showTitle !== undefined && typeof chapter.showTitle !== 'boolean') invalidArgument(`showTitle of ${what} must be a boolean`)
   if (chapter.id !== undefined && (typeof chapter.id !== 'string' || !/^[^\s#]+$/.test(chapter.id))) invalidArgument(`the id of ${what} must be a text without spaces and #`)
@@ -85,7 +85,7 @@ export function checkFile(file: NewFile): ResourceSpec {
 
 export function checkImage(image: NewImage, what: string): { bytes: Uint8Array; mediaType?: string } {
   if (typeof image !== 'object' || image === null) invalidArgument(`${what} must be { bytes }`)
-  checkNames(what, image, ['bytes', 'mediaType'])
+  checkNames(what, image, ['bytes', 'mediaType', 'href']) // also what `book.cover()` and `book.file()` give
   return { bytes: bytesOf(image.bytes, what), ...(image.mediaType && { mediaType: image.mediaType }) }
 }
 
@@ -103,7 +103,10 @@ export function specOfNew(book: NewBook, report: (problem: Problem) => void): Ep
   const { fixedLayout } = book
   if (fixedLayout !== undefined && !(fixedLayout?.width > 0 && fixedLayout.height > 0)) invalidArgument('fixedLayout must be { width, height }, in pixels')
   const isEpub2 = book.version === '2'
-  const files = (book.files ?? []).map(checkFile)
+  // the same picture may come with several chapters
+  const isSame = (a: ResourceSpec, b: ResourceSpec) => a.href === b.href && a.bytes?.length === b.bytes?.length && a.bytes!.every((byte, i) => byte === b.bytes![i])
+  const files: ResourceSpec[] = []
+  for (const file of (book.files ?? []).map(checkFile)) if (!files.some((other) => isSame(file, other))) files.push(file)
   const names = new Set(files.map(({ href }) => href))
   const twice = files.find(({ href }, i) => files.findIndex((file) => file.href === href) !== i)
   if (twice) invalidArgument(`two files have the address ${twice.href}`)

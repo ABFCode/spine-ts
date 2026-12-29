@@ -113,26 +113,27 @@ const leafEnd = ({ block }: Leaf): Place => (block.kind === 'figure' && block.ca
 export interface PlainText {
   listMarkers: boolean
   headingMarkers: boolean
+  noteNumbers: boolean
   imageText: (image: ImageInline) => string
   ruleText: string
 }
 
-const NAMES = ['listMarkers', 'headingMarkers', 'imageText', 'ruleText']
+const NAMES = ['listMarkers', 'headingMarkers', 'noteNumbers', 'imageText', 'ruleText']
 
 export function checkNames(what: string, options: object | undefined, names: readonly string[]): void {
   if (options !== undefined && (typeof options !== 'object' || options === null)) invalidArgument(`${what} must be an object`)
   const other = Object.keys(options ?? {}).find((name) => !names.includes(name))
-  if (other !== undefined) invalidArgument(`${what} have no '${other}'; they have ${names.join(', ')}`)
+  if (other !== undefined) invalidArgument(`there is no '${other}' in ${what}, only ${names.join(', ')}`)
 }
 
 /** `more`: the names of other options in the same object. */
 export function plainText(options: TextOptions = {}, more: readonly string[] = []): PlainText {
   checkNames('the options', options, [...NAMES, ...more])
-  for (const [name, type] of [['listMarkers', 'boolean'], ['headingMarkers', 'boolean'], ['imageText', 'function'], ['ruleText', 'string']] as const) {
+  for (const [name, type] of [['listMarkers', 'boolean'], ['headingMarkers', 'boolean'], ['noteNumbers', 'boolean'], ['imageText', 'function'], ['ruleText', 'string']] as const) {
     if (options[name] !== undefined && typeof options[name] !== type) invalidArgument(`${name} must be a ${type}`)
   }
-  const { listMarkers = false, headingMarkers = false, imageText = () => '', ruleText = '' } = options
-  return { listMarkers, headingMarkers, imageText, ruleText }
+  const { listMarkers = false, headingMarkers = false, noteNumbers = true, imageText = () => '', ruleText = '' } = options
+  return { listMarkers, headingMarkers, noteNumbers, imageText, ruleText }
 }
 
 export function leafText({ block, item }: Leaf, span: Span, how: PlainText): string {
@@ -141,7 +142,7 @@ export function leafText({ block, item }: Leaf, span: Span, how: PlainText): str
   if (block.kind === 'figure') return block.images.map(how.imageText).filter(Boolean).join('\n')
   const { inlines } = cutLeaf(block, span)
   let text = ''
-  for (const inline of inlines) text += inline.kind === 'text' ? inline.text : how.imageText(inline)
+  for (const inline of inlines) text += inline.kind === 'image' ? how.imageText(inline) : inline.isNoteLink && !how.noteNumbers ? '' : inline.text
   if (block.start < span.start || text.trim() === '') return text
   if (how.headingMarkers && block.kind === 'heading') text = `${'#'.repeat(block.level)} ${text}`
   if (how.listMarkers && item) text = `${'  '.repeat(item.depth - 1)}${item.isOrdered && item.number !== undefined ? `${item.number}.` : '-'} ${text}`

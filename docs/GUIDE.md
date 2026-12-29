@@ -50,6 +50,8 @@ book.text(chapter.own) // Part One: only its heading, as the rest is in the chap
 const story = book.chapters.filter(({ role }) => !['cover', 'title', 'contents', 'copyright', 'index'].includes(role ?? ''))
 ```
 
+No role means only that nobody said what it is: often the story, but also a page of praise for the author.
+
 Blocks are a tree, as on the page, with everything that Spine knows of the text. For most uses the leaves are simpler: paragraphs, headings, and figures, wherever they stand.
 
 ```ts
@@ -124,7 +126,7 @@ export class Reader {
     const target = link && this.book.targetOf(link.dataset.href!)
     if (!target) return // no link, or one that the browser follows
     event.preventDefault()
-    const note = link.dataset.note === undefined ? '' : this.book.html(target) // '' if the book does not have it
+    const note = link.dataset.noteLink === undefined ? '' : this.book.html(target) // '' if the book does not have it
     if (note) this.showNote(note)
     else this.goTo(target.start)
   }
@@ -154,7 +156,7 @@ export class Reader {
 - Offer a contents list from `book.chapters`: `title`, `depth`, and `goTo(chapter.own.start)`.
 - Text from right to left says so in `dir`. `book.pageDirection` says which way pages turn.
 - Links to the web open where your page is: to keep the reader open, set `target="_blank"` on `a[href]`.
-- Footnotes on the page have `data-footnote`, to hide or to make small.
+- Notes on the page have `data-note`, to hide them or make them small, and their numbers in the text `data-note-link`.
 - Pictures are part of the HTML, as `data:` addresses. To load them one by one, give `imageUrl`, and make the address from `book.file(src)`:
 
 ```ts
@@ -206,6 +208,12 @@ article.innerHTML = book.html(chapter.own, { marks: book.search('white whale', {
 book.text(book.blockAt(hits[0].start)!) // the whole paragraph
 ```
 
+`{ wholeWords: true }` does not find "hat" in "what". To cite what someone selected:
+
+```ts
+const cited = `${book.metadata.title}, ${book.chapterAt(span.start).title}, p. ${book.printedPageAt(span) ?? '?'}: “${book.text(span, { noteNumbers: false })}”` // p. 12–13, if it goes over two
+```
+
 For many books in one index, and for models, there are passages: whole paragraphs where they fit, cut at a sentence where not, and never
 text of two chapters.
 
@@ -247,7 +255,7 @@ export function toEmbed(records: readonly PassageRecord[], stored: ReadonlySet<s
 ```
 
 - `measure` is the counter of your model, such as `(text) => tokenizer.encode(text).length`. Without it, sizes are characters.
-- `book.text(span, { headingMarkers: true, listMarkers: true })` gives a model the shape of the text, and passages take the same options.
+- `book.text(span, { headingMarkers: true, listMarkers: true })` gives a model the shape of the text. `{ noteNumbers: false }` leaves out the "1" of "at night.1". Passages take the same options.
 - To give a model a whole chapter, `book.text(chapter.whole)` is all of it.
 
 ## Reading aloud
@@ -255,14 +263,18 @@ export function toEmbed(records: readonly PassageRecord[], stored: ReadonlySet<s
 A sentence is a span too, so that the page can show what is being read:
 
 ```ts
-import { offsetIn, spanIn } from '@abfcode/spine'
+import { offsetIn, spanIn, type TextBlock } from '@abfcode/spine'
 
-const sentences = new Intl.Segmenter(book.metadata.language || 'en', { granularity: 'sentence' })
+/** The text of a block, with spaces for the numbers of notes: "at night.1 Nobody" would be one sentence. The letters stand where they did. */
+function spoken(block: TextBlock): string {
+  return block.inlines.map((inline) => (inline.kind === 'image' ? '' : inline.isNoteLink ? ' '.repeat(inline.text.length) : inline.text)).join('')
+}
+
 for (const block of book.leafBlocks(chapter.whole)) {
   if (!('inlines' in block) || block.isNote) continue
-  // the numbers of notes are not read out: spaces in their place keep the count of letters
-  const words = block.inlines.map((inline) => (inline.kind === 'image' ? '' : inline.isNoteLink ? ' '.repeat(inline.text.length) : inline.text)).join('')
-  for (const { segment, index } of sentences.segment(words)) {
+  const sentences = new Intl.Segmenter(block.language ?? (book.metadata.language || 'en'), { granularity: 'sentence' })
+  for (const { segment, index } of sentences.segment(spoken(block))) {
+    if (segment.trim() === '') continue
     const span = spanIn(block, index, index + segment.trimEnd().length)
     article.innerHTML = book.html(chapter.own, { marks: [span] })
     await speak(segment) // for the word that a voice is at: spanIn(block, index + event.charIndex, …)
@@ -301,7 +313,8 @@ const { bytes: changed, problems } = writeEpub(draft) // problems: what could no
 
 `draft.replace(span, content)`, `insert`, and `remove` work on whole blocks, and take what a new chapter takes: text, HTML, or blocks. In
 new content `href="#id"` leads to that id wherever it is, also in the old text. `book` stays as it was: what you changed is seen when you open the new file.
-To write every page anew in one clean form, without the look of the book, use `editBook(book, { pages: 'plain' })`.
+For a house style, `editBook(book, { pages: 'plain', css })` writes every page anew without the styles of the book and with yours; without `pages`, `css` comes on top of
+the look of the book.
 
 ### Translating
 
@@ -403,6 +416,9 @@ writeEpub({
 })
 ```
 
+To add them to a book instead: `for (const one of takeChapters(other).chapters) draft.addChapter(one)`, and `draft.setFile` for each of the files. The styles and printed
+pages of a book are not taken along.
+
 ## Text files
 
 ```ts
@@ -422,7 +438,7 @@ const made = bookFromText(text, { chapters: corrected, metadata: { title: 'My Ri
 const epub = writeEpub({ ...made, cover: { bytes: jpeg } }).bytes
 ```
 
-When the text grows, keep the corrections: `findChapters(longer, { previous: corrected })`. A file for each chapter is
+When the text grows, keep the corrections: store the whole list, and give it back with `findChapters(longer, { previous: corrected })`. A file for each chapter is
 `findChapters([{ name, text }, …], { splitAt: 'texts' })`. For poems, `bookFromText(text, { lineBreaks: 'keep' })`.
 
 ## Kindle files
@@ -440,7 +456,7 @@ const asEpub = writeEpub(editBook(any)).bytes
 
 | what | how | how long it holds |
 | --- | --- | --- |
-| a highlight, a note, where someone stopped | `book.bookmark(span)` | in every version of Spine, and in a corrected edition while its words are there |
+| a highlight, a note, where someone stopped | `book.bookmark(span)` | in every version of Spine, and in a corrected edition while its words are there; of only a word or two, most of what stands around them too |
 | the key of a passage, a position to sort by | the place, `passage.start` | for the same file, while `isPlace(it)` is true |
 | anything made from the text, such as embeddings | with `VERSION` and a hash of the file | make it anew when either changes; compare texts to redo only what is different |
 

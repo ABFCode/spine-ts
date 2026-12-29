@@ -467,3 +467,71 @@ it('EPUB 2 keeps what EPUB 3 calls properties, by name', () => {
   const { book: now, problems: later } = saved(draft)
   expect([now.metadata.other, later]).toEqual([{ 'schema:accessibilitySummary': ['Good.'], 'schema:accessMode': ['textual', 'visual'] }, []])
 })
+
+describe('what the second newcomers ran into', () => {
+  const links = (book: Book) => book.leafBlocks(book.span).flatMap((block) => ('inlines' in block ? block.inlines.flatMap((inline) => (inline.kind === 'text' && inline.href ? [`${inline.text} → ${book.text(book.targetOf(inline.href)!).trim()}`] : [])) : []))
+
+  it('an id that is put into a block can be linked to', () => {
+    const book = pages({ 'a.xhtml': '<p>one</p><p>two</p>' })
+    const draft = editBook(book)
+    const [one] = book.leafBlocks(book.span) as TextBlock[]
+    draft.setInnerHtml(one, `<a id="x1"></a>${book.epub.innerHtml(one)}`)
+    draft.addChapter({ title: 'N', content: { html: '<p><a href="#x1">back</a></p>' } })
+    expect(links(saved(draft).book)).toEqual(['back → one'])
+  })
+
+  it('chapters that are taken have the links of their own file, though another has the same id', () => {
+    const book = pages({ 'a.xhtml': '<h1 id="c">A</h1><p id="n">a</p>', 'b.xhtml': '<h1 id="c">B</h1><p id="n">b</p><p><a href="a.xhtml#n">1</a> <a href="b.xhtml#n">2</a> <a href="a.xhtml#c">3</a> <a href="#c">4</a></p>' }, { toc: toc(['A', 'a.xhtml'], ['B', 'b.xhtml']) })
+    expect(links(openBook(write({ metadata: { title: 'T' }, ...takeChapters(book) }).bytes))).toEqual(['1 → a', '2 → b', '3 → A\n\na', expect.stringMatching(/^4 → B\n\nb/)])
+  })
+
+  it('a new title of a chapter that was taken is its heading too', () => {
+    const { chapters, files } = takeChapters(pages({ 'a.xhtml': '<h2>Old  name</h2><p>a</p>', 'b.xhtml': '<p>no heading</p>' }, { toc: toc(['Old name', 'a.xhtml'], ['B', 'b.xhtml']) }))
+    const { bytes } = write({ metadata: { title: 'T' }, files, chapters: chapters.map((one) => ({ ...one, title: `New ${one.title}` })) })
+    expect(shape(openBook(bytes))).toEqual(['New Old name: New Old name a', 'New B: no heading'])
+  })
+
+  it('chapters that were taken go into a book that exists, as deep as they were', () => {
+    const from = openBook(write({ metadata: { title: 'F' }, chapters: [{ title: 'P', content: { text: 'p' } }, { title: 'Q', depth: 1, content: { text: 'q' } }] }).bytes)
+    const draft = editBook(pages({ 'a.xhtml': '<p>a</p>' }))
+    for (const one of takeChapters(from).chapters) draft.addChapter(one)
+    expect(shape(saved(draft).book)).toEqual(['a.xhtml: a', 'P: P p', '  Q: Q q'])
+    expect(code(() => editBook(from).addChapter({ title: 'X', depth: 3, content: { text: '' } }))).toBe('invalid_argument')
+    expect(code(() => editBook(from).addChapter({ title: 'X', depth: 1, content: { text: '' } }, { after: from.chapters[0] }))).toBe('invalid_argument')
+  })
+
+  it('plain pages have nothing of the look, and a stylesheet can be given', () => {
+    const file = (href: string, css: string) => ({ href, bytes: new TextEncoder().encode(css), mediaType: 'text/css' })
+    const book = pages({ 'a.xhtml': page('<p class="lead" style="color:red">a</p>', '<link rel="stylesheet" type="text/css" href="main.css"/>'), 'n.xhtml': page('<p>n</p>').replace('<body>', '<body epub:type="endnotes">') }, { resources: [file('main.css', '.lead{}')] })
+    const plain = saved(editBook(book, { pages: 'plain', css: 'p{margin:0}' })).book
+    expect(plain.epub.source('a.xhtml')).not.toMatch(/lead|color|main\.css/)
+    expect(plain.epub.source('a.xhtml')).toContain('href="style.css"')
+    expect([plain.epub.source('style.css'), plain.file('main.css'), plain.chapters[1].role]).toEqual(['p{margin:0}', undefined, 'notes'])
+    const kept = saved(editBook(book, { css: 'p{margin:0}' })).book.epub.source('a.xhtml')!
+    expect([kept.indexOf('main.css') < kept.indexOf('style.css'), kept.includes('class="lead"')]).toEqual([true, true])
+    // another version is written from the blocks, with the look
+    const other = saved(editBook(book, { version: '2' })).book.epub.source('a.xhtml')
+    expect(other).toMatch(/main\.css[^]*class="lead"/)
+  })
+
+  it('takes the cover of a book as it is', () => {
+    const cover = { href: 'art/c.png', bytes: Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 7]), mediaType: 'image/png' }
+    const from = pages({ 'a.xhtml': '<p>a</p>' }, { resources: [cover], cover: { href: cover.href } })
+    const draft = editBook(pages({ 'b.xhtml': '<p>b</p>' }))
+    draft.setCover(from.cover())
+    expect(saved(draft).book.cover()?.bytes).toEqual(cover.bytes)
+    const same = write({ metadata: { title: 'T' }, files: [from.cover()!, from.cover()!], chapters: [{ title: 'A', content: { text: 'a' } }] })
+    expect(openBook(same.bytes).file(cover.href)?.bytes).toEqual(cover.bytes)
+  })
+
+  it('a damaged page that was removed is not told of', () => {
+    const good = writeEpub({ metadata: { title: 'T' }, chapters: ['A', 'B'].map((title) => ({ title, href: `${title}.xhtml`, content: { xhtml: page(`<p>${title}</p>`) } })) })
+    const bytes = Buffer.from(good)
+    bytes[bytes.lastIndexOf('B.xhtml')] = 0x58 // in the list of files: another name
+    const book = openBook(Uint8Array.from(bytes))
+    expect(book.leafBlocks(book.span).map(({ kind }) => kind)).toEqual(['paragraph', 'missing'])
+    const draft = editBook(book)
+    draft.removeChapter(book.chapters[1])
+    expect(saved(draft).problems).toEqual([])
+  })
+})

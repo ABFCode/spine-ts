@@ -8,6 +8,8 @@ export interface SearchOptions {
   limit?: number | undefined
   span?: Span | undefined
   matchCase?: boolean | undefined
+  /** Not inside longer words: "hat" is not found in "what". Default false. */
+  wholeWords?: boolean | undefined
 }
 
 export interface Match extends Span {
@@ -81,12 +83,16 @@ export function foldText(text: string, matchCase: boolean): Folded {
   return { text: folded, from }
 }
 
+/** Between two letters of one word. Chinese, Japanese, and Thai have no gaps between words. */
+const isInWord = (text: string, at: number): boolean => /^[\p{L}\p{N}\p{M}]{2}/u.test(text.slice(at - 1, at + 1)) && !/[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Thai}\p{sc=Lao}\p{sc=Khmer}\p{sc=Myanmar}]/u.test(text.slice(at - 1, at + 1))
+
 export function* search(leavesIn: (span: Span) => Iterable<Leaf>, whole: Span, words: string, options: SearchOptions = {}): Generator<Match> {
   if (typeof words !== 'string') invalidArgument('search needs the words to find')
-  checkNames('the options', options, ['limit', 'span', 'matchCase'])
-  const { limit = Infinity, span = whole, matchCase = false } = options
+  checkNames('the options', options, ['limit', 'span', 'matchCase', 'wholeWords'])
+  const { limit = Infinity, span = whole, matchCase = false, wholeWords = false } = options
   if (typeof limit !== 'number' || !(limit >= 0)) invalidArgument(`limit must be a number from 0, got ${String(limit)}`)
   if (typeof matchCase !== 'boolean') invalidArgument('matchCase must be a boolean')
+  if (typeof wholeWords !== 'boolean') invalidArgument('wholeWords must be a boolean')
   checkSpan(span)
   const wanted = foldText(words, matchCase).text.trim()
   if (wanted === '') return
@@ -98,6 +104,7 @@ export function* search(leavesIn: (span: Span) => Iterable<Leaf>, whole: Span, w
     const { text, from } = foldText(letters, matchCase)
     for (let at = text.indexOf(wanted); at !== -1 && left >= 1; at = text.indexOf(wanted, at + wanted.length)) {
       const [a, b] = from ? [from[at], from[at + wanted.length]] : [at, at + wanted.length]
+      if (wholeWords && (isInWord(letters, a) || isInWord(letters, b))) continue
       const found = spanIn(block, a, b)
       if (found.start < span.start || found.end > span.end) continue
       left--

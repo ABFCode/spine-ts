@@ -1,5 +1,5 @@
 // Chapters of a book for another one: their ids, links, and pictures get names that no other book has.
-import { posixClean, splitHrefAnchor, stableId } from '../../util'
+import { decodeFragment, posixClean, splitHrefAnchor, stableId } from '../../util'
 import type { Book } from '../book'
 import { invalidArgument } from '../errors'
 import type { Place } from '../place'
@@ -7,9 +7,11 @@ import type { Chapter } from '../types'
 import type { NewBlock } from '../xhtml'
 import type { NewChapter, NewFile } from './newTypes'
 
+const squeeze = (text: string): string => text.replace(/\s+/g, ' ').trim().toLowerCase()
+
 /** The chapters of a book, for a new book or for `draft.addChapter`, with the pictures in them: to join books, or to make a selection.
  *  Links from one of them to another lead there, and all others are plain text. The look of the book stays behind.
- *  `chapters`: with those below each; default all that have a title or text. */
+ *  `chapters`: with those below each, in the order of the book; default all that have a title or text. Sort what comes out as you like. */
 export function takeChapters(book: Book, chapters: readonly Chapter[] = book.chapters): { chapters: NewChapter[]; files: NewFile[] } {
   const { chapters: all, metadata } = book
   const taken = new Set<number>()
@@ -23,8 +25,18 @@ export function takeChapters(book: Book, chapters: readonly Chapter[] = book.cha
   const name = stableId(metadata.identifiers[0]?.value ?? '', metadata.title, ...metadata.authors.map((author) => author.name)).slice(3, 11)
   const idOf = (id: string) => `b${name}-${id}`
 
-  const contents = list.map((i) => book.blocks(all[i].own))
-  const ids = new Set<string>()
+  /** Of each file, its ids by their new names: two files may have the same. */
+  const ids = new Map<string, string>()
+  const names = new Set<string>()
+  const documentOf = (start: Place) => start.slice(0, start.indexOf('-'))
+  const contents = list.map((i) => {
+    const blocks = book.blocks(all[i].own)
+    const [first, ...rest] = blocks
+    // a heading that is the title goes, and is made again from it: then a new title changes both
+    const isTitle = first?.kind === 'heading' && all[i].title !== '' && squeeze(book.text(first)) === squeeze(all[i].title) && first.inlines.every((inline) => inline.kind === 'text' && !inline.href)
+    if (isTitle) for (const id of first.ids ?? []) ids.set(`${documentOf(first.start)} ${id}`, idOf(`chapter-${i}`))
+    return { blocks: isTitle ? rest : blocks, isTitle }
+  })
   const files = new Map<string, NewFile>()
   const pictureAt = (src: string): string => {
     const known = files.get(src)
@@ -45,17 +57,24 @@ export function takeChapters(book: Book, chapters: readonly Chapter[] = book.cha
     const holder = target && holderOf(target.start)
     if (holder === undefined) return undefined
     const [, id] = splitHrefAnchor(href)
-    return `#${ids.has(id) ? idOf(id) : idOf(`chapter-${holder}`)}`
+    const document = documentOf(target!.start)
+    return `#${ids.get(`${document} ${id}`) ?? ids.get(`${document} ${decodeFragment(id)}`) ?? idOf(`chapter-${holder}`)}`
   }
 
-  const collect = (value: unknown): void => {
+  const collect = (value: unknown, document: string): void => {
     if (typeof value !== 'object' || value === null) return
-    for (const [key, inner] of Object.entries(value)) {
-      if (key === 'ids') for (const id of inner as string[]) ids.add(id)
-      else collect(inner)
+    const { ids: own } = value as { ids?: readonly string[] }
+    for (const id of own ?? []) {
+      let name = idOf(id)
+      for (let n = 2; names.has(name); n++) name = `${idOf(id)}-${n}`
+      names.add(name)
+      ids.set(`${document} ${id}`, name)
     }
+    for (const inner of Object.values(value)) if (inner !== own) collect(inner, document)
   }
-  contents.forEach(collect)
+  for (const { blocks } of contents) for (const block of blocks) collect(block, documentOf(block.start))
+  /** The file of the block at hand. */
+  let at = ''
   const change = (value: unknown): unknown => {
     if (Array.isArray(value)) return value.map(change)
     if (typeof value !== 'object' || value === null) return value
@@ -63,7 +82,7 @@ export function takeChapters(book: Book, chapters: readonly Chapter[] = book.cha
     const to = typeof href === 'string' ? (isWebLink ? href : linkTo(href)) : undefined
     return {
       ...Object.fromEntries(Object.entries(rest).map(([key, inner]) => [key, change(inner)])),
-      ...(Array.isArray(own) && { ids: own.map((id: string) => idOf(id)) }),
+      ...(Array.isArray(own) && { ids: own.map((id: string) => ids.get(`${at} ${id}`)!) }),
       ...(to !== undefined && { href: to, ...(isWebLink === true && { isWebLink }) }),
       ...(typeof src === 'string' && { src: pictureAt(src) }),
     }
@@ -79,11 +98,15 @@ export function takeChapters(book: Book, chapters: readonly Chapter[] = book.cha
         title,
         id: idOf(`chapter-${i}`),
         depth: open.length - 1,
-        // it stands in the text, if the book has it there
-        showTitle: false,
+        showTitle: contents[n].isTitle,
         ...(role && { role }),
         ...(metadata.language && { language: metadata.language }),
-        content: { blocks: change(contents[n]) as NewBlock[] },
+        content: {
+          blocks: contents[n].blocks.map((block) => {
+            at = documentOf(block.start)
+            return change(block) as NewBlock
+          }),
+        },
       }
     }),
     files: [...files.values()],

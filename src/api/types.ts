@@ -132,6 +132,8 @@ export interface TextOptions {
   listMarkers?: boolean | undefined
   /** '## '. Default false. */
   headingMarkers?: boolean | undefined
+  /** The numbers that lead to notes. Default true. Without them the letters are no longer those that places count. */
+  noteNumbers?: boolean | undefined
   /** What to say for a picture, such as `(image) => image.alt`. Default nothing. */
   imageText?: ((image: ImageInline) => string) | undefined
   /** For a line between paragraphs. Default ''. */

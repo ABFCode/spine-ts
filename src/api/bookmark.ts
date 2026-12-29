@@ -103,15 +103,19 @@ function fold(text: string): Folded {
   return { text: letters.join(''), from }
 }
 
-const sameAtEnd = (a: string, b: string): number => {
-  let n = 0
-  while (n < a.length && n < b.length && a[a.length - 1 - n] === b[b.length - 1 - n]) n++
-  return n
-}
-const sameAtStart = (a: string, b: string): number => {
-  let n = 0
-  while (n < a.length && n < b.length && a[n] === b[n]) n++
-  return n
+/** Words, or letters where a text has no gaps between words. */
+const unitsOf = (text: string): string[] => (/\s/.test(text.trim()) ? (text.match(/[\p{L}\p{N}\p{M}']+/gu) ?? []) : [...text].filter((letter) => /[\p{L}\p{N}]/u.test(letter)))
+const lengthOf = (units: readonly string[]): number => units.reduce((sum, unit) => sum + unit.length, 0)
+
+/** How many letters of the words around a text are around another too, in the same order: a corrected word does not part it from the rest. */
+function inCommon(a: readonly string[], b: readonly string[]): number {
+  let above = new Array<number>(b.length + 1).fill(0)
+  for (const unit of a) {
+    const row = [0]
+    for (let k = 0; k < b.length; k++) row.push(unit === b[k] ? above[k] + unit.length : Math.max(above[k + 1], row[k]))
+    above = row
+  }
+  return above[b.length]
 }
 
 /** Texts that stand this often are told apart by the first ones; a page of "a" has no better one. */
@@ -193,6 +197,11 @@ function locateText(source: Source & { count: number }, bookmark: Bookmark): Spa
   // of a place, the words behind it are looked for, or those before it
   const [needle, shift] = wanted !== '' ? [wanted, 0] : wantedAfter.trim() !== '' ? [wantedAfter.trim(), 0] : [wantedBefore.trim(), 1]
 
+  const [unitsBefore, unitsAfter] = [unitsOf(wantedBefore), unitsOf(wantedAfter)]
+  const around = lengthOf(unitsBefore) + lengthOf(unitsAfter)
+  // one word stands in many places: that it is the same one, only the words around it can say
+  const isEnough = (near: number) => near >= around * (needle.length >= 40 ? 0 : needle.length >= 20 ? 0.2 : 0.4)
+
   let best: { document: number; from: number; to: number; score: number } | undefined
   const seen = new Set<number>()
   const search = (document: number, isHint: boolean): void => {
@@ -204,7 +213,8 @@ function locateText(source: Source & { count: number }, bookmark: Bookmark): Spa
     let looks = 0
     for (let i = all.indexOf(needle); i !== -1 && looks < MAX_LOOKS; i = all.indexOf(needle, i + 1), looks++) {
       const [first, last] = wanted !== '' ? [i, i + needle.length] : shift === 0 ? [i, i] : [i + needle.length, i + needle.length]
-      const near = sameAtEnd(all.slice(Math.max(0, first - AROUND - 2), first).trimEnd(), wantedBefore.trimEnd()) + sameAtStart(all.slice(last, last + AROUND + 2).trimStart(), wantedAfter.trimStart())
+      const near = inCommon(unitsOf(all.slice(Math.max(0, first - AROUND - 2), first)), unitsBefore) + inCommon(unitsOf(all.slice(last, last + AROUND + 2)), unitsAfter)
+      if (!isEnough(near)) continue
       // where a file begins or ends there are fewer letters around
       const isAtEdge = Number(before.length < AROUND && Math.abs(first - before.length) <= 2) + Number(after.length < AROUND && Math.abs(all.length - last - after.length) <= 2)
       const [a, b] = [from[first], wanted === '' ? from[first] : from[last - 1] + 1]
@@ -214,7 +224,7 @@ function locateText(source: Source & { count: number }, bookmark: Bookmark): Spa
       if (!best || score > best.score) best = { document, from: a, to: b, score }
     }
   }
-  const isSure = () => best !== undefined && best.score >= (Math.min(AROUND, wantedBefore.trimEnd().length) + Math.min(AROUND, wantedAfter.trimStart().length)) * 1000 + 400
+  const isSure = () => best !== undefined && best.score >= around * 1000 + 400
   if (at) search(partsOf(at).document, true)
   if (!isSure()) for (let i = 0; i < source.count; i++) search(i, false)
   if (!best) return undefined

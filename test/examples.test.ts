@@ -61,7 +61,7 @@ describe('reader.ts', () => {
 
   it('follows links, and shows notes', () => {
     const { reader, page, notes, scrolled } = start()
-    page.querySelector<HTMLElement>('[data-note]')!.click()
+    page.querySelector<HTMLElement>('[data-note-link]')!.click()
     expect([reader.chapter.title, notes.length, notes[0]?.includes('A big one.')]).toEqual(['One', 1, true])
     page.querySelectorAll<HTMLElement>('[data-href]')[1].click()
     expect([reader.chapter.title, scrolled.at(-1)]).toEqual(['Two', 'The end.'])

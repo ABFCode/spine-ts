@@ -11,13 +11,13 @@ several rounds, and every import has changed: [Coming from 0.x](docs/GUIDE.md#co
 - `openBook` gives a `Book` of chapters, not of files. Each has two spans: `whole`, with the chapters below it, and `own`, without them.
 - Places are strings, exact to the letter, that can be compared, sorted, and stored. `book.text`, `html`, `blocks`, and `leafBlocks` take any span of them.
 - `book.html` gives safe HTML with pictures, places, links, and marks. `spanOfRange`, `rangeOfSpan`, and `placeOfPoint` of `@abfcode/spine/dom` go between a page and the book.
-- `book.search` finds words whatever their case, accents, and quotation marks.
+- `book.search` finds words whatever their case, accents, and quotation marks, also as whole words only.
 - `book.passages` cuts by any measure, such as tokens, with overlap, at sentences, and never over the end of a chapter.
-- `book.bookmark` and `book.locate` find words again in another edition.
+- `book.bookmark` and `book.locate` find words again in another edition, also between corrected ones, or say that they are gone.
 - `book.printedPageAt` is exact: in 300 books with printed pages, four of five begin inside a paragraph.
 - Blocks are a tree: lists have items, items have blocks, tables have cells with blocks. Lost text is a `missing` block.
 - Chapters have roles: cover, preface, notes, index, and others.
-- `editBook` changes a book: chapters are added, renamed, moved, and removed, blocks replaced, and the pages stay as they are but for that.
+- `editBook` changes a book: chapters are added, renamed, moved, and removed, blocks replaced, and the pages stay as they are but for that. A stylesheet can be put on every page, over the look of the book or in place of it.
 - `takeChapters` takes chapters out of books, with their pictures and working links, for another one.
 - `findChapters(text, { previous })` keeps corrections when a text grows.
 - What came through of a download that stopped is read, and the rest told of. `check()` also compares the checksums of all files, and says when a Kindle

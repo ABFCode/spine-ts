@@ -48,7 +48,7 @@ export class Reader {
     const target = link && this.book.targetOf(link.dataset.href!)
     if (!target) return // no link, or one that the browser follows
     event.preventDefault()
-    const note = link.dataset.note === undefined ? '' : this.book.html(target) // '' if the book does not have it
+    const note = link.dataset.noteLink === undefined ? '' : this.book.html(target) // '' if the book does not have it
     if (note) this.showNote(note)
     else this.goTo(target.start)
   }

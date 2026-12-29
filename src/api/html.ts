@@ -51,7 +51,7 @@ export class HtmlWriter {
 
   private block(block: Block): string {
     const dir = block.dir === undefined && 'inlines' in block && isRightToLeft(lettersOf(block)) ? 'rtl' : block.dir
-    const at = this.attributes({ language: block.language, dir }, block.start) + (block.isNote ? ' data-footnote' : '')
+    const at = this.attributes({ language: block.language, dir }, block.start) + (block.isNote ? ' data-note' : '')
     const around = this.attributes(block)
     switch (block.kind) {
       case 'paragraph':
@@ -174,7 +174,7 @@ export class HtmlWriter {
     const url = this.linkUrl?.(href)
     // without an address no key would reach it
     const to = typeof url === 'string' ? ` href="${escapeAttr(url)}"` : ' role="link" tabindex="0"'
-    return `${to} data-href="${escapeAttr(href)}"${isNoteLink ? ' data-note' : ''}`
+    return `${to} data-href="${escapeAttr(href)}"${isNoteLink ? ' data-note-link' : ''}`
   }
 }
 

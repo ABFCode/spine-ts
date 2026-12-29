@@ -4,7 +4,7 @@ import { isHtmlMedia, scanPageInfo } from '../fallback'
 import { isBalanced } from './elements'
 import { parseXhtmlBlocks, traceXhtmlBlocks } from '../xhtml'
 import type { SourceRange, Trace } from '../trace'
-import type { PageInfo } from '../types'
+import type { PageInfo, TocItem } from '../types'
 import { decodeFragment, isExternalHref, mediaTypeFromHref, posixClean, splitHrefAnchor } from '../util'
 import type { Book } from './book'
 import { PackageReader, type EpubPackage } from './epub'
@@ -23,7 +23,7 @@ import { HtmlWriter } from './html'
 import { PassageCutter, type Passage, type PassageOptions } from './passages'
 import { search, type Match, type SearchOptions } from './search'
 import { checkNames, cutBlocks, cutLeaf, earlier, firstOf, hasLetters, later, leavesIn, plainText, textOf } from './spans'
-import type { Block, BookFile, Chapter, HtmlOptions, LeafBlock, Problem, TextBlock, TextOptions } from './types'
+import type { Block, BookFile, Chapter, HtmlOptions, LeafBlock, Problem, ProblemCode, TextBlock, TextOptions } from './types'
 
 interface Document {
   href: string
@@ -123,6 +123,7 @@ export class BookReader implements Book {
       const isPage = this.documents.some((document) => document.href === href)
       lost.push({ code: isPage ? 'text_lost' : 'file_lost', severity: 'lost', message: `the file ${href} is damaged: parts of it may be wrong or missing`, href })
     }
+    shown.push(...this.deadLinks())
     const files = new Set([...pictures, ...[...source.manifest.values()].map(({ href }) => href)])
     for (const href of files) {
       if (!href || seen.has(href) || isExternalHref(href) || source.openResource(href)) continue
@@ -143,6 +144,28 @@ export class BookReader implements Book {
   private typeOf(href: string): string {
     this.types ??= new Map([...this.source.manifest.values()].map((item) => [item.href, item.mediaType]))
     return this.types.get(href) || mediaTypeFromHref(href)
+  }
+
+  /** Links and entries of the contents list that lead to nothing, as many books have them. */
+  private deadLinks(): Problem[] {
+    const problems: Problem[] = []
+    const isDead = (href: string): boolean => {
+      if (isExternalHref(href)) return false
+      const [path, id] = splitHrefAnchor(href)
+      const document = path === '' ? this.documentWith([id, decodeFragment(id)]) : this.documentOf(href)
+      if (document === undefined) return path === '' || !this.source['archive'].has(path)
+      return id !== '' && !this.idsIn(document).has(id) && !this.idsIn(document).has(decodeFragment(id)) && !this.trace(document)?.elements.has(id)
+    }
+    const tell = (code: ProblemCode, dead: readonly string[], where: string, more: Partial<Problem>) => {
+      if (dead.length > 0) problems.push({ code, severity: 'info', message: `${dead.length} ${where} lead${dead.length === 1 ? 's' : ''} nowhere: ${dead.slice(0, 3).join(', ')}${dead.length > 3 ? ', …' : ''}`, ...more })
+    }
+    this.documents.forEach(({ href }, i) => {
+      const links = this.content(i).leaves.flatMap(({ block }) => (hasLetters(block) ? block.inlines.flatMap((inline) => (inline.href !== undefined && !inline.isWebLink ? [inline.href] : [])) : []))
+      tell('markup', [...new Set(links)].filter(isDead), 'link(s) of the page', { href, at: placeOf(i, 0) })
+    })
+    const listed = (items: readonly TocItem[]): string[] => items.flatMap(({ href, children }) => [...(href ? [href] : []), ...listed(children)])
+    tell('contents', listed(this.source.toc).filter(isDead), 'entry(s) of the contents list', {})
+    return problems
   }
 
   // ── content ──
@@ -437,7 +460,17 @@ export class BookReader implements Book {
     return placeOf(document, leaf, letters - (offsets[leaf] ?? 0))
   }
 
-  printedPageAt(place: Place): string | undefined {
+  printedPageAt(at: Place | Span): string | undefined {
+    if (typeof at === 'string') return this.printedPage(at)
+    checkSpan(at)
+    const first = this.printedPage(at.start)
+    // where the span ends, no letter of it stands; the one before may be on another page
+    const { document, leaf, letter } = partsOf(at.end)
+    const last = at.end <= at.start ? first : this.printedPage(letter > 0 ? placeOf(document, leaf, letter - 1) : leaf > 0 ? placeOf(document, leaf - 1) : at.start)
+    return first === last || last === undefined ? first : first === undefined ? last : `${first}–${last}`
+  }
+
+  private printedPage(place: Place): string | undefined {
     const { document } = partsOf(place)
     if (!this.printed) {
       const labels = new Map<number, { href: string; label: string }[]>()

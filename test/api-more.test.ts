@@ -4,6 +4,7 @@ import { JSDOM } from 'jsdom'
 import { describe, expect, it } from 'vitest'
 import { elementAt, placeOfPoint, rangeOfSpan, spanOfRange } from '../src/api/dom'
 import { isSpineError } from '../src/api/errors'
+import { writeEpub as writeSpec } from '../src/write/index'
 import { makeZip } from './helpers'
 import { openKindle } from '../src/api/kindle'
 import type { Book } from '../src/api/book'
@@ -166,6 +167,15 @@ describe('texts', () => {
     expect(findChapters(`(updated)\n\n${old}`, { previous: list }).map(({ title, line }) => [title, line])).toEqual([['Chapter 1', 3], ['Added', 7], ['Chapter 2', 9]])
   })
 
+  it('keep corrections that were stored without the words below, or whose words were changed', () => {
+    const old = 'Chapter 1\n\nAlpha one.\n\nBeta two.\n\nChapter 2\n\nGamma three.\n\nDelta four.\n'
+    const lines = (list: readonly { title: string; line: number }[]) => list.map(({ title, line }) => `${line} ${title}`)
+    expect(lines(findChapters(`New preface.\n\n${old}`, { previous: findChapters(old).map(({ title, line }) => ({ title, line })) }))).toEqual(['3 Chapter 1', '9 Chapter 2'])
+    const renamed = findChapters(old).map((one, i) => (i === 1 ? { ...one, title: 'The End' } : one))
+    expect(lines(findChapters(old.replace('Gamma three', 'Gamma four'), { previous: renamed }))).toEqual(['1 Chapter 1', '7 The End'])
+    expect(lines(findChapters(`Some words came first, and they are not a title.\n\n${old.replace('Gamma three', 'Gamma four')}`, { previous: renamed }))).toEqual(['3 Chapter 1', '9 The End'])
+  })
+
   it('split where they are told', () => {
     const files = [{ name: 'a_1.txt', text: 'one' }, { name: 'b.txt', text: 'two' }]
     expect(findChapters(files, { splitAt: 'texts' }).map(({ title, textIndex }) => [title, textIndex])).toEqual([['a 1', 0], ['b', 1]])
@@ -267,4 +277,13 @@ it('a contents list that is of no use is a problem that the check tells of', () 
   const { spec } = { spec: openBook(bytes) }
   // what Spine writes was made with the text in view, and is not doubted
   expect([spec.chapters.length, spec.check()]).toEqual([1, []])
+})
+
+it('links and entries that lead nowhere are told, each page once', () => {
+  const page = (body: string) => `<html xmlns="http://www.w3.org/1999/xhtml"><head><title>t</title></head><body>${body}</body></html>`
+  const bytes = writeSpec({ metadata: { title: 'T' }, chapters: [{ title: 'A', href: 'a.xhtml', content: { xhtml: page('<p id="x"><a href="#x">1</a> <a href="#no">2</a> <a href="gone.xhtml">3</a> <a href="gone.xhtml">4</a> <a href="https://e.org/">5</a></p>') } }], toc: [{ label: 'A', href: 'a.xhtml' }, { label: 'B', href: 'a.xhtml#nowhere' }] })
+  expect(openBook(bytes).check().map(({ code, severity, message }) => [code, severity, message])).toEqual([
+    ['markup', 'info', '2 link(s) of the page lead nowhere: a.xhtml#no, gone.xhtml'],
+    ['contents', 'info', '1 entry(s) of the contents list leads nowhere: a.xhtml#nowhere'],
+  ])
 })

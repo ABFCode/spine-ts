@@ -23,6 +23,8 @@ export interface XhtmlOptions {
   baseHref: string
   /** EPUB2 has no `<figure>`, no `<aside>`, and no `epub:type`. */
   isEpub2?: boolean
+  /** Without the classes and styles of the book. */
+  isPlain?: boolean
   /** Where a link leads instead; null: it is none. */
   linkTo?: ((href: string) => string | null) | undefined
 }
@@ -43,7 +45,8 @@ export class XhtmlWriter {
     return relativizeHref(href, this.options.baseHref).replace(/[\u0000-\u0020"<>\\^`{|}\u007f]/g, (letter) => `%${letter.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')}`)
   }
 
-  private attributes({ ids, language, dir, className, style }: Own, isInNote = false): string {
+  private attributes({ ids, language, dir, ...own }: Own, isInNote = false): string {
+    const { className, style } = this.options.isPlain ? {} as Own : own
     return attribute('id', isInNote ? undefined : ids?.[0]) + attribute('class', className) + attribute('lang', language) + attribute('xml:lang', language) + attribute('dir', dir) + attribute('style', style)
   }
 

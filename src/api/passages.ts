@@ -165,7 +165,7 @@ export class PassageCutter {
     const to = offset(end)
     // marks of a list or heading, which only the first piece has, and pictures with words
     const mark = own.slice(0, Math.max(0, own.length - (to - from)))
-    const hasMore = !own.endsWith(letters.slice(from, to)) || block.inlines.some(({ kind }) => kind === 'image')
+    const hasMore = !own.endsWith(letters.slice(from, to)) || block.inlines.some(({ kind, isNoteLink }) => kind === 'image' || (isNoteLink === true && !this.how.noteNumbers))
     const textOf = (a: number, b: number): string =>
       hasMore ? leafText({ ...leaf, block }, a === offset(start) ? { start, end: spanIn(block, a, b).end } : spanIn(block, a, b), this.how) : (a === offset(start) ? mark : '') + letters.slice(a, b)
     // where pictures stand: a cut must not fall between a space and one of them

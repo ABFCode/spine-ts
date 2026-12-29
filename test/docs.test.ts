@@ -45,7 +45,7 @@ export {}
         if (existsSync('examples') && readdirSync('examples').some((name) => read(`examples/${name}`) === code)) continue
         const lines = code.split('\n')
         const isImport = (line: string) => /^import /.test(line)
-        writeFileSync(`${folder}/${path.replace(/\W/g, '-')}-${count++}.ts`, `${lines.filter(isImport).join('\n')}\nexport async function run() {\n${lines.filter((line) => !isImport(line)).join('\n')}\n}\n`)
+        writeFileSync(`${folder}/${path.replace(/\W/g, '-')}-${count++}.ts`, `${lines.filter(isImport).join('\n')}\nexport async function run() {\n${lines.filter((line) => !isImport(line)).join('\n').replace(/^export /gm, '')}\n}\n`)
       }
     }
     expect(count).toBeGreaterThan(20)

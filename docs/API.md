@@ -65,30 +65,31 @@ interface Book {
   leafBlocks(span: Span): readonly LeafBlock[]
   /** The content of a span as plain text. */
   text(span: Span, options?: TextOptions): string
-  /** The content of a span as HTML to put into a page. Safe: no scripts, no ids or styles of the book, and only web, mail, and book addresses.
-   *  Each leaf block has its place in `data-place`, and `data-footnote` if it is one. A link inside the book has its address in `data-href`, and `data-note` if it is the number of a note. */
+  /** The content of a span as HTML to show on a screen; for a new book use `blocks`. Safe: no scripts, no ids or styles of the book, and only web, mail, and book addresses.
+   *  Each leaf block has its place in `data-place`, and `data-note` if it is of a note. A link inside the book has its address in `data-href`, and `data-note-link` if it is the number of a note. */
   html(span: Span, options?: HtmlOptions): string
   /** Pieces for search and AI. None has text of two chapters. */
   passages(options?: PassageOptions): readonly Passage[]
   /** Where these words stand one after another, whatever their case, accents, quotation marks, and white space. Within one leaf block. All, if `limit` does not say otherwise. None for ''. */
   search(words: string, options?: SearchOptions): readonly Match[]
   /** What a link of the book leads to: the block or blocks of the element with its `#id`; if that is part of a paragraph or shows nothing,
-   *  the block it stands in, or the next that shows something. The whole file if there is no `#id`
-   *  if there is none such, a span with nothing in it, at the start of the file.
+   *  the block it stands in, or the next that shows something. Without an `#id` it is the whole file. If the file
+   *  has no such id, it is a span with nothing in it, at the start of the file.
    *  Undefined: no such file, or a web address. */
   targetOf(href: string): Span | undefined
   /** The whole leaf block that a place is in: the paragraph around a search hit. Undefined behind the last one of a file. */
   blockAt(place: Place): LeafBlock | undefined
   /** The innermost one, out of `chapters`. Of several that begin at one place, the one with the text. */
   chapterAt(place: Place): Chapter
-  /** The page of the printed book that a place is on, such as '12' or 'xiv', if the EPUB knows. */
-  printedPageAt(place: Place): string | undefined
+  /** The page of the printed book that a place is on, such as '12' or 'xiv', if the EPUB knows; of a span over several, '12–13'. */
+  printedPageAt(at: Place | Span): string | undefined
   /** From 0 to 1. */
   progressAt(place: Place): number
   placeAt(progress: number): Place
-  /** The words of a place or span, to store and find again: as exact as a place in the same file, and also in another edition or by a later Spine. */
+  /** The words of a place or span, to store and find again: as exact as a place in the same file, and also in another edition or by a later Spine. Of a word or two,
+   *  what stands around them has to be there too. */
   bookmark(at: Place | Span): Bookmark
-  /** Undefined if its words are not there: `book.placeAt(bookmark.progress)` is near. */
+  /** Undefined if its words are not there, or are among other words: `book.placeAt(bookmark.progress)` is near. */
   locate(bookmark: Bookmark): Span | undefined
   /** A picture, style, or font: a new copy each time. */
   file(href: string): BookFile | undefined
@@ -289,6 +290,8 @@ interface TextOptions {
   listMarkers?: boolean | undefined
   /** '## '. Default false. */
   headingMarkers?: boolean | undefined
+  /** The numbers that lead to notes. Default true. Without them the letters are no longer those that places count. */
+  noteNumbers?: boolean | undefined
   /** What to say for a picture, such as `(image) => image.alt`. Default nothing. */
   imageText?: ((image: ImageInline) => string) | undefined
   /** For a line between paragraphs. Default ''. */
@@ -329,6 +332,8 @@ interface SearchOptions {
   limit?: number | undefined
   span?: Span | undefined
   matchCase?: boolean | undefined
+  /** Not inside longer words: "hat" is not found in "what". Default false. */
+  wholeWords?: boolean | undefined
 }
 
 interface Match extends Span {
@@ -585,7 +590,7 @@ interface NewFile {
 ```ts
 /** The chapters of a book, for a new book or for `draft.addChapter`, with the pictures in them: to join books, or to make a selection.
  *  Links from one of them to another lead there, and all others are plain text. The look of the book stays behind.
- *  `chapters`: with those below each; default all that have a title or text. */
+ *  `chapters`: with those below each, in the order of the book; default all that have a title or text. Sort what comes out as you like. */
 function takeChapters(book: Book, chapters?: readonly Chapter[]): {
   chapters: NewChapter[]
   files: NewFile[]
@@ -599,10 +604,12 @@ function takeChapters(book: Book, chapters?: readonly Chapter[]): {
 function editBook(book: Book, options?: EditOptions): Draft
 
 interface EditOptions {
-  /** 'plain' makes every page anew from its blocks: clean, but without the look of the book. Default 'keep', or 'plain' with another `version`. */
+  /** 'plain' makes every page anew from its blocks, without the styles of the book: for a look of your own. Default 'keep'. */
   pages?: 'keep' | 'plain' | undefined
-  /** Default that of the book. For another one every page is made anew: with `pages: 'keep'` that throws. */
+  /** Default that of the book. For another one every page is made anew from its blocks, with the styles of the book. */
   version?: '2' | '3' | undefined
+  /** The text of a stylesheet, for every page: after those of the book, or with 'plain' the only one. */
+  css?: string | undefined
 }
 
 /** The calls name chapters, spans, and blocks of `book` as it was read, whatever was changed before, wherever they have moved. A copy, from a worker, will do.
@@ -620,8 +627,8 @@ interface Draft {
   setCover(image: NewImage | undefined): void
   /** Adds a picture, style, or font, or takes the place of the one with this `href`. */
   setFile(file: NewFile): void
-  /** Default: at the end of the book, at depth 0. Its depth comes from `where`. Of several added at one place, the later stands later. */
-  addChapter(chapter: Omit<NewChapter, 'depth'>, where?: Where): AddedChapter
+  /** Default: at the end of the book, at its `depth`. With `where` it has the depth of that place. Of several added at one place, the later stands later. */
+  addChapter(chapter: NewChapter, where?: Where): AddedChapter
   /** In the contents list, and in its heading if that said the same when it was read. One that was not listed is then.
    *  With '' the entry goes away and the text stays, as a part of the chapter before: so two chapters are joined. */
   renameChapter(chapter: Chapter | AddedChapter, title: string): void

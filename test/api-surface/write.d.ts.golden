@@ -17,6 +17,8 @@ interface EditOptions {
     pages?: 'keep' | 'plain' | undefined;
 
     version?: '2' | '3' | undefined;
+
+    css?: string | undefined;
 }
 
 type Where = OneOf<{
@@ -39,7 +41,7 @@ interface Draft {
 
     setFile(file: NewFile): void;
 
-    addChapter(chapter: Omit<NewChapter, 'depth'>, where?: Where): AddedChapter;
+    addChapter(chapter: NewChapter, where?: Where): AddedChapter;
 
     renameChapter(chapter: Chapter | AddedChapter, title: string): void;
 

@@ -140,6 +140,8 @@ export interface TextOptions {
 
     headingMarkers?: boolean | undefined;
 
+    noteNumbers?: boolean | undefined;
+
     imageText?: ((image: ImageInline) => string) | undefined;
 
     ruleText?: string | undefined;

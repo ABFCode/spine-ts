@@ -25,8 +25,8 @@ export interface Book {
   leafBlocks(span: Span): readonly LeafBlock[]
   /** The content of a span as plain text. */
   text(span: Span, options?: TextOptions): string
-  /** The content of a span as HTML to put into a page. Safe: no scripts, no ids or styles of the book, and only web, mail, and book addresses.
-   *  Each leaf block has its place in `data-place`, and `data-footnote` if it is one. A link inside the book has its address in `data-href`, and `data-note` if it is the number of a note. */
+  /** The content of a span as HTML to show on a screen; for a new book use `blocks`. Safe: no scripts, no ids or styles of the book, and only web, mail, and book addresses.
+   *  Each leaf block has its place in `data-place`, and `data-note` if it is of a note. A link inside the book has its address in `data-href`, and `data-note-link` if it is the number of a note. */
   html(span: Span, options?: HtmlOptions): string
   /** Pieces for search and AI. None has text of two chapters. */
   passages(options?: PassageOptions): readonly Passage[]
@@ -34,23 +34,24 @@ export interface Book {
   search(words: string, options?: SearchOptions): readonly Match[]
 
   /** What a link of the book leads to: the block or blocks of the element with its `#id`; if that is part of a paragraph or shows nothing,
-   *  the block it stands in, or the next that shows something. The whole file if there is no `#id`;
-   *  if there is none such, a span with nothing in it, at the start of the file.
+   *  the block it stands in, or the next that shows something. Without an `#id` it is the whole file. If the file
+   *  has no such id, it is a span with nothing in it, at the start of the file.
    *  Undefined: no such file, or a web address. */
   targetOf(href: string): Span | undefined
   /** The whole leaf block that a place is in: the paragraph around a search hit. Undefined behind the last one of a file. */
   blockAt(place: Place): LeafBlock | undefined
   /** The innermost one, out of `chapters`. Of several that begin at one place, the one with the text. */
   chapterAt(place: Place): Chapter
-  /** The page of the printed book that a place is on, such as '12' or 'xiv', if the EPUB knows. */
-  printedPageAt(place: Place): string | undefined
+  /** The page of the printed book that a place is on, such as '12' or 'xiv', if the EPUB knows; of a span over several, '12–13'. */
+  printedPageAt(at: Place | Span): string | undefined
   /** From 0 to 1. */
   progressAt(place: Place): number
   placeAt(progress: number): Place
 
-  /** The words of a place or span, to store and find again: as exact as a place in the same file, and also in another edition or by a later Spine. */
+  /** The words of a place or span, to store and find again: as exact as a place in the same file, and also in another edition or by a later Spine. Of a word or two,
+   *  what stands around them has to be there too. */
   bookmark(at: Place | Span): Bookmark
-  /** Undefined if its words are not there: `book.placeAt(bookmark.progress)` is near. */
+  /** Undefined if its words are not there, or are among other words: `book.placeAt(bookmark.progress)` is near. */
   locate(bookmark: Bookmark): Span | undefined
 
   /** A picture, style, or font: a new copy each time. */

@@ -176,50 +176,62 @@ function merged(parts: readonly NormalizedPart[], found: readonly FoundChapter[]
   const taken = new Set<string>()
   /** Of chapters that were found again: where they stood, and how far they have moved. */
   const moves: { textIndex: number; line: number; by: number }[] = []
-  const again = (chapter: TextChapter, n: number): FoundChapter[] => {
-    checkTextChapter(chapter, n)
-    const { title, line, textIndex = 0, depth = 0, isChapter = true } = chapter
-    const lines = linesOf.get(textIndex)
-    if (!lines) return []
-    const { excerpt } = chapter as Partial<FoundChapter>
-    if (excerpt === undefined) {
-      // one that a person added has no words to find it by: it stays with its neighbours
-      const near = moves.filter((move) => move.textIndex === textIndex).sort((a, b) => Number(a.line > line) - Number(b.line > line) || Math.abs(a.line - line) - Math.abs(b.line - line))[0] as (typeof moves)[number] | undefined
-      const at = line - 1 + (near?.by ?? 0)
-      if (at < 0 || at >= lines.length) return []
-      const headingLines = chapter.headingLines ?? defaultLines(title, lines[at])
-      for (let i = 0; i < Math.max(1, headingLines); i++) taken.add(`${textIndex}:${at + i + 1}`)
-      return [{ title, line: at + 1, textIndex, headingLines, depth, isChapter, excerpt: excerptAt(lines, at + headingLines) }]
-    }
-    const headingLines = chapter.headingLines ?? defaultLines(title, lines[line - 1])
-    const isThere = (at: number) => at >= 0 && at + headingLines <= lines.length && sameStart(excerptAt(lines, at + headingLines), excerpt)
-    let at = isThere(line - 1) ? line - 1 : -1
-    if (at === -1 && excerpt) {
-      // the words below it, and the heading above those
-      const starts = placesIn(textIndex).get(excerpt.slice(0, 30)) ?? [...placesIn(textIndex)].filter(([key]) => excerpt.startsWith(key)).flatMap(([, all]) => all)
-      const candidates = starts.map((start) => {
-        let heading = start
-        if (headingLines > 0) {
-          while (heading > 0 && lines[heading - 1].trim() === '') heading--
-          heading -= headingLines
-        }
-        return heading
-      }).filter(isThere)
-      candidates.sort((a, b) => Math.abs(a - line) - Math.abs(b - line))
-      at = candidates[0] ?? -1
-    }
-    if (at === -1) {
-      // the words below have changed: by its title, as it stands in the text
-      const same = found.filter((one) => one.textIndex === textIndex && one.title === title && !taken.has(`${textIndex}:${one.line}`)).sort((a, b) => Math.abs(a.line - line) - Math.abs(b.line - line))[0] as FoundChapter | undefined
-      if (!same) return []
-      at = same.line - 1
-    }
+  const isFree = ({ textIndex, line }: FoundChapter) => !taken.has(`${textIndex}:${line}`)
+  const keep = ({ title, line, textIndex = 0, depth = 0, isChapter = true }: TextChapter, at: number, headingLines: number): FoundChapter => {
+    const lines = linesOf.get(textIndex)!
     for (let i = 0; i < Math.max(1, headingLines); i++) taken.add(`${textIndex}:${at + i + 1}`)
     moves.push({ textIndex, line, by: at + 1 - line })
-    return [{ title, line: at + 1, textIndex, headingLines, depth, isChapter, excerpt: excerptAt(lines, at + headingLines) }]
+    return { title, line: at + 1, textIndex, headingLines, depth, isChapter, excerpt: excerptAt(lines, at + headingLines) }
   }
-  const isAdded = (chapter: TextChapter | undefined) => (chapter as Partial<FoundChapter> | undefined)?.excerpt === undefined
-  const kept = [...previous.flatMap((chapter, n) => (isAdded(chapter) ? [] : again(chapter, n))), ...previous.flatMap((chapter, n) => (isAdded(chapter) ? again(chapter, n) : []))]
+  /** By the words below it, and the heading above those. */
+  const byWords = (chapter: TextChapter): FoundChapter | undefined => {
+    const { title, line, textIndex = 0 } = chapter
+    const { excerpt } = chapter as Partial<FoundChapter>
+    const lines = linesOf.get(textIndex)!
+    if (excerpt === undefined) return undefined
+    const headingLines = chapter.headingLines ?? defaultLines(title, lines[line - 1])
+    const isThere = (at: number) => at >= 0 && at + headingLines <= lines.length && sameStart(excerptAt(lines, at + headingLines), excerpt)
+    if (isThere(line - 1)) return keep(chapter, line - 1, headingLines)
+    if (excerpt === '') return undefined
+    const starts = placesIn(textIndex).get(excerpt.slice(0, 30)) ?? [...placesIn(textIndex)].filter(([key]) => excerpt.startsWith(key)).flatMap(([, all]) => all)
+    const candidates = starts.map((start) => {
+      let heading = start
+      if (headingLines > 0) {
+        while (heading > 0 && lines[heading - 1].trim() === '') heading--
+        heading -= headingLines
+      }
+      return heading
+    }).filter(isThere)
+    candidates.sort((a, b) => Math.abs(a - line) - Math.abs(b - line))
+    return candidates.length > 0 ? keep(chapter, candidates[0], headingLines) : undefined
+  }
+  /** By its title, as it stands in the text. */
+  const byTitle = (chapter: TextChapter): FoundChapter | undefined => {
+    const { title, line, textIndex = 0 } = chapter
+    const [same] = found.filter((one) => one.textIndex === textIndex && one.title === title && isFree(one)).sort((a, b) => Math.abs(a.line - line) - Math.abs(b.line - line))
+    return same && keep(chapter, same.line - 1, chapter.headingLines ?? same.headingLines)
+  }
+  /** By those around it: a title that a person changed, over words that were changed as well, or a chapter that a person added. */
+  const byPlace = (chapter: TextChapter): FoundChapter | undefined => {
+    const { title, line, textIndex = 0 } = chapter
+    const lines = linesOf.get(textIndex)!
+    const near = moves.filter((move) => move.textIndex === textIndex).sort((a, b) => Number(a.line > line) - Number(b.line > line) || Math.abs(a.line - line) - Math.abs(b.line - line))[0] as (typeof moves)[number] | undefined
+    const at = line - 1 + (near?.by ?? 0)
+    const heading = found.find((one) => one.textIndex === textIndex && one.line === at + 1 && isFree(one))
+    if (heading) return keep(chapter, at, chapter.headingLines ?? heading.headingLines)
+    const isAdded = (chapter as Partial<FoundChapter>).excerpt === undefined
+    return isAdded && at >= 0 && at < lines.length ? keep(chapter, at, chapter.headingLines ?? defaultLines(title, lines[at])) : undefined
+  }
+  previous.forEach(checkTextChapter)
+  const kept: FoundChapter[] = []
+  let left = previous.filter(({ textIndex = 0 }) => linesOf.has(textIndex))
+  for (const find of [byWords, byTitle, byPlace]) {
+    left = left.filter((chapter) => {
+      const one = find(chapter)
+      if (one) kept.push(one)
+      return !one
+    })
+  }
   const added = found.filter(({ line, textIndex, headingLines }) => !Array.from({ length: Math.max(1, headingLines) }, (_, i) => `${textIndex}:${line + i}`).some((key) => taken.has(key)))
   return [...kept, ...added].sort((a, b) => a.textIndex - b.textIndex || a.line - b.line)
 }

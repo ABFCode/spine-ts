@@ -51,7 +51,7 @@ describe('html', () => {
 
   it('has links that an app can follow', () => {
     const body = '<p><a href="p0.xhtml#n">a</a> <a epub:type="noteref" href="#n">1</a> <a href="https://e.org/?a=1&amp;b=2">w</a></p>'
-    expect(html(body)).toBe('<p><a role="link" tabindex="0" data-href="p0.xhtml#n">a</a> <a role="link" tabindex="0" data-href="p0.xhtml#n" data-note>1</a> <a href="https://e.org/?a=1&amp;b=2" rel="noopener noreferrer">w</a></p>')
+    expect(html(body)).toBe('<p><a role="link" tabindex="0" data-href="p0.xhtml#n">a</a> <a role="link" tabindex="0" data-href="p0.xhtml#n" data-note-link>1</a> <a href="https://e.org/?a=1&amp;b=2" rel="noopener noreferrer">w</a></p>')
     expect(html(body, { linkUrl: (href) => `#/read/${encodeURIComponent(href)}` })).toContain('<a href="#/read/p0.xhtml%23n" data-href="p0.xhtml#n">a</a>')
   })
 
@@ -101,6 +101,12 @@ describe('search', () => {
   it('keeps marks that are letters of their own', () => {
     expect(texts('<p>각 가</p>', '가')).toEqual(['가'])
     expect(texts('<p>कि क</p>', 'कि')).toEqual(['कि'])
+  })
+
+  it('finds whole words if asked, also with letters of other scripts', () => {
+    const book = pages(['<p>What a hat! The hats, "hat".</p><p>шар и шарик</p><p>大きな山の上</p>'])
+    const count = (words: string) => [book.search(words).length, book.search(words, { wholeWords: true }).length]
+    expect([count('hat'), count('шар'), count('山'), count('a hat')]).toEqual([[4, 2], [2, 1], [1, 1], [1, 1]])
   })
 
   it('takes options', () => {
@@ -178,6 +184,14 @@ describe('passages', () => {
       expect(all.map(({ text }) => text).join(' ').replace(/[^()A-Z]/g, ''), String(maxSize)).toBe('(A)(B)(C)')
       expect(Math.max(...all.map(({ text }) => text.length))).toBeLessThanOrEqual(maxSize)
     }
+  })
+
+  it('leave the numbers of notes out if asked', () => {
+    const book = pages([`<p>It began at night.<a epub:type="noteref" href="#n">1</a> Nobody slept. ${'More words came. '.repeat(20)}</p><p id="n">x</p>`])
+    const how = { noteNumbers: false }
+    expect(book.text(book.span, how)).toContain('night. Nobody')
+    expect(book.passages({ maxSize: 60, ...how })[0].text).toBe('It began at night. Nobody slept. More words came.')
+    expect(book.passages({ maxSize: 60, ...how }).map(({ text }) => text).join(' ')).toBe(book.text(book.span, how).replace(/\s+/g, ' '))
   })
 
   it('refuse what cannot be', () => {

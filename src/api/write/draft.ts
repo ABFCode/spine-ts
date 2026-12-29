@@ -13,10 +13,12 @@ import { checkChapter, checkFile, checkImage } from './newBook'
 import type { Content, NewChapter, NewFile, NewImage, OneOf } from './newTypes'
 
 export interface EditOptions {
-  /** 'plain' makes every page anew from its blocks: clean, but without the look of the book. Default 'keep', or 'plain' with another `version`. */
+  /** 'plain' makes every page anew from its blocks, without the styles of the book: for a look of your own. Default 'keep'. */
   pages?: 'keep' | 'plain' | undefined
-  /** Default that of the book. For another one every page is made anew: with `pages: 'keep'` that throws. */
+  /** Default that of the book. For another one every page is made anew from its blocks, with the styles of the book. */
   version?: '2' | '3' | undefined
+  /** The text of a stylesheet, for every page: after those of the book, or with 'plain' the only one. */
+  css?: string | undefined
 }
 
 /** `after`: behind it and all below it, at its depth. `under`: as the last below it. */
@@ -42,8 +44,8 @@ export interface Draft {
   /** Adds a picture, style, or font, or takes the place of the one with this `href`. */
   setFile(file: NewFile): void
 
-  /** Default: at the end of the book, at depth 0. Its depth comes from `where`. Of several added at one place, the later stands later. */
-  addChapter(chapter: Omit<NewChapter, 'depth'>, where?: Where): AddedChapter
+  /** Default: at the end of the book, at its `depth`. With `where` it has the depth of that place. Of several added at one place, the later stands later. */
+  addChapter(chapter: NewChapter, where?: Where): AddedChapter
   /** In the contents list, and in its heading if that said the same when it was read. One that was not listed is then.
    *  With '' the entry goes away and the text stays, as a part of the chapter before: so two chapters are joined. */
   renameChapter(chapter: Chapter | AddedChapter, title: string): void
@@ -182,18 +184,27 @@ export class BookDraft implements Draft {
     parent.children.splice(at, 0, node)
   }
 
-  addChapter(chapter: Omit<NewChapter, 'depth'>, where?: Where): AddedChapter {
-    checkChapter(chapter, true)
+  addChapter(given: NewChapter, where?: Where): AddedChapter {
+    checkChapter(given)
+    const { depth = 0, ...chapter } = given
+    if (!Number.isInteger(depth) || depth < 0) invalidArgument(`depth must be a number from 0, got ${String(depth)}`)
+    if (where !== undefined && depth > 0) invalidArgument('a chapter with { after }, { before }, or { under } has the depth of that place: leave out depth')
     const node: Node = { added: chapter, title: chapter.title, children: [], parent: undefined }
     if (where !== undefined) this.put(node, where)
     else {
       const { root, inside } = this.changes
       // before files that are not read in turn
       const isLast = ({ index }: Node) => index !== undefined && !inside.documents[partsOf(this.book.chapters[index].own.start).document]?.isInReadingOrder
-      let at = root.children.length
-      while (at > 0 && isLast(root.children[at - 1])) at--
-      node.parent = root
-      root.children.splice(at, 0, node)
+      let parent = root
+      let at = 0
+      for (let level = 0; ; level++) {
+        at = parent.children.length
+        while (at > 0 && (isLast(parent.children[at - 1]) || parent.children[at - 1].isGone)) at--
+        if (level === depth) break
+        parent = parent.children[at - 1] ?? invalidArgument(`depth is ${depth}, and may be at most ${level}: one more than the chapter before`)
+      }
+      node.parent = parent
+      parent.children.splice(at, 0, node)
     }
     this.changes.isRearranged = true
     this.added.push(node)
@@ -307,10 +318,11 @@ export class BookDraft implements Draft {
 /** Changes to a book, which stays as it is. */
 export function editBook(book: Book, options: EditOptions = {}): Draft {
   if (!(book instanceof BookReader)) invalidArgument('editBook needs a book of openBook or openKindle')
-  checkNames('the options', options, ['pages', 'version'])
-  const { pages, version } = options
+  checkNames('the options', options, ['pages', 'version', 'css'])
+  const { pages, version, css } = options
+  if (css !== undefined && typeof css !== 'string') invalidArgument('css must be the text of a stylesheet')
   if (pages !== undefined && pages !== 'keep' && pages !== 'plain') invalidArgument("pages must be 'keep' or 'plain'")
   if (version !== undefined && version !== '2' && version !== '3') invalidArgument("version must be '2' or '3'")
-  if (pages === 'keep' && version !== undefined && !book.epub.version.startsWith(version)) invalidArgument(`the pages of EPUB ${book.epub.version[0]} cannot be kept in EPUB ${version}: leave out pages, or say 'plain'`)
+  if (pages === 'keep' && version !== undefined && !book.epub.version.startsWith(version)) invalidArgument(`the pages of EPUB ${book.epub.version[0]} cannot be kept in EPUB ${version}: leave out pages`)
   return new BookDraft(book, options)
 }

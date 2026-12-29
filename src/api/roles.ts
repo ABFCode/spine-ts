@@ -7,7 +7,7 @@ const BY_TYPE: Record<string, ChapterRole> = {
   toc: 'contents', 'copyright-page': 'copyright', copyright: 'copyright', colophon: 'copyright', imprint: 'copyright', imprimatur: 'copyright',
   dedication: 'dedication', foreword: 'foreword', preface: 'preface', introduction: 'introduction', prologue: 'prologue', epilogue: 'epilogue',
   afterword: 'afterword', conclusion: 'conclusion', appendix: 'appendix', acknowledgments: 'acknowledgments', acknowledgements: 'acknowledgments',
-  footnotes: 'notes', endnotes: 'notes', rearnotes: 'notes', notes: 'notes', bibliography: 'bibliography', glossary: 'glossary', index: 'index',
+  footnote: 'notes', endnote: 'notes', rearnote: 'notes', footnotes: 'notes', endnotes: 'notes', rearnotes: 'notes', notes: 'notes', bibliography: 'bibliography', glossary: 'glossary', index: 'index',
 }
 
 export const roleOfType = (type: string | undefined): ChapterRole | undefined =>
