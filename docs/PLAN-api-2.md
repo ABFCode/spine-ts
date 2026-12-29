@@ -231,14 +231,12 @@ Blocks stored as JSON are read again, as after each update.
 Adding is free after 1.0, taking away is not:
 
 - async functions; `openBookAsync` can come
-- merging two books, landmarks and page lists in a `Draft`, a page written whole as content
-- a key for passages; blocks in table cells beyond one paragraph (the shape allows them)
+- landmarks and page lists in a `Draft`, a page written whole as content (joining books came after all: `takeChapters`)
+- a key for passages
 - finding notes that a book does not mark
 
-## To decide
+## What was decided
 
-1. **All of it, or only the eight changes?** All of it is a new surface: every app changes, and it needs real use before 1.0.
-   The eight changes are small, and leave files, positions, and the two lists as they are.
-2. **`openBook` for `parse`, `passages` for `chunks`.** These two only get a clearer name. The first stands beside `openKindle`; the
-   second is no longer cut across chapters.
-3. **What goes first.** What the newcomers found is fixed already, and can go out as 0.27 with the present API. This would be 0.28.
+1. All of it was built, and not only the eight changes. Every app changes once, and it needs real use before 1.0.
+2. `openBook` for `parse`, and `passages` for `chunks`: the first stands beside `openKindle`, the second is no longer cut across chapters.
+3. What the newcomers found in the old API went out first, as 0.27.
