@@ -1,15 +1,19 @@
 // The one way to a file: a new book, or a changed one.
 import type { Warning } from '../../types'
 import type { EpubSpec } from '../../write/model'
+import { mediaTypeFromHref } from '../../util'
+import { declaredAsUtf8 } from '../../write/documentMetadata'
 import { bookToSpec } from '../../write/fromBook'
+import { imageType } from '../../write/resolveSpec'
 import { writeEpub as writeSpec } from '../../write/writeEpub'
 import { isSpineError } from '../../errors'
 import { invalidArgument } from '../errors'
 import { SETTLED } from '../metadata'
 import type { Book } from '../book'
 import type { Problem, ProblemCode } from '../types'
-import { Assembler } from './assemble'
+import { Assembler, sourceOf } from './assemble'
 import { BookDraft, changesIn, type Changes, type Draft } from './draft'
+import { changeLinks } from './links'
 import { changedMetadata } from './metadata'
 import { specOfNew } from './newBook'
 import type { NewBook, WrittenEpub } from './newTypes'
@@ -53,7 +57,7 @@ function specOfDraft(draft: BookDraft, changes: Changes, report: (problem: Probl
   spec = assembler.assemble()
   if (changes.language) setLanguage(spec, book, changes.language)
   if (changes.cover) {
-    if (changes.cover.image) spec.cover = changes.cover.image
+    if (changes.cover.image) setCover(spec, changes.cover.image)
     else {
       delete spec.cover
       delete spec.coverHref
@@ -64,6 +68,26 @@ function specOfDraft(draft: BookDraft, changes: Changes, report: (problem: Probl
   if (changes.isRearranged) spec.metadata.namedMeta = [...(spec.metadata.namedMeta ?? []).filter(({ name }) => name !== SETTLED), { name: SETTLED, content: 'settled' }]
   if (changes.language?.dir) spec.metadata.pageProgression = changes.language.dir
   return spec
+}
+
+/** Pages of the book may show the old one: it takes that place, or if it is a picture of another type, they are told of the new one. */
+function setCover(spec: EpubSpec, image: { bytes: Uint8Array; mediaType?: string }): void {
+  spec.cover = image
+  const { coverHref } = spec
+  const type = image.mediaType ?? imageType(image.bytes)
+  if (!coverHref || !type || mediaTypeFromHref(coverHref) === type) return
+  const taken = new Set([...spec.chapters, ...(spec.resources ?? [])].map(({ href }) => href))
+  const extension = type === 'image/svg+xml' ? 'svg' : type === 'image/jpeg' ? 'jpg' : type.replace(/^image\//, '')
+  let href = coverHref.replace(/\.[^./]*$|$/, `.${extension}`)
+  for (let i = 2; taken.has(href); i++) href = coverHref.replace(/\.[^./]*$|$/, `-${i}.${extension}`)
+  spec.coverHref = href
+  spec.resources = spec.resources?.filter((resource) => resource.href !== coverHref)
+  spec.chapters = spec.chapters.map((chapter) => {
+    const source = sourceOf(chapter)
+    if (source === undefined || !chapter.href) return chapter
+    const changed = changeLinks(source, chapter.href, (link) => (link === coverHref ? href : undefined))
+    return changed === source ? chapter : { ...chapter, content: { xhtml: declaredAsUtf8(changed) } }
+  })
 }
 
 function setFiles(spec: EpubSpec, { files }: Changes): void {

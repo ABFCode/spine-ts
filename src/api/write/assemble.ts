@@ -105,7 +105,7 @@ export class Assembler {
     const { leaves, leafOf } = inside.content(document)
     if (leaves.some(({ block }) => block.kind === 'missing')) return undefined
     const chapter = this.specs.get(document)
-    const kept = chapter ? this.sourceOf(chapter) : inside.source.openTextResource(this.hrefs[document])
+    const kept = chapter ? sourceOf(chapter) : inside.source.openTextResource(this.hrefs[document])
     const href = this.hrefs[document]
     const read = (source: string): Page | undefined => {
       const { blocks, trace } = traceXhtmlBlocks(source, { baseHref: href, blockAttributes: true })
@@ -122,11 +122,6 @@ export class Assembler {
     const page = read(this.madeAnew(document))
     if (page) this.report({ code: 'markup', severity: 'repaired', message: `the page ${href} could not be changed as it is; made anew from its blocks`, href })
     return page
-  }
-
-  private sourceOf({ content, mediaType }: ChapterSpec): string | undefined {
-    if (Array.isArray(content) || 'text' in content || (mediaType && !/html/i.test(mediaType))) return undefined
-    return 'xhtml' in content ? content.xhtml : decodeText(content.bytes)
   }
 
   /** A page from its blocks, with the head it had. */
@@ -158,7 +153,7 @@ export class Assembler {
   makeAllAnew(): void {
     for (const document of this.specs.keys()) {
       const { leaves } = this.changes.inside.content(document)
-      if (leaves.some(({ block }) => block.kind === 'missing') || this.sourceOf(this.specs.get(document)!) === undefined) continue
+      if (leaves.some(({ block }) => block.kind === 'missing') || sourceOf(this.specs.get(document)!) === undefined) continue
       this.setPage(document, this.madeAnew(document))
     }
   }
@@ -569,7 +564,7 @@ export class Assembler {
     add(this.spec.pageList ?? [])
     this.hrefs.forEach((href, document) => {
       const chapter = this.specs.get(document)
-      const source = chapter ? this.sourceOf(chapter) : this.changes.inside.source.openTextResource(href)
+      const source = chapter ? sourceOf(chapter) : this.changes.inside.source.openTextResource(href)
       if (source === undefined) return
       changeLinks(source, href, (link) => {
         links.add(link)
@@ -740,7 +735,7 @@ export class Assembler {
       const chapter = pages.get(href)
       if (!chapter && !spec.resources?.some((resource) => resource.href === href)) this.gone.add(href)
       if (!page) return
-      const source = chapter && this.sourceOf(chapter)
+      const source = chapter && sourceOf(chapter)
       const left = new Set(source === undefined ? [] : idsIn(source))
       if (chapter && source === undefined) return
       for (const id of idsIn(page.source)) if (!left.has(id) && !this.moved.has(`${href}#${id}`)) {
@@ -767,7 +762,7 @@ export class Assembler {
     }
     if (this.moved.size > 0 || this.gone.size > 0 || this.newIds.size > 0) {
       spec.chapters = spec.chapters.map((chapter) => {
-        const source = this.sourceOf(chapter)
+        const source = sourceOf(chapter)
         if (source === undefined) return chapter
         const changed = changeLinks(source, chapter.href!, change)
         return changed === source ? chapter : { ...chapter, content: { xhtml: declaredAsUtf8(changed) } }
@@ -786,7 +781,7 @@ export class Assembler {
       const has = (href: string): boolean => {
         const [path, id] = href.split('#')
         const chapter = id === undefined ? undefined : spec.chapters.find((one) => one.href === path)
-        const source = chapter && this.sourceOf(chapter)
+        const source = chapter && sourceOf(chapter)
         if (id === undefined || source === undefined) return true
         if (!ids.has(path)) ids.set(path, new Set(idsIn(source)))
         return ids.get(path)!.has(id) || ids.get(path)!.has(decodeURIComponentSafely(id))
@@ -829,4 +824,9 @@ const depthOf = (node: Node): number => {
 function renameId(source: string, from: string, to: string): string {
   const name = from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   return source.replace(new RegExp(`(\\s(?:id|name|xml:id)=)(["'])${name}\\2`, 'g'), `$1$2${to}$2`)
+}
+
+export function sourceOf({ content, mediaType }: ChapterSpec): string | undefined {
+  if (Array.isArray(content) || 'text' in content || (mediaType && !/html/i.test(mediaType))) return undefined
+  return 'xhtml' in content ? content.xhtml : decodeText(content.bytes)
 }

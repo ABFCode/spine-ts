@@ -350,3 +350,27 @@ describe('a new book', () => {
     expect(book.pageDirection).toBe('rtl')
   })
 })
+
+describe('what EPUBCheck found', () => {
+  const PNG = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 1, 2])
+
+  it('a new cover of another type gets a name that says so, and the pages show it', () => {
+    const files = { resources: [{ href: 'art/cover.jpg', bytes: Uint8Array.from([0xff, 0xd8, 1]), mediaType: 'image/jpeg' }, { href: 'art/cover.png', bytes: PNG, mediaType: 'image/png' }], cover: { href: 'art/cover.jpg' } }
+    const book = pages({ 'c.xhtml': '<p><img src="art/cover.jpg" alt="Cover"/></p>', 'a.xhtml': '<p>a</p>' }, files)
+    const draft = editBook(book)
+    draft.setCover({ bytes: PNG })
+    const { book: now, problems } = saved(draft)
+    expect([problems, now.cover()?.href, now.cover()?.mediaType]).toEqual([[], 'art/cover-2.png', 'image/png'])
+    expect(now.epub.source('c.xhtml')).toContain('src="art/cover-2.png"')
+    expect(now.file('art/cover.jpg')).toBeUndefined()
+    // the same type stays in its place
+    draft.setCover({ bytes: Uint8Array.from([0xff, 0xd8, 9]) })
+    expect(saved(draft).book.cover()?.href).toBe('art/cover.jpg')
+  })
+
+  it('words and pictures beside blocks get one around them in EPUB 2', () => {
+    const make = (html: string) => openBook(write({ metadata: { title: 'T' }, version: '2', chapters: [{ title: '', content: { html } }] }).bytes).epub.source('text/chapter-1.xhtml')
+    expect(make('<p>a</p><img src="x.png" alt="">')).toMatch(/<body[^>]*>\s*<div><p>a<\/p><img/)
+    expect(make('<p>a <img src="x.png" alt=""></p>')).not.toContain('<div>')
+  })
+})

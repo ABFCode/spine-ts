@@ -204,4 +204,50 @@ for (const [name, fixture, opts] of textCases) {
   }
 }
 
+
+// ── the public API: new books of every kind of content, changed books, texts, Kindle files ──
+const { openBook } = await import('../dist/index.js')
+const { editBook, writeEpub: write } = await import('../dist/write.js')
+const { bookFromText } = await import('../dist/text.js')
+const { openKindle } = await import('../dist/kindle.js')
+const fixture = (path) => readFileSync(join(root, 'test', path))
+const save = (name, made) => writeFileSync(join(outDir, `api-${name}.epub`), made.bytes)
+
+const html = '<p>One &nbsp; <b>two<br>three</b> <a href="#two">on</a></p><ul><li>a<ul><li>b</ul></ul><img src="images/dot.png" alt="dot"><table><caption>T</caption><tr><th>h<td>d</table><blockquote><p>q</blockquote>'
+const whole = (more = {}) => ({
+  metadata: { title: 'All', subtitle: 'Of it', authors: [{ name: 'Ann Lee', sortAs: 'Lee, Ann' }], contributors: [{ name: 'Tom', role: 'trl' }], language: 'en', identifiers: [{ value: '9780306406157', scheme: 'isbn' }], series: { name: 'S', position: '2' }, other: { 'schema:accessMode': ['textual'] } },
+  css: 'p { margin: 0 }',
+  files: [{ href: 'images/dot.png', bytes: png }],
+  cover: { bytes: png },
+  chapters: [
+    { title: 'Part', id: 'part', content: { text: '' } },
+    { title: 'One', depth: 1, content: { html }, language: 'fr' },
+    { title: 'Two', depth: 1, id: 'two', content: { text: 'A\n\nB & <c>' } },
+    { title: 'Notes', role: 'notes', content: { html: '<aside epub:type="footnote" id="n"><p>x</p></aside><p><a epub:type="noteref" href="#n">1</a></p>' } },
+  ],
+  ...more,
+})
+save('new', write(whole()))
+save('new-epub2', write(whole({ version: '2', chapters: whole().chapters.slice(0, 3) })))
+save('new-rtl', write({ metadata: { title: 'ספר', language: 'he' }, pageDirection: 'rtl', chapters: [{ title: 'א', dir: 'rtl', content: { text: 'שלום' } }] }))
+save('new-fixed', write({ metadata: { title: 'F', language: 'en' }, fixedLayout: { width: 600, height: 800 }, chapters: [{ title: 'A', content: { text: 'x' }, pageSide: 'left' }] }))
+const again = openBook(write(whole()).bytes)
+save('new-again', write({ metadata: { title: 'Again', language: 'en' }, files: whole().files, chapters: again.chapters.map(({ title, own }) => ({ title, showTitle: false, content: { blocks: again.blocks(own) } })) }))
+save('text', write(bookFromText('Chapter 1\n\nIt began.\n\nChapter 2\n\nIt went on.\n', { metadata: { title: 'T' } })))
+for (const name of ['older.mobi', 'newer.azw3']) save(name.replace('.', '-'), write(editBook(openKindle(fixture(`fixtures-kindle/${name}`)))))
+for (const name of ['alice', 'moby-dick']) {
+  const book = openBook(fixture(`fixtures/${name}.epub`))
+  const draft = editBook(book)
+  const [first, second, third] = book.chapters.filter(({ depth }) => depth === 0).slice(-3)
+  draft.metadata.title = 'Changed'
+  draft.setCover({ bytes: png })
+  draft.moveChapter(third, { before: first })
+  draft.renameChapter(first, 'New name')
+  draft.removeChapter(second)
+  draft.addChapter({ title: 'More', content: { html: '<p>x</p>' } }, { before: first })
+  for (const block of book.leafBlocks(first.own).slice(1, 4)) draft.replace(block, { text: 'New words.' })
+  save(`changed-${name}`, write(draft))
+  save(`plain-${name}`, write(editBook(book, { pages: 'plain' })))
+}
+
 if (failed) process.exit(1)

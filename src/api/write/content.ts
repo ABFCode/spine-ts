@@ -1,6 +1,7 @@
 // What an app gives as content, as XHTML that can stand in a page.
 import { decodeEntities } from '../../entities'
 import { escapeText } from '../../escape'
+import { walkHtml } from '../../tokenizer'
 import { traceXhtmlBlocks } from '../../xhtml'
 import { repairDocument } from '../../write/repair'
 import { isWellFormed } from '../../write/wellFormed'
@@ -80,11 +81,32 @@ function renderBlocks(blocks: readonly NewBlock[], place: ContentPlace): Rendere
 
 function renderHtml(html: string, place: ContentPlace): string {
   // addresses are those of the book, whatever folder the page is in
-  return changeLinks(wellFormed(html, place), '', (href) => {
+  const sound = wellFormed(html, place)
+  return changeLinks(place.isEpub2 && hasLooseText(sound) ? `<div>${sound}</div>` : sound, '', (href) => {
     if (!href.startsWith('#')) return href
     const to = linkFrom(href, place)
     return to.startsWith('#') ? place.baseHref + to : to
   }, place.baseHref)
+}
+
+const BLOCKS = /^(?:p|h[1-6]|div|ul|ol|dl|table|blockquote|pre|hr|address|fieldset|form|ins|del|script|noscript)$/
+
+/** In EPUB 2 a page has only blocks; words and pictures beside them need one around them. */
+function hasLooseText(xhtml: string): boolean {
+  let depth = 0
+  let isLoose = false
+  walkHtml(xhtml, {
+    onStart(tag) {
+      if (depth++ === 0 && !BLOCKS.test(tag)) isLoose = true
+    },
+    onEnd() {
+      depth--
+    },
+    onText(text) {
+      if (depth === 0 && text.trim() !== '') isLoose = true
+    },
+  })
+  return isLoose
 }
 
 /** As XML, which readers want: named letters as the letters, and tags that are left open closed. */

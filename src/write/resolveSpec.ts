@@ -101,7 +101,7 @@ function propertiesOf({ content, manifestProperties, mediaType }: ChapterSpec): 
 }
 
 /** What kind of picture these bytes are, if they say so. */
-function imageType(bytes: Uint8Array): string | undefined {
+export function imageType(bytes: Uint8Array): string | undefined {
   const head = String.fromCharCode(...bytes.subarray(0, 400))
   if (head.startsWith('\x89PNG')) return 'image/png'
   if (head.startsWith('GIF8')) return 'image/gif'
