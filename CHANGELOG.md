@@ -16,6 +16,7 @@ several rounds, and every import has changed: [Coming from 0.x](docs/GUIDE.md#co
 - `book.bookmark` and `book.locate` find words again in another edition, also between corrected ones, or say that they are gone.
 - `book.printedPageAt` is exact: in 300 books with printed pages, four of five begin inside a paragraph.
 - Blocks are a tree: lists have items, items have blocks, tables have cells with blocks. Lost text is a `missing` block.
+- A `Book` never changes: the chapters, blocks, and lists that it gives you are locked, and `structuredClone(block)` is yours to change.
 - Chapters have roles: cover, preface, notes, index, and others.
 - `editBook` changes a book: chapters are added, renamed, moved, and removed, blocks replaced, and the pages stay as they are but for that. A stylesheet can be put on every page, over the look of the book or in place of it.
   Read-aloud audio stays with its text.

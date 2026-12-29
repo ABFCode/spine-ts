@@ -35,6 +35,14 @@ jobs:
         run: node scripts/smoke.mjs
       - name: Packed runtime and TypeScript consumer
         run: node scripts/check-packed-package.mjs
+      # The oldest Node that is promised ran all of the above; the newest runs the tests and the package too.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: Tests on Node 26
+        run: node node_modules/vitest/vitest.mjs run
+      - name: Package on Node 26
+        run: node scripts/smoke.mjs
 
   # "Runs anywhere" is a tested claim: the same smoke script must pass on
   # every runtime, importing the built dist with zero setup.
