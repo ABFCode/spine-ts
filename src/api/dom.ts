@@ -1,5 +1,5 @@
 // Between a page of `book.html` in a browser and places in the book.
-import { isPlace, partsOf, placeOf, type Place, type Span } from './place'
+import { firstOf, isPlace, partsOf, placeOf, type Place, type Span } from './place'
 
 const PLACE = 'data-place'
 const placeOn = (element: Element): Place | undefined => {
@@ -54,21 +54,60 @@ export function placeOfPoint(node: Node, offset: number): Place | undefined {
   return placeOf(document, leaf, letter + lettersBefore(block, node, offset))
 }
 
+interface Page {
+  blocks: { element: HTMLElement; at: Place }[]
+  ordered: boolean
+}
+
+const pages = new WeakMap<Element, Page & { observer: MutationObserver }>()
+
+/** The same page can receive many highlights or scroll requests. Only the
+ * elements and their places are cached. Read the text and offsets live. */
+function pageOf(root: Element): Page {
+  const known = pages.get(root)
+  // An app can replace the HTML and ask again before the observer fires.
+  if (known && !known.observer.takeRecords().length) return known
+  const blocks: Page['blocks'] = []
+  let ordered = true
+  for (const element of [root, ...root.querySelectorAll(`[${PLACE}]`)]) {
+    const at = placeOn(element)
+    if (!at) continue
+    if (blocks.length && blocks[blocks.length - 1].at > at) ordered = false
+    blocks.push({ element: element as HTMLElement, at })
+  }
+  const Observer = root.ownerDocument.defaultView?.MutationObserver
+  if (!Observer) return { blocks, ordered }
+  const observer = known?.observer ?? new Observer(() => {
+    observer.disconnect()
+    pages.delete(root)
+  })
+  observer.observe(root, { subtree: true, childList: true, attributeFilter: [PLACE] })
+  const page = { blocks, ordered, observer }
+  pages.set(root, page)
+  return page
+}
+
 /** The part of the page that a span is: to select it, to scroll to a letter, or for the CSS Custom Highlight API. Undefined if nothing of it is on this page. */
 export function rangeOfSpan(root: Element, { start, end }: Span): Range | undefined {
-  partsOf(start)
-  partsOf(end)
+  const a = partsOf(start)
+  const b = partsOf(end)
+  const { blocks, ordered } = pageOf(root)
+  // A leaf can be split between several rendered pieces.
+  const beginning = placeOf(a.document, a.leaf)
+  const first = ordered ? firstOf(blocks.length, (i) => blocks[i].at >= beginning) : 0
   const range = root.ownerDocument.createRange()
   let isFound = false
-  for (const block of [root, ...root.querySelectorAll(`[${PLACE}]`)]) {
-    const at = placeOn(block)
-    if (!at || at > end) continue
+  for (let i = first; i < blocks.length; i++) {
+    const { element: block, at } = blocks[i]
+    if (ordered && at > end) break
+    if (at < beginning || at > end) continue
     const { document, leaf, letter } = partsOf(at)
-    const isIn = (place: Place) => partsOf(place).document === document && partsOf(place).leaf === leaf
+    const startsHere = a.document === document && a.leaf === leaf
+    const endsHere = b.document === document && b.leaf === leaf
     // a figure is around its caption, which comes next
     const caption = block.querySelector(`[${PLACE}]`)
     if (caption && block !== root) {
-      if (isFound || !isIn(start)) continue
+      if (isFound || !startsHere) continue
       range.setStart(block, 0)
       range.setEndBefore(caption)
       isFound = true
@@ -76,9 +115,9 @@ export function rangeOfSpan(root: Element, { start, end }: Span): Range | undefi
     }
     if (caption) continue
     const { length } = block.textContent ?? ''
-    if (!isIn(start) && at < start) continue
-    const from = isIn(start) ? Math.min(length, Math.max(0, partsOf(start).letter - letter)) : 0
-    const to = isIn(end) ? Math.min(length, Math.max(from, partsOf(end).letter - letter)) : length
+    if (!startsHere && at < start) continue
+    const from = startsHere ? Math.min(length, Math.max(0, a.letter - letter)) : 0
+    const to = endsHere ? Math.min(length, Math.max(from, b.letter - letter)) : length
     if (at >= end && to === 0 && start !== end) continue
     if (!isFound) range.setStart(...pointAt(block, from))
     range.setEnd(...pointAt(block, to))
@@ -103,15 +142,15 @@ function pointAt(block: Element, letters: number): [node: Node, offset: number] 
 
 /** The element to scroll to: the block that the place is in, or the next one. Undefined if the place is not on this page. */
 export function elementAt(root: Element, place: Place): HTMLElement | undefined {
-  partsOf(place)
-  const blocks = [root, ...root.querySelectorAll(`[${PLACE}]`)].flatMap((element) => {
-    const at = placeOn(element)
-    return at ? [{ element: element as HTMLElement, at }] : []
-  })
-  if (blocks.length === 0) return undefined
   const { document, leaf } = partsOf(place)
-  const own = [...blocks].reverse().find(({ at }) => at <= place && partsOf(at).document === document && partsOf(at).leaf === leaf)
-  if (own) return own.element
-  // an empty cell is no block; what is behind the last block of the page may be on another
-  return blocks[0].at <= place ? blocks.find(({ at }) => at >= place)?.element : undefined
+  const { blocks, ordered } = pageOf(root)
+  const beginning = placeOf(document, leaf)
+  if (!ordered) {
+    for (let i = blocks.length - 1; i >= 0; i--) if (beginning <= blocks[i].at && blocks[i].at <= place) return blocks[i].element
+    return blocks[0].at <= place ? blocks.find(({ at }) => at >= place)?.element : undefined
+  }
+  const next = firstOf(blocks.length, (i) => blocks[i].at > place)
+  if (next === 0) return undefined
+  // An empty cell is no block. Return the following block if there is one.
+  return blocks[next - 1].at >= beginning ? blocks[next - 1].element : blocks[next]?.element
 }

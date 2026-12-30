@@ -41,6 +41,12 @@ interface Piece {
 type Element = Piece | { node: Node; added: Omit<NewChapter, 'depth'> }
 const isPiece = (element: Element): element is Piece => 'document' in element
 
+function append<T>(byFile: Map<number, T[]>, document: number, value: T): void {
+  const list = byFile.get(document)
+  if (list) list.push(value)
+  else byFile.set(document, [value])
+}
+
 interface Page {
   source: string
   trace: Trace
@@ -313,7 +319,12 @@ export class Assembler {
 
   /** Ids of a page from a leaf on, up to another. */
   private idsFrom(document: number, from: number, to = Infinity): string[] {
-    return this.changes.inside.content(document).marks.filter(({ leaf }) => from <= leaf && leaf < to).flatMap(({ ids }) => ids)
+    const { marks } = this.changes.inside.content(document)
+    const ids: string[] = []
+    for (let i = firstOf(marks.length, (i) => marks[i].leaf >= from); i < marks.length && marks[i].leaf < to; i++) {
+      for (const id of marks[i].ids) ids.push(id)
+    }
+    return ids
   }
 
   /** Links to a chapter often name an empty element above it, in the wrapper around it or at the end of the file before. Where the chapter goes
@@ -362,17 +373,20 @@ export class Assembler {
       if (from > 0) this.entries.set(node, document)
       lead(document - 1, ids, from === 0 ? this.hrefs[document] : `${this.hrefs[document]}#${this.idOf(node)}`)
     })
+    if (!cuts.length) return
+    // A part that begins at the same place as a removed chapter may stay.
+    const kept = new Set<Place>()
+    const visit = (node: Node) => {
+      if (!node.isGone && node.index !== undefined && node.title !== '') kept.add(this.book.chapters[node.index].own.start)
+      node.children.forEach(visit)
+    }
+    visit(this.changes.root)
     for (const cut of cuts) {
       lead(cut.document, above(cut), undefined)
-      if (below(cut).length > 0) lead(cut.document - 1, below(cut), undefined)
-      if (cut.from > 0) continue
-      // a part that begins there may still be in the book
-      if (!this.isBegun(this.changes.root, placeOf(cut.document, 0))) this.headless.add(this.hrefs[cut.document])
+      const ids = below(cut)
+      if (ids.length > 0) lead(cut.document - 1, ids, undefined)
+      if (cut.from === 0 && !kept.has(placeOf(cut.document, 0))) this.headless.add(this.hrefs[cut.document])
     }
-  }
-
-  private isBegun(node: Node, place: Place): boolean {
-    return (!node.isGone && node.index !== undefined && node.title !== '' && this.book.chapters[node.index].own.start === place) || node.children.some((child) => this.isBegun(child, place))
   }
 
   private collectNewIds(elements: readonly Element[]): void {
@@ -384,7 +398,7 @@ export class Assembler {
     const { texts, entries } = this
     const positions = new Map<number, number[]>()
     elements.forEach((element, i) => {
-      if (isPiece(element)) positions.set(element.document, [...(positions.get(element.document) ?? []), i])
+      if (isPiece(element)) append(positions, element.document, i)
     })
     /** Of each element, the file whose page it is in. */
     const home = new Array<number | undefined>(elements.length)
@@ -416,10 +430,13 @@ export class Assembler {
     this.leadIds(elements, cuts, (i) => inPlace.has(i))
     elements.forEach((element, i) => {
       if (!isPiece(element) || inPlace.has(i)) return
-      const others = this.away.get(element.document)
-      if (others) others.push(element)
-      else this.away.set(element.document, [element])
+      append(this.away, element.document, element)
     })
+
+    const removed = new Map<number, Piece[]>()
+    for (const cut of cuts) append(removed, cut.document, cut)
+    const idsByFile = new Map<number, Node[]>()
+    for (const [node, document] of entries) append(idsByFile, document, node)
 
     const output: { spec: ChapterSpec; at: number }[] = []
     const base = this.spec.chapters
@@ -437,8 +454,8 @@ export class Assembler {
     const pageAt = new Map(pages.map((page) => [page.first, page]))
     // the address of a file names its beginning: with something in front of that, it needs an id
     for (const { document, first, last } of pages) {
-      const start = elements.findIndex((element) => isPiece(element) && element.document === document && element.from === 0)
-      if (start > first && start <= last) this.moved.set(this.hrefs[document], `${this.hrefs[document]}#${this.startId(document)}`)
+      const start = positions.get(document)!.find((i) => (elements[i] as Piece).from === 0)
+      if (start !== undefined && start > first && start <= last) this.moved.set(this.hrefs[document], `${this.hrefs[document]}#${this.startId(document)}`)
     }
     const resources = new Map((this.spec.resources ?? []).map((resource) => [resource.href, resource]))
     let lastInOrder = elements.length - 1
@@ -451,10 +468,14 @@ export class Assembler {
         const { document, first, last } = page
         this.kept.add(this.hrefs[document])
         const between = elements.slice(first, last + 1)
-        const gone = cuts.filter((cut) => cut.document === document)
-        const away = elements.flatMap((element, at) => (isPiece(element) && element.document === document && !inPlace.has(at) ? [element] : []))
+        const gone = removed.get(document) ?? []
+        const away = this.away.get(document) ?? []
         const hasMore = between.some((_, n) => !inPlace.has(first + n))
-        const ids = new Set([...entries.keys()].filter((node) => between.some((element, n) => element.node === node && inPlace.has(first + n))))
+        const ids = new Set(idsByFile.get(document))
+        if (ids.size) {
+          const kept = new Set(between.filter((_, n) => inPlace.has(first + n)).map(({ node }) => node))
+          for (const node of ids) if (!kept.has(node)) ids.delete(node)
+        }
         if (hasMore || away.length > 0 || gone.length > 0 || texts.has(document) || ids.size > 0) {
           const source = this.changedPage(document, texts.get(document) ?? [], [...gone, ...away], ids, { elements: between, isInPlace: (n) => inPlace.has(first + n) })
           this.setPage(document, source)
@@ -490,7 +511,7 @@ export class Assembler {
     const chapters = output.map(({ spec }) => spec)
     // files outside the reading order that have nothing left
     for (const { document } of cuts) {
-      const isLeft = elements.some((element) => isPiece(element) && element.document === document)
+      const isLeft = positions.has(document)
       if (!isLeft && !this.changes.inside.documents[document].isInReadingOrder) resources.delete(this.hrefs[document])
     }
     if (chapters.length === 0) chapters.push({ title: this.book.metadata.title, href: this.freeName('text/empty.xhtml'), content: { xhtml: '<p></p>' } })
@@ -501,7 +522,7 @@ export class Assembler {
     if (spec.toc.length === 0) spec.toc = [{ label: this.book.metadata.title || chapters[0].title, href: chapters[0].href! }]
     const isAlive = ({ href }: TocEntrySpec) => {
       const at = this.changes.inside.anchorOf(href)
-      return !at || !cuts.some((cut) => cut.document === at.document && cut.from <= at.leaf && at.leaf < cut.to)
+      return !at || !removed.get(at.document)?.some((cut) => cut.from <= at.leaf && at.leaf < cut.to)
     }
     spec.landmarks = (this.spec.landmarks ?? []).filter(isAlive)
     spec.pageList = (this.spec.pageList ?? []).filter(isAlive)

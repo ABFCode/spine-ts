@@ -65,10 +65,13 @@ export class ChapterList {
       }))
     }
     const isSure = this.sort()
-    this.entries.forEach((entry, i) => {
-      // in the middle of a part, it is of the part
-      if (entry.title === '') entry.depth = i === 0 ? 0 : (this.entries.slice(i + 1).find(({ title }) => title !== '')?.depth ?? 0)
-    })
+    // An untitled entry in the middle of a part belongs to that part.
+    let depth = 0
+    for (let i = this.entries.length - 1; i >= 0; i--) {
+      const entry = this.entries[i]
+      if (entry.title === '') entry.depth = i === 0 ? 0 : depth
+      else depth = entry.depth
+    }
     if (this.entries.length === 0 || (!isSettled && !isSure)) this.lookFurther(isSettled)
     this.addUnlisted()
     // `reverse()` by an app would turn the book around
@@ -81,9 +84,9 @@ export class ChapterList {
   }
 
   /** The last one that begins at the place or before it. Reads the file of the place. */
-  at(place: Place, document: number): Chapter {
+  indexAt(place: Place, document: number): number {
     const { entries, chapters } = this
-    return chapters[Math.max(0, firstOf(entries.length, (i) => (entries[i].document === document ? chapters[i].own.start > place : entries[i].document > document)) - 1)]
+    return Math.max(0, firstOf(entries.length, (i) => (entries[i].document === document ? chapters[i].own.start > place : entries[i].document > document)) - 1)
   }
 
   private listed(items: readonly TocItem[], depth: number): Entry[] {

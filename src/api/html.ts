@@ -6,6 +6,11 @@ import { invalidArgument } from './errors'
 import { checkSpan, lettersOf, partsOf, type Span } from './place'
 import type { Block, HtmlOptions, Inline, ListItem, TableCell, TextBlock } from './types'
 
+interface Highlight {
+  span: Span
+  index: number
+}
+
 interface Marked {
   from: number
   to: number
@@ -26,8 +31,10 @@ const PICTURE_ITSELF = /^data:image\/[\w.+-]+[;,]/i
 
 export class HtmlWriter {
   /** Marks that lie in one block, by that block; and the longer ones. */
-  private readonly short = new Map<string, { span: Span; index: number }[]>()
-  private readonly long: { span: Span; index: number }[] = []
+  private readonly short = new Map<string, Highlight[]>()
+  private readonly long: Highlight[] = []
+  private active: Highlight[] = []
+  private next = 0
   /** The address of a picture, ready to stand in an attribute. */
   private readonly imageUrl: (src: string) => string | undefined
   private readonly linkUrl: ((href: string) => string | undefined) | undefined
@@ -56,6 +63,7 @@ export class HtmlWriter {
         else this.short.set(key, [{ span: mark, index }])
       }
     })
+    this.long.sort((a, b) => a.span.start < b.span.start ? -1 : a.span.start > b.span.start ? 1 : 0)
   }
 
   blocks(blocks: readonly Block[]): string {
@@ -121,9 +129,17 @@ export class HtmlWriter {
 
   /** The parts of a block that are marked, in its letters. */
   private marksIn(block: TextBlock): Marked[] {
+    // Text blocks are emitted in reading order, including captions and cells.
+    // Visit a long mark only while it intersects the current block.
+    if (this.active.length) this.active = this.active.filter(({ span }) => span.end > block.start)
+    while (this.next < this.long.length && this.long[this.next].span.start < block.end) {
+      const mark = this.long[this.next++]
+      if (mark.span.end > block.start) this.active.push(mark)
+    }
+    if (!this.short.size && !this.active.length) return []
     const { document, leaf, letter } = partsOf(block.start)
-    const own = this.short.get(`${document}-${leaf}`) ?? []
-    const all = this.long.length === 0 ? own : [...own, ...this.long]
+    const own = this.short.get(`${document}-${leaf}`)
+    const all = !own ? this.active : this.active.length ? [...own, ...this.active] : own
     if (all.length === 0) return []
     const { length } = lettersOf(block)
     return all.flatMap(({ span, index }) => {

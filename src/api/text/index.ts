@@ -2,7 +2,7 @@
 import { decodeText as decodeBytes } from '../../container'
 import { isSpineError } from '../../errors'
 import { asNewErrors, invalidArgument } from '../errors'
-import { checkNames } from '../spans'
+import { checkNames, firstOf } from '../spans'
 import type { Problem } from '../types'
 import type { NewBlock } from '../xhtml'
 import { checkMetadata } from '../write/metadata'
@@ -166,6 +166,18 @@ function excerptAt(lines: readonly string[], from: number, to = lines.length): s
   return [...canonicalTitle(excerpt)].slice(0, EXCERPT).join('').trimEnd()
 }
 
+/** Try the nearest lines first, preferring the earlier one on a tie. */
+function nearest<T>(sorted: readonly T[], line: number, at: (one: T) => number, fits: (one: T) => boolean): T | undefined {
+  let right = firstOf(sorted.length, (i) => at(sorted[i]) >= line)
+  let left = right - 1
+  while (left >= 0 || right < sorted.length) {
+    const takeLeft = right === sorted.length || (left >= 0 && line - at(sorted[left]) <= at(sorted[right]) - line)
+    const one = takeLeft ? sorted[left--] : sorted[right++]
+    if (fits(one)) return one
+  }
+  return undefined
+}
+
 /** The corrected list from before, on a text that may have changed since. */
 function merged(parts: readonly NormalizedPart[], found: readonly Found[], previous: readonly TextChapter[]): Found[] {
   const linesOf = new Map(parts.map((part) => [part.index, part.text.split('\n')]))
@@ -177,19 +189,39 @@ function merged(parts: readonly NormalizedPart[], found: readonly Found[], previ
       known = new Map()
       for (const [i, line] of linesOf.get(index)!.entries()) {
         const key = canonicalTitle(line).slice(0, 30)
-        if (key !== '') known.set(key, [...(known.get(key) ?? []), i])
+        if (key === '') continue
+        const same = known.get(key)
+        if (same) same.push(i)
+        else known.set(key, [i])
       }
       places.set(index, known)
     }
     return known
   }
+  const headings = new Map<string, Found>()
+  const titles = new Map<string, Found[]>()
+  for (const one of found) {
+    const key = `${one.textIndex}:${one.line}`
+    if (!headings.has(key)) headings.set(key, one)
+    const title = `${one.textIndex}:${one.title}`
+    const same = titles.get(title)
+    if (same) same.push(one)
+    else titles.set(title, [one])
+  }
   const taken = new Set<string>()
   /** Of chapters that were found again: where they stood, and how far they have moved. */
-  const moves: { textIndex: number; line: number; by: number }[] = []
+  const moves = new Map<number, { line: number; by: number }[]>()
   const isFree = ({ textIndex, line }: Found) => !taken.has(`${textIndex}:${line}`)
   const keep = ({ title, line, textIndex = 0, depth = 0, isChapter = true }: TextChapter, at: number, headingLines: number): Found => {
     for (let i = 0; i < Math.max(1, headingLines); i++) taken.add(`${textIndex}:${at + i + 1}`)
-    moves.push({ textIndex, line, by: at + 1 - line })
+    const move = { line, by: at + 1 - line }
+    const same = moves.get(textIndex)
+    if (!same) moves.set(textIndex, [move])
+    else if (same[same.length - 1].line < line) same.push(move)
+    else {
+      const i = firstOf(same.length, (i) => same[i].line >= line)
+      if (same[i].line !== line) same.splice(i, 0, move)
+    }
     return { title, line: at + 1, textIndex, headingLines, depth, isChapter }
   }
   /** By the words below it, and the heading above those. */
@@ -202,34 +234,53 @@ function merged(parts: readonly NormalizedPart[], found: readonly Found[], previ
     const isThere = (at: number) => at >= 0 && at + headingLines <= lines.length && !taken.has(`${textIndex}:${at + 1}`) && sameStart(excerptAt(lines, at + headingLines), excerpt)
     if (isThere(line - 1)) return keep(chapter, line - 1, headingLines)
     // elsewhere its heading has to be there too, or words of the text would go as one
-    const isHeading = (at: number) => headingLines === 0 || defaultLines(title, lines[at]) > 0 || found.some((one) => one.textIndex === textIndex && one.line === at + 1)
+    const isHeading = (at: number) => headingLines === 0 || defaultLines(title, lines[at]) > 0 || headings.has(`${textIndex}:${at + 1}`)
     if (excerpt === '') return undefined
-    const starts = placesIn(textIndex).get(excerpt.slice(0, 30)) ?? [...placesIn(textIndex)].filter(([key]) => excerpt.startsWith(key)).flatMap(([, all]) => all)
-    const candidates = starts.map((start) => {
-      let heading = start
-      if (headingLines > 0) {
-        while (heading > 0 && lines[heading - 1].trim() === '') heading--
-        heading -= headingLines
+    const index = placesIn(textIndex)
+    const starts = index.get(excerpt.slice(0, 30))
+    // Nonblank lines and their preceding headings have the same order.
+    // A repeated opening sentence can otherwise cost a full pass per chapter.
+    const headingAt = (start: number) => {
+      if (headingLines === 0) return start
+      while (start > 0 && lines[start - 1].trim() === '') start--
+      return start - headingLines
+    }
+    const fits = (start: number) => {
+      const at = headingAt(start)
+      return isThere(at) && isHeading(at)
+    }
+    let best: number | undefined
+    if (starts) best = nearest(starts, line, headingAt, fits)
+    else {
+      // A short first line. Preserve the order of keys for equal distances.
+      const groups: number[][] = []
+      for (let n = 1; n < Math.min(30, excerpt.length); n++) {
+        const group = index.get(excerpt.slice(0, n))
+        if (group) groups.push(group)
       }
-      return heading
-    }).filter((at) => isThere(at) && isHeading(at))
-    candidates.sort((a, b) => Math.abs(a - line) - Math.abs(b - line))
-    return candidates.length > 0 ? keep(chapter, candidates[0], headingLines) : undefined
+      for (const group of groups.sort((a, b) => a[0] - b[0])) {
+        const next = nearest(group, line, headingAt, fits)
+        if (next !== undefined && (best === undefined || Math.abs(headingAt(next) - line) < Math.abs(headingAt(best) - line))) best = next
+      }
+    }
+    return best === undefined ? undefined : keep(chapter, headingAt(best), headingLines)
   }
   /** By its title, as it stands in the text. */
   const byTitle = (chapter: TextChapter): Found | undefined => {
     const { title, line, textIndex = 0 } = chapter
-    const [same] = found.filter((one) => one.textIndex === textIndex && one.title === title && isFree(one)).sort((a, b) => Math.abs(a.line - line) - Math.abs(b.line - line))
+    const same = nearest(titles.get(`${textIndex}:${title}`) ?? [], line, (one) => one.line, isFree)
     return same && keep(chapter, same.line - 1, chapter.headingLines ?? same.headingLines)
   }
   /** By those around it: a title that a person changed, over words that were changed as well, or a chapter that a person added. */
   const byPlace = (chapter: TextChapter): Found | undefined => {
     const { title, line, textIndex = 0 } = chapter
     const lines = linesOf.get(textIndex)!
-    const near = moves.filter((move) => move.textIndex === textIndex).sort((a, b) => Number(a.line > line) - Number(b.line > line) || Math.abs(a.line - line) - Math.abs(b.line - line))[0] as (typeof moves)[number] | undefined
+    // Use the last preceding correction, or the first following one.
+    const same = moves.get(textIndex) ?? []
+    const near = same[Math.max(0, firstOf(same.length, (i) => same[i].line > line) - 1)]
     const at = line - 1 + (near?.by ?? 0)
-    const heading = found.find((one) => one.textIndex === textIndex && one.line === at + 1 && isFree(one))
-    if (heading) return keep(chapter, at, chapter.headingLines ?? heading.headingLines)
+    const heading = headings.get(`${textIndex}:${at + 1}`)
+    if (heading && isFree(heading)) return keep(chapter, at, chapter.headingLines ?? heading.headingLines)
     const { excerpt } = chapter as Partial<FoundChapter>
     const lineCount = chapter.headingLines ?? 0
     // a heading that only a person knows as one has moved with those around it

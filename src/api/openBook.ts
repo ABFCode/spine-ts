@@ -139,7 +139,7 @@ export class BookReader implements Book {
     })
     for (const href of new Set([...this.documents, ...source.manifest.values()].map((file) => file.href))) {
       if (!href || isExternalHref(href) || source['archive'].isIntact(href)) continue
-      const isPage = this.documents.some((document) => document.href === href)
+      const isPage = seen.has(href)
       lost.push({ code: isPage ? 'text_lost' : 'file_lost', severity: 'lost', message: `the file ${href} is damaged: parts of it may be wrong or missing`, href })
     }
     shown.push(...this.deadLinks())
@@ -234,7 +234,9 @@ export class BookReader implements Book {
     const [from, to] = [partsOf(span.start), partsOf(span.end)]
     const { length } = this.documents
     if (to.document > length || (to.document === length && to.leaf + to.letter > 0)) invalidArgument('this place is not in this book')
-    for (let document = from.document; document <= Math.min(to.document, length - 1); document++) {
+    // Spans are half-open. Reading the next page here also spent its text budget.
+    const behind = to.leaf === 0 && to.letter === 0 ? to.document : to.document + 1
+    for (let document = from.document; document < behind; document++) {
       const content = this.content(document)
       if (document === from.document && from.leaf > content.leaves.length) invalidArgument('this place is not in this book')
       yield content
@@ -303,7 +305,11 @@ export class BookReader implements Book {
 
   passages(options: PassageOptions = {}): readonly Passage[] {
     const cutter = new PassageCutter(options, this.span)
-    for (const chapter of this.chapters) {
+    const { chapters } = this
+    const first = cutter.span.start === this.span.start ? 0 : this.chapterList.indexAt(cutter.span.start, partsOf(cutter.span.start).document)
+    for (let i = first; i < chapters.length; i++) {
+      const chapter = chapters[i]
+      if (chapter.own.start >= cutter.span.end) break
       const [start, end] = [later(chapter.own.start, cutter.span.start), earlier(chapter.own.end, cutter.span.end)]
       if (start < end) cutter.addChapter(chapter, this.leavesIn({ start, end }))
     }
@@ -395,7 +401,7 @@ export class BookReader implements Book {
   }
 
   chapterAt(place: Place): Chapter {
-    return this.chapterList.at(place, partsOf(place).document)
+    return this.chapters[this.chapterList.indexAt(place, partsOf(place).document)]
   }
 
   // ── links ──
@@ -566,6 +572,8 @@ export class BookReader implements Book {
     if (typeof at === 'string') return this.printedPage(at)
     checkSpan(at)
     const first = this.printedPage(at.start)
+    // Without any page labels even the last letter need not be read.
+    if (!this.printedDocuments.length || at.start === at.end) return first
     // where the span ends, no letter of it stands; the one before may be on another page
     const { document, leaf, letter } = partsOf(at.end)
     const lastOf = (file: number): Place => {
@@ -573,7 +581,7 @@ export class BookReader implements Book {
       return leaves.length === 0 ? (file > 0 ? lastOf(file - 1) : at.start) : lastLetterOf(leaves[leaves.length - 1])
     }
     const before = letter > 0 ? placeOf(document, leaf, letter - 1) : leaf > 0 ? lastLetterOf(this.content(document).leaves[leaf - 1]) : document > 0 ? lastOf(document - 1) : at.start
-    const last = at.end <= at.start ? first : this.printedPage(later(before, at.start))
+    const last = this.printedPage(later(before, at.start))
     return first === last || last === undefined ? first : first === undefined ? last : `${first}–${last}`
   }
 
@@ -590,15 +598,18 @@ export class BookReader implements Book {
         else labels.set(at, [{ href, label }])
       }
       this.pageLabels = labels
+      this.printedDocuments = [...labels.keys()].sort((a, b) => a - b)
     }
-    for (let at = Math.min(document, this.documents.length - 1); at >= 0; at--) {
-      const pages = this.printedIn(at)
+    const files = this.printedDocuments
+    for (let i = firstOf(files.length, (i) => files[i] > document) - 1; i >= 0; i--) {
+      const pages = this.printedIn(files[i])
       const last = firstOf(pages.length, (i) => pages[i].place > place) - 1
       if (last >= 0) return pages[last].label
     }
     return undefined
   }
 
+  private printedDocuments: number[] = []
   private pageLabels = new Map<number, { href: string; label: string }[]>()
 
   /** The printed pages that begin in this file. */

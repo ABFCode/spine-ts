@@ -1,23 +1,14 @@
 // What stands in a span: the blocks of it as a tree, with those at its ends cut, and its text.
 import { invalidArgument } from './errors'
 import type { Leaf } from './content'
-import { lettersOf, partsOf, type Place, type Span } from './place'
+import { firstOf, lettersOf, partsOf, type Place, type Span } from './place'
 import type { Block, ImageInline, Inline, LeafBlock, List, ListItem, Table, TextBlock, TextOptions } from './types'
 
 const isIn = ({ start, end }: Span, span: Span): boolean => start < span.end && end > span.start
 
 export const hasLetters = (block: { readonly kind: string }): block is TextBlock => 'inlines' in block
 
-/** The first index from which on `isBehind` holds. */
-export function firstOf(length: number, isBehind: (index: number) => boolean): number {
-  let [low, high] = [0, length]
-  while (low < high) {
-    const middle = (low + high) >> 1
-    if (isBehind(middle)) high = middle
-    else low = middle + 1
-  }
-  return low
-}
+export { firstOf }
 
 /** Those of an ordered list that the span has a part of. */
 function within<T extends Span>(list: readonly T[], span: Span): readonly T[] {

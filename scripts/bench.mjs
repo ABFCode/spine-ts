@@ -75,7 +75,16 @@ const kindles = readdirSync(join(root, 'test/fixtures-kindle')).sort().map((name
 // ── the tasks: what an app does ──────────────────────────────────────────────
 // Each task in the words of a build: those before 1.0 had another API.
 const specOf = new Map() // made once: writing is measured without reading
-const plain = (b) => specOf.get(b) ?? specOf.set(b, made.parse(b).spine.map((_, i) => made.parse(b).blocks(i).filter(({ kind }) => kind !== 'figure').map(({ kind, level, inlines }) => ({ kind: kind === 'heading' ? kind : 'paragraph', level, inlines: (inlines ?? []).filter((inline) => inline.kind === 'text').map(({ kind, text }) => ({ kind, text })) })))).get(b)
+function plain(b) {
+  if (!specOf.has(b)) {
+    const book = made.parse(b)
+    specOf.set(b, book.spine.map((_, i) => book.blocks(i).filter(({ kind }) => kind !== 'figure').map(({ kind, level, inlines }) => ({
+      kind: kind === 'heading' ? kind : 'paragraph', level,
+      inlines: (inlines ?? []).filter((inline) => inline.kind === 'text').map(({ kind, text }) => ({ kind, text })),
+    }))))
+  }
+  return specOf.get(b)
+}
 const isNew = (l) => typeof l.openBook === 'function'
 const either = (now, before) => (l, b) => (isNew(l) ? now(l, b) : before(l, b))
 /** Of each build: a book that is open, its words read, with some marks and links that jump about. */

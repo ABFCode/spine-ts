@@ -175,13 +175,22 @@ export function* search(filesIn: (span: Span) => Iterable<readonly Leaf[]>, whol
   let left = limit
   for (const leaves of filesIn(span)) {
     if (left < 1) return
+    if (!leaves.length) continue
+    // Several chapters may share a file. Bound indexOf itself, so even a
+    // common word (or a miss) only searches the requested leaves.
+    const first = span.start <= leaves[0].block.start ? 0 : firstOf(leaves.length, (k) => leaves[k].block.end > span.start)
+    const behind = span.end >= leaves[leaves.length - 1].block.end ? leaves.length : firstOf(leaves.length, (k) => leaves[k].block.start >= span.end)
+    if (first >= behind) continue
     const { text, starts, moved } = indexOf(leaves, matchCase)
+    const offset = starts[first]
+    const part = first === 0 && behind === leaves.length ? text : text.slice(offset, behind === leaves.length ? text.length : starts[behind] - 1)
     let step = 0
     let i = -1
     let letters = ''
     let from: number[] | undefined
     let parts = { document: 0, leaf: 0, letter: 0 }
-    for (let place = text.indexOf(wanted); place !== -1 && left >= 1; place = text.indexOf(wanted, place + step)) {
+    for (let hit = part.indexOf(wanted); hit !== -1; hit = part.indexOf(wanted, hit + step)) {
+      const place = offset + hit
       if (i === -1 || place >= (starts[i + 1] ?? Infinity)) {
         i = firstOf(starts.length, (k) => starts[k] > place) - 1
         const block = leaves[i].block as TextBlock
@@ -199,6 +208,7 @@ export function* search(filesIn: (span: Span) => Iterable<readonly Leaf[]>, whol
       left--
       step = wanted.length
       yield { ...found, text: letters.slice(a, b), before: wordsBefore(letters, a), after: wordsAfter(letters, b) }
+      if (left < 1) return
     }
   }
 }
