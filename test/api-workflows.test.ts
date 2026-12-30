@@ -18,6 +18,8 @@ it('bounds searches by leaf while keeping original offsets and context in a part
   const all = book.search('cafe')
   expect(all).toHaveLength(5)
   expect(book.search('cafe', { span: middle })).toEqual(all.slice(1, 3))
+  expect(book.search('cafe', { span: last })).toEqual([all[3]])
+  expect(book.search('first', { span: last })).toEqual([])
   expect(book.search('cafe', { span: { start: spanIn(middle, 8, 8).start, end: last.start } })).toEqual([all[2]])
   expect(book.search('cafe', { span: book.chapters[0].own, limit: 1 })).toEqual([all[0]])
   expect(book.search('cafe', { span: book.chapters[1].own })).toEqual([all[4]])
