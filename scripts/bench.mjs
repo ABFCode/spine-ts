@@ -8,7 +8,7 @@
 //   pnpm bench:compare --against 0.12.0      # any version on npm, or a folder with a dist
 //   pnpm bench:compare --task open,blocks --book moby
 //   pnpm verify:perf                         # the same, and fails where a task got slower
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { cpSync, rmSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -29,6 +29,28 @@ const { values: args } = parseArgs({
     json: { type: 'string' },
   },
 })
+
+const reference = JSON.parse(readFileSync(join(root, 'corpus/perf-reference.json'), 'utf8'))
+
+// Start both builds fresh for every pair. Reusing the current build after
+// the first suite made opening a book look ~20% slower in later suites,
+// even with an unchanged published build as the candidate.
+if ((args.compare || args.gate) && !args.against) {
+  const results = {}
+  let report
+  let failed = false
+  for (const { version } of reference.releases) {
+    const child = spawnSync(process.execPath, [...process.argv.slice(1), '--against', version], { stdio: 'inherit' })
+    if (child.error) throw child.error
+    if (child.status !== 0) failed = true
+    if (args.json) {
+      report = JSON.parse(readFileSync(args.json, 'utf8'))
+      Object.assign(results, report.results)
+    }
+  }
+  if (report) writeFileSync(args.json, JSON.stringify({ ...report, results }, null, 2) + '\n')
+  process.exit(failed ? 1 : 0)
+}
 
 async function load(dist) {
   const all = {}
@@ -157,13 +179,11 @@ function measure(run, budget) {
   return middle(times)
 }
 
-const reference = JSON.parse(readFileSync(join(root, 'corpus/perf-reference.json'), 'utf8'))
-const against = !args.compare && !args.against && !args.gate ? [] : args.against ? [{ version: args.against }] : reference.releases
 const wanted = (list, name) => !list || list.split(',').some((part) => name.includes(part))
 const format = (ms) => (ms >= 100 ? ms.toFixed(0) : ms >= 10 ? ms.toFixed(1) : ms.toFixed(2))
 const results = {}
 let failures = 0
-if (against.length === 0) {
+if (!args.against) {
   console.log(`${now.VERSION} on Node ${process.version}: middle time in ms`)
   results[now.VERSION] = {}
   for (const [task, [books, run]] of Object.entries(TASKS)) {
@@ -172,8 +192,9 @@ if (against.length === 0) {
     results[now.VERSION][task] = Object.fromEntries(rows)
     console.log(`${task.padEnd(9)} ${rows.map(([book, ms]) => `${book} ${format(ms)}`).join('  ')}`)
   }
-}
-for (const { version, tasks: limits = {} } of against) {
+} else {
+  const version = args.against
+  const limits = reference.releases.find((release) => release.version === version)?.tasks ?? {}
   const old = await load(existsSync(version) ? join(resolve(version), 'dist') : published(version))
   console.log(`\nthis build (${now.VERSION}) against ${version}${old.VERSION && old.VERSION !== version ? ` (${old.VERSION})` : ''}: time before → now, and now as a part of before`)
   for (const [task, [books, run, needs]] of Object.entries(TASKS)) {
