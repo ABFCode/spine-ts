@@ -273,9 +273,14 @@ By the [plan after 0.22.0](docs/PLAN-2027-readers.md):
 - [x] Details that a book says more than once can be seen and removed; books with missing parts say so when they are opened.
 - [x] Every public call timed, first and again: moved bookmarks, repeated searches, links that jump about, and pictures take a small part of the time.
 
+## Milestone 25 — faster reading and editing (0.30.0) — DONE
+
+- [x] Repeated lookups on a rendered page, highlights across paragraphs, and searches within a span take less time.
+- [x] Carrying chapter corrections to a revised text and editing books with many chapters or files are faster. See the [measurements](docs/PERFORMANCE.md).
+
 ## Next (unscheduled, demand-driven)
 
-- [ ] 1.0, once apps have used the API of 0.28 and 0.29 for a while without needing a break.
+- [ ] 1.0, once apps have used the API of 0.28 through 0.30 for a while without needing a break.
 - [ ] Execute the [post-0.12 product quality, performance, and 1.0 evidence
       plan](docs/PLAN-post-0.12.md): release verification and consumer dogfood.
 - [ ] Optional full HTML5 entity table as a separate opt-in module.
