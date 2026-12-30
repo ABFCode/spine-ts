@@ -57,6 +57,17 @@ export function checkSpan(span: Span): Span {
   return span
 }
 
+/** The first index from which on `isBehind` holds. */
+export function firstOf(length: number, isBehind: (index: number) => boolean): number {
+  let [low, high] = [0, length]
+  while (low < high) {
+    const middle = (low + high) >> 1
+    if (isBehind(middle)) high = middle
+    else low = middle + 1
+  }
+  return low
+}
+
 export const lettersOf = (block: TextBlock): string => {
   let text = ''
   for (const inline of block.inlines) if (inline.kind === 'text') text += inline.text

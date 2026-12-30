@@ -113,12 +113,14 @@ export function specOfNew(given: NewBook, report: (problem: Problem) => void): E
   const isEpub2 = book.version === '2'
   if (book.files !== undefined && !Array.isArray(book.files)) invalidArgument('files must be a list')
   // the same picture may come with several chapters
-  const isSame = (a: ResourceSpec, b: ResourceSpec) => a.href === b.href && a.bytes?.length === b.bytes?.length && a.bytes!.every((byte, i) => byte === b.bytes![i])
-  const files: ResourceSpec[] = []
-  for (const file of (book.files ?? []).map(checkFile)) if (!files.some((other) => isSame(file, other))) files.push(file)
-  const names = new Set(files.map(({ href }) => href))
-  const twice = files.find(({ href }, i) => files.findIndex((file) => file.href === href) !== i)
-  if (twice) invalidArgument(`two files have the address ${twice.href}`)
+  const resources = new Map<string, ResourceSpec>()
+  for (const file of (book.files ?? []).map(checkFile)) {
+    const other = resources.get(file.href)
+    if (!other) resources.set(file.href, file)
+    else if (file.bytes!.length !== other.bytes!.length || !file.bytes!.every((byte, i) => byte === other.bytes![i])) invalidArgument(`two files have the address ${file.href}`)
+  }
+  const files = [...resources.values()]
+  const names = new Set(resources.keys())
   const free = (stem: string, extension: string) => {
     let name = stem + extension
     for (let i = 2; names.has(name); i++) name = `${stem}-${i}${extension}`
@@ -160,7 +162,7 @@ export function specOfNew(given: NewBook, report: (problem: Problem) => void): E
     const linkTo = (href: string): string | null => {
       const [path, fragment] = splitHrefAnchor(href)
       const id = pages.has(fragment) ? fragment : decodeFragment(fragment)
-      if (path !== '' && names.has(path) && !hrefs.includes(path)) return href
+      if (path !== '' && (path === css || resources.has(path))) return href
       // blocks of another book have its addresses, and pages of the same names would be the wrong ones
       const page = own.has(id) ? hrefs[i] : path !== '' && double.has(id) ? undefined : pages.get(id)
       return page === undefined ? null : `${page}#${id}`

@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+No API changes. The largest gains are in repeated lookups and large edits. Opening a book and reading all its text take about the same time as in 0.29.0.
+
+### Reading
+
+- `elementAt` and `rangeOfSpan` share an index of the blocks on a rendered page. It takes memory proportional to the number of blocks and refreshes when the page changes. In Chromium, 100 range lookups on a page of 1,000 blocks went from 49 ms to 0.3 ms.
+- `search` within a span skips matches in unrelated blocks. With *War and Peace* in a single file and its search index ready, 100 paragraph searches for “the” went from 1.48 seconds to 1.2 ms.
+- `passages` within a span starts at the requested chapter. Reading up to the start of the next file no longer uses up the text budget on that file.
+- `printedPageAt` skips files without page labels. Rendering 1,000 highlights across paragraphs in *War and Peace* went from 258 ms to 21 ms.
+
+### Editing and importing
+
+- `findChapters` checks nearby matches first when carrying corrections to a revised text. Adding a preface to 3,000 chapters with similar first lines went from 13 seconds to 31 ms.
+- `takeChapters` handles repeated picture names and ids faster. Extracting 1,500 illustrated chapters that reuse both went from 307 ms to 20 ms.
+- Moving a chapter in a 3,000-chapter book and writing a book with 5,000 small files each took about half the time. Listing long runs of untitled pages is faster too.
+
 ## 0.29.0 - 2026-12-29
 
 No code has to change. `metadata.other` has more in it than before, and an open book takes more memory once it is searched.

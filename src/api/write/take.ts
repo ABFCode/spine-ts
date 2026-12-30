@@ -10,6 +10,24 @@ import type { NewChapter, NewFile } from './newTypes'
 
 const squeeze = (text: string): string => text.replace(/\s+/g, ' ').trim()
 
+/** Names only accumulate. For repeated ids or picture names, resume at
+ * the next suffix while still checking names taken by other stems. */
+function uniqueName(taken: Set<string>) {
+  const next = new Map<string, number>()
+  return (stem: string, extension = '') => {
+    const base = stem + extension
+    let name = base
+    if (taken.has(name)) {
+      let n = next.get(base) ?? 2
+      do name = `${stem}-${n++}${extension}`
+      while (taken.has(name))
+      next.set(base, n)
+    }
+    taken.add(name)
+    return name
+  }
+}
+
 /** The chapters of a book, for a new book or for `draft.addChapter`, with the pictures in them: to join books, or to make a selection.
  *  Links from one of them to another lead there, and all others are plain text. The look of the book stays behind.
  *  `chapters`: with those below each, in the order of the book; default all that have a title or text. Sort what comes out as you like. */
@@ -33,6 +51,7 @@ export function takeChapters(book: Book, chapters: readonly Chapter[] = book.cha
   /** Of each file, its ids by their new names: two files may have the same. */
   const ids = new Map<string, string>()
   const names = new Set(list.map((i) => idOf(`chapter-${i}`)))
+  const uniqueId = uniqueName(names)
   const documentOf = (start: Place) => start.slice(0, start.indexOf('-'))
   const contents = list.map((i) => {
     const blocks = book.blocks(all[i].own)
@@ -42,15 +61,14 @@ export function takeChapters(book: Book, chapters: readonly Chapter[] = book.cha
     return { blocks: isTitle ? rest : blocks, isTitle }
   })
   const files = new Map<string, NewFile>()
+  const uniqueFile = uniqueName(new Set())
   const pictureAt = (src: string): string => {
     const known = files.get(src)
     if (known) return known.href
     const file = book.file(src)
     if (!file) return src
     const [stem, extension = ''] = /^(.*?)(\.[^./]*)?$/.exec(posixClean(file.href).split('/').at(-1)!)!.slice(1)
-    const taken = new Set([...files.values()].map(({ href }) => href))
-    let href = `images/${name}/${stem}${extension}`
-    for (let n = 2; taken.has(href); n++) href = `images/${name}/${stem}-${n}${extension}`
+    const href = uniqueFile(`images/${name}/${stem}`, extension)
     files.set(src, { ...file, href })
     return href
   }
@@ -94,12 +112,7 @@ export function takeChapters(book: Book, chapters: readonly Chapter[] = book.cha
     if (typeof value !== 'object' || value === null) return
     const { ids: own, start } = value as { ids?: readonly string[]; start?: Place }
     if (start !== undefined) starts.add(start)
-    for (const id of own ?? []) {
-      let name = idOf(id)
-      for (let n = 2; names.has(name); n++) name = `${idOf(id)}-${n}`
-      names.add(name)
-      ids.set(`${document} ${id}`, name)
-    }
+    for (const id of own ?? []) ids.set(`${document} ${id}`, uniqueId(idOf(id)))
     for (const inner of Object.values(value)) if (inner !== own) collect(inner, document)
   }
   for (const { blocks } of contents) for (const block of blocks) collect(block, documentOf(block.start))
