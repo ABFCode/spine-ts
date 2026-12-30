@@ -13,7 +13,7 @@ const read = (...texts: string[]) => openBook(writeEpub({
 }).bytes)
 
 it('bounds searches by leaf while keeping original offsets and context in a partial leaf', () => {
-  const book = read('café\n\nfirst ca\u00adfé then CAFÉ\n\ncafé', 'café')
+  const book = read('café\n\nfirst ca\u00adfé then CAFÉ\n\nfinally café', 'café')
   const [, middle, last] = book.leafBlocks(book.span) as TextBlock[]
   const all = book.search('cafe')
   expect(all).toHaveLength(5)
