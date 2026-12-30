@@ -76,6 +76,12 @@ The standard writing benchmark also prepares each input book once. It
 previously parsed the EPUB again for every spine entry during setup.
 This setup change is outside the reported write timings.
 
+When comparing several releases, the standard benchmark starts a fresh
+Node process for each pair. Reusing one candidate across suites made
+opening books look 21% slower against 0.28.0 even when the candidate
+was the published 0.29.0 package. Within a pair, both builds still run
+in the same process and alternate which goes first.
+
 ## Reproduction
 
 Save the original build before applying changes, then run the comparisons
