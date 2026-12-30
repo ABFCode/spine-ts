@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.30.0 - 2026-12-29
 
 No API changes. The largest gains are in repeated lookups and large edits. Opening a book and reading all its text take about the same time as in 0.29.0.
 
