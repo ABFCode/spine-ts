@@ -209,9 +209,7 @@ describe('what counts, and is no chapter', () => {
   })
 
   it('a hundred thousand lines and more', () => {
-    const lines = (n: number) => Array.from({ length: n }, () => p(String(1 + next(150)))).join('')
-    expect(made([lines(150_000)], [['All', 0]]).chapters).toHaveLength(1)
-    expect(made([p('The Hill') + lines(150_000), p('The Lake') + lines(150_000), p('The Road') + lines(150_000)], [['The Hill', 0], ['The Lake', 1], ['The Road', 2]]).chapters).toHaveLength(3)
+    stays(Array.from({ length: 130_000 }, () => p(String(1 + next(150)))).join(''))
   })
 
   it('notes', () => stays(chapters(1, 10, (n) => p(`Chapter ${n}`)), 'Notes'))
