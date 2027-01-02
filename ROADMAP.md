@@ -278,13 +278,13 @@ By the [plan after 0.22.0](docs/PLAN-2027-readers.md):
 - [x] Repeated lookups on a rendered page, highlights across paragraphs, and searches within a span take less time.
 - [x] Carrying chapter corrections to a revised text and editing books with many chapters or files are faster. See the [measurements](docs/PERFORMANCE.md).
 
-## Milestone 26 — chapters that the contents list leaves out (unreleased)
+## Milestone 26 — chapters that the contents list leaves out (0.31.0) — DONE
 
 - [x] Long entries of a contents list, and books cut into files by size, are searched for titles that count. Compared on 6,400 books, and every one that changed looked at.
 
 ## Next (unscheduled, demand-driven)
 
-- [ ] 1.0, once apps have used the API of 0.28 through 0.30 for a while without needing a break.
+- [ ] 1.0, once apps have used the API of 0.28 through 0.31 for a while without needing a break.
 - [ ] Execute the [post-0.12 product quality, performance, and 1.0 evidence
       plan](docs/PLAN-post-0.12.md): release verification and consumer dogfood.
 - [ ] Optional full HTML5 entity table as a separate opt-in module.

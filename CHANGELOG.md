@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.31.0 - 2027-01-02
 
 No API changes, but some books get other chapters than before: more of them, and with their real titles. An app that remembers a place by the number of
 its chapter should use a `bookmark` instead.
