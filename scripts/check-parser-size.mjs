@@ -11,7 +11,8 @@
 //  2. Size: the closure stays within a byte budget, so that growth is noticed. Unminified, in bytes:
 //     85,000 in 0.8.0; 189,000 in 0.27.0, with an unzipper of its own, chapters in fifty languages, and
 //     chapters found where the contents list is of no use; 301,000 with the API of 1.0, which has HTML,
-//     search, passages, bookmarks, and the tree of blocks in it (61 KB minified and gzipped, was 41).
+//     search, passages, bookmarks, and the tree of blocks in it (61 KB minified and gzipped, was 41); 349,000
+//     with chapters found inside long entries of the contents list (71 KB).
 import { readFileSync } from 'node:fs'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -57,7 +58,7 @@ if (offenders.length > 0) {
 }
 
 const bytes = files.reduce((sum, f) => sum + meta.outputs[f].bytes, 0)
-const maxBytes = 332_000
+const maxBytes = 355_000
 if (bytes > maxBytes) {
   throw new Error(
     `parser entry closure is ${bytes} bytes (${files.join(', ')}); limit is ${maxBytes}`,

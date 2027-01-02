@@ -25,7 +25,7 @@ book.passages({ maxSize: 2000 }) // for embeddings: never of two chapters
 ```
 
 - **Chapters, not files.** A chapter is what the contents list calls one, whether it is a part of a file or goes over several. Where the
-  list is of no use, as in many converted books, chapters are found in the text.
+  list is of no use or leaves chapters out, as in many converted books and collections, they are found in the text.
 - **Exact places.** Passages, search hits, links, and selections are all spans of the text, to the letter. A highlight is found again
   in the next version of Spine, and in a corrected edition of the book.
 - **Safe.** The HTML it gives has no script, and nothing else of the book that could run.

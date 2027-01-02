@@ -1,9 +1,11 @@
 // The contents list as chapters. It is made without reading the pages where it can be: a book opens at once, and
 // each chapter reads what it is asked about.
 import { headingOf, type Book as Epub } from '../book'
+import { linesOf, type Line } from '../chapterTitles'
 import { tocCutPoints, type ChapterSource } from '../chapters'
+import { countedCuts, outsideTags, quickLines, type Counted } from '../countedTitles'
 import { recoverCuts } from '../recoverChapters'
-import type { TocItem } from '../types'
+import type { Block, TocItem } from '../types'
 import { decodeFragment, splitHrefAnchor } from '../util'
 import { SETTLED, UNTITLED } from './metadata'
 import { placeOf, type Place, type Span } from './place'
@@ -41,16 +43,29 @@ interface Entry {
   target?: string | undefined
   /** Its own link; undefined if the list was made by Spine. */
   href?: string | undefined
+  /** How many characters of the source of its file stand before it, if that is known. */
+  offset?: number | undefined
+  /** The same as a share of the file, from 0 to 1. */
+  share?: number | undefined
 }
 
 /** With no more of the book than this in one chapter, by a rough look, the contents list is good. */
 const SURELY_GOOD = 0.5
+
+/** An entry with fewer letters may well be one chapter. */
+const LONG_ENTRY = 100_000
+/** The neighbours of one that has chapters in it may have some too, if they are as long as this. */
+const SHORT_ENTRY = 15_000
+/** How much text a packed file can hold: its size is known without reading it. */
+const LETTERS_PER_BYTE = 2.75
 
 const fragmentOf = (href: string | undefined): string => (href === undefined ? '' : splitHrefAnchor(href)[1])
 
 export class ChapterList {
   readonly chapters: readonly Chapter[]
   private readonly entries: Entry[]
+  private readonly lines = new Map<number, ReturnType<ChapterList['linesIn']>>()
+  private readonly blocks = new Map<number, Block[]>()
   private readonly landmarks = new Map<number, Map<number, ChapterRole>>()
 
   constructor(private readonly pages: Pages) {
@@ -72,8 +87,11 @@ export class ChapterList {
       if (entry.title === '') entry.depth = i === 0 ? 0 : depth
       else depth = entry.depth
     }
-    if (this.entries.length === 0 || (!isSettled && !isSure)) this.lookFurther(isSettled)
+    const isInVain = (this.entries.length === 0 || (!isSettled && !isSure)) && this.lookFurther(isSettled)
     this.addUnlisted()
+    if (!isSettled && !isInVain) this.lookInside()
+    this.lines.clear()
+    this.blocks.clear()
     // `reverse()` by an app would turn the book around
     this.chapters = Object.freeze(this.build())
   }
@@ -137,6 +155,7 @@ export class ChapterList {
       if (!isOne && !isKnown) for (const entry of group) entry.leaf ??= pages.anchorOf(entry.target!)?.leaf ?? 0
       group.forEach((entry, i) => {
         order.set(entry, isOne ? 0 : isKnown ? offsets[i]! : entry.leaf!)
+        if (isKnown) [entry.offset, entry.share] = [offsets[i], offsets[i]! / page.length]
         parts.set(entry, entry.leaf === 0 ? [0, 0] : isKnown ? [offsets[i]! / page.length, offsets[i]! / page.length] : [0, 1])
       })
     }
@@ -160,23 +179,31 @@ export class ChapterList {
     return Math.max(longest, total - last) < total * SURELY_GOOD
   }
 
-  /** There is no contents list, or it may be of no use: the pages themselves are looked at. */
-  private lookFurther(isSettled: boolean): void {
+  /** There is no contents list, or it may be of no use: the pages themselves are looked at. True: all of them, in vain. */
+  private lookFurther(isSettled: boolean): boolean {
+    let isInVain = false
     const { entries, pages } = this
     const { source } = pages
     if (!isSettled) {
       const about: ChapterSource = {
         spine: source.spine,
         toc: source.toc,
-        blocks: (i) => source.blocks(i),
+        blocks: (i) => this.blocksOf(i),
         resolveAnchor: (href) => source.placeOf(href),
         size: (i) => source['archive'].compressedSize(source.spine[i].href),
-        warn: (message) => source.warnings.push({ code: 'toc', message, path: '' }),
+        warn: (message) => {
+          isInVain = true
+          source.warnings.push({ code: 'toc', message, path: '' })
+        },
       }
       const found = recoverCuts(about, tocCutPoints(about, Infinity))
-      if (found) entries.splice(0, entries.length, ...found.map(({ label, depth, spineIndex, blockIndex }) => ({ title: label, depth, document: spineIndex, leaf: pages.leafAt(spineIndex, blockIndex) })))
+      if (found) {
+        isInVain = false
+        entries.splice(0, entries.length, ...found.map(({ label, depth, spineIndex, blockIndex }) => ({ title: label, depth, document: spineIndex, leaf: pages.leafAt(spineIndex, blockIndex) })))
+      }
     }
     if (entries.length === 0) entries.push(...source.spine.map((_, document) => ({ title: pages.headingOf(document), depth: 0, document, leaf: 0 })))
+    return isInVain
   }
 
   /** Text that no entry leads to: before the first, and in each file outside the reading order. */
@@ -211,6 +238,135 @@ export class ChapterList {
       // in the middle of a part, it is of the part
       entries.splice(at, 0, { title: '', depth: at === 0 ? 0 : (entries[at]?.depth ?? 0), document, leaf: 0 })
     }
+  }
+
+  /** Chapters within one long entry: a novel of a collection, or a file that a converter cut by its size. */
+  private lookInside(): void {
+    const { entries, pages } = this
+    const { source } = pages
+    const isListed = source.toc.length > 0
+    const sizes = source.spine.map(({ href }) => source['archive'].compressedSize(href) * LETTERS_PER_BYTE)
+    const found = new Map<number, Counted>()
+    const styles = new Map<number, string>()
+    /** The first entry and the one behind the last: what has no title goes on from file to file. */
+    const groups: [from: number, to: number][] = []
+    for (let to = entries.length, from; to > 0; to = from) {
+      from = to - 1
+      while (from > 0 && entries[from].title === '' && (!isListed || entries[from - 1].title === '')) from--
+      groups.unshift([from, to])
+    }
+    for (const [from, to] of groups) {
+      const counted = this.countedIn(from, to, sizes, LONG_ENTRY)
+      if (!counted) continue
+      found.set(from, counted)
+      if (!counted.isBeside && entries[from].title !== '') styles.set(entries[from].depth, counted.style)
+    }
+    if (found.size === 0) return
+    let last = 0
+    for (const [from, to] of groups) {
+      const style = entries[from].title === '' ? undefined : styles.get(entries[from].depth)
+      const counted = found.get(from) ?? (style === undefined ? undefined : this.countedIn(from, to, sizes, SHORT_ENTRY, { style, last }))
+      if (!counted) continue
+      found.set(from, counted)
+      last = counted.last
+    }
+    // from the end, so that the numbers of those before stay
+    for (const [from, to] of groups.reverse()) {
+      const counted = found.get(from)
+      if (!counted) continue
+      const { depth, title } = entries[from]
+      const isBelow = title !== '' && isListed && !counted.isBeside
+      const made = counted.cuts.map(({ label, spineIndex, blockIndex }): Entry => ({ title: label, depth: isBelow ? depth + 1 : depth, document: spineIndex, leaf: pages.leafAt(spineIndex, blockIndex) }))
+      const isBefore = ({ document, leaf = 0 }: Entry) => document < made[0].document || (document === made[0].document && leaf < made[0].leaf!)
+      entries.splice(from, to - from, ...entries.slice(from, to).filter((entry) => entry.title !== '' || isBefore(entry)), ...made)
+    }
+    const message = isListed ? 'the contents list leaves out chapters, which were found in the text' : 'there is no working contents list; chapters were found in the text instead'
+    source.warnings.push({ code: 'toc', message, path: '' })
+  }
+
+  /** While chapters are looked for, a file is taken apart once. */
+  private blocksOf(document: number): Block[] {
+    let blocks = this.blocks.get(document)
+    if (!blocks) this.blocks.set(document, (blocks = this.pages.source.blocks(document)))
+    return blocks
+  }
+
+  /** Of a file that is taken apart. `before`: the share of its letters that stand before a leaf. */
+  private linesIn(document: number): { lines: readonly { line: Line; leaf: number }[]; before(leaf: number): number } {
+    let known = this.lines.get(document)
+    if (!known) {
+      const { lines, total } = linesOf({ blocks: (i) => this.blocksOf(i) }, document, document + 1)
+      const all = lines.map((line) => ({ line, leaf: this.pages.leafAt(document, line.blockIndex) }))
+      const before = (leaf: number) => (all[firstOf(all.length, (i) => all[i].leaf >= leaf)]?.line.offset ?? total) / Math.max(1, total)
+      this.lines.set(document, (known = { lines: all, before }))
+    }
+    return known
+  }
+
+  /** The chapters within some entries, if these may be as long as `least`. */
+  private countedIn(from: number, to: number, sizes: readonly number[], least: number, like?: Pick<Counted, 'style' | 'last'>): Counted | undefined {
+    const { entries, pages } = this
+    const { source } = pages
+    const { document, depth, title } = entries[from]
+    const next = to < entries.length ? entries[to] : undefined
+    const last = Math.min(next ? next.document + (next.leaf === 0 ? 0 : 1) : sizes.length, sizes.length)
+    /** How far into its file an entry is, or `unknown`: where it is the only one, nobody has looked. */
+    const shareOf = (entry: Entry, unknown: number): number => (entry.leaf === 0 ? 0 : (entry.share ?? (entry.leaf === undefined ? unknown : this.linesIn(entry.document).before(entry.leaf))))
+    let [most, largest] = [0, 0]
+    for (let i = document; i < last; i++) {
+      const part = (i === next?.document ? shareOf(next, 1) : 1) - (i === document ? shareOf(entries[from], 0) : 0)
+      // the letters of a page are not spread evenly over it
+      const size = sizes[i] * Math.min(1, part * 1.5)
+      ;[most, largest] = [most + size, Math.max(largest, size)]
+    }
+    if (most < least || (title === '' && largest < least / 2) || isForAllBelow(roleOfTitle(title))) return undefined
+    const titles = title === '' ? [] : [title]
+    for (let i = from - 1, above = depth; title !== '' && i >= 0 && above > 0; i--) {
+      if (entries[i].depth >= above) continue
+      above = entries[i].depth
+      if (entries[i].title !== '') titles.unshift(entries[i].title)
+    }
+    // to take a page apart costs the most, so its source is looked at first
+    const ends = next ? [entries[from], next] : [entries[from]]
+    for (const entry of ends) if (entry.leaf === undefined) entry.offset ??= this.offsetOf(entry)
+    if (ends.every(({ leaf, offset }) => leaf === 0 || offset !== undefined)) {
+      const sources: string[] = []
+      for (let i = document; i < last; i++) sources.push((source.openTextResource(source.spine[i].href) ?? '').slice(i === document ? (entries[from].offset ?? 0) : 0, i === next?.document ? next.offset : undefined))
+      if (sources.reduce((sum, page) => sum + outsideTags(page), 0) < least) return undefined
+      const quick: Line[] = []
+      sources.forEach((page, i) => {
+        for (const line of quickLines(page, document + i, quick.at(-1)?.offset ?? 0)) quick.push(line)
+      })
+      const letters = quick.at(-1)?.offset ?? 0
+      if (letters < least || !countedCuts(quick, letters, titles, like)) return undefined
+    }
+
+    const start = this.leafOf(from)
+    const end = next && this.leafOf(to)
+    const lines: Line[] = []
+    let total = 0
+    for (let i = document; i < last; i++) {
+      for (const { line, leaf } of this.linesIn(i).lines) {
+        if ((i === document && leaf < start) || (i === next?.document && leaf >= end!)) continue
+        lines.push({ ...line, offset: total })
+        total += line.text.length
+      }
+    }
+    if (total < least) return undefined
+    const counted = countedCuts(lines, total, titles, like)
+    if (!counted || title !== '') return counted
+    // the files as they are may be the better pieces
+    const longest = (starts: readonly number[]) => starts.reduce((most, at, i) => Math.max(most, (starts[i + 1] ?? total) - at), 0)
+    const files = lines.flatMap(({ spineIndex, offset }, i) => (i === 0 || lines[i - 1].spineIndex !== spineIndex ? [offset - lines[0].offset] : []))
+    return longest(counted.cuts.map(({ offset }) => offset)) > Math.max(LONG_ENTRY, longest(files)) ? undefined : counted
+  }
+
+  /** Where the link of an entry leads in the source of its file, by a quick look. */
+  private offsetOf({ document, target }: Entry): number | undefined {
+    const page = this.pages.source.openTextResource(this.pages.documents[document].href)
+    const ids = page === undefined ? undefined : idsIn(page)
+    const fragment = fragmentOf(target)
+    return ids?.get(fragment) ?? ids?.get(decodeFragment(fragment))
   }
 
   /** Whether a block with something to show stands in its file above the entry. Undefined: only reading it can tell. */

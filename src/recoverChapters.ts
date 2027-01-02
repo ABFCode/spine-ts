@@ -1,8 +1,9 @@
 // Chapters for books whose contents list is of no use: converters often leave
 // a single entry ("Start"), or point every entry at the first page. The book
 // itself usually still shows where its chapters start.
-import { blockToText } from './chunk'
+import { EMPTY, linesOf, longestShare, MAX_TITLE, normalize, numberOf, withoutListing, type Cut, type Line } from './chapterTitles'
 import { CHAPTER_WORD, CJK_CHAPTER, CJK_VOLUME, FRONT_BACK, PART_WORD } from './headingWords'
+import { countedCuts } from './countedTitles'
 import { countedChapter, countedLines, isFrontOrBack } from './otherLanguages'
 import { isExternalHref } from './util'
 import type { ChapterSource, CutPoint } from './chapters'
@@ -14,37 +15,6 @@ const LONG_BOOK = 100_000
 const COLLAPSED = 0.8
 /** Recovered chapters are used when the longest one holds less than this. */
 const USEFUL = 0.5
-const MAX_TITLE = 80
-
-/** A title of one chapter or more shorter than this holds nothing itself. */
-const EMPTY = 200
-
-const UNITS = (
-  'one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'
-).split(' ')
-const TENS = 'twenty thirty forty fifty sixty seventy eighty ninety'.split(' ')
-const ROMAN: Record<string, number> = { i: 1, v: 5, x: 10, l: 50, c: 100 }
-
-/** The number in "7", "- VII -", or "Twenty-One."; not in the "two." or "Two?" of a conversation. */
-export function numberOf(text: string): number | undefined {
-  const parts = text.split(/[-–—•*~#.:\s]+/).filter(Boolean)
-  if (parts.length === 0 || /^\p{Ll}{2}/u.test(parts[0])) return undefined
-  if (parts.length === 1) {
-    const only = parts[0].toLowerCase()
-    if (/^[1-9]\d{0,2}$/.test(only)) return Number(only)
-    if (/^c{0,3}(?:xc|xl|l?x{0,3})(?:ix|iv|v?i{0,4})$/.test(only)) {
-      return [...only].reduce((sum, c, i) => sum + (ROMAN[c] < (ROMAN[only[i + 1]] ?? 0) ? -ROMAN[c] : ROMAN[c]), 0)
-    }
-  }
-  let value = 0
-  for (const part of parts.map((part) => part.toLowerCase())) {
-    if (UNITS.includes(part)) value += UNITS.indexOf(part) + 1
-    else if (TENS.includes(part)) value += (TENS.indexOf(part) + 2) * 10
-    else if (part === 'hundred') value *= 100
-    else if (part !== 'and') return undefined
-  }
-  return value || undefined
-}
 
 /** "第五則 小乞兒真心孝義" at the start of the paragraph it is the title of, as in
  *  older Chinese books; '' if there is none. */
@@ -101,63 +71,10 @@ function gluedNumbers(lines: readonly Line[]): [Line, string][] {
   return best
 }
 
-interface Line {
-  spineIndex: number
-  blockIndex: number
-  /** Characters of the book before this block. */
-  offset: number
-  text: string
-  block: Block
-}
-
 const isPicture = ({ block }: { block: Block }): boolean =>
   block.figure !== undefined || (block.inlines ?? []).some(({ kind }) => kind === 'image')
 
-interface Cut extends CutPoint {
-  offset: number
-}
-
-const normalize = (title: string): string => title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
-
-/** The share of `total` in the longest chapter that cuts at `offsets` give. */
-function longestShare(offsets: number[], total: number): number {
-  const sorted = [0, ...offsets, total].sort((a, b) => a - b)
-  let longest = 0
-  for (let i = 1; i < sorted.length; i++) longest = Math.max(longest, sorted[i] - sorted[i - 1])
-  return total === 0 ? 0 : longest / total
-}
-
 const place = (at: { spineIndex: number; blockIndex: number }): string => `${at.spineIndex}:${at.blockIndex}`
-
-/**
- * Join titles with next to no text between them: "Part One" and "Chapter 1",
- * or a number and a name. Four or more in a row are a printed contents page and
- * go, except for the first titles again at its end: there the book begins.
- */
-function withoutListing(cuts: Cut[], total: number): Cut[] {
-  const out: Cut[] = []
-  for (let i = 0; i < cuts.length; ) {
-    let end = i + 1
-    while (end < cuts.length && cuts[end].offset - cuts[end - 1].offset < EMPTY) end++
-    let run = cuts.slice(i, end)
-    if (run.length >= 4) {
-      const names = run.map((cut) => normalize(cut.label))
-      const size = [3, 2, 1].find((n) => names.length - n >= 3 && names.slice(-n).every((name, k) => name === names[k]))
-      run = size ? run.slice(-size) : []
-    }
-    i = end
-    if (run.length === 0) continue
-    const joined = [...new Set(run.map((cut) => cut.label))].join(' ')
-    const cut = { ...run[0], label: joined.length <= MAX_TITLE ? joined : run[run.length - 1].label }
-    // a title repeated at the top of every page starts a chapter only once
-    if (out.length === 0 || normalize(cut.label) !== normalize(out[out.length - 1].label)) out.push(cut)
-  }
-  // A list with some words on each chapter: the same titles, with far less text.
-  const lengths = out.map((cut, i) => (out[i + 1]?.offset ?? total) - cut.offset)
-  const longest = new Map<string, number>()
-  out.forEach((cut, i) => longest.set(normalize(cut.label), Math.max(lengths[i], longest.get(normalize(cut.label)) ?? 0)))
-  return out.filter((cut, i) => lengths[i] >= longest.get(normalize(cut.label))! * 0.05)
-}
 
 /** Without the numbers that do not count chapters: pages, years, a countdown. */
 function withoutStrayNumbers(lines: Line[]): Line[] {
@@ -215,17 +132,7 @@ export function recoverCuts(src: ChapterSource, tocCuts: CutPoint[]): CutPoint[]
     if (longestShare(current.map(at), total) < COLLAPSED - 0.15) return undefined
   }
 
-  const lines: Line[] = []
-  const documentStarts: number[] = []
-  let total = 0
-  for (let spineIndex = 0; spineIndex < src.spine.length; spineIndex++) {
-    documentStarts.push(total)
-    src.blocks(spineIndex).forEach((block, blockIndex) => {
-      const text = blockToText(block).trim()
-      lines.push({ spineIndex, blockIndex, offset: total, text, block })
-      total += text.length
-    })
-  }
+  const { lines, starts: documentStarts, total } = linesOf(src, 0, src.spine.length)
   const offsets = new Map(lines.map((line) => [place(line), line.offset]))
   const offsetOf = (at: { spineIndex: number; blockIndex: number }): number =>
     offsets.get(place(at)) ?? documentStarts[at.spineIndex] ?? total
@@ -315,6 +222,8 @@ export function recoverCuts(src: ChapterSource, tocCuts: CutPoint[]): CutPoint[]
   }
 
   if (candidates.length === 0) consider(linked)
+  // each way to write a number by itself, so that one may be lost or misread
+  if (candidates.length === 0) consider((countedCuts(lines, total)?.cuts ?? []).map((cut) => ({ ...cut, href: src.spine[cut.spineIndex].href })))
   if (candidates.length === 0) consider(gluedNumbers(lines).map(([line, label]) => cutAt(line, label)))
   if (candidates.length === 0) consider(withoutListing(listedCuts(lines, short).map((line) => cutAt(line)), total))
 

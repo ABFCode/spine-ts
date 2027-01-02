@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+No API changes, but some books get other chapters than before: more of them, and with their real titles. An app that remembers a place by the number of
+its chapter should use a `bookmark` instead.
+
+### Chapters that the contents list leaves out
+
+- A very long entry of the contents list is looked into: a novel in a collection, or a part of a long book. If its chapters count (“Chapter 1”, “Two”, “III.”,
+  “4 - A Name”), they stand one level below it, and the entry stays. If the entry is itself a chapter whose followers are not listed, they stand beside it.
+- The same for a book without a contents list that a converter cut into files by size: it gets its chapters instead of those files.
+- A number and a name in a plain paragraph is a title if such lines count up through the book.
+- Each way to write a number is judged by itself, so the page numbers of a scanned book no longer hide its chapters. A number may be missing or misread.
+- What may be scenes of a chapter, page numbers, years, verses, or the items of a list stays as it is, and so does a list that Spine wrote itself.
+- `book.check()` says where this happened, with the code `contents`.
+- Only entries that may have 100,000 letters or more are looked at. Opening a book and listing its chapters takes 10 to 20% longer on average, mostly in the
+  books that have such entries.
+
 ## 0.30.0 - 2026-12-29
 
 No API changes. The largest gains are in repeated lookups and large edits. Opening a book and reading all its text take about the same time as in 0.29.0.
