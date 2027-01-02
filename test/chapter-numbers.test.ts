@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { numberOf as hanNumber } from '../src/read/text/serial'
-import { numberOf } from '../src/recoverChapters'
+import { numberOf } from '../src/chapterTitles'
 
 const range = (n: number) => Array.from({ length: n }, (_, i) => i + 1)
 

@@ -52,6 +52,9 @@ const story = book.chapters.filter(({ role }) => !['cover', 'title', 'contents',
 
 No role means only that nobody said what it is: often the story, but also a page of praise for the author.
 
+Where the contents list leaves chapters out, as for a novel in a collection, they are found in the text if their titles count, and have the entry of the novel above them.
+As a later Spine may find more, store a place as a `bookmark`, not as the number of a chapter.
+
 Blocks are a tree, as on the page, with everything that Spine knows of the text. For most uses the leaves are simpler: paragraphs, headings, and figures, wherever they stand.
 
 ```ts

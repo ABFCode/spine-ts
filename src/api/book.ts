@@ -17,7 +17,8 @@ export interface Book {
   /** The contents list, all levels in one list, in order: parts, chapters, sections. Text that no entry leads to is in it too, with the title '': what stands
    *  before the first entry, and at the end files outside the reading order, such as notes. No book says which entry people call "Chapter 3": go by `title`, not by number.
    *  A book without a contents list has the headings in its pages instead, and one with neither has a chapter for each file, with the title ''.
-   *  Made without reading the pages: `whole`, `own`, and `role` of a chapter read what they need when they are asked for. */
+   *  Chapters that the list leaves out, as those of a novel in a collection, stand below its entry if their titles count: “Chapter 1”, “II.”. To find them, very long entries are read.
+   *  Made without reading the other pages: `whole`, `own`, and `role` of a chapter read what they need when they are asked for. */
   readonly chapters: readonly Chapter[]
 
   /** The content of a block, a passage, `chapter.whole`, or any other span: as a tree, as on the page. A block that begins or ends outside is cut. */
